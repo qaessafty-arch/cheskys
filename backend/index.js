@@ -165,7 +165,7 @@ app.use((req, res, next) => {
 });
 const allowedOrigins = process.env.CORS_ORIGIN
   ? process.env.CORS_ORIGIN.split(',').map(o => o.trim())
-  : ['http://localhost:5173', 'https://qaessafty-arch.github.io'];
+  : ['http://localhost:5173', 'https://cheskys.vercel.app', 'https://qaessafty-arch.github.io'];
 
 app.use(cors({
   origin: (origin, callback) => {
