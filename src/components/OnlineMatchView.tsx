@@ -1119,7 +1119,7 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
       <div className="relative z-10 w-full max-w-7xl mx-auto px-4 py-8 space-y-8">
         <div className="glass-panel p-3.5 sm:p-4 rounded-3xl border border-[#F5C453]/30 flex flex-col sm:flex-row items-center justify-between gap-3 shadow-xl">
           <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-2xl bg-gradient-to-tr from-[#8C2425] via-[#52673A] to-[#F5C453] text-[#F5C453] border border-[#F5C453]/40 shadow-md">
+            <div className="p-2.5 rounded-2xl bg-gradient-to-tr from-[#8C2425] via-[#52673A] to-[#F5C453] text-white border border-[#F5C453]/40 shadow-md">
               <Swords className="w-6 h-6" />
             </div>
             <div>

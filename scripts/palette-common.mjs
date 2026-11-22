@@ -117,7 +117,7 @@ const VARIANTS = {
 };
 
 const COLOR = String.raw`(white|black|(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-(?:50|100|200|300|400|500|600|700|800|900|950)|\[#[0-9a-fA-F]{3,8}\]|\[var\(--(?:primary-accent|primary-accent-hover|accent-gold|accent-gold-soft)\)\])`;
-const TOKEN = new RegExp(
+export const TOKEN = new RegExp(
   String.raw`(?<![\w:\-\[\]/])((?:[a-z0-9-]+:)*)(text|bg|border(?:-[trblxy])?|ring|divide|outline|from|fill|stroke|placeholder)-${COLOR}(?:/(\d{1,3}|\[[\d.]+%?\]))?(?![\w\-/\[])`,
   'g'
 );

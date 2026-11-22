@@ -42,3 +42,12 @@ html[dir='rtl'] .text-xs {
 html[dir='rtl'] :is(.leading-none, .leading-tight, [class*='leading-[0'], [class*='leading-[1]']) {
   line-height: 1.45;
 }
+
+/* Mixed-script text. In a right-to-left page, a line written in English or
+ * made of numbers ("3 min", "5 | 3", "Peak 1200.") otherwise has its words
+ * and punctuation reordered. Each text element takes its direction from its
+ * own first letter instead, so Kurdish and Arabic read right to left and
+ * English and numbers read left to right. Layout direction is unchanged. */
+html[dir='rtl'] body *:not(svg, svg *) {
+  unicode-bidi: plaintext;
+}

@@ -152,8 +152,8 @@
     "undo": "Paşve",
     "redo": "Dîsa",
     "hint": "Alîkarî",
-    "soundOn": "Vekirî",
-    "soundOff": "Girtî",
+    "soundOn": "Deng",
+    "soundOff": "Bêdeng",
     "keys": "Bişkok",
     "moves": "Tevger",
     "chat": "Sohbet"
@@ -181,5 +181,67 @@
     "executed": "Hate darvekirin",
     "spared": "Hate efûkirin",
     "gameOver": "Lîstik qediya"
+  },
+  "header": {
+    "rating": "Pûan",
+    "viewProfile": "Profîlê bibîne",
+    "signIn": "Têkeve"
+  },
+  "aids": {
+    "title": "Alîkariyên textê",
+    "squareControl": "Kontrola çaran",
+    "squareControlDesc": "Nîşan dide ka her çar di bin kontrola kîjan aliyî de ye",
+    "weather": "Bandorên hewayê",
+    "weatherDesc": "Hewaya livok li ser textê",
+    "evalBar": "Barika nirxandinê",
+    "evalBarDesc": "Nîşan dide kî li pêş e",
+    "arrows": "Tîrên tevgerê",
+    "arrowsDesc": "Tîr ji bo xetereyan û tevgerên herî baş"
+  },
+  "moves": {
+    "opening": "Vekirin",
+    "empty": "Hîn tu tevger tune ne",
+    "emptyHint": "Li ser textê tevgerekê bike û nivîsa wê dê li vir xuya bibe.",
+    "copyFen": "FEN kopî bike",
+    "copyPgn": "PGN kopî bike"
+  },
+  "players": {
+    "you": "Lîstikvan (tu)",
+    "white": "Lîstikvanê spî",
+    "black": "Lîstikvanê reş",
+    "guest": "Mêvan"
+  },
+  "lobby": {
+    "title": "Lîstika serhêl",
+    "live": "Zindî",
+    "subtitle": "Zindî li dijî mirovên ji çar aliyê cîhanê bilîze, hevalekî bi koda odeyê vexwîne, an tevlî lîstikeke vekirî bibe.",
+    "quickMatch": "Lîstika bilez",
+    "createRoom": "Ode çêke",
+    "joinByCode": "Bi kodê tevlî bibe",
+    "rooms": "Ode",
+    "openGames": "Lîstikên vekirî ({{count}})",
+    "watchLive": "Zindî temaşe bike",
+    "leaderboard": "Tabloya pêşengan",
+    "respect": "Rêz",
+    "pts": "xal",
+    "chooseTime": "Dema lîstikê hilbijêre",
+    "bullet": "Gule",
+    "blitz": "Blitz",
+    "rapid": "Bilez",
+    "classical": "Klasîk",
+    "unlimited": "Bêsînor",
+    "minEach": "Ji bo her aliyî {{min}} deqe",
+    "increment": "+{{sec}} çirke ji bo her tevgerê",
+    "sep": ", ",
+    "noClock": "Bê demjimêr",
+    "findMatch": "Lîstikê bibîne ({{tc}})",
+    "howTitle": "Lîstika serhêl çawa dixebite",
+    "howClockTitle": "Demjimêra zindî:",
+    "howClock": "Demjimêra te di dora te de dixebite. Ger bonûsa demê hebe, her tevger wê zêde dike.",
+    "howRespectTitle": "Xalên rêzê:",
+    "howRespect": "Her serketin +30 xalên rêzê û +20 Elo dide te.",
+    "howWaitTitle": "Bê bendewarî:",
+    "howWait": "Ger niha tu lîstikvan ne vala be, tu dikarî yekser li dijî bota me bilîzî.",
+    "minShort": "{{min}} deq"
   }
 }

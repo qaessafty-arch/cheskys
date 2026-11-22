@@ -388,7 +388,7 @@ export const ChessAvatarModal: React.FC<ChessAvatarModalProps> = ({
         {/* Modal Header */}
         <div className="flex items-center justify-between pb-3 border-b border-white/10 mb-4 shrink-0">
           <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-2xl bg-gradient-to-tr from-[#8C2425] via-[#52673A] to-[#F5C453] text-[#F5C453] border border-[#F5C453]/40 shadow-lg">
+            <div className="p-2.5 rounded-2xl bg-gradient-to-tr from-[#8C2425] via-[#52673A] to-[#F5C453] text-white border border-[#F5C453]/40 shadow-lg">
               <Wand2 className="w-6 h-6" />
             </div>
             <div>

@@ -246,11 +246,17 @@ html[data-ui-style='apple']:not([dir='rtl']) body :is(button, input, select, tex
   letter-spacing: 0 !important;
 }
 
-/* Numbers line up: clocks, ratings, statistics */
+/* Numbers line up: clocks, ratings, statistics. They use the text face with
+ * tabular figures, as Apple apps do; a typewriter face is kept only for
+ * notation people copy (FEN, PGN, room codes) and keyboard keys. */
 [data-ui-style='apple'] :is(.font-mono, [class*='font-mono'], .tabular-nums) {
-  font-family: var(--ds-font-mono);
+  font-family: var(--ds-font-text);
   font-variant-numeric: tabular-nums;
   letter-spacing: 0;
+}
+
+[data-ui-style='apple'] :is(code, kbd, pre, samp, textarea.font-mono, input.font-mono, .room-code, [data-mono]) {
+  font-family: var(--ds-font-mono);
 }
 
 [data-ui-style='apple'] :is(.font-serif, [class*="font-['Cinzel"], [class*='font-[Cinzel']) {
@@ -549,3 +555,4 @@ html[data-ui-style='apple']:not([dir='rtl']) body :is(button, input, select, tex
     scroll-behavior: auto !important;
   }
 }
+

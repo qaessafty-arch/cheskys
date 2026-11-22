@@ -22,6 +22,7 @@ import { getRespectProfile, recordVictory, recordMercy } from './utils/respectSy
 import { useAuth } from './context/AuthContext';
 import { useRoom } from './context/RoomContext';
 import { useSettings } from './context/SettingsContext';
+import { BoardViewToggle } from './components/BoardViewToggle';
 import { normalizeRoomCode } from './utils/roomResolver';
 import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'motion/react';
@@ -825,7 +826,7 @@ export default function App() {
         totalTimeSeconds={timeControl.initialSeconds}
         isActive={isClockRunning && game.turn() === color}
         isWhite={isWhite}
-        playerName={isBot ? currentBot.name : isPlayer ? 'Player (You)' : isWhite ? 'White Player' : 'Black Player'}
+        playerName={isBot ? currentBot.name : isPlayer ? t('players.you', 'Player (You)') : isWhite ? t('players.white', 'White Player') : t('players.black', 'Black Player')}
         playerTitle={isBot ? currentBot.title : undefined}
         avatar={isBot ? currentBot.avatar : isWhite ? '♔' : '♚'}
         elo={isBot ? currentBot.elo : playerRating}
@@ -1139,7 +1140,7 @@ export default function App() {
                           <SpatialBoard game={displayGame} isFlipped={isBoardFlipped} boardTheme={settings.boardTheme} lastMove={lastMove} onMove={handleBoardMove} disabled={viewingMoveIndex !== -1 || isAiThinking || !!gameResult || isJudgmentModalOpen} showLegalMoves={settings.showLegalMoves} highlightLastMove={settings.highlightLastMove} onUnsupported={() => { setSettings(s => ({ ...s, boardView: '2d' })); toast.error('3D view needs WebGL, which this browser does not provide.'); }} />
                         </Suspense>
                       ) : (
-                        <ChessBoard game={displayGame} isFlipped={isBoardFlipped} boardTheme={settings.boardTheme} pieceTheme={settings.pieceTheme} whitePieceTheme={settings.whitePieceTheme} blackPieceTheme={settings.blackPieceTheme} showCoordinates={settings.showCoordinates} highlightLastMove={settings.highlightLastMove} showLegalMoves={settings.showLegalMoves} lastMove={lastMove} onMove={handleBoardMove} disabled={viewingMoveIndex !== -1 || isAiThinking || !!gameResult || isJudgmentModalOpen} showTerritory={settings.showTerritory} showWeather={settings.showWeather} />
+                        <ChessBoard allowSpatial={false} game={displayGame} isFlipped={isBoardFlipped} boardTheme={settings.boardTheme} pieceTheme={settings.pieceTheme} whitePieceTheme={settings.whitePieceTheme} blackPieceTheme={settings.blackPieceTheme} showCoordinates={settings.showCoordinates} highlightLastMove={settings.highlightLastMove} showLegalMoves={settings.showLegalMoves} lastMove={lastMove} onMove={handleBoardMove} disabled={viewingMoveIndex !== -1 || isAiThinking || !!gameResult || isJudgmentModalOpen} showTerritory={settings.showTerritory} showWeather={settings.showWeather} />
                       )}
                     </div>
                   </div>
@@ -1156,27 +1157,7 @@ export default function App() {
                 </div>
               </section>
               <aside aria-label="Game panel" className="flex flex-col gap-4 w-full max-w-[760px] mx-auto lg:max-w-none min-w-0">
-                <div className="flex items-center justify-between gap-3 px-1">
-                  <span className="text-[13px] text-[var(--ds-text-2,var(--text-muted))]">{t('board.view', 'Board view')}</span>
-                  <div role="radiogroup" aria-label={t('board.view', 'Board view')} className="flex items-center gap-0.5 p-0.5 rounded-[9px] bg-[var(--ds-fill,rgba(255,255,255,0.06))]">
-                    {([['2d', t('board.view2d', '2D')], ['3d', t('board.view3d', '3D Spatial')]] as const).map(([value, label]) => {
-                      const on = (settings.boardView ?? '2d') === value;
-                      return (
-                        <button
-                          key={value}
-                          type="button"
-                          role="radio"
-                          aria-checked={on}
-                          onClick={() => setSettings(s => ({ ...s, boardView: value }))}
-                          onMouseEnter={value === '3d' ? () => SpatialBoard.preload() : undefined}
-                          className={`px-3 py-1 rounded-[7px] text-[13px] font-medium transition-colors ${on ? 'bg-[var(--ds-elevated,rgba(255,255,255,0.14))] text-[var(--ds-text,#fff)] shadow-[0_1px_3px_rgba(0,0,0,0.2)]' : 'text-[var(--ds-text-2,rgba(255,255,255,0.6))] hover:text-[var(--ds-text,#fff)]'}`}
-                        >
-                          {label}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
+                <BoardViewToggle className="px-1" />
                 <div>
                   <GameControls onNewGame={() => setIsNewGameModalOpen(true)} onFlipBoard={() => setSettings(s => ({ ...s, flipBoard: !s.flipBoard }))} onUndo={handleUndo} onRedo={handleRedo} onResign={handleResign} onHint={handleGetHint} soundEnabled={settings.sound} onToggleSound={() => setSettings(s => ({ ...s, sound: !s.sound }))} canUndo={moveLogs.length > 0 && !gameResult && !isAiThinking && (activeMode as string) !== 'multiplayer' && (activeMode as string) !== 'puzzle' && (activeMode as string) !== 'online_match'} canRedo={redoStack.length > 0 && !gameResult && !isAiThinking && (activeMode as string) !== 'multiplayer' && (activeMode as string) !== 'puzzle' && (activeMode as string) !== 'online_match'} isAiMode={activeMode === 'ai'} onOpenShortcuts={() => setIsShortcutsModalOpen(true)} />
                 </div>

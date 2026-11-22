@@ -13,12 +13,23 @@ code as before. This page says what changed, how it works and what is not done.
 | Navigation | Home, Play, Puzzles, Analysis, Learn, Tournaments, Friends and Profile in the header on wide screens; a five-item tab bar on phones and tablets (`src/components/AppNav.tsx`). The side menu still holds everything. |
 | Board | Peshmerga is the default board. Five new board themes: Classic Ivory, Midnight, Titanium, Natural Wood and Minimal Silver, with quiet selected, last-move and check highlights. The board is sized to the viewport so both players stay on screen. |
 | Live game | Flat player rows with avatar, rating, captured pieces and clock; the side to move has an inverted clock, orange under 30 s, red under 10 s. Segmented Moves/Chat tabs; one filled button (New) and one red one (Resign). |
-| Spatial Chess Mode | Optional 3D board for games against the bots and pass-and-play (`src/components/SpatialBoard.tsx`): turned ceramic and graphite pieces, drag to rotate, tap to move, arced moves, set in a library room (`src/components/SpatialRoom.ts`: round table, shelves of books, tall window, armchairs, lamps) that is an evening library in Midnight and a daylit one in Daylight. 2D stays the default. Without WebGL it falls back to 2D. |
+| Spatial Chess Mode | Optional 3D board on every board in the app: games against the bots, pass-and-play, online games, puzzles, analysis, lessons and the editor (`src/components/SpatialBoard.tsx`). One 2D / 3D switch above each board (`src/components/BoardViewToggle.tsx`); the choice applies everywhere: turned ceramic and graphite pieces, drag to rotate, tap to move, arced moves, set in a library room (`src/components/SpatialRoom.ts`: round table, shelves of books, tall window, armchairs, lamps) that is an evening library in Midnight and a daylit one in Daylight. 2D stays the default. Without WebGL it falls back to 2D. |
 | Game over | Victory / Defeat / Draw from the player's side, with rating change (only when one was recorded), moves and duration; confetti only for a win and never with reduced motion. |
 | Reactions | Six reactions in online games (👏 Well played, 🔥 Brilliant, 😮 Wow, 🤝 Respect, 🤔 Thinking, 👑 Good game). They appear as chips in the sender's player row, never over the board. A 2.5 s cooldown and five per 30 s are enforced when sending and again when showing; only the two players' reactions are shown. |
 | Accessibility | Focus rings, reduced-motion support throughout the style, ARIA roles on tabs, switches and dialogs, sentence-case labels. |
 
 Real data only: profile ratings, peak, records, rating chart, badges and friends come from the player's own game log and friend list; the fake showcase games, sample spectators, seeded sample games and stock-photo avatars were removed (`src/utils/profileStats.ts`, `src/utils/avatar.ts`).
+
+Text and colour pass: in Daylight, white text on solid blue, green and red
+buttons stays white (the palette generator lists those fills); numbers use the
+text face with even-width digits instead of a typewriter face; English and
+numbers inside Kurdish or Arabic screens keep their own reading order
+(`src/styles/rtl-script.css`); the signature is a small chip that expands on
+hover; the header shows "Sign in" / "View profile" instead of a ping time; the
+profile no longer offers to challenge or befriend yourself or shows an invented
+bio, country or rank; puzzle difficulty badges are green, orange, red and
+purple; the Play page, the move list, the board aids and the player names are
+translated.
 
 Also fixed along the way: the header's "Private Room" button opened the login
 page; emotes in online games were shown twice; the signature badge read
@@ -43,13 +54,14 @@ Both generators share `scripts/palette-common.mjs`.
   reactions, the 3D board hint) is in Sorani, Kurmanji and Arabic, and so are
   game result reasons ("White resigned", "Draw by stalemate"). Reasons are still
   stored in English and translated when shown (`src/utils/resultReasons.ts`), so
-  older games and other players' clients keep working. Many older screens are
-  still English.
+  older games and other players' clients keep working. Some older screens
+  (rooms, tournaments, settings, profile details) are still English; they now
+  read correctly inside right-to-left layouts.
 - **Reactions were not tested end to end** with two live players; the limits
   are unit-tested (`src/utils/reactions.test.ts`). They travel through the
   existing online-match chat channel, so they need the Firestore rules deployed.
-- **Spatial Chess Mode** is offered in local games only. Online games stay 2D,
-  where speed and clarity matter most.
+- **Spatial Chess Mode** hides the side evaluation bar and the square-control
+  and weather overlays, which exist only on the 2D board.
 - **Profiles, puzzles, analysis and tournaments** use the new style but kept
   their layouts. Peak rating, favourite openings and a performance chart were
   not added to the profile.

@@ -11,7 +11,9 @@ import {
   loadDailyProgress, 
   saveDailyProgress, 
   generateDailyShareText,
-  DailyPuzzleData 
+  DailyPuzzleData,
+  difficultyBadgeClass,
+  streakLabel,
 } from '../utils/dailyPuzzles';
 import { ChessBoard } from './ChessBoard';
 import { soundManager } from '../utils/audio';
@@ -186,7 +188,7 @@ export const PuzzleMode: React.FC<PuzzleModeProps> = ({ settings }) => {
       {/* Top Header Mode Tabs: Daily Puzzle vs Tactics Trainer */}
       <div className="flex flex-col sm:flex-row items-center justify-between gap-3 glass-panel p-3 sm:p-4 rounded-3xl border border-[#F5C453]/30 shadow-xl">
         <div className="flex items-center gap-3">
-          <div className="p-2.5 rounded-2xl bg-gradient-to-tr from-[#8C2425] via-[#52673A] to-[#F5C453] text-[#F5C453] border border-[#F5C453]/40 shadow-md">
+          <div className="p-2.5 rounded-2xl bg-gradient-to-tr from-[#8C2425] via-[#52673A] to-[#F5C453] text-white border border-[#F5C453]/40 shadow-md">
             <Sun className="w-6 h-6" />
           </div>
           <div>
@@ -285,14 +287,14 @@ export const PuzzleMode: React.FC<PuzzleModeProps> = ({ settings }) => {
 
                 <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-300 text-xs font-black shadow-sm">
                   <Flame className="w-4 h-4 text-amber-400 animate-pulse" />
-                  <span>{dailyProgress.streak || (dailyProgress.solved ? 1 : 0)} Day Streak</span>
+                  <span>{streakLabel(dailyProgress.streak || (dailyProgress.solved ? 1 : 0))}</span>
                 </div>
               </div>
 
               {/* Daily Puzzle Title & Badges */}
               <div className="flex items-center gap-2 mb-2 flex-wrap">
-                <span className="px-2.5 py-0.5 rounded-lg bg-[#8C2425]/40 text-[#F5C453] text-[11px] font-black border border-[#F5C453]/30">
-                  {dailyPuzzle.difficulty} ({dailyPuzzle.rating} Elo)
+                <span className={`px-2.5 py-0.5 rounded-lg text-[11px] font-black border ${difficultyBadgeClass(dailyPuzzle.difficulty)}`}>
+                  {dailyPuzzle.difficulty} · {dailyPuzzle.rating} Elo
                 </span>
                 <span className="px-2.5 py-0.5 rounded-lg bg-[#52673A]/40 text-emerald-300 text-[11px] font-bold border border-emerald-500/30">
                   {dailyPuzzle.theme}
@@ -307,7 +309,7 @@ export const PuzzleMode: React.FC<PuzzleModeProps> = ({ settings }) => {
                 <div className="p-3 rounded-2xl bg-white/[0.04] border border-[#F5C453]/20 text-xs text-[#DFD0B0]/90 mb-3 flex items-start gap-2">
                   <span className="text-sm shrink-0">🏔️</span>
                   <div>
-                    <span className="font-bold text-[#F5C453]">Did You Know? </span>
+                    <span className="font-bold text-[#F5C453]">From the game: </span>
                     <span>{dailyPuzzle.loreContext}</span>
                   </div>
                 </div>

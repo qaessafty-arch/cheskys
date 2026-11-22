@@ -1,4 +1,5 @@
 import React, { useRef, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { MoveLog, OpeningInfo, MoveClassification } from '../types/chess';
 import { Copy, Check, BookOpen, Layers } from 'lucide-react';
 
@@ -29,6 +30,7 @@ export const MoveHistory: React.FC<MoveHistoryProps> = ({
   pgn,
   fen
 }) => {
+  const { t } = useTranslation();
   const scrollRef = useRef<HTMLDivElement>(null);
   const activeMoveRef = useRef<HTMLButtonElement | null>(null);
   const latestMoveRef = useRef<HTMLButtonElement | null>(null);
@@ -125,7 +127,7 @@ export const MoveHistory: React.FC<MoveHistoryProps> = ({
                 </span>
               </div>
             ) : (
-              <span className="text-[10px] font-black uppercase tracking-[0.2em] text-[#94A3B8] opacity-50">Opening Analysis</span>
+              <span className="text-[11px] font-semibold text-[#94A3B8]">{t('moves.opening', 'Opening')}</span>
             )}
           </div>
         </div>
@@ -133,15 +135,15 @@ export const MoveHistory: React.FC<MoveHistoryProps> = ({
         <div className="flex items-center gap-2">
           <button
             onClick={handleCopyFen}
-            className="px-2 py-1.5 rounded-lg bg-[#0B0F19] border border-[#1F293D] text-[10px] font-black text-[#94A3B8] hover:text-[#F59E0B] hover:border-[#F59E0B]/30 transition-all interactive-btn uppercase tracking-tighter"
-            title="Copy FEN string"
+            className="px-2 py-1.5 rounded-lg bg-white/5 border border-white/10 text-[10px] font-black text-[#94A3B8] hover:text-[#F59E0B] hover:border-[#F59E0B]/30 transition-all interactive-btn uppercase tracking-tighter"
+            title={t('moves.copyFen', 'Copy FEN')}
           >
             {copiedFen ? <Check className="w-3.5 h-3.5 text-[#10B981]" /> : 'FEN'}
           </button>
           <button
             onClick={handleCopyPgn}
-            className="p-1.5 rounded-lg bg-[#0B0F19] border border-[#1F293D] text-[#94A3B8] hover:text-[#F59E0B] hover:border-[#F59E0B]/30 transition-all interactive-btn"
-            title="Copy PGN notation"
+            className="p-1.5 rounded-lg bg-white/5 border border-white/10 text-[#94A3B8] hover:text-[#F59E0B] hover:border-[#F59E0B]/30 transition-all interactive-btn"
+            title={t('moves.copyPgn', 'Copy PGN')}
           >
             {copiedPgn ? <Check className="w-3.5 h-3.5 text-[#10B981]" /> : <Copy className="w-3.5 h-3.5" />}
           </button>
@@ -153,9 +155,9 @@ export const MoveHistory: React.FC<MoveHistoryProps> = ({
         {movePairs.length === 0 ? (
           <div className="h-full flex flex-col items-center justify-center text-center text-[#94A3B8] py-10 gap-3 px-6">
             <Layers className="w-9 h-9 stroke-[1] opacity-25" />
-            <span className="text-[10px] font-black uppercase tracking-widest opacity-60">No moves yet</span>
-            <span className="text-[10px] font-mono opacity-40 leading-relaxed">
-              Play a move on the board and the notation will appear here.
+            <span className="text-xs font-semibold opacity-80">{t('moves.empty', 'No moves yet')}</span>
+            <span className="text-[11px] opacity-70 leading-relaxed">
+              {t('moves.emptyHint', 'Play a move on the board and the notation will appear here.')}
             </span>
           </div>
         ) : (

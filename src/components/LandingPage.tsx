@@ -184,7 +184,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             <span className="flex items-center gap-2 text-xs font-bold text-emerald-400">
               <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping" />
               <Radio className="w-3.5 h-3.5" />
-              <span>LIVE SERVER</span>
+              <span>Live server</span>
             </span>
             <span className="text-xs text-white/60 font-mono hidden sm:inline">
               Latency: <strong className="text-white">{latencyMs}ms</strong>

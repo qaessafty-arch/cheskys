@@ -194,7 +194,7 @@ export const AnalysisPanel: React.FC<AnalysisPanelProps> = ({
     <PanelContainer className="flex flex-col lg:flex-row items-center lg:items-start justify-center gap-5">
       {/* Board & Eval Bar */}
       <div className="flex items-stretch justify-center gap-2 sm:gap-3 w-full lg:flex-1 lg:max-w-[640px]">
-        {settings.showEvalBar && (
+        {settings.showEvalBar && settings.boardView !== '3d' && (
           <div className="w-5 sm:w-8 shrink-0 flex glass-premium overflow-hidden !rounded-xl border-white/10">
             <EvalBar score={evalScore} isFlipped={isFlipped} mateIn={mateIn} />
           </div>

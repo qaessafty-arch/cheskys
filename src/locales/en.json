@@ -152,8 +152,8 @@
     "undo": "Undo",
     "redo": "Redo",
     "hint": "Hint",
-    "soundOn": "On",
-    "soundOff": "Off",
+    "soundOn": "Sound",
+    "soundOff": "Muted",
     "keys": "Keys",
     "moves": "Moves",
     "chat": "Chat"
@@ -181,5 +181,67 @@
     "executed": "Executed",
     "spared": "Spared",
     "gameOver": "Game over"
+  },
+  "header": {
+    "rating": "Rating",
+    "viewProfile": "View profile",
+    "signIn": "Sign in"
+  },
+  "aids": {
+    "title": "Board Aids",
+    "squareControl": "Square Control",
+    "squareControlDesc": "Shows which side controls each square",
+    "weather": "Weather Effects",
+    "weatherDesc": "Animated weather on the board",
+    "evalBar": "Eval Bar",
+    "evalBarDesc": "Shows who is winning",
+    "arrows": "Move Arrows",
+    "arrowsDesc": "Arrows for threats and best moves"
+  },
+  "moves": {
+    "opening": "Opening",
+    "empty": "No moves yet",
+    "emptyHint": "Play a move on the board and the notation will appear here.",
+    "copyFen": "Copy FEN",
+    "copyPgn": "Copy PGN"
+  },
+  "players": {
+    "you": "Player (You)",
+    "white": "White Player",
+    "black": "Black Player",
+    "guest": "Guest"
+  },
+  "lobby": {
+    "title": "Play Online",
+    "live": "Live",
+    "subtitle": "Play live against people around the world, invite a friend with a room code, or join an open game.",
+    "quickMatch": "Quick Match",
+    "createRoom": "Create Room",
+    "joinByCode": "Join by Code",
+    "rooms": "Rooms",
+    "openGames": "Open Games ({{count}})",
+    "watchLive": "Watch Live",
+    "leaderboard": "Leaderboard",
+    "respect": "Respect",
+    "pts": "pts",
+    "chooseTime": "Choose a Time Control",
+    "bullet": "Bullet",
+    "blitz": "Blitz",
+    "rapid": "Rapid",
+    "classical": "Classical",
+    "unlimited": "Unlimited",
+    "minEach": "{{min}} min each",
+    "increment": "+{{sec}}s a move",
+    "sep": ", ",
+    "noClock": "No clock",
+    "findMatch": "Find Match ({{tc}})",
+    "howTitle": "How Online Play Works",
+    "howClockTitle": "Live Clock:",
+    "howClock": "Your clock runs on your turn. Each move adds the time bonus, if there is one.",
+    "howRespectTitle": "Respect Points:",
+    "howRespect": "A win gives you +30 Respect Points and +20 Elo.",
+    "howWaitTitle": "No Waiting:",
+    "howWait": "If no player is free right now, you can play our bot straight away.",
+    "minShort": "{{min}} min"
   }
 }

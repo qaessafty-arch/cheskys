@@ -12,7 +12,9 @@ import {
   saveDailyProgress,
   getTimeUntilNextDailyPuzzle,
   getMonthlyCalendarDays,
-  generateDailyShareText
+  generateDailyShareText,
+  difficultyBadgeClass,
+  streakLabel,
 } from '../utils/dailyPuzzles';
 import { ChessBoard } from './ChessBoard';
 import { soundManager } from '../utils/audio';
@@ -419,7 +421,7 @@ export const DailyPuzzleView: React.FC<DailyPuzzleViewProps> = ({
                   </div>
                   <div className="px-3 py-1 rounded-xl bg-[#8C2425]/30 border border-[#8C2425]/50 text-rose-200 text-xs font-black flex items-center gap-1.5 shadow-sm">
                     <Flame className="w-3.5 h-3.5 text-amber-400 animate-pulse" />
-                    <span>{dailyProgress.streak || 1} Day Streak</span>
+                    <span>{streakLabel(dailyProgress.streak || 1)}</span>
                   </div>
                 </div>
 
@@ -501,20 +503,20 @@ export const DailyPuzzleView: React.FC<DailyPuzzleViewProps> = ({
               {dailyProgress.solved ? (
                 <div className="flex items-center gap-1.5 text-xs font-black text-emerald-400 bg-emerald-950/60 px-2.5 py-1 rounded-full border border-emerald-500/40 shadow-sm">
                   <CheckCircle2 className="w-3.5 h-3.5" />
-                  <span>SOLVED</span>
+                  <span>Solved</span>
                 </div>
               ) : (
                 <div className="flex items-center gap-1.5 text-xs font-bold text-[#F5C453] bg-[#52673A]/30 px-2.5 py-1 rounded-full border border-[#F5C453]/30">
                   <Zap className="w-3.5 h-3.5 text-[#F5C453]" />
-                  <span>UNSOLVED</span>
+                  <span>Unsolved</span>
                 </div>
               )}
             </div>
 
             {/* Badges & Difficulty */}
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="px-2.5 py-0.5 rounded-lg bg-[#8C2425]/50 text-[#F5C453] text-[11px] font-black border border-[#F5C453]/30 shadow-sm">
-                {dailyPuzzle.difficulty} ({dailyPuzzle.rating} Elo)
+              <span className={`px-2.5 py-0.5 rounded-lg text-[11px] font-black border ${difficultyBadgeClass(dailyPuzzle.difficulty)}`}>
+                {dailyPuzzle.difficulty} · {dailyPuzzle.rating} Elo
               </span>
               <span className="px-2.5 py-0.5 rounded-lg bg-[#52673A]/50 text-emerald-300 text-[11px] font-bold border border-emerald-500/30 shadow-sm">
                 {dailyPuzzle.theme}
@@ -534,7 +536,7 @@ export const DailyPuzzleView: React.FC<DailyPuzzleViewProps> = ({
             {dailyPuzzle.loreContext && (
               <div className="p-3.5 rounded-2xl bg-white/[0.04] border border-[#F5C453]/25 text-xs text-[#DFD0B0]/90 space-y-1">
                 <div className="flex items-center gap-1.5 font-bold text-[#F5C453]">
-                  <span>🏔️ Did You Know?</span>
+                  <span>From the game</span>
                 </div>
                 <p className="text-[11px] leading-relaxed text-[#DFD0B0]/80">{dailyPuzzle.loreContext}</p>
               </div>

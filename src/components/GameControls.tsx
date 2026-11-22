@@ -143,7 +143,7 @@ export const GameControls: React.FC<GameControlsProps> = ({
           title="Toggle Sound (Hotkey: S or M)"
         >
           {soundEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4 opacity-40" />}
-          <span className="text-[10px] font-black uppercase tracking-tighter truncate">{soundEnabled ? t('controls.soundOn', 'On') : t('controls.soundOff', 'Off')}</span>
+          <span className="text-[10px] font-black uppercase tracking-tighter truncate">{soundEnabled ? t('controls.soundOn', 'Sound') : t('controls.soundOff', 'Muted')}</span>
         </GlassButton>
       </motion.div>
 

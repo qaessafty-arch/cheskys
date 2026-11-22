@@ -112,7 +112,10 @@ const THEME_LABELS: Record<string, string> = {
   opening_italian: 'openings',
   prophylaxis: 'prophylaxis'
 };
-const themeLabel = (theme: string) => THEME_LABELS[theme] || theme.replace(/_/g, ' ');
+const themeLabel = (theme: string) => {
+  const label = THEME_LABELS[theme] || theme.replace(/_/g, ' ');
+  return label.charAt(0).toUpperCase() + label.slice(1);
+};
 
 /** Few pieces and no queens: the side to move should think in endgame terms. */
 const isEndgame = (game: Chess) => {
@@ -801,7 +804,7 @@ export const CoachPanel: React.FC<CoachPanelProps> = ({
   return (
     <PanelContainer className="flex flex-col lg:flex-row items-center lg:items-start justify-center gap-5">
       <div className="flex items-stretch justify-center gap-2 sm:gap-3 w-full lg:flex-1 lg:max-w-[640px]">
-        {settings.showEvalBar && (
+        {settings.showEvalBar && settings.boardView !== '3d' && (
           <div className="w-5 sm:w-8 shrink-0 flex glass-premium overflow-hidden !rounded-xl border-white/10">
             <EvalBar score={evalScore} isFlipped={isFlipped} mateIn={evalMate} />
           </div>
@@ -836,7 +839,7 @@ export const CoachPanel: React.FC<CoachPanelProps> = ({
               coachProfile.strength === 'intermediate' ? 'bg-green-500/20 text-green-400 border border-green-500/40' :
               'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40'
             }`}>
-              {coachProfile.strength}
+              {coachProfile.strength.charAt(0).toUpperCase() + coachProfile.strength.slice(1)}
             </span>
             }
           />
@@ -977,7 +980,7 @@ export const CoachPanel: React.FC<CoachPanelProps> = ({
                 <Target className="w-4 h-4 text-emerald-400" />
                 <span className="font-black text-xs text-white uppercase tracking-wider">Training</span>
               </div>
-              <span className="text-[11px] text-white/50 font-mono">{remaining} of {TRAINING_EXERCISES.length} to solve</span>
+              <span className="text-[11px] text-white/50 font-mono">{remaining === 0 ? 'All solved' : `${remaining} left of ${TRAINING_EXERCISES.length}`}</span>
             </div>
             <div className="space-y-1.5">
               {visibleExercises.map(ex => {
@@ -1012,7 +1015,7 @@ export const CoachPanel: React.FC<CoachPanelProps> = ({
                         <div className="min-w-0">
                           <div className="text-xs font-black text-white truncate">{ex.title}</div>
                           <div className="text-[11px] text-white/55 truncate">
-                            {themeLabel(ex.theme)} · {ex.difficulty}
+                            {themeLabel(ex.theme)} · {ex.difficulty.charAt(0).toUpperCase() + ex.difficulty.slice(1)}
                             {rec?.bestTimeMs ? ` · best ${Math.max(1, Math.round(rec.bestTimeMs / 1000))}s` : ''}
                           </div>
                         </div>
