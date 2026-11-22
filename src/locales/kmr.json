@@ -113,7 +113,16 @@
     "view3d": "Sêdîmenî",
     "thinking": "Difikire…",
     "spatialHint": "Ji bo zivirandinê bikişîne · Li kevirekî, paşê li çargoşeyekê bitikîne",
-    "spatialLabel": "Textê şetrencê yê sêdîmenî. Ji bo zivirandinê bikişîne; ji bo tevgerê li kevirekî, paşê li çargoşeyekê bitikîne."
+    "spatialLabel": "Textê şetrencê yê sêdîmenî. Ji bo zivirandinê bikişîne; ji bo tevgerê li kevirekî, paşê li çargoşeyekê bitikîne.",
+    "room": "Ode",
+    "roomLibrary": "Pirtûkxane",
+    "roomHall": "Salona mezin",
+    "roomTerrace": "Eywan",
+    "roomStudio": "Stûdyo",
+    "light": "Ronahî",
+    "lightAuto": "Otomatîk",
+    "lightDay": "Roj",
+    "lightNight": "Şev"
   },
   "result": {
     "victory": "Serkeftin",
