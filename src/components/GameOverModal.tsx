@@ -5,6 +5,7 @@ import { Crown, RefreshCw, Compass, Award, X, GraduationCap, Flag, Handshake, Ch
 import confetti from 'canvas-confetti';
 import { AiMangaRecap } from './AiMangaRecap';
 import { useTranslation } from 'react-i18next';
+import { translateReason } from '../utils/resultReasons';
 
 interface GameOverModalProps {
   result: GameResult;
@@ -154,7 +155,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
         <p className="mt-1 text-[15px] text-[var(--ds-text-2,#94a3b8)]">
           {/* bdi keeps the score and the (English) reason in order inside right-to-left text */}
           <bdi dir="ltr" className="tabular-nums text-[var(--ds-text,#fff)]">{score}</bdi>{' '}
-          <bdi>{result.reason}{encouragement ? '.' : ''}</bdi>
+          <bdi>{translateReason(result.reason, t)}{encouragement ? '.' : ''}</bdi>
           {encouragement && <> {encouragement}</>}
         </p>
 

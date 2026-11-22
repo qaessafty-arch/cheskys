@@ -157,5 +157,29 @@
     "keys": "المفاتيح",
     "moves": "النقلات",
     "chat": "الدردشة"
+  },
+  "reasons": {
+    "white": "الأبيض",
+    "black": "الأسود",
+    "checkmate": "كش مات",
+    "checkmateWins": "كش مات — فاز {{side}}",
+    "resigned": "استسلم {{side}}",
+    "resignedNamed": "استسلم {{name}}",
+    "resignation": "استسلام",
+    "timeout": "انتهى وقت {{side}}",
+    "timeoutPlain": "انتهى الوقت",
+    "timeoutNoMaterial": "انتهى وقت {{side}}، لكن {{other}} لا يستطيع إعطاء كش مات",
+    "timeoutDraw": "انتهى الوقت، لكن كش مات كان مستحيلاً — تعادل",
+    "stalemate": "تعادل بالجمود",
+    "repetition": "تعادل بالتكرار الثلاثي",
+    "insufficientMaterial": "تعادل لعدم كفاية القطع",
+    "fiftyMoves": "تعادل بقاعدة الخمسين نقلة",
+    "drawn": "انتهت المباراة بالتعادل",
+    "agreed": "تعادل بالاتفاق",
+    "cancelled": "أُلغيت المباراة",
+    "abandoned": "غادر الخصم المباراة",
+    "executed": "أُعدم",
+    "spared": "عُفي عنه",
+    "gameOver": "انتهت المباراة"
   }
 }

@@ -38,8 +38,11 @@ Both generators share `scripts/palette-common.mjs`.
 
 - **Translations need a native speaker's check.** Everything added in the
   redesign (navigation, board view, game controls and tabs, game-over screen,
-  reactions, the 3D board hint) is in Sorani, Kurmanji and Arabic. Game result
-  reasons such as "White resigned" and many older screens are still English.
+  reactions, the 3D board hint) is in Sorani, Kurmanji and Arabic, and so are
+  game result reasons ("White resigned", "Draw by stalemate"). Reasons are still
+  stored in English and translated when shown (`src/utils/resultReasons.ts`), so
+  older games and other players' clients keep working. Many older screens are
+  still English.
 - **Reactions were not tested end to end** with two live players; the limits
   are unit-tested (`src/utils/reactions.test.ts`). They travel through the
   existing online-match chat channel, so they need the Firestore rules deployed.

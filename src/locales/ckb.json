@@ -157,5 +157,29 @@
     "keys": "کلیلەکان",
     "moves": "جووڵەکان",
     "chat": "گفتوگۆ"
+  },
+  "reasons": {
+    "white": "سپی",
+    "black": "ڕەش",
+    "checkmate": "کشمات",
+    "checkmateWins": "کشمات — {{side}} بردییەوە",
+    "resigned": "{{side}} دەستبەردار بوو",
+    "resignedNamed": "{{name}} دەستبەردار بوو",
+    "resignation": "دەستبەرداربوون",
+    "timeout": "کاتی {{side}} تەواو بوو",
+    "timeoutPlain": "کات تەواو بوو",
+    "timeoutNoMaterial": "کاتی {{side}} تەواو بوو، بەڵام {{other}} ناتوانێت کشمات بکات",
+    "timeoutDraw": "کات تەواو بوو، بەڵام کشمات مەحاڵ بوو — یەکسان",
+    "stalemate": "یەکسان بە پات",
+    "repetition": "یەکسان بە سێجار دووبارەبوونەوە",
+    "insufficientMaterial": "یەکسان بەهۆی کەمی پارچە",
+    "fiftyMoves": "یەکسان بە یاسای پەنجا جووڵە",
+    "drawn": "یاری یەکسان بوو",
+    "agreed": "یەکسان بە ڕێککەوتن",
+    "cancelled": "یاری هەڵوەشایەوە",
+    "abandoned": "ڕکابەر یارییەکەی جێهێشت",
+    "executed": "لەناوبرا",
+    "spared": "لێخۆشبوون",
+    "gameOver": "یاری تەواو بوو"
   }
 }

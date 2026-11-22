@@ -1,4 +1,6 @@
 import React, { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
+import { translateReason } from '../utils/resultReasons';
 import { PanelContainer } from './PanelContainer';
 import { 
   MatchLogRecord, 
@@ -50,6 +52,7 @@ export const LoggingView: React.FC<LoggingViewProps> = ({
   settings,
   onOpenAnalysisWithFen
 }) => {
+  const { t } = useTranslation();
   const { profile, user } = useAuth();
   const [activeTab, setActiveTab] = useState<'matches' | 'audit' | 'import'>('matches');
   const [logs, setLogs] = useState<MatchLogRecord[]>(() => getLocalGameLogs());
@@ -397,7 +400,7 @@ export const LoggingView: React.FC<LoggingViewProps> = ({
                             </span>
                           </div>
                           <div className="text-[11px] text-[#DFD0B0]/60 line-clamp-1">
-                            {log.reason}
+                            {translateReason(log.reason, t)}
                           </div>
                           <div className="text-[10px] text-white/40 font-mono mt-0.5">
                             {new Date(log.date).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' })} • {log.movesCount} moves
@@ -454,7 +457,7 @@ export const LoggingView: React.FC<LoggingViewProps> = ({
                   <div className="space-y-2 text-xs">
                     <div className="flex justify-between py-1 border-b border-white/5">
                       <span className="text-white/60">How It Ended</span>
-                      <span className="text-white font-bold">{selectedLog.reason}</span>
+                      <span className="text-white font-bold">{translateReason(selectedLog.reason, t)}</span>
                     </div>
                     <div className="flex justify-between py-1 border-b border-white/5">
                       <span className="text-white/60">Move Count</span>

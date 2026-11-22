@@ -157,5 +157,29 @@
     "keys": "Bişkok",
     "moves": "Tevger",
     "chat": "Sohbet"
+  },
+  "reasons": {
+    "white": "Spî",
+    "black": "Reş",
+    "checkmate": "Şahmat",
+    "checkmateWins": "Şahmat — {{side}} qezenc kir",
+    "resigned": "{{side}} dev ji lîstikê berda",
+    "resignedNamed": "{{name}} dev ji lîstikê berda",
+    "resignation": "Devberdan",
+    "timeout": "Dema {{side}} qediya",
+    "timeoutPlain": "Dem qediya",
+    "timeoutNoMaterial": "Dema {{side}} qediya, lê {{other}} nikare şahmat bike",
+    "timeoutDraw": "Dem qediya, lê şahmat ne gengaz bû — wekhev",
+    "stalemate": "Wekhev bi pat",
+    "repetition": "Wekhev bi sê caran dubarebûnê",
+    "insufficientMaterial": "Wekhev ji ber kêmbûna keviran",
+    "fiftyMoves": "Wekhev bi qaîdeya pêncî tevgeran",
+    "drawn": "Lîstik wekhev bû",
+    "agreed": "Wekhev bi lihevkirinê",
+    "cancelled": "Lîstik hate betalkirin",
+    "abandoned": "Hevrik ji lîstikê derket",
+    "executed": "Hate darvekirin",
+    "spared": "Hate efûkirin",
+    "gameOver": "Lîstik qediya"
   }
 }

@@ -60,6 +60,8 @@ import { ModernFloatingControls } from './multiplayer/ModernFloatingControls';
 import { ModernSpectatorWidget } from './multiplayer/ModernSpectatorWidget';
 import { ReactionBar, ReactionChips } from './ReactionBar';
 import { reactionAllowed } from '../utils/reactions';
+import { translateReason } from '../utils/resultReasons';
+import { useTranslation } from 'react-i18next';
 
 interface FloatingEmote {
   id: string;
@@ -83,6 +85,7 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
   onOpenChatWithOpponent,
   isSpectatorMode = false
 }) => {
+  const { t } = useTranslation();
   const { profile, user, updateRespectMetrics } = useAuth();
   const [session, setSession] = useState<OnlineMatchSession | null>(null);
   const [loadState, setLoadState] = useState<'loading' | 'ready' | 'missing'>('loading');
@@ -654,7 +657,7 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
         const now = Date.now();
         const times = emoteTimesRef.current.get(lastMsg.senderUid) ?? [];
         if (!reactionAllowed(times, now).ok) return;
-        emoteTimesRef.current.set(lastMsg.senderUid, [...times.filter(t => now - t < 60_000), now]);
+        emoteTimesRef.current.set(lastMsg.senderUid, [...times.filter(time => now - time < 60_000), now]);
         const isMsgMe = lastMsg.senderUid === myUid;
         if (isMuted && !isMsgMe) return;
         if (!isMsgMe) soundManager.playEmote();
@@ -1660,7 +1663,7 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
                     Match Cancelled
                   </h2>
                   <p className="text-xs font-black text-[#94A3B8] uppercase tracking-[0.2em] mb-6 opacity-80">
-                    {session?.reason || 'The match was cancelled before it started. Your rating did not change.'}
+                    {session?.reason ? translateReason(session.reason, t) : 'The match was cancelled before it started. Your rating did not change.'}
                   </p>
                   <button
                     onClick={onClose}

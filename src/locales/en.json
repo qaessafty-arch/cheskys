@@ -157,5 +157,29 @@
     "keys": "Keys",
     "moves": "Moves",
     "chat": "Chat"
+  },
+  "reasons": {
+    "white": "White",
+    "black": "Black",
+    "checkmate": "Checkmate",
+    "checkmateWins": "Checkmate — {{side}} wins",
+    "resigned": "{{side}} resigned",
+    "resignedNamed": "{{name}} resigned",
+    "resignation": "Resignation",
+    "timeout": "{{side}} ran out of time",
+    "timeoutPlain": "Out of time",
+    "timeoutNoMaterial": "{{side}} ran out of time, but {{other}} cannot checkmate",
+    "timeoutDraw": "Out of time, but no checkmate was possible — draw",
+    "stalemate": "Draw by stalemate",
+    "repetition": "Draw by threefold repetition",
+    "insufficientMaterial": "Draw by insufficient material",
+    "fiftyMoves": "Draw by the fifty-move rule",
+    "drawn": "Game drawn",
+    "agreed": "Draw agreed",
+    "cancelled": "Match cancelled",
+    "abandoned": "Opponent left the game",
+    "executed": "Executed",
+    "spared": "Spared",
+    "gameOver": "Game over"
   }
 }
