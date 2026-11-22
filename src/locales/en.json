@@ -113,7 +113,16 @@
     "view3d": "3D Spatial",
     "thinking": "Thinking…",
     "spatialHint": "Drag to rotate · Tap a piece, then a square",
-    "spatialLabel": "3D chess board. Drag to rotate; tap a piece, then a square, to move."
+    "spatialLabel": "3D chess board. Drag to rotate; tap a piece, then a square, to move.",
+    "room": "Room",
+    "roomLibrary": "Library",
+    "roomHall": "Grand hall",
+    "roomTerrace": "Terrace",
+    "roomStudio": "Studio",
+    "light": "Light",
+    "lightAuto": "Auto",
+    "lightDay": "Day",
+    "lightNight": "Night"
   },
   "result": {
     "victory": "Victory",

@@ -1,8 +1,10 @@
 /**
  * Spatial Chess Mode: a 3D board for relaxed and immersive play.
  *
- * Pieces are turned from Staunton-like profiles (no model files to download):
- * ceramic white, metallic graphite black. Drag to rotate the camera, tap or
+ * Pieces are turned Staunton shapes (no model files to download): ivory
+ * white, polished ebony black. The board shows the chosen board theme as a
+ * real object (wood, marble or stone squares in a frame), set in a room the
+ * player can change. Drag to rotate the camera, tap or
  * click to move. Moves go through the same `onMove(from, to)` as the 2D board,
  * so legality, promotion and every rule stay in the existing game logic.
  *
@@ -13,10 +15,16 @@ import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { Chess, Move, Square } from 'chess.js';
 import { BoardThemeId } from '../types/chess';
 import { useTranslation } from 'react-i18next';
-import { buildRoom, Room, RoomMood } from './SpatialRoom';
+import { useSettings } from '../context/SettingsContext';
+import { buildRoom, Room, RoomKind, RoomMood, ROOM_KINDS } from './SpatialRoom';
+import type { CameraPreset } from './room/kit';
+import { BoardLook, boardLook, mixHex } from '../utils/boardPalette';
+import { glyphTexture, marbleTexture, sunTexture, woodTexture } from './spatialTextures';
+import { PiecePart, pieceParts } from './spatialPieces';
 
 interface SpatialBoardProps {
   game: Chess;
@@ -31,87 +39,149 @@ interface SpatialBoardProps {
   onUnsupported?: () => void;
 }
 
-/** Square colours per board theme; unknown themes use Classic Ivory. */
-const BOARD_COLORS: Partial<Record<BoardThemeId, [string, string]>> = {
-  ivory: ['#F0E9DA', '#B7977A'],
-  'apple-midnight': ['#8E97A8', '#4E5768'],
-  titanium: ['#D9D6D0', '#8F8B84'],
-  'natural-wood': ['#EBD3AE', '#B5835A'],
-  silver: ['#F2F3F5', '#B9BFC9'],
-  peshmerga: ['#DFD0B0', '#435433'],
-  ukh: ['#E8EEF5', '#1A3B5C'],
-  emerald: ['#EEEED2', '#769656'],
-  wood: ['#E2C499', '#9C6A38'],
-  ocean: ['#DEE3E6', '#678292'],
-  marble: ['#E8EBF0', '#8CA2B0'],
-  classic: ['#F0D9B5', '#B58863'],
-};
-
 const FILES = 'abcdefgh';
 const squareToXZ = (sq: string): [number, number] => [FILES.indexOf(sq[0]) - 3.5, -(Number(sq[1]) - 4.5)];
 
 /* ------------------------------------------------------------------ *
- * Piece geometry
+ * The physical board: squares in the theme's material, a frame, an inlay
+ * line, coordinates and (for some themes) an emblem
  * ------------------------------------------------------------------ */
 
-const lathe = (points: [number, number][]) =>
-  new THREE.LatheGeometry(points.map(([r, y]) => new THREE.Vector2(r, y)), 48);
-
-const BASE: [number, number][] = [[0, 0], [0.37, 0], [0.38, 0.03], [0.37, 0.07], [0.32, 0.1], [0.3, 0.13]];
-
-function pieceParts(type: string): THREE.BufferGeometry[] {
-  switch (type) {
-    case 'p':
-      return [
-        lathe([...BASE, [0.2, 0.22], [0.14, 0.38], [0.21, 0.42], [0.21, 0.45], [0.12, 0.48], [0, 0.48]]),
-        new THREE.SphereGeometry(0.15, 32, 24).translate(0, 0.6, 0),
-      ];
-    case 'r': {
-      const parts: THREE.BufferGeometry[] = [lathe([...BASE, [0.25, 0.2], [0.21, 0.6], [0.27, 0.64], [0.27, 0.8], [0.19, 0.8], [0.19, 0.74], [0, 0.74]])];
-      for (let i = 0; i < 4; i++) {
-        const merlon = new THREE.BoxGeometry(0.11, 0.09, 0.08);
-        merlon.translate(0, 0.845, 0.22);
-        merlon.rotateY((i * Math.PI) / 2);
-        parts.push(merlon);
-      }
-      return parts;
-    }
-    case 'b':
-      return [
-        lathe([...BASE, [0.21, 0.22], [0.12, 0.62], [0.2, 0.66], [0.2, 0.69], [0.11, 0.72], [0, 0.72]]),
-        new THREE.SphereGeometry(0.15, 32, 24).scale(1, 1.35, 1).translate(0, 0.88, 0),
-        new THREE.SphereGeometry(0.045, 16, 12).translate(0, 1.11, 0),
-      ];
-    case 'q':
-      return [
-        lathe([...BASE, [0.25, 0.22], [0.13, 0.78], [0.24, 0.83], [0.24, 0.86], [0.15, 0.9], [0.22, 1.04], [0.17, 1.04], [0.1, 0.98], [0, 0.98]]),
-        new THREE.SphereGeometry(0.065, 20, 16).translate(0, 1.07, 0),
-      ];
-    case 'k':
-      return [
-        lathe([...BASE, [0.26, 0.22], [0.14, 0.84], [0.25, 0.89], [0.25, 0.92], [0.16, 0.96], [0.2, 1.05], [0.12, 1.1], [0, 1.1]]),
-        new THREE.BoxGeometry(0.06, 0.24, 0.06).translate(0, 1.21, 0),
-        new THREE.BoxGeometry(0.18, 0.06, 0.06).translate(0, 1.24, 0),
-      ];
-    case 'n': {
-      const shape = new THREE.Shape();
-      const pts: [number, number][] = [
-        [-0.2, 0.16], [0.2, 0.16], [0.19, 0.34], [0.1, 0.46], [0.29, 0.6], [0.33, 0.71], [0.27, 0.76],
-        [0.13, 0.86], [0.07, 0.99], [0.0, 0.9], [-0.13, 0.84], [-0.2, 0.62], [-0.23, 0.38],
-      ];
-      shape.moveTo(...pts[0]);
-      for (const p of pts.slice(1)) shape.lineTo(...p);
-      shape.closePath();
-      const head = new THREE.ExtrudeGeometry(shape, { depth: 0.2, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.035, bevelSegments: 3 });
-      head.translate(0, 0, -0.1);
-      return [lathe([...BASE, [0.26, 0.17], [0, 0.17]]), head];
-    }
-    default:
-      return [];
-  }
+function roundedRect(w: number, r: number): THREE.Shape {
+  const s = new THREE.Shape();
+  const h = w / 2;
+  s.moveTo(-h + r, -h);
+  s.lineTo(h - r, -h);
+  s.quadraticCurveTo(h, -h, h, -h + r);
+  s.lineTo(h, h - r);
+  s.quadraticCurveTo(h, h, h - r, h);
+  s.lineTo(-h + r, h);
+  s.quadraticCurveTo(-h, h, -h, h - r);
+  s.lineTo(-h, -h + r);
+  s.quadraticCurveTo(-h, -h, -h + r, -h);
+  return s;
 }
 
-const PIECE_SCALE = 0.92;
+/** A square ring (rounded corners) standing `height` high with its top at `topY`. */
+function ring(outer: number, inner: number, rOuter: number, rInner: number, height: number, topY: number, bevel = 0): THREE.BufferGeometry {
+  const shape = roundedRect(outer, rOuter);
+  shape.holes.push(roundedRect(inner, rInner));
+  const g = new THREE.ExtrudeGeometry(shape, { depth: height, bevelEnabled: bevel > 0, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 3, curveSegments: 10 });
+  g.rotateX(-Math.PI / 2);
+  g.translate(0, topY - height, 0);
+  return g;
+}
+
+interface BoardBuild {
+  group: THREE.Group;
+  squares: THREE.Mesh[];
+  dispose: () => void;
+}
+
+function buildBoard(look: BoardLook): BoardBuild {
+  const group = new THREE.Group();
+  const disposables: { dispose: () => void }[] = [];
+  const own = <T extends { dispose: () => void }>(d: T): T => (disposables.push(d), d);
+
+  const grainMap = (color: string, seed: number): THREE.Texture | null => {
+    if (look.grain === 'wood') return own(woodTexture(color, { size: 256, seed }));
+    if (look.grain === 'marble') return own(marbleTexture(color, mixHex(color, luminance(color) > 0.5 ? '#000000' : '#ffffff', 0.4), { size: 256, seed, veins: 4 }));
+    if (look.grain === 'stone') return own(marbleTexture(color, mixHex(color, luminance(color) > 0.5 ? '#000000' : '#ffffff', 0.22), { size: 256, seed, veins: 2 }));
+    return null;
+  };
+  const squareMaterial = (color: string, seed: number) => {
+    const map = grainMap(color, seed);
+    return own(new THREE.MeshPhysicalMaterial({
+      color: map ? '#ffffff' : color, map, roughness: look.roughness, metalness: 0,
+      clearcoat: look.clearcoat, clearcoatRoughness: 0.3,
+    }));
+  };
+  const mats: [THREE.MeshPhysicalMaterial, THREE.MeshPhysicalMaterial] = [squareMaterial(look.light, 3), squareMaterial(look.dark, 9)];
+
+  const base = new THREE.BoxGeometry(1, 0.1, 1);
+  const squares: THREE.Mesh[] = [];
+  let n = 0;
+  for (let f = 0; f < 8; f++) {
+    for (let r = 1; r <= 8; r++) {
+      const sq = `${FILES[f]}${r}`;
+      const isLight = (f + r) % 2 === 0; // a1 is dark, h1 is light
+      // Each square shows a different part of the grain
+      const geo = own(base.clone());
+      const uv = geo.attributes.uv as THREE.BufferAttribute;
+      const ox = ((n * 0.37) % 1) * 0.5;
+      const oy = ((n * 0.61) % 1) * 0.5;
+      for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 0.5 + ox, uv.getY(i) * 0.5 + oy);
+      n++;
+      const mesh = new THREE.Mesh(geo, isLight ? mats[0] : mats[1]);
+      const [x, z] = squareToXZ(sq);
+      mesh.position.set(x, -0.05, z);
+      mesh.receiveShadow = true;
+      mesh.userData.square = sq;
+      group.add(mesh);
+      squares.push(mesh);
+    }
+  }
+  base.dispose();
+
+  // Frame: a raised border and a solid body under the squares
+  let frameMap: THREE.Texture | null = null;
+  if (look.grain === 'wood') frameMap = own(woodTexture(look.frame, { size: 256, seed: 5, repeat: [2, 2] }));
+  else if (look.grain === 'marble' || look.grain === 'stone') frameMap = own(marbleTexture(look.frame, mixHex(look.frame, '#ffffff', 0.3), { size: 256, seed: 6, veins: 3, repeat: [2, 2] }));
+  const frameMat = own(new THREE.MeshPhysicalMaterial({
+    color: frameMap ? '#ffffff' : look.frame, map: frameMap, roughness: look.frameMetal > 0.4 ? 0.28 : 0.4,
+    metalness: look.frameMetal, clearcoat: look.frameMetal > 0.4 ? 0.2 : 0.55, clearcoatRoughness: 0.22,
+  }));
+  const body = new THREE.Mesh(own(new RoundedBoxGeometry(9.5, 0.22, 9.5, 4, 0.09)), frameMat);
+  body.position.y = -0.21;
+  body.receiveShadow = true;
+  group.add(body);
+  const border = new THREE.Mesh(own(ring(9.5, 8.04, 0.12, 0.0, 0.14, 0.02, 0.035)), frameMat);
+  border.castShadow = true;
+  border.receiveShadow = true;
+  group.add(border);
+  const inlayMat = own(new THREE.MeshStandardMaterial({ color: look.inlay, roughness: 0.35, metalness: 0.5 }));
+  const inlay = new THREE.Mesh(own(ring(8.12, 8.02, 0, 0, 0.03, 0.016)), inlayMat);
+  group.add(inlay);
+
+  // Coordinates on all four sides, upright from either player's seat
+  const labelColor = look.inlay;
+  const glyph = (text: string) => own(glyphTexture(text, labelColor));
+  const labelGeo = own(new THREE.PlaneGeometry(0.34, 0.34));
+  const label = (text: string, x: number, z: number, flip: boolean) => {
+    const m = new THREE.Mesh(labelGeo, own(new THREE.MeshBasicMaterial({ map: glyph(text), transparent: true, depthWrite: false })));
+    m.rotation.x = -Math.PI / 2;
+    if (flip) m.rotation.z = Math.PI;
+    m.position.set(x, 0.026, z);
+    group.add(m);
+  };
+  for (let i = 0; i < 8; i++) {
+    const [fx] = squareToXZ(`${FILES[i]}1`);
+    const [, rz] = squareToXZ(`a${i + 1}`);
+    label(FILES[i].toUpperCase(), fx, 4.36, false);
+    label(FILES[i].toUpperCase(), fx, -4.36, true);
+    label(String(i + 1), -4.36, rz, false);
+    label(String(i + 1), 4.36, rz, true);
+  }
+  if (look.emblem === 'sun') {
+    const sun = new THREE.Mesh(own(new THREE.PlaneGeometry(0.56, 0.56)), own(new THREE.MeshBasicMaterial({ map: own(sunTexture(look.inlay)), transparent: true, depthWrite: false })));
+    sun.rotation.x = -Math.PI / 2;
+    sun.position.set(0, 0.026, 4.36);
+    group.add(sun);
+    const sun2 = sun.clone();
+    sun2.rotation.z = Math.PI;
+    sun2.position.set(0, 0.026, -4.36);
+    group.add(sun2);
+  }
+
+  return { group, squares, dispose: () => disposables.forEach(d => d.dispose()) };
+}
+
+const luminance = (hex: string) => {
+  const n = parseInt(hex.slice(1), 16);
+  return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
+};
+
+const PIECE_SCALE = 0.88;
 
 /* ------------------------------------------------------------------ *
  * Component
@@ -122,15 +192,25 @@ interface SceneRefs {
   scene: THREE.Scene;
   camera: THREE.PerspectiveCamera;
   controls: OrbitControls;
-  squares: THREE.Mesh[];
-  squareMats: [THREE.MeshStandardMaterial, THREE.MeshStandardMaterial];
+  board: BoardBuild | null;
   pieces: Map<string, THREE.Group>;
   overlays: THREE.Group;
-  materials: { w: THREE.Material; b: THREE.Material };
-  geometries: Map<string, THREE.BufferGeometry[]>;
+  materials: { w: THREE.Material; b: THREE.Material; wAccent: THREE.Material; bAccent: THREE.Material; felt: THREE.Material };
+  geometries: Map<string, PiecePart[]>;
+  key: THREE.DirectionalLight;
+  cameraPreset: CameraPreset;
   invalidate: () => void;
   animations: { mesh: THREE.Object3D; from: THREE.Vector3; to: THREE.Vector3; start: number; duration: number; lift: number; remove?: boolean }[];
 }
+
+const DEFAULT_CAMERA: CameraPreset = { y: 8.6, z: 16.2, targetY: 1.8 };
+
+const ROOM_LABEL_KEYS: Record<RoomKind, [string, string]> = {
+  library: ['board.roomLibrary', 'Library'],
+  hall: ['board.roomHall', 'Grand hall'],
+  terrace: ['board.roomTerrace', 'Terrace'],
+  studio: ['board.roomStudio', 'Studio'],
+};
 
 export const SpatialBoard: React.FC<SpatialBoardProps> = ({
   game,
@@ -144,6 +224,18 @@ export const SpatialBoard: React.FC<SpatialBoardProps> = ({
   onUnsupported,
 }) => {
   const { t } = useTranslation();
+  const { settings, updateSettings } = useSettings();
+  const roomKind: RoomKind = settings.spatialRoom && ROOM_KINDS.includes(settings.spatialRoom) ? settings.spatialRoom : 'library';
+  const lightPref = settings.spatialLight ?? 'auto';
+  const readAppMode = () => (document.documentElement.getAttribute('data-color-mode') === 'light' ? 'light' : 'dark');
+  const [appMode, setAppMode] = useState<'light' | 'dark'>(readAppMode);
+  useEffect(() => {
+    const observer = new MutationObserver(() => setAppMode(readAppMode()));
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-color-mode'] });
+    return () => observer.disconnect();
+  }, []);
+  const mood: RoomMood = lightPref === 'auto' ? (appMode === 'light' ? 'day' : 'night') : lightPref;
+  const look = React.useMemo(() => boardLook(boardTheme), [boardTheme]);
   const hostRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<SceneRefs | null>(null);
   const [selected, setSelected] = useState<Square | null>(null);
@@ -179,7 +271,7 @@ export const SpatialBoard: React.FC<SpatialBoardProps> = ({
     scene.environment = envTexture;
     scene.environmentIntensity = 0.55;
 
-    const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 100);
+    const camera = new THREE.PerspectiveCamera(40, 1, 1, 260);
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enablePan = false;
     controls.enableDamping = true;
@@ -189,7 +281,7 @@ export const SpatialBoard: React.FC<SpatialBoardProps> = ({
     controls.maxDistance = 21;
     controls.minPolarAngle = 0.25;
     controls.maxPolarAngle = 1.25;
-    controls.target.set(0, 0, 0);
+    controls.target.set(0, 1.8, 0);
 
     // Cinematic studio light: soft key with shadows, cool fill, warm rim
     scene.add(new THREE.HemisphereLight('#ffffff', '#3a3530', 0.3));
@@ -211,63 +303,21 @@ export const SpatialBoard: React.FC<SpatialBoardProps> = ({
     rim.position.set(-2, 5, -9);
     scene.add(rim);
 
-    // Board: squares on a bevelled frame
-    const [lightHex, darkHex] = BOARD_COLORS[boardTheme] ?? BOARD_COLORS.ivory!;
-    const squareMats: [THREE.MeshStandardMaterial, THREE.MeshStandardMaterial] = [
-      new THREE.MeshStandardMaterial({ color: lightHex, roughness: 0.7, metalness: 0 }),
-      new THREE.MeshStandardMaterial({ color: darkHex, roughness: 0.7, metalness: 0 }),
-    ];
-    const squareGeo = new THREE.BoxGeometry(1, 0.1, 1);
-    const squares: THREE.Mesh[] = [];
-    for (let f = 0; f < 8; f++) {
-      for (let r = 1; r <= 8; r++) {
-        const sq = `${FILES[f]}${r}`;
-        const isLight = (f + r) % 2 === 0; // a1 (0 + 1) is dark, h1 (7 + 1) is light
-        const mesh = new THREE.Mesh(squareGeo, isLight ? squareMats[0] : squareMats[1]);
-        const [x, z] = squareToXZ(sq);
-        mesh.position.set(x, -0.05, z);
-        mesh.receiveShadow = true;
-        mesh.userData.square = sq;
-        scene.add(mesh);
-        squares.push(mesh);
-      }
-    }
-    const frame = new THREE.Mesh(
-      new THREE.BoxGeometry(8.9, 0.22, 8.9),
-      new THREE.MeshPhysicalMaterial({ color: '#1c1d20', roughness: 0.35, metalness: 0.6, clearcoat: 0.6 })
-    );
-    frame.position.y = -0.17;
-    frame.receiveShadow = true;
-    scene.add(frame);
-
     const overlays = new THREE.Group();
     scene.add(overlays);
 
-    // The library around the board follows the app's light or dark mode
-    const currentMood = (): RoomMood => (document.documentElement.getAttribute('data-color-mode') === 'light' ? 'day' : 'night');
-    let room: Room | null = null;
-    const setRoom = (mood: RoomMood) => {
-      if (room) { scene.remove(room.group); room.dispose(); }
-      room = buildRoom(mood);
-      scene.add(room.group);
-      scene.fog = room.fog;
-      scene.background = room.fog.color.clone();
-    };
-    setRoom(currentMood());
-    const moodObserver = new MutationObserver(() => {
-      setRoom(currentMood());
-      needsRender = true;
-    });
-    moodObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-color-mode', 'data-ui-style'] });
-
     const materials = {
-      w: new THREE.MeshPhysicalMaterial({ color: '#e6e0d4', roughness: 0.38, metalness: 0, clearcoat: 0.8, clearcoatRoughness: 0.18 }),
-      b: new THREE.MeshPhysicalMaterial({ color: '#2a2c31', roughness: 0.26, metalness: 0.85, clearcoat: 0.4, clearcoatRoughness: 0.2 }),
+      // ivory and ebony: lacquered, with a soft sheen
+      w: new THREE.MeshPhysicalMaterial({ color: '#efe6d3', roughness: 0.34, metalness: 0, clearcoat: 0.7, clearcoatRoughness: 0.16 }),
+      b: new THREE.MeshPhysicalMaterial({ color: '#1b1918', roughness: 0.26, metalness: 0.08, clearcoat: 1, clearcoatRoughness: 0.08 }),
+      wAccent: new THREE.MeshStandardMaterial({ color: '#3a3128', roughness: 0.5 }),
+      bAccent: new THREE.MeshStandardMaterial({ color: '#d2c5a4', roughness: 0.35, metalness: 0.6 }),
+      felt: new THREE.MeshStandardMaterial({ color: '#2a241e', roughness: 1 }),
     };
 
     let needsRender = true;
     const refs: SceneRefs = {
-      renderer, scene, camera, controls, squares, squareMats, overlays, materials,
+      renderer, scene, camera, controls, board: null, overlays, materials, key, cameraPreset: DEFAULT_CAMERA,
       pieces: new Map(), geometries: new Map(), animations: [],
       invalidate: () => { needsRender = true; },
     };
@@ -302,7 +352,7 @@ export const SpatialBoard: React.FC<SpatialBoardProps> = ({
       const rect = renderer.domElement.getBoundingClientRect();
       pointer.set(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
       raycaster.setFromCamera(pointer, camera);
-      const targets: THREE.Object3D[] = [...squares, ...[...refs.pieces.values()]];
+      const targets: THREE.Object3D[] = [...(refs.board?.squares ?? []), ...[...refs.pieces.values()]];
       const hit = raycaster.intersectObjects(targets, true)[0];
       let obj: THREE.Object3D | null = hit?.object ?? null;
       while (obj && !obj.userData.square) obj = obj.parent;
@@ -342,8 +392,8 @@ export const SpatialBoard: React.FC<SpatialBoardProps> = ({
 
     return () => {
       cancelAnimationFrame(raf);
-      moodObserver.disconnect();
-      if (room) { scene.remove(room.group); room.dispose(); }
+      refs.board?.dispose();
+      Object.values(refs.materials).forEach(m => m.dispose());
       ro.disconnect();
       io.disconnect();
       renderer.domElement.removeEventListener('pointerdown', onPointerDown);
@@ -356,7 +406,7 @@ export const SpatialBoard: React.FC<SpatialBoardProps> = ({
         if (Array.isArray(mat)) mat.forEach(m => m.dispose());
         else mat?.dispose();
       });
-      refs.geometries.forEach(list => list.forEach(g => g.dispose()));
+      refs.geometries.forEach(list => list.forEach(part => part.geo.dispose()));
       envTexture.dispose();
       pmrem.dispose();
       renderer.dispose();
@@ -382,26 +432,54 @@ export const SpatialBoard: React.FC<SpatialBoardProps> = ({
     setSelected(piece && piece.color === g.turn() && sel !== sq ? sq : null);
   };
 
-  // Board colours follow the theme
+  // The board is rebuilt in the chosen theme's material, frame and colours
   useEffect(() => {
     const refs = sceneRef.current;
     if (!refs) return;
-    const [lightHex, darkHex] = BOARD_COLORS[boardTheme] ?? BOARD_COLORS.ivory!;
-    refs.squareMats[0].color.set(lightHex);
-    refs.squareMats[1].color.set(darkHex);
+    const build = buildBoard(look);
+    refs.scene.add(build.group);
+    refs.board = build;
     refs.invalidate();
-  }, [boardTheme, ready]);
+    return () => {
+      refs.scene.remove(build.group);
+      build.dispose();
+      if (refs.board === build) refs.board = null;
+    };
+  }, [look, ready]);
+
+  // The room around the table, in the chosen light
+  useEffect(() => {
+    const refs = sceneRef.current;
+    if (!refs) return;
+    const room: Room = buildRoom(roomKind, mood, { tint: look.dark });
+    refs.scene.add(room.group);
+    refs.scene.fog = room.fog;
+    refs.scene.background = room.background;
+    refs.renderer.toneMappingExposure = room.lighting.exposure;
+    refs.key.color.set(room.lighting.key);
+    refs.key.intensity = room.lighting.keyIntensity;
+    refs.scene.environmentIntensity = room.lighting.env;
+    refs.cameraPreset = room.camera ?? DEFAULT_CAMERA;
+    refs.invalidate();
+    return () => {
+      refs.scene.remove(room.group);
+      room.dispose();
+    };
+    // the studio backdrop takes the theme's colour; the other rooms ignore it
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [roomKind, mood, roomKind === 'studio' ? look.dark : '', ready]);
 
   // Camera faces the side at the bottom of the 2D board
   useEffect(() => {
     const refs = sceneRef.current;
     if (!refs) return;
-    const z = isFlipped ? -14.5 : 14.5;
-    refs.camera.position.set(0, 8.4, z);
-    refs.controls.target.set(0, 0, 0);
+    // High enough to see every piece, low enough to see the room behind the board
+    const { y, z, targetY } = refs.cameraPreset;
+    refs.camera.position.set(0, y, isFlipped ? -z : z);
+    refs.controls.target.set(0, targetY, 0);
     refs.controls.update();
     refs.invalidate();
-  }, [isFlipped, ready]);
+  }, [isFlipped, roomKind, ready]);
 
   // Pieces: animate the last move, then make the board match the position
   useEffect(() => {
@@ -413,8 +491,9 @@ export const SpatialBoard: React.FC<SpatialBoardProps> = ({
       const key = type;
       if (!refs.geometries.has(key)) refs.geometries.set(key, pieceParts(type));
       const group = new THREE.Group();
-      for (const geo of refs.geometries.get(key)!) {
-        const mesh = new THREE.Mesh(geo, refs.materials[color]);
+      for (const { geo, slot } of refs.geometries.get(key)!) {
+        const material = slot === 'felt' ? refs.materials.felt : slot === 'accent' ? (color === 'w' ? refs.materials.wAccent : refs.materials.bAccent) : refs.materials[color];
+        const mesh = new THREE.Mesh(geo, material);
         mesh.castShadow = true;
         mesh.receiveShadow = true;
         group.add(mesh);
@@ -534,9 +613,55 @@ export const SpatialBoard: React.FC<SpatialBoardProps> = ({
   return (
     <div className="relative w-full select-none" data-ds-keep>
       <div ref={hostRef} className="w-full aspect-[4/3] rounded-[14px] overflow-hidden" role="img" aria-label={t('board.spatialLabel', '3D chess board. Drag to rotate; tap a piece, then a square, to move.')} />
+      <div className="mt-2.5 flex flex-wrap items-center justify-center gap-x-3 gap-y-2">
+        <Segmented
+          label={t('board.room', 'Room')}
+          value={roomKind}
+          options={ROOM_KINDS.map(kind => [kind, t(ROOM_LABEL_KEYS[kind][0], ROOM_LABEL_KEYS[kind][1])] as const)}
+          onChange={kind => updateSettings({ spatialRoom: kind })}
+        />
+        <Segmented
+          label={t('board.light', 'Light')}
+          value={lightPref}
+          options={[
+            ['auto', t('board.lightAuto', 'Auto')],
+            ['day', t('board.lightDay', 'Day')],
+            ['night', t('board.lightNight', 'Night')],
+          ] as const}
+          onChange={light => updateSettings({ spatialLight: light })}
+        />
+      </div>
       <p className="mt-2 text-center text-[12px] text-[var(--ds-text-3,rgba(255,255,255,0.45))]">{t('board.spatialHint', 'Drag to rotate · Tap a piece, then a square')}</p>
     </div>
   );
 };
+
+/** A small segmented control for the room and light pickers. */
+function Segmented<T extends string>({ label, value, options, onChange }: {
+  label: string;
+  value: T;
+  options: readonly (readonly [T, string])[];
+  onChange: (v: T) => void;
+}) {
+  return (
+    <div role="radiogroup" aria-label={label} className="flex items-center gap-0.5 p-0.5 rounded-[9px] bg-[var(--ds-fill,rgba(255,255,255,0.06))]">
+      {options.map(([v, text]) => {
+        const on = v === value;
+        return (
+          <button
+            key={v}
+            type="button"
+            role="radio"
+            aria-checked={on}
+            onClick={() => onChange(v)}
+            className={`px-2.5 py-1 rounded-[7px] text-[12px] font-medium transition-colors ${on ? 'bg-[var(--ds-elevated,rgba(255,255,255,0.14))] text-[var(--ds-text,#fff)] shadow-[0_1px_3px_rgba(0,0,0,0.2)]' : 'text-[var(--ds-text-2,rgba(255,255,255,0.6))] hover:text-[var(--ds-text,#fff)]'}`}
+          >
+            {text}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
 
 export default SpatialBoard;
