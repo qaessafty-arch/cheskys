@@ -130,10 +130,10 @@ const THEME_STYLES: Record<
     captureRing: 'border-[#d4d4d8]/80'
   },
   'one-piece': {
-    light: 'bg-[#0b1d3a]',
-    dark: 'bg-[#d4a359]',
-    lightText: 'text-[#d4a359]',
-    darkText: 'text-[#0b1d3a]',
+    light: 'bg-[#d4a359]',
+    dark: 'bg-[#0b1d3a]',
+    lightText: 'text-[#0b1d3a]',
+    darkText: 'text-[#d4a359]',
     border: 'border-[#a855f7]',
     glow: 'shadow-[0_0_40px_rgba(168,85,247,0.5)]'
   },
@@ -154,26 +154,26 @@ const THEME_STYLES: Record<
     glow: 'shadow-[0_0_35px_rgba(250,204,21,0.45)]'
   },
   aot: {
-    light: 'wall-maria-stone-dark bg-[#1C221A]',
-    dark: 'wall-maria-stone-light bg-[#4A5D43]',
-    lightText: 'text-[#4A5D43]',
-    darkText: 'text-[#1C221A]',
+    light: 'wall-maria-stone-light bg-[#4A5D43]',
+    dark: 'wall-maria-stone-dark bg-[#1C221A]',
+    lightText: 'text-[#1C221A]',
+    darkText: 'text-[#4A5D43]',
     border: 'border-[#2B3827]',
     glow: 'shadow-[0_0_35px_rgba(74,93,67,0.45)]'
   },
   'wall-maria': {
-    light: 'wall-maria-stone-dark bg-[#1C221A]',
-    dark: 'wall-maria-stone-light bg-[#4A5D43]',
-    lightText: 'text-[#4A5D43]',
-    darkText: 'text-[#1C221A]',
+    light: 'wall-maria-stone-light bg-[#4A5D43]',
+    dark: 'wall-maria-stone-dark bg-[#1C221A]',
+    lightText: 'text-[#1C221A]',
+    darkText: 'text-[#4A5D43]',
     border: 'border-[#2B3827]',
     glow: 'shadow-[0_0_35px_rgba(74,93,67,0.45)]'
   },
   classic: {
-    light: 'bg-[#b58863]',
-    dark: 'bg-[#f0d9b5]',
-    lightText: 'text-[#f0d9b5]',
-    darkText: 'text-[#b58863]',
+    light: 'bg-[#f0d9b5]',
+    dark: 'bg-[#b58863]',
+    lightText: 'text-[#b58863]',
+    darkText: 'text-[#f0d9b5]',
     border: 'border-[#8B5A2B]',
     glow: 'shadow-[0_0_25px_rgba(181,136,99,0.3)]'
   },
@@ -188,50 +188,50 @@ const THEME_STYLES: Record<
     captureRing: 'border-[#0B0B0B]/75'
   },
   peshmerga: {
-    light: 'bg-[#435433]',
-    dark: 'bg-[#DFD0B0]',
-    lightText: 'text-[#DFD0B0]',
-    darkText: 'text-[#435433]',
+    light: 'bg-[#DFD0B0]',
+    dark: 'bg-[#435433]',
+    lightText: 'text-[#435433]',
+    darkText: 'text-[#DFD0B0]',
     border: 'border-[#8C2425]',
     glow: 'shadow-[0_0_35px_rgba(245,196,83,0.35)]'
   },
   ukh: {
-    light: 'bg-[#1A3B5C]',
-    dark: 'bg-[#E8EEF5]',
-    lightText: 'text-[#E8EEF5]',
-    darkText: 'text-[#1A3B5C]',
+    light: 'bg-[#E8EEF5]',
+    dark: 'bg-[#1A3B5C]',
+    lightText: 'text-[#1A3B5C]',
+    darkText: 'text-[#E8EEF5]',
     border: 'border-[#D4AF37]',
     glow: 'shadow-[0_0_35px_rgba(229,169,59,0.38)]'
   },
   emerald: {
-    light: 'bg-[#769656]',
-    dark: 'bg-[#eeeed2]',
-    lightText: 'text-[#eeeed2]',
-    darkText: 'text-[#769656]',
+    light: 'bg-[#eeeed2]',
+    dark: 'bg-[#769656]',
+    lightText: 'text-[#769656]',
+    darkText: 'text-[#eeeed2]',
     border: 'border-[#4a6333]',
     glow: 'shadow-[0_0_30px_rgba(118,150,86,0.25)]'
   },
   wood: {
-    light: 'bg-[#9c6a38]',
-    dark: 'bg-[#e2c499]',
-    lightText: 'text-[#e2c499]',
-    darkText: 'text-[#9c6a38]',
+    light: 'bg-[#e2c499]',
+    dark: 'bg-[#9c6a38]',
+    lightText: 'text-[#9c6a38]',
+    darkText: 'text-[#e2c499]',
     border: 'border-[#5e381b]',
     glow: 'shadow-[0_0_30px_rgba(156,106,56,0.3)]'
   },
   ocean: {
-    light: 'bg-[#678292]',
-    dark: 'bg-[#dee3e6]',
-    lightText: 'text-[#dee3e6]',
-    darkText: 'text-[#678292]',
+    light: 'bg-[#dee3e6]',
+    dark: 'bg-[#678292]',
+    lightText: 'text-[#678292]',
+    darkText: 'text-[#dee3e6]',
     border: 'border-[#3f525d]',
     glow: 'shadow-[0_0_30px_rgba(103,130,146,0.3)]'
   },
   midnight: {
-    light: 'bg-[#1a1a2e]',
-    dark: 'bg-[#16213e]',
-    lightText: 'text-[#4e5d7a]',
-    darkText: 'text-[#0f3460]',
+    light: 'bg-[#16213e]',
+    dark: 'bg-[#1a1a2e]',
+    lightText: 'text-[#0f3460]',
+    darkText: 'text-[#4e5d7a]',
     border: 'border-[#0f3460]',
     glow: 'shadow-[0_0_50px_rgba(15,52,96,0.4)]',
     marker: 'bg-blue-400/75',
@@ -248,18 +248,18 @@ const THEME_STYLES: Record<
     captureRing: 'border-emerald-400/75'
   },
   marble: {
-    light: 'bg-[#8ca2b0]',
-    dark: 'bg-[#e8ebf0]',
-    lightText: 'text-[#e8ebf0]',
-    darkText: 'text-[#8ca2b0]',
+    light: 'bg-[#e8ebf0]',
+    dark: 'bg-[#8ca2b0]',
+    lightText: 'text-[#8ca2b0]',
+    darkText: 'text-[#e8ebf0]',
     border: 'border-[#596d79]',
     glow: 'shadow-[0_0_30px_rgba(140,162,176,0.3)]'
   },
   custom: {
-    light: 'bg-[var(--board-dark,#769656)]',
-    dark: 'bg-[var(--board-light,#eeeed2)]',
-    lightText: 'text-[var(--board-light,#eeeed2)]',
-    darkText: 'text-[var(--board-dark,#769656)]',
+    light: 'bg-[var(--board-light,#eeeed2)]',
+    dark: 'bg-[var(--board-dark,#769656)]',
+    lightText: 'text-[var(--board-dark,#769656)]',
+    darkText: 'text-[var(--board-light,#eeeed2)]',
     border: 'border-[var(--board-border,#4a6333)]',
     glow: 'shadow-[0_0_30px_var(--accent-glow,rgba(59,130,246,0.35))]'
   }
