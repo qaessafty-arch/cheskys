@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { avatarSrc } from '../../utils/avatar';
 import { motion } from 'motion/react';
 import { Users, UserPlus, Sparkles, X } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
@@ -103,7 +104,7 @@ export const FriendInvite: React.FC<FriendInviteProps> = ({ onClose, onInvited }
                     border: selected.has(f.uid) ? '1px solid var(--room-gold-border)' : '1px solid transparent',
                   }}
                 >
-                  <img src={f.photoURL || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100'} className="w-9 h-9 rounded-full object-cover" />
+                  <img src={avatarSrc(f.photoURL, f.displayName)} className="w-9 h-9 rounded-full object-cover" />
                   <div className="flex-1 min-w-0 text-left">
                     <div className="flex items-center gap-2">
                       <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--room-text)' }}>{f.displayName}</span>

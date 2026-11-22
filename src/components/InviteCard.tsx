@@ -1,4 +1,5 @@
 import React from 'react';
+import { avatarSrc } from '../utils/avatar';
 import { motion } from 'motion/react';
 import { Swords, Clock, Check, X, Shield, Sparkles } from 'lucide-react';
 import { normalizeRoomCode } from '../utils/roomResolver';
@@ -72,7 +73,7 @@ export const InviteCard: React.FC<InviteCardProps> = ({
     >
       <div className="flex items-center gap-3">
         <div className="relative">
-          <img src={challengerAvatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100'} alt={challengerName} className="w-12 h-12 rounded-xl object-cover border-2 border-[#F5C453]" />
+          <img src={avatarSrc(challengerAvatar, challengerName)} alt={challengerName} className="w-12 h-12 rounded-xl object-cover border-2 border-[#F5C453]" />
           <div className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-[#F5C453] text-black flex items-center justify-center shadow"><Swords className="w-3 h-3 text-black" /></div>
         </div>
         <div className="flex-1 min-w-0">

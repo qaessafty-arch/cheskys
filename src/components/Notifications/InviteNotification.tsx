@@ -1,4 +1,5 @@
 import React from 'react';
+import { avatarSrc } from '../../utils/avatar';
 import { motion } from 'motion/react';
 import { Swords, Clock, Check, X, Shield } from 'lucide-react';
 import { normalizeRoomCode } from '../../utils/roomResolver';
@@ -79,7 +80,7 @@ export const InviteNotification: React.FC<InviteNotificationProps> = ({
       <div className="flex items-center gap-3">
         <div className="relative">
           <img
-            src={invitedByPhoto || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100'}
+            src={avatarSrc(invitedByPhoto, invitedByName)}
             alt=""
             className="w-10 h-10 rounded-full object-cover border-2 border-[#F5C453]"
           />

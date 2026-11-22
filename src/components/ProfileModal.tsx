@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { avatarSrc } from '../utils/avatar';
 import { motion, AnimatePresence } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 import { useAuth, PRESET_BADGES, PRESET_STATUSES } from '../context/AuthContext';
@@ -794,7 +795,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, onO
                 {/* Interactive Avatar with Photo Switcher and Camera Action */}
                 <div className="relative group shrink-0">
                   <img
-                    src={profile?.photoURL || (isSkyAccount ? 'https://images.unsplash.com/photo-1557925923-cd4648e211a0?w=200&auto=format&fit=crop&q=80' : user?.photoURL || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&auto=format&fit=crop&q=60')}
+                    src={avatarSrc(profile?.photoURL || user?.photoURL, profile?.displayName)}
                     alt={profile?.displayName || 'User'}
                     className={`w-14 h-14 rounded-2xl object-cover border-2 shadow-md transition-all group-hover:scale-105 group-hover:border-[#F5C453] ${
                       isSkyAccount ? 'border-sky-400 ring-2 ring-sky-300/40' : 'border-[#F5C453]'
@@ -1208,7 +1209,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, onO
                 {/* Profile Photo Quick Preview & Upload Row */}
                 <div className="p-3 rounded-xl bg-white/[0.04] border border-white/10 flex items-center gap-3">
                   <img
-                    src={profilePhotoInput || profile?.photoURL || (isSkyAccount ? 'https://images.unsplash.com/photo-1557925923-cd4648e211a0?w=200&auto=format&fit=crop&q=80' : user?.photoURL || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&auto=format&fit=crop&q=60')}
+                    src={avatarSrc(profilePhotoInput || profile?.photoURL || user?.photoURL, profile?.displayName)}
                     alt="Preview"
                     className="w-12 h-12 rounded-xl object-cover border border-[#F5C453]/50 shrink-0"
                     referrerPolicy="no-referrer"

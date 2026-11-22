@@ -3,6 +3,10 @@ import { PanelContainer } from './PanelContainer';
 import { Lock } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { getLocalGameLogs } from '../services/loggingService';
+import { listenToFriendsList } from '../services/friendService';
+import { computeAchievements, computeProfileStats, Record3 } from '../utils/profileStats';
+import { TIME_CONTROLS } from '../utils/chessEngine';
+import type { FriendUser } from '../types/chess';
 import { Chess } from 'chess.js';
 import { detectOpening } from '../utils/openings';
 import { 
@@ -45,6 +49,8 @@ interface UserProfilePageProps {
   onAnalyzeGame?: (pgn?: string, fen?: string) => void;
   onEditProfileModal?: () => void;
   onNavigateHome?: () => void;
+  /** Opens the Friends panel, where requests are really sent. */
+  onOpenFriends?: () => void;
   onOpenAbout?: () => void;
 }
 
@@ -55,10 +61,10 @@ type MatchFilter = 'all' | 'win' | 'loss' | 'draw';
 interface RatingCategory {
   title: string;
   time: string;
-  current: number;
-  peak: number;
-  games: number;
-  winRate: number;
+  /** The big number on the card. */
+  value: string;
+  detailLeft: string;
+  detailRight: string;
   icon: React.ReactNode;
   badgeBg: string;
 }
@@ -95,7 +101,8 @@ interface MatchItem {
 export const UserProfilePage: React.FC<UserProfilePageProps> = ({
   onChallenge,
   onAnalyzeGame,
-  onEditProfileModal
+  onEditProfileModal,
+  onOpenFriends
 }) => {
   const { user, profile, isSkyAccount, isOwner } = useAuth();
   const [titleBadge, setTitleBadge] = useState<string | null>(null);
@@ -188,97 +195,54 @@ const displayName = profile?.displayName || user?.displayName || 'Guest';
   const parsedElo = Number(profile?.elo);
   const baseElo = Number.isFinite(parsedElo) && parsedElo > 0 ? Math.round(parsedElo) : 1200;
 
-  // Time Control Rating Metrics
+  // Everything below comes from this player's own game log on this device
+  const gameLogs = useMemo(() => getLocalGameLogs(), [profile?.gamesPlayed]);
+  const stats = useMemo(
+    () => computeProfileStats(gameLogs, baseElo, TIME_CONTROLS, pgn => openingFromPgn(pgn)),
+    [gameLogs, baseElo]
+  );
+
+  // The app keeps one rating; the time-control cards show the record in each, not invented ratings
   const ratingsData: Record<string, RatingCategory> = useMemo(() => {
-    const categories: Record<string, RatingCategory> = {
-      rapid: {
-        title: 'Rapid (Primary)',
-        time: '10-15 min',
-        current: baseElo,
-        peak: Math.max(baseElo, baseElo + 55),
-        games: profile?.gamesPlayed || 0,
-        winRate: 72,
-        icon: <Clock className="w-5 h-5 text-emerald-400" />,
-        badgeBg: 'bg-emerald-500/10 text-emerald-300 border-emerald-500/20'
-      },
-      blitz: {
-        title: 'Blitz',
-        time: '3-5 min',
-        current: Math.max(1600, Math.round(baseElo * 0.96)),
-        peak: Math.max(Math.max(1600, Math.round(baseElo * 0.96)), Math.max(1700, Math.round(baseElo * 1.01))),
-        games: profile?.gamesPlayed ? 389 : 0,
-        winRate: 68,
-        icon: <Flame className="w-5 h-5 text-orange-400" />,
-        badgeBg: 'bg-orange-500/10 text-orange-300 border-orange-500/20'
-      },
-      bullet: {
-        title: 'Bullet',
-        time: '1-2 min',
-        current: Math.max(1400, Math.round(baseElo * 0.88)),
-        peak: Math.max(Math.max(1400, Math.round(baseElo * 0.88)), Math.max(1500, Math.round(baseElo * 0.92))),
-        games: profile?.gamesPlayed ? 142 : 0,
-        winRate: 64,
-        icon: <Zap className="w-5 h-5 text-amber-400" />,
+    const record = (r: Record3) => ({
+      value: r.games ? `${r.winRate}%` : '—',
+      detailLeft: r.games ? `${r.wins}W ${r.losses}L ${r.draws}D` : 'No games yet',
+      detailRight: `${r.games} g`,
+    });
+    return {
+      rating: {
+        title: 'Rating',
+        time: 'All games',
+        value: String(baseElo),
+        detailLeft: `Peak ${stats.peak}`,
+        detailRight: `${stats.total.games} g`,
+        icon: <Trophy className="w-5 h-5 text-amber-400" />,
         badgeBg: 'bg-amber-500/10 text-amber-300 border-amber-500/20'
       },
-      daily: {
-        title: 'Daily',
-        time: '1-3 days',
-        current: Math.max(1800, baseElo + 70),
-        peak: Math.max(Math.max(1800, baseElo + 70), baseElo + 110),
-        games: profile?.gamesPlayed ? 76 : 0,
-        winRate: 79,
-        icon: <Sun className="w-5 h-5 text-sky-400" />,
-        badgeBg: 'bg-sky-500/10 text-sky-300 border-sky-500/20'
-      },
-      puzzles: {
-        title: 'Puzzles',
-        time: 'Tactics',
-        current: Math.max(2100, baseElo + 240),
-        peak: Math.max(Math.max(2100, baseElo + 240), baseElo + 270),
-        games: profile?.gamesPlayed ? 840 : 0,
-        winRate: 88,
-        icon: <Puzzle className="w-5 h-5 text-purple-400" />,
-        badgeBg: 'bg-purple-500/10 text-purple-300 border-purple-500/20'
-      }
+      bullet: { title: 'Bullet', time: '1-2 min', ...record(stats.byCategory.bullet), icon: <Zap className="w-5 h-5 text-amber-400" />, badgeBg: '' },
+      blitz: { title: 'Blitz', time: '3-5 min', ...record(stats.byCategory.blitz), icon: <Flame className="w-5 h-5 text-orange-400" />, badgeBg: '' },
+      rapid: { title: 'Rapid', time: '10-15 min', ...record(stats.byCategory.rapid), icon: <Clock className="w-5 h-5 text-emerald-400" />, badgeBg: '' },
+      classical: { title: 'Classical', time: '30+ min', ...record(stats.byCategory.classical), icon: <Sun className="w-5 h-5 text-sky-400" />, badgeBg: '' },
     };
-    if ((profile?.gamesPlayed || 0) > 0) return categories;
-    // No rated games yet (e.g. guest): every pool shows the profile's real starting rating, not invented offsets
-    return Object.fromEntries(
-      Object.entries(categories).map(([key, c]) => [key, { ...c, current: baseElo, peak: baseElo }])
-    );
-  }, [baseElo, profile?.gamesPlayed]);
+  }, [baseElo, stats]);
 
-  // Generate Interactive Rating Chart Data
+  // Rating history from the log: the rating after each rated game
   const chartData = useMemo(() => {
-    if (!profile?.gamesPlayed) return [];
-    
-    const pointsCount = timeRange === '1W' ? 7 : timeRange === '1M' ? 30 : timeRange === '1Y' ? 52 : 70;
-    const now = new Date();
-    const data = [];
-    let currentRating = baseElo - (pointsCount * 2);
-
-    for (let i = 0; i < pointsCount; i++) {
-      const d = new Date();
-      if (timeRange === '1W') d.setDate(now.getDate() - (pointsCount - 1 - i));
-      else if (timeRange === '1M') d.setDate(now.getDate() - (pointsCount - 1 - i));
-      else if (timeRange === '1Y') d.setDate(now.getDate() - (pointsCount - 1 - i) * 7);
-      else d.setDate(now.getDate() - (pointsCount - 1 - i) * 15);
-
-      const fluctuation = Math.floor(Math.sin(i * 0.4) * 18) + (i > pointsCount - 5 ? 8 : (i % 3 === 0 ? 6 : -3));
-      currentRating += fluctuation;
-      if (i === pointsCount - 1) currentRating = baseElo;
-
-      data.push({
+    const days = timeRange === '1W' ? 7 : timeRange === '1M' ? 30 : timeRange === '1Y' ? 365 : Infinity;
+    const since = Date.now() - days * 24 * 60 * 60 * 1000;
+    const points = stats.history.filter(p => new Date(p.date).getTime() >= since);
+    if (points.length < 2) return [];
+    return points.map(p => {
+      const d = new Date(p.date);
+      return {
         date: d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
         fullDate: d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }),
-        rating: Math.max(1200, currentRating),
-        change: fluctuation >= 0 ? `+${fluctuation}` : `${fluctuation}`,
-        opponent: i % 2 === 0 ? 'GM SoranTactics' : 'Citadel_Master'
-      });
-    }
-    return data;
-  }, [timeRange, baseElo, profile?.gamesPlayed]);
+        rating: p.rating,
+        change: p.change === undefined ? '' : p.change >= 0 ? `+${p.change}` : `${p.change}`,
+        opponent: p.opponent ?? 'Start'
+      };
+    });
+  }, [timeRange, stats]);
 
   // Trend derived from the plotted series (replaces the hardcoded "+48 past 30 days")
   const ratingTrend = chartData.length > 1 ? chartData[chartData.length - 1].rating - chartData[0].rating : 0;
@@ -312,8 +276,7 @@ const displayName = profile?.displayName || user?.displayName || 'Guest';
 
   // Recent Match History List
   const allMatches: MatchItem[] = useMemo(() => {
-    // loggingService seeds 'log-sample-*' entries for the Battle Logs demo; they are not this player's games
-    const rawLogs = getLocalGameLogs().filter(l => !String(l.id).startsWith('log-sample-'));
+    const rawLogs = getLocalGameLogs();
     const formattedFromLogs: MatchItem[] = rawLogs.slice(0, 10).map((l, idx) => ({
       id: l.id || `log-${idx}`,
       opponentName: l.opponentName || 'Peshmerga Tactician',
@@ -346,80 +309,31 @@ const displayName = profile?.displayName || user?.displayName || 'Guest';
   }, [allMatches, matchFilter, searchOpponent]);
 
   // Achievement Badges
-  const achievementBadges = [
-    {
-      id: 'first_tourney',
-      name: 'First Tournament Win',
-      desc: 'Finished 1st place in the Erbil Citadel Open Arena',
-      icon: '🏆',
-      rarity: 'Legendary',
-      color: 'from-amber-500/20 to-yellow-500/10 border-amber-400/40 text-amber-300'
-    },
-    {
-      id: 'puzzles_100',
-      name: '100 Puzzles Solved',
-      desc: 'Solved more than 100 puzzles',
-      icon: '🧩',
-      rarity: 'Epic',
-      color: 'from-sky-500/20 to-blue-500/10 border-sky-400/40 text-sky-300'
-    },
-    {
-      id: 'citadel_gm',
-      name: 'Citadel Grandmaster',
-      desc: 'Reached a 2200+ rating',
-      icon: '👑',
-      rarity: 'Mythic',
-      color: 'from-purple-500/20 to-pink-500/10 border-purple-400/40 text-purple-300'
-    },
-    {
-      id: 'lightning_tac',
-      name: 'Lightning Tactician',
-      desc: 'Won 20 consecutive Bullet & Blitz matches under 3 minutes',
-      icon: '⚡',
-      rarity: 'Rare',
-      color: 'from-amber-400/20 to-orange-500/10 border-amber-300/40 text-amber-200'
-    },
-    {
-      id: 'peshmerga_sun',
-      name: 'Peshmerga Sun of Glory',
-      desc: 'Earned by showing great respect to opponents',
-      icon: '☀️',
-      rarity: 'National Legend',
-      color: 'from-emerald-500/20 to-amber-500/10 border-[#F5C453]/50 text-[#F5C453]'
-    },
-    {
-      id: 'streak_10',
-      name: 'Undefeated 10-Streak',
-      desc: 'Maintained an unbroken 10-game win streak in rated rapid play',
-      icon: '🔥',
-      rarity: 'Epic',
-      color: 'from-rose-500/20 to-orange-500/10 border-rose-400/40 text-rose-300'
-    },
-    {
-      id: 'endgame_wiz',
-      name: 'Endgame Wizard',
-      desc: 'Converted 50 pawn endgames with zero blunders',
-      icon: '🛡️',
-      rarity: 'Rare',
-      color: 'from-indigo-500/20 to-cyan-500/10 border-indigo-400/40 text-indigo-300'
-    },
-    {
-      id: 'accuracy_95',
-      name: '95%+ Accuracy Master',
-      desc: 'Played a 35+ move victory with engine accuracy above 95%',
-      icon: '🎯',
-      rarity: 'Legendary',
-      color: 'from-emerald-500/20 to-teal-500/10 border-emerald-400/40 text-emerald-300'
-    }
-  ];
+  const achievementBadges = useMemo(
+    () =>
+      computeAchievements(stats, Number(profile?.respectPoints) || 0).map(a => ({
+        ...a,
+        rarity: a.earned ? 'Earned' : a.progress ?? 'Locked',
+        color: a.earned ? 'from-amber-500/15 to-emerald-500/10 border-amber-400/30 text-amber-200' : 'from-slate-800/40 to-slate-900/40 border-slate-700/60 text-slate-400 opacity-60'
+      })),
+    [stats, profile?.respectPoints]
+  );
+  const earnedCount = achievementBadges.filter(b => b.earned).length;
 
-  // Friends list
-  const friendsList = [
-    { id: 'f-1', name: 'GM Alan Kurdistan', rating: 2280, status: 'online', flag: '☀️', avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80' },
-    { id: 'f-2', name: 'Citadel Sentinel', rating: 2195, status: 'in_game', flag: '🛡️', avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&auto=format&fit=crop&q=80' },
-    { id: 'f-3', name: 'SoranTactics', rating: 2090, status: 'offline', flag: '☀️', avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&auto=format&fit=crop&q=80' },
-    { id: 'f-4', name: 'Duhok Knight', rating: 2185, status: 'online', flag: '🏰', avatar: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=100&auto=format&fit=crop&q=80' }
-  ];
+  // Real friends of the signed-in player
+  const [friends, setFriends] = useState<FriendUser[]>([]);
+  useEffect(() => {
+    if (!user?.uid) { setFriends([]); return; }
+    return listenToFriendsList(user.uid, setFriends);
+  }, [user?.uid]);
+  const friendsList = friends.map(f => ({
+    id: f.uid,
+    name: f.displayName,
+    rating: f.elo,
+    status: f.isOnline ? 'online' : 'offline',
+    flag: f.rankBadge || '',
+    avatar: f.photoURL || ''
+  }));
 
   const handleShareProfile = () => {
     navigator.clipboard.writeText(window.location.href);
@@ -427,14 +341,7 @@ const displayName = profile?.displayName || user?.displayName || 'Guest';
     setTimeout(() => setCopiedLink(false), 3000);
   };
 
-  const handleAddFriendClick = () => {
-    if (friendStatus === 'add') {
-      setFriendStatus('sent');
-      setTimeout(() => setFriendStatus('friends'), 1000);
-    } else if (friendStatus === 'friends') {
-      setFriendStatus('add');
-    }
-  };
+  const handleAddFriendClick = () => onOpenFriends?.();
 
   return (
     <PanelContainer className="min-h-[100dvh] pb-24 md:pb-12 text-slate-100 font-ui">
@@ -727,13 +634,13 @@ const displayName = profile?.displayName || user?.displayName || 'Guest';
                     </div>
                     <div className="text-sm font-bold text-slate-300">{item.title}</div>
                     <div className="text-2xl sm:text-3xl font-black font-mono text-white tracking-tight my-1">
-                      {item.current}
+                      {item.value}
                     </div>
                   </div>
 
-                  <div className="pt-2 border-t border-slate-800/80 flex items-center justify-between text-xs text-slate-400 font-mono">
-                    <span>Peak <strong className="text-slate-200">{item.peak}</strong></span>
-                    <span>{item.games} g</span>
+                  <div className="pt-2 border-t border-slate-800/80 flex items-center justify-between gap-2 text-xs text-slate-400 font-mono">
+                    <span className="truncate">{item.detailLeft}</span>
+                    <span className="shrink-0">{item.detailRight}</span>
                   </div>
                 </div>
               ))}
@@ -749,7 +656,7 @@ const displayName = profile?.displayName || user?.displayName || 'Guest';
                     <div className="flex items-center gap-2">
                       <TrendingUp className="w-5 h-5 text-emerald-400" />
                       <h3 className="text-sm font-black uppercase tracking-wider text-slate-200">
-                        Rating Progress (Rapid)
+                        Rating Progress
                       </h3>
                     </div>
                     <button
@@ -890,7 +797,7 @@ const displayName = profile?.displayName || user?.displayName || 'Guest';
                         Top Badges
                       </h3>
                     </div>
-                    <span className="text-xs font-mono text-emerald-400 font-bold">8 / 8 Badges</span>
+                    <span className="text-xs font-mono text-emerald-400 font-bold">{earnedCount} / {achievementBadges.length} earned</span>
                   </div>
 
                   <div className="grid grid-cols-4 gap-2">
@@ -898,8 +805,8 @@ const displayName = profile?.displayName || user?.displayName || 'Guest';
                       <div
                         key={b.id}
                         onClick={() => setActiveTab('social')}
-                        className="p-2.5 rounded-xl bg-slate-950/60 border border-slate-800/80 text-center flex flex-col items-center justify-center space-y-1 cursor-pointer hover:border-slate-700 active:scale-95 transition-all"
-                        title={b.name}
+                        className={`p-2.5 rounded-xl bg-slate-950/60 border border-slate-800/80 text-center flex flex-col items-center justify-center space-y-1 cursor-pointer hover:border-slate-700 active:scale-95 transition-all ${b.earned ? '' : 'opacity-40'}`}
+                        title={b.earned ? b.name : `${b.name}: ${b.desc} (${b.progress})`}
                       >
                         <span className="text-2xl">{b.icon}</span>
                         <span className="text-[10px] font-bold text-slate-300 truncate w-full">{b.name}</span>
@@ -1283,18 +1190,29 @@ const displayName = profile?.displayName || user?.displayName || 'Guest';
                 </div>
 
                 <div className="space-y-2.5">
+                  {friendsList.length === 0 && (
+                    <p className="text-sm text-slate-400 py-3">
+                      {user && !profile?.isGuest ? 'No friends yet. Open Friends to find players and send requests.' : 'Sign in with Google to add friends.'}
+                    </p>
+                  )}
                   {friendsList.map(friend => (
                     <div
                       key={friend.id}
                       className="p-3 rounded-xl bg-slate-950/60 border border-slate-800/80 flex items-center justify-between gap-3 text-sm"
                     >
                       <div className="flex items-center gap-3 min-w-0">
-                        <img
-                          src={friend.avatar}
-                          alt={friend.name}
-                          className="w-10 h-10 rounded-xl object-cover border border-slate-700 shrink-0"
-                          referrerPolicy="no-referrer"
-                        />
+                        {friend.avatar ? (
+                          <img
+                            src={friend.avatar}
+                            alt={friend.name}
+                            className="w-10 h-10 rounded-xl object-cover border border-slate-700 shrink-0"
+                            referrerPolicy="no-referrer"
+                          />
+                        ) : (
+                          <div role="img" aria-label={friend.name} className="w-10 h-10 rounded-xl bg-slate-800 border border-slate-700 shrink-0 flex items-center justify-center font-bold text-slate-200">
+                            {friend.name.trim().charAt(0).toUpperCase() || '♚'}
+                          </div>
+                        )}
                         <div className="truncate">
                           <div className="font-bold text-white flex items-center gap-1.5 truncate">
                             <span>{friend.name}</span>
@@ -1368,7 +1286,7 @@ const displayName = profile?.displayName || user?.displayName || 'Guest';
                       Achievement Badges (8/8)
                     </h3>
                   </div>
-                  <span className="text-xs text-[#F5C453] font-bold">100% Unlocked</span>
+                  <span className="text-xs text-[#F5C453] font-bold">{earnedCount} of {achievementBadges.length} earned</span>
                 </div>
 
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">

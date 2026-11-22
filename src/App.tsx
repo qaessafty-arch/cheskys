@@ -1033,7 +1033,7 @@ export default function App() {
             </motion.div>
           ) : activeMode === 'profile_page' ? (
             <motion.div key="profile" className="w-full">
-              <UserProfilePage onChallenge={() => { setActiveMode('ai'); setIsNewGameModalOpen(true); }} onAnalyzeGame={(pgn, fen) => { try { const g = fen ? new Chess(fen) : new Chess(); setGame(g); setActiveMode('analysis'); } catch { setActiveMode('analysis'); } }} onNavigateHome={() => setActiveMode('ai')} />
+              <UserProfilePage onChallenge={() => { setActiveMode('ai'); setIsNewGameModalOpen(true); }} onAnalyzeGame={(pgn, fen) => { try { const g = fen ? new Chess(fen) : new Chess(); setGame(g); setActiveMode('analysis'); } catch { setActiveMode('analysis'); } }} onNavigateHome={() => setActiveMode('ai')} onOpenFriends={() => setIsFriendsModalOpen(true)} />
             </motion.div>
           ) : activeMode === 'online_match' && activeOnlineMatchId ? (
             <motion.div key="online-match-view" className="w-full h-full">
@@ -1135,7 +1135,7 @@ export default function App() {
                       <div className="absolute -bottom-8 left-1/2 -translate-x-1/2 w-[90%] h-6 bg-black/40 blur-2xl rounded-full pointer-events-none" />
                       <div className="absolute inset-0 z-[5] pointer-events-none rounded-[2rem] bg-gradient-to-tr from-[#FFD700]/10 via-transparent to-white/10 opacity-50" />
                       {settings.boardView === '3d' ? (
-                        <Suspense fallback={<div className="w-full aspect-[1/0.86] rounded-[14px] ds-skeleton" aria-busy="true" />}>
+                        <Suspense fallback={<div className="w-full aspect-[4/3] rounded-[14px] ds-skeleton" aria-busy="true" />}>
                           <SpatialBoard game={displayGame} isFlipped={isBoardFlipped} boardTheme={settings.boardTheme} lastMove={lastMove} onMove={handleBoardMove} disabled={viewingMoveIndex !== -1 || isAiThinking || !!gameResult || isJudgmentModalOpen} showLegalMoves={settings.showLegalMoves} highlightLastMove={settings.highlightLastMove} onUnsupported={() => { setSettings(s => ({ ...s, boardView: '2d' })); toast.error('3D view needs WebGL, which this browser does not provide.'); }} />
                         </Suspense>
                       ) : (

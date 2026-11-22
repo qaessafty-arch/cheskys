@@ -23,6 +23,7 @@ import { OnlineMatchSession, OnlineMatchPlayer, TimeControl } from '../types/che
 import { Chess } from 'chess.js';
 import { logCompletedGame } from './loggingService';
 import { getOnlineMatchSessionLocal } from './matchService';
+import { BOT_DEFINITIONS } from '../engine/bots';
 
 export interface MatchmakingTicket {
   id: string;
@@ -34,89 +35,23 @@ export interface MatchmakingTicket {
   colorPreference?: 'white' | 'black' | 'random';
 }
 
-// Worldwide pool of Grandmaster challengers for instant matchmaking pairing
-export const WORLDWIDE_CHALLENGERS: OnlineMatchPlayer[] = [
-  {
-    uid: 'ww_aryakrd_88',
-    displayName: 'Peshmerga Arya ☀️',
-    country: 'Kurdistan',
-    flag: '☀️',
-    elo: 1845,
-    honorRank: 'Peshmerga Strategist',
-    rankBadge: '🦅',
-    avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80'
-  },
-  {
-    uid: 'ww_hikaru_usa',
-    displayName: 'BlitzHawk_US 🇺🇸',
-    country: 'United States',
-    flag: '🇺🇸',
-    elo: 2150,
-    honorRank: 'Grandmaster Champion',
-    rankBadge: '👑',
-    avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&auto=format&fit=crop&q=80'
-  },
-  {
-    uid: 'ww_elena_esp',
-    displayName: 'Elena_Tactics 🇪🇸',
-    country: 'Spain',
-    flag: '🇪🇸',
-    elo: 1720,
-    honorRank: 'Knight Commander',
-    rankBadge: '⚔️',
-    avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&auto=format&fit=crop&q=80'
-  },
-  {
-    uid: 'ww_magnus_nor',
-    displayName: 'VikingEndgame 🇳🇴',
-    country: 'Norway',
-    flag: '🇳🇴',
-    elo: 2320,
-    honorRank: 'Sovereign Grandmaster',
-    rankBadge: '👑',
-    avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=100&auto=format&fit=crop&q=80'
-  },
-  {
-    uid: 'ww_yuki_jpn',
-    displayName: 'Yuki_Shogi 🇯🇵',
-    country: 'Japan',
-    flag: '🇯🇵',
-    elo: 1910,
-    honorRank: 'High Tactician',
-    rankBadge: '🌿',
-    avatar: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?w=100&auto=format&fit=crop&q=80'
-  },
-  {
-    uid: 'ww_kurdish_lion',
-    displayName: 'Zagros_Lion ☀️',
-    country: 'Kurdistan',
-    flag: '☀️',
-    elo: 1680,
-    honorRank: 'Mountain Guardian',
-    rankBadge: '🛡️',
-    avatar: 'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=100&auto=format&fit=crop&q=80'
-  },
-  {
-    uid: 'ww_gabriel_bra',
-    displayName: 'SambaGambit 🇧🇷',
-    country: 'Brazil',
-    flag: '🇧🇷',
-    elo: 1795,
-    honorRank: 'Peshmerga Tactician',
-    rankBadge: '🌿',
-    avatar: 'https://images.unsplash.com/photo-1522075469751-3a6694fb2f61?w=100&auto=format&fit=crop&q=80'
-  },
-  {
-    uid: 'ww_marcel_fra',
-    displayName: 'Marcel_Paris 🇫🇷',
-    country: 'France',
-    flag: '🇫🇷',
-    elo: 1980,
-    honorRank: 'Royal Guard',
-    rankBadge: '⚔️',
-    avatar: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=100&auto=format&fit=crop&q=80'
-  }
-];
+// Engine opponents for the bot fallback in matchmaking. They are the app's own
+// bots, named and labelled as engines; the 'ww_' uid prefix tells the match view
+// to play their moves with the engine.
+export const WORLDWIDE_CHALLENGERS: OnlineMatchPlayer[] = BOT_DEFINITIONS
+  .filter(bot => bot.elo >= 1000)
+  .map(bot => ({
+    uid: `ww_${bot.id}`,
+    displayName: `${bot.name} (engine)`,
+    elo: bot.elo,
+    avatar: bot.avatar,
+    honorRank: bot.title,
+    rankBadge: bot.avatar,
+    country: 'Engine',
+    flag: '🤖',
+    isBot: true,
+    botId: bot.id
+  }));
 
 export type MatchmakingMode = 'human_first' | 'human_strict' | 'instant_bot';
 
@@ -683,11 +618,6 @@ export const listenToOnlineMatchSession = (
 ) => {
   if (!matchId) return () => {};
 
-  // Check if it's a live Grandmaster showcase arena match
-  if (isLiveShowcaseArena(matchId)) {
-    return subscribeToShowcaseArena(matchId, callback);
-  }
-
   try {
     const docRef = doc(db, 'online_matches', matchId);
     const unsub = onSnapshot(docRef, snap => {
@@ -696,17 +626,7 @@ export const listenToOnlineMatchSession = (
       } else {
         // Fallback: check local storage or in-memory session
         const local = getOnlineMatchSessionLocal(matchId);
-        if (local) {
-          callback(local);
-        } else {
-          // If it matches a showcase arena prefix, fallback to showcase
-          const showcase = getShowcaseArenaSession(matchId);
-          if (showcase) {
-            callback(showcase);
-          } else {
-            callback(null);
-          }
-        }
+        callback(local || null);
       }
     }, err => {
       console.warn('Online match session listener error:', err);
@@ -1137,348 +1057,6 @@ export const listenToPublicOpenMatches = (
   }
 };
 
-// =========================================================================
-// GRANDMASTER SHOWCASE LIVE ARENAS (Real-time moving chess simulations)
-// =========================================================================
-interface ShowcaseArenaState {
-  id: string;
-  code: string;
-  whitePlayer: OnlineMatchPlayer;
-  blackPlayer: OnlineMatchPlayer;
-  timeControl: TimeControl;
-  moves: string[];
-  currentMoveIndex: number;
-  whiteSecondsRemaining: number;
-  blackSecondsRemaining: number;
-  spectatorsCount: number;
-  game: Chess;
-  createdAt: string;
-  updatedAt: string;
-}
-
-const INITIAL_SHOWCASE_ARENAS: Array<{
-  id: string;
-  code: string;
-  whitePlayer: OnlineMatchPlayer;
-  blackPlayer: OnlineMatchPlayer;
-  timeControl: TimeControl;
-  moves: string[];
-  startMoveIndex: number;
-}> = [
-  {
-    id: 'gm_arena_magnus_hikaru',
-    code: 'GM-MAG',
-    whitePlayer: {
-      uid: 'gm_magnus',
-      displayName: 'GM Magnus Carlsen 🇳🇴',
-      username: 'magnuscarlsen',
-      elo: 2842,
-      country: 'Norway',
-      flag: '🇳🇴',
-      honorRank: 'Grandmaster Champion',
-      rankBadge: '👑',
-      avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80'
-    },
-    blackPlayer: {
-      uid: 'gm_hikaru',
-      displayName: 'GM Hikaru Nakamura 🇺🇸',
-      username: 'hikaru',
-      elo: 2820,
-      country: 'United States',
-      flag: '🇺🇸',
-      honorRank: 'Grandmaster Champion',
-      rankBadge: '👑',
-      avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&auto=format&fit=crop&q=80'
-    },
-    timeControl: {
-      id: 'tc_blitz_3_0',
-      name: 'Blitz 3+0',
-      initialSeconds: 180,
-      incrementSeconds: 0,
-      category: 'blitz'
-    },
-    moves: [
-      'e4', 'c5', 'Nf3', 'd6', 'd4', 'cxd4', 'Nxd4', 'Nf6', 'Nc3', 'a6',
-      'Be3', 'e5', 'Nb3', 'Be6', 'Qd2', 'Nbd7', 'f3', 'b5', 'a4', 'b4',
-      'Nd5', 'Bxd5', 'exd5', 'Nb6', 'Bxb6', 'Qxb6', 'a5', 'Qb7', 'Bc4', 'Be7',
-      'O-O', 'O-O', 'Ra4', 'Rab8', 'Qd3', 'Qa7+', 'Kh1', 'Nd7', 'Qd2', 'Rfc8',
-      'Bd3', 'Nc5', 'Rxb4', 'Nxd3', 'Rxb8', 'Qxb8', 'Qxd3', 'Qb4', 'Qxa6', 'Rxc2',
-      'Qb6', 'Qc4', 'Rg1', 'Rxb2', 'a6', 'Rxb3', 'a7', 'Rxb6', 'a8=Q+', 'Bf8'
-    ],
-    startMoveIndex: 18
-  },
-  {
-    id: 'gm_arena_alireza_ding',
-    code: 'GM-ALI',
-    whitePlayer: {
-      uid: 'gm_alireza',
-      displayName: 'GM Alireza Firouzja 🇫🇷',
-      username: 'firouzja2003',
-      elo: 2785,
-      country: 'France',
-      flag: '🇫🇷',
-      honorRank: 'Grandmaster Champion',
-      rankBadge: '⚡',
-      avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=100&auto=format&fit=crop&q=80'
-    },
-    blackPlayer: {
-      uid: 'gm_ding',
-      displayName: 'GM Ding Liren 🇨🇳',
-      username: 'dingliren',
-      elo: 2762,
-      country: 'China',
-      flag: '🇨🇳',
-      honorRank: 'World Champion',
-      rankBadge: '🏆',
-      avatar: 'https://images.unsplash.com/photo-1492562080023-ab3db95bfbce?w=100&auto=format&fit=crop&q=80'
-    },
-    timeControl: {
-      id: 'tc_rapid_10_0',
-      name: 'Rapid 10m',
-      initialSeconds: 600,
-      incrementSeconds: 0,
-      category: 'rapid'
-    },
-    moves: [
-      'e4', 'e5', 'Nf3', 'Nc6', 'Bb5', 'Nf6', 'O-O', 'Nxe4', 'd4', 'Nd6',
-      'Bxc6', 'dxc6', 'dxe5', 'Nf5', 'Qxd8+', 'Kxd8', 'h3', 'h6', 'Nc3', 'Ke8',
-      'Bf4', 'Be6', 'Rad1', 'Rd8', 'Rxd8+', 'Kxd8', 'Rd1+', 'Kc8', 'g4', 'Ne7',
-      'Nd4', 'Bd7', 'Bg3', 'h5', 'f3', 'Nd5', 'Ne4', 'Be7', 'Nf5', 'Bxf5',
-      'gxf5', 'Ne3', 'Rd3', 'Nxf5', 'Bf2', 'b6', 'f4', 'Rd8', 'Rxd8+', 'Kxd8'
-    ],
-    startMoveIndex: 14
-  },
-  {
-    id: 'gm_arena_peshmerga_erbil',
-    code: 'GM-PSH',
-    whitePlayer: {
-      uid: 'gm_peshmerga',
-      displayName: 'Peshmerga Champion ☀️',
-      username: 'peshmerga_king',
-      elo: 2650,
-      country: 'Kurdistan',
-      flag: '☀️',
-      honorRank: 'Peshmerga Tactician',
-      rankBadge: '🦅',
-      avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&auto=format&fit=crop&q=80'
-    },
-    blackPlayer: {
-      uid: 'gm_erbil',
-      displayName: 'Erbil Citadel Master ☀️',
-      username: 'erbil_tactics',
-      elo: 2615,
-      country: 'Kurdistan',
-      flag: '☀️',
-      honorRank: 'Peshmerga Strategist',
-      rankBadge: '🛡️',
-      avatar: 'https://images.unsplash.com/photo-1570295999919-56ceb5ecca61?w=100&auto=format&fit=crop&q=80'
-    },
-    timeControl: {
-      id: 'tc_rapid_15_10',
-      name: 'Rapid 15+10',
-      initialSeconds: 900,
-      incrementSeconds: 10,
-      category: 'rapid'
-    },
-    moves: [
-      'd4', 'Nf6', 'c4', 'g6', 'Nc3', 'Bg7', 'e4', 'd6', 'Nf3', 'O-O',
-      'Be2', 'e5', 'O-O', 'Nc6', 'd5', 'Ne7', 'Ne1', 'Nd7', 'Be3', 'f5',
-      'f3', 'f4', 'Bf2', 'g5', 'Nd3', 'Ng6', 'c5', 'Nf6', 'Rc1', 'Rf7',
-      'Kh1', 'h5', 'cxd6', 'cxd6', 'Nb5', 'a6', 'Na3', 'b5', 'Rc6', 'g4',
-      'Qc2', 'g3', 'Bb6', 'Qf8', 'Rc1', 'Bd7', 'Rc7', 'h4', 'Bf1', 'h3',
-      'gxh3', 'Nh4', 'Ne1', 'Bh6'
-    ],
-    startMoveIndex: 12
-  }
-];
-
-class ShowcaseArenaManager {
-  private arenas: Map<string, ShowcaseArenaState> = new Map();
-  private subscribers: Map<string, Set<(session: OnlineMatchSession) => void>> = new Map();
-  private globalSubscribers: Set<() => void> = new Set();
-  private timer: any = null;
-
-  constructor() {
-    this.initArenas();
-    this.startRunner();
-  }
-
-  private initArenas() {
-    for (const def of INITIAL_SHOWCASE_ARENAS) {
-      const g = new Chess();
-      const movesToPlay = def.moves.slice(0, def.startMoveIndex);
-      for (const m of movesToPlay) {
-        try { g.move(m); } catch {}
-      }
-
-      const whiteSec = Math.max(30, def.timeControl.initialSeconds - Math.floor(def.startMoveIndex / 2) * 5);
-      const blackSec = Math.max(30, def.timeControl.initialSeconds - Math.floor(def.startMoveIndex / 2) * 5);
-
-      this.arenas.set(def.id, {
-        id: def.id,
-        code: def.code,
-        whitePlayer: def.whitePlayer,
-        blackPlayer: def.blackPlayer,
-        timeControl: def.timeControl,
-        moves: def.moves,
-        currentMoveIndex: def.startMoveIndex,
-        whiteSecondsRemaining: whiteSec,
-        blackSecondsRemaining: blackSec,
-        spectatorsCount: 14 + Math.floor(Math.random() * 25),
-        game: g,
-        createdAt: new Date(Date.now() - 300000).toISOString(),
-        updatedAt: new Date().toISOString()
-      });
-      this.subscribers.set(def.id, new Set());
-    }
-  }
-
-  private startRunner() {
-    if (this.timer) return;
-    this.timer = setInterval(() => {
-      this.tick();
-    }, 4200);
-  }
-
-  private tick() {
-    let hasChanges = false;
-    for (const [id, arena] of this.arenas.entries()) {
-      if (arena.currentMoveIndex < arena.moves.length) {
-        const nextSan = arena.moves[arena.currentMoveIndex];
-        try {
-          const moveRes = arena.game.move(nextSan);
-          if (moveRes) {
-            arena.currentMoveIndex += 1;
-            hasChanges = true;
-            if (arena.game.turn() === 'w') {
-              arena.blackSecondsRemaining = Math.max(5, arena.blackSecondsRemaining - 4);
-            } else {
-              arena.whiteSecondsRemaining = Math.max(5, arena.whiteSecondsRemaining - 4);
-            }
-            arena.updatedAt = new Date().toISOString();
-          }
-        } catch {}
-      } else {
-        // Reset to initial partial state after complete game
-        const def = INITIAL_SHOWCASE_ARENAS.find(d => d.id === id);
-        if (def) {
-          arena.game = new Chess();
-          const movesToPlay = def.moves.slice(0, 6);
-          for (const m of movesToPlay) {
-            try { arena.game.move(m); } catch {}
-          }
-          arena.currentMoveIndex = 6;
-          arena.whiteSecondsRemaining = def.timeControl.initialSeconds - 15;
-          arena.blackSecondsRemaining = def.timeControl.initialSeconds - 15;
-          arena.updatedAt = new Date().toISOString();
-          hasChanges = true;
-        }
-      }
-
-      // Notify match-specific subscribers
-      const session = this.getSession(id);
-      if (session) {
-        const subs = this.subscribers.get(id);
-        if (subs) {
-          subs.forEach(cb => {
-            try { cb(session); } catch (err) { console.error('Showcase subscriber error:', err); }
-          });
-        }
-      }
-    }
-
-    if (hasChanges) {
-      this.globalSubscribers.forEach(cb => {
-        try { cb(); } catch {}
-      });
-    }
-  }
-
-  public getSession(id: string): OnlineMatchSession | null {
-    const arena = this.arenas.get(id);
-    if (!arena) return null;
-
-    const currentHistory = arena.game.history();
-    const lastMoveSan = currentHistory.length > 0 ? currentHistory[currentHistory.length - 1] : undefined;
-    const historyObj = arena.game.history({ verbose: true });
-    const lastMoveObj = historyObj.length > 0 ? historyObj[historyObj.length - 1] : null;
-
-    return {
-      id: arena.id,
-      code: arena.code,
-      hostId: arena.whitePlayer.uid,
-      guestId: arena.blackPlayer.uid,
-      whitePlayer: arena.whitePlayer,
-      blackPlayer: arena.blackPlayer,
-      fen: arena.game.fen(),
-      pgn: arena.game.pgn(),
-      turn: arena.game.turn(),
-      status: 'in_progress',
-      winner: null,
-      timeControl: arena.timeControl,
-      whiteSecondsRemaining: arena.whiteSecondsRemaining,
-      blackSecondsRemaining: arena.blackSecondsRemaining,
-      moves: currentHistory,
-      moveCount: currentHistory.length,
-      lastMoveFrom: lastMoveObj?.from,
-      lastMoveTo: lastMoveObj?.to,
-      lastMoveTimestamp: Date.now(),
-      createdAt: arena.createdAt,
-      updatedAt: arena.updatedAt,
-      // Custom spectator count
-      reason: `${arena.spectatorsCount} spectators watching live`
-    } as any;
-  }
-
-  public getAllSessions(): OnlineMatchSession[] {
-    const list: OnlineMatchSession[] = [];
-    for (const id of this.arenas.keys()) {
-      const s = this.getSession(id);
-      if (s) list.push(s);
-    }
-    return list;
-  }
-
-  public subscribe(id: string, cb: (session: OnlineMatchSession) => void): () => void {
-    if (!this.subscribers.has(id)) {
-      this.subscribers.set(id, new Set());
-    }
-    const set = this.subscribers.get(id)!;
-    set.add(cb);
-    const initialSession = this.getSession(id);
-    if (initialSession) cb(initialSession);
-
-    return () => {
-      set.delete(cb);
-    };
-  }
-
-  public subscribeGlobal(cb: () => void): () => void {
-    this.globalSubscribers.add(cb);
-    return () => {
-      this.globalSubscribers.delete(cb);
-    };
-  }
-}
-
-// Singleton showcase manager
-const showcaseManager = new ShowcaseArenaManager();
-
-export const isLiveShowcaseArena = (matchId: string): boolean => {
-  return Boolean(matchId && (matchId.startsWith('gm_arena_') || showcaseManager.getSession(matchId) !== null));
-};
-
-export const getShowcaseArenaSession = (matchId: string): OnlineMatchSession | null => {
-  return showcaseManager.getSession(matchId);
-};
-
-export const subscribeToShowcaseArena = (
-  matchId: string,
-  callback: (session: OnlineMatchSession | null) => void
-): (() => void) => {
-  return showcaseManager.subscribe(matchId, callback);
-};
-
 /**
  * Listens in real-time to active ongoing matches across Firestore and Socket.IO for live spectating
  */
@@ -1500,19 +1078,8 @@ export const listenToActiveLiveMatches = (
       }
     }
 
-    // Always append Grandmaster showcase arenas so users always have rich, live battles to spectate
-    const showcaseMatches = showcaseManager.getAllSessions();
-    for (const sc of showcaseMatches) {
-      if (!combined.some(m => m.id === sc.id || m.code === sc.code)) {
-        combined.push(sc);
-      }
-    }
-
-    // Sort: real human matches first, then by most recently updated
+    // Most recently updated first
     combined.sort((a, b) => {
-      const aIsShowcase = a.id.startsWith('gm_arena_');
-      const bIsShowcase = b.id.startsWith('gm_arena_');
-      if (aIsShowcase !== bIsShowcase) return aIsShowcase ? 1 : -1;
       const tA = new Date(a.updatedAt || a.createdAt || 0).getTime();
       const tB = new Date(b.updatedAt || b.createdAt || 0).getTime();
       return tB - tA;
@@ -1601,18 +1168,12 @@ export const listenToActiveLiveMatches = (
       }
     );
 
-    // Also subscribe to showcase manager updates so live move updates re-emit
-    const unsubShowcase = showcaseManager.subscribeGlobal(() => {
-      mergeAndEmit();
-    });
-
     // Initial immediate emission
     mergeAndEmit();
 
     return () => {
       isSubscribed = false;
       unsubFirestore();
-      unsubShowcase();
     };
   } catch (e) {
     console.error('Failed to listen to active matches:', e);

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { avatarSrc } from '../../utils/avatar';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   Copy,
@@ -802,8 +803,7 @@ export const WaitingRoom: React.FC<WaitingRoomProps> = ({ onLeave }) => {
               <div className="relative">
                 <img
                   src={
-                    currentRoom.creatorPhotoURL ||
-                    'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100'
+                    avatarSrc(currentRoom.creatorPhotoURL, currentRoom.creatorName)
                   }
                   alt=""
                   className="w-11 h-11 rounded-full object-cover border-2 border-[#F5C453]"
@@ -842,8 +842,7 @@ export const WaitingRoom: React.FC<WaitingRoomProps> = ({ onLeave }) => {
               <div className="player-slot active">
                 <img
                   src={
-                    currentRoom.opponentPhotoURL ||
-                    'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100'
+                    avatarSrc(currentRoom.opponentPhotoURL, currentRoom.opponentName)
                   }
                   alt=""
                   className="w-11 h-11 rounded-full object-cover border-2 border-emerald-400"
@@ -943,8 +942,7 @@ export const WaitingRoom: React.FC<WaitingRoomProps> = ({ onLeave }) => {
                     <div className="relative">
                       <img
                         src={
-                          friend.photoURL ||
-                          'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=80'
+                          avatarSrc(friend.photoURL, friend.displayName)
                         }
                         alt=""
                         className="w-8 h-8 rounded-full object-cover border border-white/10"

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { avatarSrc } from '../../utils/avatar';
 import { motion, AnimatePresence } from 'motion/react';
 import { X, Search, UserPlus, Check, Sparkles, Swords, Clock } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
@@ -136,8 +137,7 @@ export const InviteFriendModal: React.FC<InviteFriendModalProps> = ({ isOpen, on
                   <div className="relative">
                     <img
                       src={
-                        friend.photoURL ||
-                        'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100'
+                        avatarSrc(friend.photoURL, friend.displayName)
                       }
                       alt=""
                       className="w-10 h-10 rounded-full object-cover border border-white/10"
