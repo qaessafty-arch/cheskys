@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { GameMode, RespectProfile, Notification } from '../types/chess';
-import { Menu, X, User, Crown, Shield, Bell, Swords, UserPlus, Trophy, Info, Check } from 'lucide-react';
+import { Menu, X, User, Crown, Shield, Bell, Swords, UserPlus, Trophy, Info, Check, Sun, Moon } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { APPLE_THEME_MODES, PRESET_THEMES, applyThemeToDOM, setActiveThemeId } from '../utils/themePresets';
 import { useAuth } from '../context/AuthContext';
 import { useNotification } from '../context/NotificationContext';
 import { motion, AnimatePresence } from 'motion/react';
@@ -49,7 +51,45 @@ interface HeaderProps {
   resultLabel?: string | null;
   /** Forced mate in this many moves (positive: White mates). */
   mateIn?: number | null;
+  /** Main navigation, shown in the centre on wide screens. */
+  nav?: React.ReactNode;
 }
+
+/**
+ * Light/dark switch for the Midnight and Daylight themes. Hidden while another
+ * theme is active, so it never replaces a theme the player picked.
+ */
+const ColorModeToggle: React.FC = () => {
+  const { t } = useTranslation();
+  const read = () => (typeof document === 'undefined' ? null : document.documentElement.getAttribute('data-ui-style') === 'apple' ? document.documentElement.getAttribute('data-color-mode') : null);
+  const [mode, setMode] = useState<string | null>(read);
+
+  useEffect(() => {
+    const observer = new MutationObserver(() => setMode(read()));
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-ui-style', 'data-color-mode'] });
+    return () => observer.disconnect();
+  }, []);
+
+  if (!mode) return null;
+  const next = mode === 'dark' ? 'daylight' : 'midnight';
+  const label = mode === 'dark' ? t('nav.lightMode', 'Light mode') : t('nav.darkMode', 'Dark mode');
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        const theme = PRESET_THEMES.find(th => th.id === next);
+        if (!theme || !APPLE_THEME_MODES[next]) return;
+        setActiveThemeId(next);
+        applyThemeToDOM(theme);
+      }}
+      className="w-10 h-10 glass-button flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-main)] interactive-btn"
+      aria-label={label}
+      title={label}
+    >
+      {mode === 'dark' ? <Sun className="w-[18px] h-[18px]" /> : <Moon className="w-[18px] h-[18px]" />}
+    </button>
+  );
+};
 
 export const Header: React.FC<HeaderProps> = ({
   onToggleSidebar,
@@ -58,6 +98,7 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenLogin,
   respectProfile,
   evaluation = null,
+  nav,
   resultLabel = null,
   mateIn = null
 }) => {
@@ -105,10 +146,10 @@ export const Header: React.FC<HeaderProps> = ({
   return (
     <header
       id="top-header-bar"
-      className="w-full h-14 glass-panel !rounded-none border-b border-white/10 backdrop-blur-3xl sticky top-0 z-30 shadow-2xl transition-all flex items-center justify-between px-4 sm:px-8 select-none"
+      className="w-full h-14 glass-panel !rounded-none border-b border-white/10 backdrop-blur-3xl sticky top-0 z-30 shadow-2xl transition-all flex items-center justify-between gap-2 px-3 sm:px-8 select-none"
     >
       {/* 1. Far Left: Hamburger Toggle Button */}
-      <div className="flex items-center gap-4">
+      <div className="flex items-center gap-2 sm:gap-4 min-w-0">
         <button
           id="header-hamburger-toggle"
           type="button"
@@ -128,15 +169,16 @@ export const Header: React.FC<HeaderProps> = ({
             <span className="font-display font-black text-xl tracking-tight text-white drop-shadow-md">
               Chesskys
             </span>
-            <span className="text-[10px] font-black px-2 py-0.5 rounded-md bg-[var(--secondary-accent)] text-[var(--app-bg)] shadow-lg uppercase tracking-tighter font-mono">
+            <span className="hidden sm:inline text-[10px] font-black px-2 py-0.5 rounded-md bg-[var(--secondary-accent)] text-[var(--app-bg)] shadow-lg uppercase tracking-tighter font-mono">
               PRO
             </span>
           </div>
         </div>
       </div>
 
-      {/* 2. Center: Live Match Evaluation Bar */}
-      <div className={`hidden md:flex flex-col items-center justify-center flex-1 mx-8 ${evaluation === null && !resultLabel ? 'invisible' : ''}`} dir="ltr">
+      {/* 2. Center: navigation on wide screens; the evaluation bar between tablet and desktop widths */}
+      {nav && <div className="hidden lg:flex flex-1 justify-center mx-6 min-w-0">{nav}</div>}
+      <div className={`hidden md:flex ${nav ? 'lg:hidden' : ''} flex-col items-center justify-center flex-1 mx-8 ${evaluation === null && !resultLabel ? 'invisible' : ''}`} dir="ltr">
         <div className="w-full max-w-sm flex items-center justify-between text-[10px] font-mono font-bold uppercase tracking-widest text-[var(--text-muted)] mb-1.5">
           <span>Evaluation</span>
           <span className="text-[var(--secondary-accent)] font-black">{evalText}</span>
@@ -148,9 +190,9 @@ export const Header: React.FC<HeaderProps> = ({
       </div>
 
       {/* 3. Far Right: User Profile Avatar & Stats */}
-      <div className="flex items-center gap-3 sm:gap-6">
+      <div className="flex items-center gap-2 sm:gap-4 lg:gap-6 shrink-0">
         {/* Connection Status - Hidden on mobile */}
-        <div className="hidden sm:flex flex-col items-end">
+        <div className={`hidden sm:flex ${nav ? 'xl:flex lg:hidden' : ''} flex-col items-end`}>
           <span className="text-[10px] font-black text-[var(--text-muted)] uppercase tracking-[0.2em] leading-none">Rating</span>
           <span className="text-[11px] font-mono font-black text-white mt-1">
             {currentElo} <span className="text-[var(--secondary-accent)]">ELO</span>
@@ -240,20 +282,13 @@ export const Header: React.FC<HeaderProps> = ({
           </AnimatePresence>
         </div>
 
-        <button
-          type="button"
-          onClick={onOpenLogin}
-          className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-gradient-to-r from-[#52673A] to-[#8C2425] hover:brightness-110 text-white text-xs font-black uppercase tracking-wider border border-[#F5C453]/40 shadow-lg transition-all cursor-pointer"
-        >
-          <Swords className="w-3.5 h-3.5" />
-          Private Room
-        </button>
+        <ColorModeToggle />
 
         <button
           id="header-user-avatar-btn"
           type="button"
           onClick={user ? onOpenProfile : (onOpenLogin || onOpenProfile)}
-          className="flex items-center gap-3 p-1.5 pr-4 rounded-2xl bg-[var(--glass-bg)] border border-[var(--glass-border)] interactive-btn hover:border-[var(--secondary-accent)]/40 group"
+          className="max-sm:!hidden flex items-center gap-3 p-1.5 pr-4 rounded-2xl bg-[var(--glass-bg)] border border-[var(--glass-border)] interactive-btn hover:border-[var(--secondary-accent)]/40 group"
         >
           <div className="relative">
             {profile?.photoURL || user?.photoURL ? (

@@ -48,8 +48,77 @@ const THEME_STYLES: Record<
     /** Move markers default to dark ink; boards with dark squares override them. */
     marker?: string;
     captureRing?: string;
+    /** Optional overrides for the square highlights (the Apple-inspired boards use them). */
+    selected?: string;
+    lastMove?: string;
+    check?: string;
   }
 > = {
+  ivory: {
+    light: 'bg-[#F0E9DA]',
+    dark: 'bg-[#B7977A]',
+    lightText: 'text-[#9C7E62]',
+    darkText: 'text-[#F0E9DA]',
+    border: 'border-[#8F7259]',
+    glow: '',
+    marker: 'bg-[#1D1D1F]/25',
+    captureRing: 'border-[#1D1D1F]/30',
+    selected: 'bg-[#0A84FF]/30',
+    lastMove: 'bg-[#FFD60A]/35',
+    check: 'bg-[radial-gradient(circle,rgba(255,69,58,0.85)_0%,rgba(255,69,58,0.35)_55%,transparent_80%)]'
+  },
+  'apple-midnight': {
+    light: 'bg-[#8E97A8]',
+    dark: 'bg-[#4E5768]',
+    lightText: 'text-[#4E5768]',
+    darkText: 'text-[#8E97A8]',
+    border: 'border-[#22262C]',
+    glow: '',
+    marker: 'bg-[#F5F5F7]/45',
+    captureRing: 'border-[#F5F5F7]/50',
+    selected: 'bg-[#0A84FF]/45',
+    lastMove: 'bg-[#64D2FF]/30',
+    check: 'bg-[radial-gradient(circle,rgba(255,69,58,0.9)_0%,rgba(255,69,58,0.4)_55%,transparent_80%)]'
+  },
+  titanium: {
+    light: 'bg-[#D9D6D0]',
+    dark: 'bg-[#8F8B84]',
+    lightText: 'text-[#8F8B84]',
+    darkText: 'text-[#D9D6D0]',
+    border: 'border-[#6E6A64]',
+    glow: '',
+    marker: 'bg-[#1D1D1F]/25',
+    captureRing: 'border-[#1D1D1F]/30',
+    selected: 'bg-[#0A84FF]/30',
+    lastMove: 'bg-[#FFD60A]/30',
+    check: 'bg-[radial-gradient(circle,rgba(255,69,58,0.85)_0%,rgba(255,69,58,0.35)_55%,transparent_80%)]'
+  },
+  'natural-wood': {
+    light: 'bg-[#EBD3AE]',
+    dark: 'bg-[#B5835A]',
+    lightText: 'text-[#B5835A]',
+    darkText: 'text-[#EBD3AE]',
+    border: 'border-[#7A5236]',
+    glow: '',
+    marker: 'bg-[#1D1D1F]/25',
+    captureRing: 'border-[#1D1D1F]/30',
+    selected: 'bg-[#0A84FF]/30',
+    lastMove: 'bg-[#FFD60A]/35',
+    check: 'bg-[radial-gradient(circle,rgba(255,69,58,0.85)_0%,rgba(255,69,58,0.35)_55%,transparent_80%)]'
+  },
+  silver: {
+    light: 'bg-[#F2F3F5]',
+    dark: 'bg-[#B9BFC9]',
+    lightText: 'text-[#9198A3]',
+    darkText: 'text-[#F2F3F5]',
+    border: 'border-[#9198A3]',
+    glow: '',
+    marker: 'bg-[#1D1D1F]/22',
+    captureRing: 'border-[#1D1D1F]/28',
+    selected: 'bg-[#0A84FF]/28',
+    lastMove: 'bg-[#0A84FF]/14',
+    check: 'bg-[radial-gradient(circle,rgba(255,69,58,0.85)_0%,rgba(255,69,58,0.35)_55%,transparent_80%)]'
+  },
   obsidian: {
     light: 'obsidian-texture-light bg-[#3f3f46]', // Zinc 700 (was Zinc 800, too close to the dark squares)
     dark: 'obsidian-texture-dark bg-[#09090b]',  // Zinc 950
@@ -61,10 +130,10 @@ const THEME_STYLES: Record<
     captureRing: 'border-[#d4d4d8]/80'
   },
   'one-piece': {
-    light: 'bg-[#0b1d3a]',
-    dark: 'bg-[#d4a359]',
-    lightText: 'text-[#d4a359]',
-    darkText: 'text-[#0b1d3a]',
+    light: 'bg-[#d4a359]',
+    dark: 'bg-[#0b1d3a]',
+    lightText: 'text-[#0b1d3a]',
+    darkText: 'text-[#d4a359]',
     border: 'border-[#a855f7]',
     glow: 'shadow-[0_0_40px_rgba(168,85,247,0.5)]'
   },
@@ -85,26 +154,26 @@ const THEME_STYLES: Record<
     glow: 'shadow-[0_0_35px_rgba(250,204,21,0.45)]'
   },
   aot: {
-    light: 'wall-maria-stone-dark bg-[#1C221A]',
-    dark: 'wall-maria-stone-light bg-[#4A5D43]',
-    lightText: 'text-[#4A5D43]',
-    darkText: 'text-[#1C221A]',
+    light: 'wall-maria-stone-light bg-[#4A5D43]',
+    dark: 'wall-maria-stone-dark bg-[#1C221A]',
+    lightText: 'text-[#1C221A]',
+    darkText: 'text-[#4A5D43]',
     border: 'border-[#2B3827]',
     glow: 'shadow-[0_0_35px_rgba(74,93,67,0.45)]'
   },
   'wall-maria': {
-    light: 'wall-maria-stone-dark bg-[#1C221A]',
-    dark: 'wall-maria-stone-light bg-[#4A5D43]',
-    lightText: 'text-[#4A5D43]',
-    darkText: 'text-[#1C221A]',
+    light: 'wall-maria-stone-light bg-[#4A5D43]',
+    dark: 'wall-maria-stone-dark bg-[#1C221A]',
+    lightText: 'text-[#1C221A]',
+    darkText: 'text-[#4A5D43]',
     border: 'border-[#2B3827]',
     glow: 'shadow-[0_0_35px_rgba(74,93,67,0.45)]'
   },
   classic: {
-    light: 'bg-[#b58863]',
-    dark: 'bg-[#f0d9b5]',
-    lightText: 'text-[#f0d9b5]',
-    darkText: 'text-[#b58863]',
+    light: 'bg-[#f0d9b5]',
+    dark: 'bg-[#b58863]',
+    lightText: 'text-[#b58863]',
+    darkText: 'text-[#f0d9b5]',
     border: 'border-[#8B5A2B]',
     glow: 'shadow-[0_0_25px_rgba(181,136,99,0.3)]'
   },
@@ -119,50 +188,50 @@ const THEME_STYLES: Record<
     captureRing: 'border-[#0B0B0B]/75'
   },
   peshmerga: {
-    light: 'bg-[#435433]',
-    dark: 'bg-[#DFD0B0]',
-    lightText: 'text-[#DFD0B0]',
-    darkText: 'text-[#435433]',
+    light: 'bg-[#DFD0B0]',
+    dark: 'bg-[#435433]',
+    lightText: 'text-[#435433]',
+    darkText: 'text-[#DFD0B0]',
     border: 'border-[#8C2425]',
     glow: 'shadow-[0_0_35px_rgba(245,196,83,0.35)]'
   },
   ukh: {
-    light: 'bg-[#1A3B5C]',
-    dark: 'bg-[#E8EEF5]',
-    lightText: 'text-[#E8EEF5]',
-    darkText: 'text-[#1A3B5C]',
+    light: 'bg-[#E8EEF5]',
+    dark: 'bg-[#1A3B5C]',
+    lightText: 'text-[#1A3B5C]',
+    darkText: 'text-[#E8EEF5]',
     border: 'border-[#D4AF37]',
     glow: 'shadow-[0_0_35px_rgba(229,169,59,0.38)]'
   },
   emerald: {
-    light: 'bg-[#769656]',
-    dark: 'bg-[#eeeed2]',
-    lightText: 'text-[#eeeed2]',
-    darkText: 'text-[#769656]',
+    light: 'bg-[#eeeed2]',
+    dark: 'bg-[#769656]',
+    lightText: 'text-[#769656]',
+    darkText: 'text-[#eeeed2]',
     border: 'border-[#4a6333]',
     glow: 'shadow-[0_0_30px_rgba(118,150,86,0.25)]'
   },
   wood: {
-    light: 'bg-[#9c6a38]',
-    dark: 'bg-[#e2c499]',
-    lightText: 'text-[#e2c499]',
-    darkText: 'text-[#9c6a38]',
+    light: 'bg-[#e2c499]',
+    dark: 'bg-[#9c6a38]',
+    lightText: 'text-[#9c6a38]',
+    darkText: 'text-[#e2c499]',
     border: 'border-[#5e381b]',
     glow: 'shadow-[0_0_30px_rgba(156,106,56,0.3)]'
   },
   ocean: {
-    light: 'bg-[#678292]',
-    dark: 'bg-[#dee3e6]',
-    lightText: 'text-[#dee3e6]',
-    darkText: 'text-[#678292]',
+    light: 'bg-[#dee3e6]',
+    dark: 'bg-[#678292]',
+    lightText: 'text-[#678292]',
+    darkText: 'text-[#dee3e6]',
     border: 'border-[#3f525d]',
     glow: 'shadow-[0_0_30px_rgba(103,130,146,0.3)]'
   },
   midnight: {
-    light: 'bg-[#1a1a2e]',
-    dark: 'bg-[#16213e]',
-    lightText: 'text-[#4e5d7a]',
-    darkText: 'text-[#0f3460]',
+    light: 'bg-[#16213e]',
+    dark: 'bg-[#1a1a2e]',
+    lightText: 'text-[#0f3460]',
+    darkText: 'text-[#4e5d7a]',
     border: 'border-[#0f3460]',
     glow: 'shadow-[0_0_50px_rgba(15,52,96,0.4)]',
     marker: 'bg-blue-400/75',
@@ -179,18 +248,18 @@ const THEME_STYLES: Record<
     captureRing: 'border-emerald-400/75'
   },
   marble: {
-    light: 'bg-[#8ca2b0]',
-    dark: 'bg-[#e8ebf0]',
-    lightText: 'text-[#e8ebf0]',
-    darkText: 'text-[#8ca2b0]',
+    light: 'bg-[#e8ebf0]',
+    dark: 'bg-[#8ca2b0]',
+    lightText: 'text-[#8ca2b0]',
+    darkText: 'text-[#e8ebf0]',
     border: 'border-[#596d79]',
     glow: 'shadow-[0_0_30px_rgba(140,162,176,0.3)]'
   },
   custom: {
-    light: 'bg-[var(--board-dark,#769656)]',
-    dark: 'bg-[var(--board-light,#eeeed2)]',
-    lightText: 'text-[var(--board-light,#eeeed2)]',
-    darkText: 'text-[var(--board-dark,#769656)]',
+    light: 'bg-[var(--board-light,#eeeed2)]',
+    dark: 'bg-[var(--board-dark,#769656)]',
+    lightText: 'text-[var(--board-dark,#769656)]',
+    darkText: 'text-[var(--board-light,#eeeed2)]',
     border: 'border-[var(--board-border,#4a6333)]',
     glow: 'shadow-[0_0_30px_var(--accent-glow,rgba(59,130,246,0.35))]'
   }
@@ -939,7 +1008,7 @@ const ChessBoardInner: React.FC<ChessBoardProps> = React.memo(({
   }, []);
 
   return (
-    <div className="relative block w-full flex-1 min-w-[240px] max-w-[min(600px,88svh)] select-none touch-none mx-auto p-2 sm:p-4 board-3d-frame rounded-2xl" dir="ltr">
+    <div className="relative block w-full flex-1 min-w-[240px] max-w-[min(760px,88svh)] select-none touch-none mx-auto p-2 sm:p-4 board-3d-frame rounded-2xl" dir="ltr">
       {/* 3D Rim Lighting for tactical feel */}
       <div className="absolute inset-0 rounded-2xl pointer-events-none shadow-[inset_0_2px_4px_rgba(255,255,255,0.1),inset_0_-2px_4px_rgba(0,0,0,0.4)] z-50" />
       
@@ -1000,7 +1069,11 @@ const ChessBoardInner: React.FC<ChessBoardProps> = React.memo(({
                 
                 {/* Last Move Overlay */}
                 {isLastMoveSquare && (
-                  <div className="absolute inset-0 bg-yellow-500/20 border border-yellow-400/30 shadow-[inset_0_0_12px_rgba(234,179,8,0.2)] pointer-events-none z-10" />
+                  theme.lastMove ? (
+                    <div className={`absolute inset-0 ${theme.lastMove} pointer-events-none z-10`} />
+                  ) : (
+                    <div className="absolute inset-0 bg-yellow-500/20 border border-yellow-400/30 shadow-[inset_0_0_12px_rgba(234,179,8,0.2)] pointer-events-none z-10" />
+                  )
                 )}
 
                 {/* Selected Square Highlight (ODM Gas Glow Aura for AoT, Bat-Signal Yellow for Batman) */}
@@ -1017,6 +1090,8 @@ const ChessBoardInner: React.FC<ChessBoardProps> = React.memo(({
                       <div className="haki-lightning-particle top-3 right-3 h-8" style={{ animationDelay: '0.4s' }} />
                       <div className="haki-lightning-particle bottom-2 left-1/2 h-5" style={{ animationDelay: '0.8s' }} />
                     </div>
+                  ) : theme.selected ? (
+                    <div className={`absolute inset-0 ${theme.selected} z-10 pointer-events-none`} />
                   ) : (
                     <div className="absolute inset-0 bg-yellow-400/40 border-2 border-yellow-300 shadow-[inset_0_0_12px_rgba(234,179,8,0.6)] z-10 pointer-events-none" />
                   )
@@ -1046,6 +1121,8 @@ const ChessBoardInner: React.FC<ChessBoardProps> = React.memo(({
                       <div className="absolute top-2 right-2 w-4 h-4 rounded-full bg-orange-400/60 aot-steam-particle" style={{ animationDelay: '0.4s' }} />
                       <div className="absolute bottom-2 left-3 w-3.5 h-3.5 rounded-full bg-red-400/50 aot-steam-particle" style={{ animationDelay: '0.8s' }} />
                     </div>
+                  ) : theme.check ? (
+                    <div className={`absolute inset-0 ${theme.check} pulse-check z-10 pointer-events-none`} />
                   ) : (
                     <div className="absolute inset-0 bg-rose-600/70 pulse-check shadow-[inset_0_0_20px_rgba(225,29,72,0.8)] z-10 pointer-events-none" />
                   )

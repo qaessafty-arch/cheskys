@@ -12,6 +12,8 @@
 @import "./styles/settings.css";
 @import "./styles/brutalist-palette.css";
 @import "./styles/brutalist.css";
+@import "./styles/apple-palette.css";
+@import "./styles/apple.css";
 @import "./styles/rtl-script.css";
 
 :root {

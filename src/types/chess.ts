@@ -1,7 +1,7 @@
 export type PieceType = 'p' | 'n' | 'b' | 'r' | 'q' | 'k';
 export type PieceColor = 'w' | 'b';
 
-export type BoardThemeId = 'obsidian' | 'one-piece' | 'aot' | 'wall-maria' | 'batman' | 'gotham-city' | 'classic' | 'peshmerga' | 'ukh' | 'emerald' | 'wood' | 'ocean' | 'midnight' | 'marble' | 'custom' | 'premium' | 'brutalist';
+export type BoardThemeId = 'obsidian' | 'one-piece' | 'aot' | 'wall-maria' | 'batman' | 'gotham-city' | 'classic' | 'peshmerga' | 'ukh' | 'emerald' | 'wood' | 'ocean' | 'midnight' | 'marble' | 'custom' | 'premium' | 'brutalist' | 'ivory' | 'apple-midnight' | 'titanium' | 'natural-wood' | 'silver';
 export type PieceThemeId = 'one-piece' | 'aot' | 'batman' | 'classic' | 'peshmerga' | 'ukh' | 'crystal_neon' | 'fide_3d' | 'neo' | 'alpha' | 'vintage';
 
 export type GameMode = 'puzzle_practice' | 'ai' | 'pass_and_play' | 'daily_puzzle' | 'puzzle' | 'analysis' | 'online_match' | 'multiplayer' | 'authoring' | 'logging' | 'database' | 'dev_panel' | 'login' | 'profile_page' | 'leaderboard' | 'tournament' | 'private_room' | 'coach';
@@ -374,6 +374,8 @@ export interface AppSettings {
   uiThemeId?: string;
   customBackground?: CustomBackgroundConfig;
   pieceTheme: PieceThemeId;
+  /** '3d' shows the Spatial Chess board in local games; '2d' (the default) is the competitive board. */
+  boardView?: '2d' | '3d';
   whitePieceTheme?: PieceThemeId;
   blackPieceTheme?: PieceThemeId;
   crossoverEnabled?: boolean;
