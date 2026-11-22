@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { avatarSrc } from '../../utils/avatar';
 import { motion, AnimatePresence } from 'motion/react';
 import { Send, MessageSquare, Smile, Loader2, Crown } from 'lucide-react';
 import EmojiPicker, { EmojiClickData, Theme } from 'emoji-picker-react';
@@ -85,8 +86,7 @@ export const RoomChat: React.FC = () => {
                 {!isMe && (
                   <img
                     src={
-                      msg.userPhotoURL ||
-                      'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=80'
+                      avatarSrc(msg.userPhotoURL, msg.userName)
                     }
                     alt=""
                     className="w-7 h-7 rounded-full object-cover border border-white/10 flex-shrink-0"

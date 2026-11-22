@@ -157,7 +157,7 @@ export const NewGameModal: React.FC<NewGameModalProps> = ({
               </div>
               <div>
                 <div className="text-xs font-bold font-ui text-white">Play vs AI</div>
-                <div className="text-[11px] text-[#DFD0B0]/60">Bots from 400 to 2300+ Elo</div>
+                <div className="text-[11px] text-[#DFD0B0]/60">Bots from 400 to 2650 Elo</div>
               </div>
             </button>
 

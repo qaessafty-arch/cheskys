@@ -294,7 +294,7 @@ export const DEVELOPER_PROFILE_DEFAULT: UserProfileData = {
   displayName: 'q.brz',
   username: 'q.brz',
   email: 'qayssafty@gmail.com',
-  photoURL: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200&auto=format&fit=crop&q=80',
+  photoURL: '',
   country: 'Kurdistan',
   flag: '👑',
   elo: 3000,
@@ -447,7 +447,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       uid: `guest_${Date.now()}_${randId}`,
       displayName: guestName,
       email: null,
-      photoURL: existingPhoto || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&auto=format&fit=crop&q=60',
+      photoURL: existingPhoto || '',
       country: customCountry || 'Kurdistan',
       flag: '☀️',
       elo: 1200,
@@ -499,7 +499,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
             const effectiveRole = isDev ? 'owner' : (data.role || 'member');
             const effectiveBadgeNumber = isDev ? 0 : (data.badgeNumber !== undefined ? data.badgeNumber : 10);
-            const effectivePhoto = data.photoURL || cachedUserAvatar || currentUser.photoURL || (isDev ? DEVELOPER_PROFILE_DEFAULT.photoURL : 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&auto=format&fit=crop&q=60');
+            const effectivePhoto = data.photoURL || cachedUserAvatar || currentUser.photoURL || (isDev ? DEVELOPER_PROFILE_DEFAULT.photoURL : '');
 
             const updatedProfile: UserProfileData = {
               ...data,
@@ -538,7 +538,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
               }
             }
 
-            const initialPhoto = currentUser.photoURL || cachedUserAvatar || (isDev ? DEVELOPER_PROFILE_DEFAULT.photoURL : 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&auto=format&fit=crop&q=60');
+            const initialPhoto = currentUser.photoURL || cachedUserAvatar || (isDev ? DEVELOPER_PROFILE_DEFAULT.photoURL : '');
 
             const newProfile: UserProfileData = {
               uid: currentUser.uid,
@@ -584,7 +584,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             uid: currentUser.uid,
             displayName: currentUser.displayName || (isDev ? 'q.brz' : 'Peshmerga Warrior'),
             email: currentUser.email || null,
-            photoURL: currentUser.photoURL || cachedUserAvatar || (isDev ? DEVELOPER_PROFILE_DEFAULT.photoURL : 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&auto=format&fit=crop&q=60'),
+            photoURL: currentUser.photoURL || cachedUserAvatar || (isDev ? DEVELOPER_PROFILE_DEFAULT.photoURL : ''),
             country: 'Kurdistan',
             flag: isDev ? '👑' : '☀️',
             elo: isDev ? 3000 : 1200,

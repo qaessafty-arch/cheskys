@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { avatarSrc } from '../utils/avatar';
 import { useAuth } from '../context/AuthContext';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
@@ -180,7 +181,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onCancel, onNav
         {profile && (
           <div className="mb-6 p-4 rounded-2xl bg-slate-800/50 border border-white/10 flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
-              <img src={profile.photoURL || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&auto=format&fit=crop&q=60'} alt="Profile" className="w-10 h-10 rounded-xl object-cover border border-emerald-500/30" referrerPolicy="no-referrer" />
+              <img src={avatarSrc(profile.photoURL, profile.displayName)} alt="Profile" className="w-10 h-10 rounded-xl object-cover border border-emerald-500/30" referrerPolicy="no-referrer" />
               <div className="truncate">
                 <div className="text-sm font-bold text-white truncate">{profile.displayName} {profile.flag}</div>
                 <div className="text-[10px] text-emerald-400 font-mono">Rating: {profile.elo}</div>
