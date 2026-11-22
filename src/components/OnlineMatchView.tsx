@@ -1691,6 +1691,8 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
                   reason: session.reason || 'Game Over'
                 }}
                 pgn={session.pgn || game.pgn() || ''}
+                playerColor={isSpectator ? null : myColor}
+                plies={session.moves?.length ?? game.history().length}
                 ratingChange={ratingChanges
                   ? (myColor === 'w'
                       ? { delta: ratingChanges.whiteDelta, after: ratingChanges.newWhiteRating }

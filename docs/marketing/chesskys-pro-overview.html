@@ -213,9 +213,9 @@
     <tr><th>Elo</th><th>Bot</th><th>Style</th></tr>
     <tr><td style="border-color:#1e293b">400</td><td style="border-color:#1e293b">🐣 Pawn Cadet</td><td style="border-color:#1e293b">Sees one move ahead, hangs pieces often</td></tr>
     <tr><td style="border-color:#1e293b">700 · 1050</td><td style="border-color:#1e293b">Zagros Scout · Knight Errant</td><td style="border-color:#1e293b">Learning-curve opponents</td></tr>
-    <tr><td style="border-color:#1e293b">1450 · 1500</td><td style="border-color:#1e293b">Bishop Tactician · 🤡 Joker</td><td style="border-color:#1e293b">Tactical / chaotic sacrifices</td></tr>
-    <tr><td style="border-color:#1e293b">1800 · 1900</td><td style="border-color:#1e293b">🦇 Batman · Rook Mastermind</td><td style="border-color:#1e293b">Fortress defence / solid mastery</td></tr>
-    <tr><td style="border-color:#1e293b">2000 · 2200</td><td style="border-color:#1e293b">🍖 Luffy · ⚔️ Levi</td><td style="border-color:#1e293b">Berserker attacker / surgical precision</td></tr>
+    <tr><td style="border-color:#1e293b">1100 · 1450</td><td style="border-color:#1e293b">🤡 Joker · Bishop Tactician</td><td style="border-color:#1e293b">Chaotic sacrifices / sharp tactics</td></tr>
+    <tr><td style="border-color:#1e293b">1700 · 1800</td><td style="border-color:#1e293b">🍖 Luffy · Rook Mastermind</td><td style="border-color:#1e293b">Berserker attacker / solid mastery</td></tr>
+    <tr><td style="border-color:#1e293b">1950 · 2200</td><td style="border-color:#1e293b">🦇 Batman · ⚔️ Levi</td><td style="border-color:#1e293b">Fortress defence / surgical precision</td></tr>
     <tr><td style="border-color:#1e293b">2350 · 2650</td><td style="border-color:#1e293b">Grandmaster DeepAI · Peshmerga Titan</td><td style="border-color:#1e293b">Top of the ladder</td></tr>
   </table>
   <div class="foot"><span>Chesskys PRO — Architecture & Product Overview</span><span>4</span></div>
@@ -406,7 +406,7 @@
     <tr><th style="width:44mm">Topic</th><th>What's true in the code today</th></tr>
     <tr><td class="k">Which stack runs?</td><td><span class="mono">npm run dev</span> / <span class="mono">npm start</span> run <span class="mono">server.ts</span> (Express + Socket.IO + Vite) with Firebase Auth/Firestore. The README, <span class="mono">docker-compose.yml</span>, <span class="mono">backend/</span>, <span class="mono">schema.sql</span> and <span class="mono">API.md</span> describe an earlier PostgreSQL + Redis + JWT design; those files remain in the repository but aren't what the current app is wired to.</td></tr>
     <tr><td class="k">Redis</td><td>The server's leaderboard cache uses <span class="mono">ioredis-mock</span> (in-memory), and the matchmaking state lives in the server process. A multi-instance deployment would need a shared store.</td></tr>
-    <tr><td class="k">Bot Elo values</td><td>These are design targets from each bot's search budget and error model, not ratings measured against rated human pools.</td></tr>
+    <tr><td class="k">Bot Elo values</td><td>Relative strengths, not ratings measured against people. The order was checked by playing the bots against each other (scripts/bot-ladder.ts); four bots were relisted after 10–14 game matches showed a different order.</td></tr>
     <tr><td class="k">Engine speed</td><td>Perft ran at ~4.0M nodes/s on this machine; real searches ran at roughly 150k–480k nodes/s. Results vary by device.</td></tr>
     <tr><td class="k">Anti-cheat</td><td>Engine-based post-game review is new and tested on bot games only. It is calibrated against this repo's own engine at search depth 4, so it catches engine-perfect play far better than play from a much deeper engine, and a cheater who crushes a weak opponent leaves few positions to score. Thresholds have not been tuned on real human games. Use it to queue games for a human reviewer, not to ban automatically.</td></tr>
     <tr><td class="k">Firestore rules</td><td>The rules file is strict by default but keeps a documented exception so unauthenticated guests can play; they are not live until deployed to the Firebase project.</td></tr>

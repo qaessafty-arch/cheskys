@@ -86,6 +86,7 @@ const DevPanel = lazyPreload(() => import('./components/DevPanel').then(m => ({ 
 const MultiplayerLobbyView = lazyPreload(() => import('./components/MultiplayerLobbyView').then(m => ({ default: m.MultiplayerLobbyView })));
 const PrivateRoom = lazyPreload(() => import('./components/PrivateRoom').then(m => ({ default: m.PrivateRoom })));
 const LoginPage = lazyPreload(() => import('./components/LoginPage').then(m => ({ default: m.LoginPage })));
+const SpatialBoard = lazyPreload(() => import('./components/SpatialBoard').then(m => ({ default: m.SpatialBoard })));
 const UserProfilePage = lazyPreload(() => import('./components/UserProfilePage').then(m => ({ default: m.UserProfilePage })));
 
 export default function App() {
@@ -249,6 +250,9 @@ export default function App() {
   const resultRecordedRef = useRef(false);
   // Rating change applied for the current game, so the saved game log shows the real number.
   const lastEloDeltaRef = useRef(0);
+  // Wall-clock length of the current game, from its first move to its result
+  const gameStartedAtRef = useRef<number | null>(null);
+  const [gameDurationSeconds, setGameDurationSeconds] = useState<number | null>(null);
   const [isAiThinking, setIsAiThinking] = useState(false);
   const [whiteTime, setWhiteTime] = useState<number>(timeControl.initialSeconds);
   const [blackTime, setBlackTime] = useState<number>(timeControl.initialSeconds);
@@ -893,6 +897,15 @@ export default function App() {
     return pgnWithHeaders(game, { white, black, result, event: activeMode === 'ai' ? `Game against ${bot}` : 'Casual game' });
   }, [game, gameResult, activeMode, playerColor, currentBot.name, authProfile?.displayName]);
 
+  useEffect(() => {
+    if (moveLogs.length === 0) gameStartedAtRef.current = null;
+    else if (gameStartedAtRef.current === null) gameStartedAtRef.current = Date.now();
+  }, [moveLogs.length]);
+
+  useEffect(() => {
+    setGameDurationSeconds(gameResult && gameStartedAtRef.current !== null ? (Date.now() - gameStartedAtRef.current) / 1000 : null);
+  }, [gameResult]);
+
   // Records wins, losses and draws against the bot. Checkmates the player delivers are
   // recorded by the Execute judgment instead, which sets resultRecordedRef first.
   useEffect(() => {
@@ -1112,7 +1125,7 @@ export default function App() {
                       </>
                     ))}
                   </div>
-                  {settings.showEvalBar && (
+                  {settings.showEvalBar && settings.boardView !== '3d' && (
                     <div className="col-start-1 row-start-2 flex">
                       <div className="w-2.5 sm:w-3 h-full overflow-hidden rounded-full eval-bar-track"><EvalBar score={evalScore} isFlipped={isBoardFlipped} mateIn={activeMode === 'ai' || activeMode === 'pass_and_play' ? evalMate : null} /></div>
                     </div>
@@ -1121,7 +1134,13 @@ export default function App() {
                     <div className="relative group w-full glass-platform board-stage">
                       <div className="absolute -bottom-8 left-1/2 -translate-x-1/2 w-[90%] h-6 bg-black/40 blur-2xl rounded-full pointer-events-none" />
                       <div className="absolute inset-0 z-[5] pointer-events-none rounded-[2rem] bg-gradient-to-tr from-[#FFD700]/10 via-transparent to-white/10 opacity-50" />
-                      <ChessBoard game={displayGame} isFlipped={isBoardFlipped} boardTheme={settings.boardTheme} pieceTheme={settings.pieceTheme} whitePieceTheme={settings.whitePieceTheme} blackPieceTheme={settings.blackPieceTheme} showCoordinates={settings.showCoordinates} highlightLastMove={settings.highlightLastMove} showLegalMoves={settings.showLegalMoves} lastMove={lastMove} onMove={handleBoardMove} disabled={viewingMoveIndex !== -1 || isAiThinking || !!gameResult || isJudgmentModalOpen} showTerritory={settings.showTerritory} showWeather={settings.showWeather} />
+                      {settings.boardView === '3d' ? (
+                        <Suspense fallback={<div className="w-full aspect-[1/0.86] rounded-[14px] ds-skeleton" aria-busy="true" />}>
+                          <SpatialBoard game={displayGame} isFlipped={isBoardFlipped} boardTheme={settings.boardTheme} lastMove={lastMove} onMove={handleBoardMove} disabled={viewingMoveIndex !== -1 || isAiThinking || !!gameResult || isJudgmentModalOpen} showLegalMoves={settings.showLegalMoves} highlightLastMove={settings.highlightLastMove} onUnsupported={() => { setSettings(s => ({ ...s, boardView: '2d' })); toast.error('3D view needs WebGL, which this browser does not provide.'); }} />
+                        </Suspense>
+                      ) : (
+                        <ChessBoard game={displayGame} isFlipped={isBoardFlipped} boardTheme={settings.boardTheme} pieceTheme={settings.pieceTheme} whitePieceTheme={settings.whitePieceTheme} blackPieceTheme={settings.blackPieceTheme} showCoordinates={settings.showCoordinates} highlightLastMove={settings.highlightLastMove} showLegalMoves={settings.showLegalMoves} lastMove={lastMove} onMove={handleBoardMove} disabled={viewingMoveIndex !== -1 || isAiThinking || !!gameResult || isJudgmentModalOpen} showTerritory={settings.showTerritory} showWeather={settings.showWeather} />
+                      )}
                     </div>
                   </div>
                   <div className="col-start-2 row-start-3 min-w-0">
@@ -1137,6 +1156,27 @@ export default function App() {
                 </div>
               </section>
               <aside aria-label="Game panel" className="flex flex-col gap-4 w-full max-w-[760px] mx-auto lg:max-w-none min-w-0">
+                <div className="flex items-center justify-between gap-3 px-1">
+                  <span className="text-[13px] text-[var(--ds-text-2,var(--text-muted))]">Board view</span>
+                  <div role="radiogroup" aria-label="Board view" className="flex items-center gap-0.5 p-0.5 rounded-[9px] bg-[var(--ds-fill,rgba(255,255,255,0.06))]">
+                    {([['2d', '2D'], ['3d', '3D Spatial']] as const).map(([value, label]) => {
+                      const on = (settings.boardView ?? '2d') === value;
+                      return (
+                        <button
+                          key={value}
+                          type="button"
+                          role="radio"
+                          aria-checked={on}
+                          onClick={() => setSettings(s => ({ ...s, boardView: value }))}
+                          onMouseEnter={value === '3d' ? () => SpatialBoard.preload() : undefined}
+                          className={`px-3 py-1 rounded-[7px] text-[13px] font-medium transition-colors ${on ? 'bg-[var(--ds-elevated,rgba(255,255,255,0.14))] text-[var(--ds-text,#fff)] shadow-[0_1px_3px_rgba(0,0,0,0.2)]' : 'text-[var(--ds-text-2,rgba(255,255,255,0.6))] hover:text-[var(--ds-text,#fff)]'}`}
+                        >
+                          {label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
                 <div>
                   <GameControls onNewGame={() => setIsNewGameModalOpen(true)} onFlipBoard={() => setSettings(s => ({ ...s, flipBoard: !s.flipBoard }))} onUndo={handleUndo} onRedo={handleRedo} onResign={handleResign} onHint={handleGetHint} soundEnabled={settings.sound} onToggleSound={() => setSettings(s => ({ ...s, sound: !s.sound }))} canUndo={moveLogs.length > 0 && !gameResult && !isAiThinking && (activeMode as string) !== 'multiplayer' && (activeMode as string) !== 'puzzle' && (activeMode as string) !== 'online_match'} canRedo={redoStack.length > 0 && !gameResult && !isAiThinking && (activeMode as string) !== 'multiplayer' && (activeMode as string) !== 'puzzle' && (activeMode as string) !== 'online_match'} isAiMode={activeMode === 'ai'} onOpenShortcuts={() => setIsShortcutsModalOpen(true)} />
                 </div>
@@ -1221,6 +1261,10 @@ export default function App() {
           onAnalyze={() => { setGameResult(null); setActiveMode('analysis'); }}
           onReviewWithCoach={activeMode === 'ai' ? () => { setGameResult(null); setAutoCoachReview(true); setActiveMode('coach'); } : undefined}
           onClose={() => setGameResult(null)}
+          playerColor={activeMode === 'ai' ? playerColor : null}
+          plies={moveLogs.length}
+          durationSeconds={gameDurationSeconds}
+          ratingChange={activeMode === 'ai' && resultRecordedRef.current ? { delta: lastEloDeltaRef.current } : null}
         />
       )}
       {isNewGameModalOpen && (

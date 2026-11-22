@@ -1,7 +1,7 @@
-import React, { useEffect } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
+import React, { useEffect, useState } from 'react';
+import { motion } from 'motion/react';
 import { GameResult } from '../types/chess';
-import { Trophy, RefreshCw, Compass, Award, X, GraduationCap } from 'lucide-react';
+import { Crown, RefreshCw, Compass, Award, X, GraduationCap, Flag, Handshake, ChevronDown, Swords } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { AiMangaRecap } from './AiMangaRecap';
 
@@ -16,9 +16,47 @@ interface GameOverModalProps {
   pgn?: string;
   rematchState?: 'none' | 'offered_by_me' | 'offered_by_opponent';
   onAcceptRematch?: () => void;
-  // Set only for rated online games, from the server's authoritative result.
-  ratingChange?: { delta: number; after: number } | null;
+  /** Set only when a rating change was really recorded; `after` when the new rating is known. */
+  ratingChange?: { delta: number; after?: number } | null;
+  /** The colour the viewer played; the result is then told as Victory / Defeat / Draw. */
+  playerColor?: 'w' | 'b' | null;
+  /** Half-moves played. */
+  plies?: number;
+  /** Wall-clock length of the game in seconds. */
+  durationSeconds?: number | null;
 }
+
+const prefersReducedMotion = () =>
+  typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+const formatDuration = (seconds: number) => {
+  const s = Math.max(0, Math.round(seconds));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const sec = s % 60;
+  return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}` : `${m}:${String(sec).padStart(2, '0')}`;
+};
+
+/** Counts from 0 to `value` once, unless the viewer prefers reduced motion. */
+const useCountUp = (value: number, durationMs = 700) => {
+  const [shown, setShown] = useState(() => (prefersReducedMotion() ? value : 0));
+  useEffect(() => {
+    if (prefersReducedMotion()) {
+      setShown(value);
+      return;
+    }
+    let frame = 0;
+    const start = performance.now();
+    const tick = (now: number) => {
+      const t = Math.min(1, (now - start) / durationMs);
+      setShown(Math.round(value * (1 - (1 - t) ** 3)));
+      if (t < 1) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [value, durationMs]);
+  return shown;
+};
 
 export const GameOverModal: React.FC<GameOverModalProps> = ({
   result,
@@ -31,140 +69,151 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
   onClose,
   pgn,
   rematchState = 'none',
-  onAcceptRematch
+  onAcceptRematch,
+  playerColor = null,
+  plies,
+  durationSeconds
 }) => {
-  const isWhiteWin = result.winner === 'w';
-  const isBlackWin = result.winner === 'b';
   const isDraw = result.winner === 'draw';
+  const hasPov = playerColor === 'w' || playerColor === 'b';
+  const won = hasPov && result.winner === playerColor;
+  const lost = hasPov && !isDraw && !!result.winner && result.winner !== playerColor;
+  const [showRecap, setShowRecap] = useState(false);
+  const delta = useCountUp(ratingChange?.delta ?? 0);
 
   useEffect(() => {
-    if (result.winner && result.winner !== 'draw') {
-      try {
-        confetti({
-          particleCount: 80,
-          spread: 70,
-          origin: { y: 0.6 },
-          colors: ['#F59E0B', '#10B981', '#3B82F6', '#EC4899', '#8B5CF6']
-        });
-      } catch {
-        // Confetti optional
-      }
+    // Celebrate a win, quietly; never a loss, never for reduced-motion users
+    const celebrate = hasPov ? won : !!result.winner && !isDraw;
+    if (!celebrate || prefersReducedMotion()) return;
+    try {
+      confetti({ particleCount: 60, spread: 60, startVelocity: 32, origin: { y: 0.55 }, colors: ['#0A84FF', '#30D158', '#FFD60A', '#F5F5F7'], disableForReducedMotion: true });
+    } catch {
+      // confetti is decoration only
     }
-  }, [result.winner]);
+  }, [result.winner, hasPov, won, isDraw]);
 
-  const title = isDraw
-    ? 'Game Drawn'
-    : isWhiteWin
-    ? 'White Wins!'
-    : 'Black Wins!';
+  const title = hasPov
+    ? (won ? 'Victory' : lost ? 'Defeat' : 'Draw')
+    : (isDraw ? 'Draw' : result.winner === 'w' ? 'White wins' : 'Black wins');
+  const subtitle = hasPov && lost ? `${result.reason}. Well fought.` : result.reason;
+  const score = result.winner === 'w' ? '1–0' : result.winner === 'b' ? '0–1' : '½–½';
+  const Icon = isDraw ? Handshake : lost ? Flag : Crown;
+  const tone = won
+    ? 'text-[var(--ds-warning,#f59e0b)] bg-[color-mix(in_srgb,var(--ds-warning,#f59e0b)_14%,transparent)]'
+    : 'text-[var(--ds-text-2,#94a3b8)] bg-[var(--ds-fill,rgba(255,255,255,0.06))]';
+
+  const stats: { label: string; value: React.ReactNode }[] = [];
+  if (ratingChange) {
+    stats.push({
+      label: 'Rating',
+      value: (
+        <span className={ratingChange.delta > 0 ? 'text-[var(--ds-success,#22c55e)]' : ratingChange.delta < 0 ? 'text-[var(--ds-danger,#ef4444)]' : ''}>
+          {ratingChange.delta > 0 ? '+' : ratingChange.delta < 0 ? '−' : '±'}{Math.abs(delta)}
+          {ratingChange.after !== undefined && <span className="ml-1.5 text-[var(--ds-text-3,#6b7280)] text-[13px]">→ {ratingChange.after}</span>}
+        </span>
+      )
+    });
+  }
+  if (plies !== undefined && plies > 0) stats.push({ label: 'Moves', value: Math.ceil(plies / 2) });
+  if (durationSeconds) stats.push({ label: 'Duration', value: formatDuration(durationSeconds) });
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm p-0 sm:p-4" role="presentation" onClick={onClose}>
       <motion.div
-        initial={{ scale: 0.9, opacity: 0, y: 20 }}
-        animate={{ scale: 1, opacity: 1, y: 0 }}
-        transition={{ type: 'spring', stiffness: 350, damping: 25 }}
-        className="relative obsidian-panel rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl text-center border-[#1F293D]"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="game-over-title"
+        onClick={e => e.stopPropagation()}
+        initial={{ opacity: 0, y: 24, scale: 0.98 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{ type: 'spring', stiffness: 380, damping: 32 }}
+        className="relative obsidian-panel w-full sm:max-w-[400px] max-h-[92svh] overflow-y-auto rounded-t-[22px] sm:rounded-[22px] p-6 pb-[calc(24px+env(safe-area-inset-bottom))] sm:pb-6 text-center"
       >
         <button
+          type="button"
           onClick={onClose}
-          className="absolute top-4 right-4 text-[#94A3B8] hover:text-white p-1.5 rounded-xl hover:bg-[#1F293D] transition-colors cursor-pointer"
+          aria-label="Close"
+          className="absolute top-3 right-3 w-8 h-8 rounded-full flex items-center justify-center text-[var(--ds-text-2,#94a3b8)] bg-[var(--ds-fill,rgba(255,255,255,0.06))] hover:bg-[var(--ds-fill-hover,rgba(255,255,255,0.1))] transition-colors"
         >
-          <X className="w-5 h-5" />
+          <X className="w-4 h-4" />
         </button>
 
-        {/* Victory Icon */}
-        <div className={`w-20 h-20 mx-auto mb-6 rounded-2xl bg-[#0B0F19] border flex items-center justify-center shadow-2xl transition-all ${
-          isWhiteWin || isBlackWin 
-            ? 'border-[#F59E0B] text-[#F59E0B] shadow-[#F59E0B]/20' 
-            : 'border-[#1F293D] text-[#94A3B8]'
-        }`}>
-          {isDraw ? <Award className="w-10 h-10" /> : <Trophy className="w-10 h-10" />}
-        </div>
+        <motion.div
+          initial={{ scale: 0.6, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          transition={{ type: 'spring', stiffness: 300, damping: 18, delay: 0.05 }}
+          className={`w-16 h-16 mx-auto mt-2 mb-4 rounded-full flex items-center justify-center ${tone}`}
+        >
+          <Icon className="w-8 h-8" strokeWidth={1.8} />
+        </motion.div>
 
-        <h2 className="text-2xl sm:text-3xl font-black text-white mb-2 tracking-tight uppercase">
-          {title}
-        </h2>
-        <p className="text-xs font-black text-[#94A3B8] uppercase tracking-[0.2em] mb-4 opacity-80">
-          <span className="font-mono text-white mr-2">{isWhiteWin ? '1-0' : isBlackWin ? '0-1' : '½-½'}</span>
-          {result.reason}
+        <h2 id="game-over-title" className="text-[28px] leading-tight font-semibold text-[var(--ds-text,#fff)]">{title}</h2>
+        <p className="mt-1 text-[15px] text-[var(--ds-text-2,#94a3b8)]">
+          <span className="tabular-nums text-[var(--ds-text,#fff)] mr-1.5">{score}</span>
+          {subtitle}
         </p>
-        {ratingChange && (
-          <p className="text-sm font-black font-mono text-white mb-8" data-testid="rating-change">
-            Rating {ratingChange.after}{' '}
-            <span className={ratingChange.delta >= 0 ? 'text-emerald-400' : 'text-rose-400'}>
-              ({ratingChange.delta >= 0 ? '+' : ''}{ratingChange.delta})
-            </span>
-          </p>
-        )}
-        {!ratingChange && <div className="mb-8" />}
-        {/* Action Buttons */}
-        <div className="space-y-3">
 
-          {rematchState === "offered_by_opponent" ? (
-            <button
-              onClick={onAcceptRematch || onRematch}
-              className="w-full flex items-center justify-center gap-2 py-4 px-4 rounded-2xl bg-emerald-500 text-white font-black text-sm transition-all shadow-xl shadow-emerald-500/20 active:scale-95 cursor-pointer uppercase tracking-widest animate-pulse"
-            >
-              <RefreshCw className="w-4 h-4" />
-              <span>Accept Rematch</span>
+        {stats.length > 0 && (
+          <dl className={`mt-5 grid gap-px overflow-hidden rounded-[14px] bg-[var(--ds-border,rgba(255,255,255,0.08))] ${stats.length === 3 ? 'grid-cols-3' : stats.length === 2 ? 'grid-cols-2' : 'grid-cols-1'}`}>
+            {stats.map(s => (
+              <div key={s.label} className="bg-[var(--ds-surface-2,rgba(255,255,255,0.04))] px-2 py-3">
+                <dt className="text-[12px] text-[var(--ds-text-3,#6b7280)]">{s.label}</dt>
+                <dd className="mt-0.5 text-[18px] font-semibold tabular-nums text-[var(--ds-text,#fff)]" data-testid={s.label === 'Rating' ? 'rating-change' : undefined}>{s.value}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+
+        <div className="mt-6 space-y-2">
+          {rematchState === 'offered_by_opponent' ? (
+            <button type="button" onClick={onAcceptRematch || onRematch} className="w-full h-12 rounded-[12px] flex items-center justify-center gap-2 bg-[var(--ds-success,#22c55e)] text-[var(--ds-on-accent,#fff)] text-[15px] font-semibold">
+              <RefreshCw className="w-4 h-4" /> Accept rematch
             </button>
-          ) : rematchState === "offered_by_me" ? (
-            <button
-              disabled
-              className="w-full flex items-center justify-center gap-2 py-4 px-4 rounded-2xl bg-[#F59E0B]/50 text-[#0B0F19]/50 font-black text-sm transition-all shadow-xl shadow-[#F59E0B]/10 cursor-not-allowed uppercase tracking-widest"
-            >
-              <RefreshCw className="w-4 h-4 animate-spin" />
-              <span>Waiting...</span>
+          ) : rematchState === 'offered_by_me' ? (
+            <button type="button" disabled className="w-full h-12 rounded-[12px] flex items-center justify-center gap-2 bg-[var(--ds-fill,rgba(255,255,255,0.06))] text-[var(--ds-text-2,#94a3b8)] text-[15px] font-medium">
+              <RefreshCw className="w-4 h-4 animate-spin" /> Waiting for opponent…
             </button>
           ) : (
-            <button
-              onClick={onRematch}
-              className="w-full flex items-center justify-center gap-2 py-4 px-4 rounded-2xl bg-[#F59E0B] text-[#0B0F19] font-black text-sm transition-all shadow-xl shadow-[#F59E0B]/20 active:scale-95 cursor-pointer uppercase tracking-widest"
-            >
-              <RefreshCw className="w-4 h-4" />
-              <span>Rematch</span>
+            <button type="button" onClick={onRematch} className="w-full h-12 rounded-[12px] flex items-center justify-center gap-2 bg-[var(--ds-accent,#3b82f6)] hover:bg-[var(--ds-accent-hover,#2563eb)] text-[var(--ds-on-accent,#fff)] text-[15px] font-semibold">
+              <RefreshCw className="w-4 h-4" /> Rematch
             </button>
           )}
 
-          {onReviewWithCoach && (
-            <button
-              onClick={onReviewWithCoach}
-              className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-2xl bg-emerald-500 text-[#0B0F19] font-black text-[11px] hover:brightness-110 transition-all uppercase tracking-widest active:scale-95 cursor-pointer shadow-lg shadow-emerald-500/20"
-            >
-              <GraduationCap className="w-4 h-4" />
-              <span>Review with Coach</span>
+          <div className={`grid gap-2 ${onReviewWithCoach ? 'grid-cols-2' : 'grid-cols-1'}`}>
+            {onReviewWithCoach && (
+              <button type="button" onClick={onReviewWithCoach} className="h-11 rounded-[12px] flex items-center justify-center gap-2 bg-[var(--ds-fill,rgba(255,255,255,0.06))] hover:bg-[var(--ds-fill-hover,rgba(255,255,255,0.1))] text-[var(--ds-text,#fff)] text-[14px] font-medium">
+                <GraduationCap className="w-4 h-4" /> {lost ? 'Review mistakes' : 'Review'}
+              </button>
+            )}
+            <button type="button" onClick={onAnalyze} className="h-11 rounded-[12px] flex items-center justify-center gap-2 bg-[var(--ds-fill,rgba(255,255,255,0.06))] hover:bg-[var(--ds-fill-hover,rgba(255,255,255,0.1))] text-[var(--ds-text,#fff)] text-[14px] font-medium">
+              <Compass className="w-4 h-4" /> Analyze
             </button>
-          )}
+          </div>
 
-          <button
-            onClick={onNewGame}
-            className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-2xl bg-[#111827] text-white font-black text-[11px] hover:bg-[#1F293D] border border-[#1F293D] transition-all uppercase tracking-widest active:scale-95 cursor-pointer"
-          >
-            <span>Change Opponent</span>
-          </button>
-
-          {onPracticePuzzles && (
-            <button
-              onClick={onPracticePuzzles}
-              className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-2xl bg-[#0B0F19] text-[#94A3B8] font-black text-[11px] hover:text-emerald-300 hover:border-emerald-500/40 border border-[#1F293D] transition-all uppercase tracking-widest active:scale-95 cursor-pointer"
-            >
-              <Award className="w-4 h-4" />
-              <span>Practice Puzzles</span>
+          <div className="flex items-center justify-center gap-5 pt-2 text-[14px]">
+            <button type="button" onClick={onNewGame} className="flex items-center gap-1.5 text-[var(--ds-accent,#60a5fa)] hover:underline underline-offset-4">
+              <Swords className="w-4 h-4" /> New opponent
             </button>
-          )}
-          <button
-            onClick={onAnalyze}
-            className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-2xl bg-[#0B0F19] text-[#94A3B8] font-black text-[11px] hover:text-[#F59E0B] hover:border-[#F59E0B]/30 border border-[#1F293D] transition-all uppercase tracking-widest active:scale-95 cursor-pointer"
-          >
-            <Compass className="w-4 h-4" />
-            <span>Analyze Game</span>
-          </button>
+            {onPracticePuzzles && (
+              <button type="button" onClick={onPracticePuzzles} className="flex items-center gap-1.5 text-[var(--ds-accent,#60a5fa)] hover:underline underline-offset-4">
+                <Award className="w-4 h-4" /> Practice puzzles
+              </button>
+            )}
+          </div>
         </div>
 
         {pgn && (
-          <div className="mt-8 pt-8 border-t border-[#1F293D]">
-            <AiMangaRecap pgn={pgn} />
+          <div className="mt-5 pt-4 border-t border-[var(--ds-border,rgba(255,255,255,0.08))] text-left">
+            <button
+              type="button"
+              onClick={() => setShowRecap(v => !v)}
+              aria-expanded={showRecap}
+              className="w-full flex items-center justify-between text-[14px] text-[var(--ds-text-2,#94a3b8)] hover:text-[var(--ds-text,#fff)]"
+            >
+              AI game recap
+              <ChevronDown className={`w-4 h-4 transition-transform duration-200 ${showRecap ? 'rotate-180' : ''}`} />
+            </button>
+            {showRecap && <div className="mt-3"><AiMangaRecap pgn={pgn} /></div>}
           </div>
         )}
       </motion.div>

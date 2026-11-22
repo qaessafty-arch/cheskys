@@ -74,7 +74,7 @@ const ChessClockInner = React.memo<ChessClockProps>(({
   const isImage = !!avatar && /^(https?:|data:|\/)/.test(avatar);
 
   const clockClass = isCritical && isActive
-    ? 'bg-[var(--ds-danger,#ef4444)] text-white'
+    ? 'bg-[var(--ds-danger,#ef4444)] text-[var(--ds-on-accent,#fff)]'
     : isActive
       ? 'bg-[var(--ds-text,#f5f5f7)] text-[var(--ds-bg,#08090b)]'
       : `bg-[var(--ds-fill,rgba(255,255,255,0.06))] ${isLowTime ? 'text-[var(--ds-warning,#f59e0b)]' : 'text-[var(--ds-text-2,rgba(255,255,255,0.6))]'}`;

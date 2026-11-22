@@ -9,6 +9,12 @@
  *   - `noiseCp` blurs the evaluation of candidate moves (imprecision)
  *   - `blunderChance` occasionally plays a knowingly inferior move (oversight)
  *   - `bookVarietyPlies` keeps the opening fresh instead of always repeating
+ *
+ * The listed `elo` values follow measured results: scripts/bot-ladder.ts plays
+ * the bots against each other, and Luffy, Batman, Joker and Rook were relisted
+ * after 10-14 game matches put them in a different order (Joker drew Knight
+ * Errant 6/12; Batman beat Rook and Luffy about three games in four). They are
+ * strengths relative to each other, not ratings measured against people.
  */
 
 import { Position, moveToUci } from './board';
@@ -43,7 +49,7 @@ export const BOT_DEFINITIONS: BotDefinition[] = [
     id: 'bot-luffy',
     name: 'Luffy',
     title: 'Pirate King',
-    elo: 2000,
+    elo: 1700,
     avatar: '🍖',
     description: 'Ultra-aggressive sacrificial style. Loves complex positions and wild attacks.',
     style: 'Berserker',
@@ -83,7 +89,7 @@ export const BOT_DEFINITIONS: BotDefinition[] = [
     id: 'bot-batman',
     name: 'Batman',
     title: 'Dark Knight',
-    elo: 1800,
+    elo: 1950,
     avatar: '🦇',
     description: 'Defensive fortress. Focuses on solid setups and unbreakable defense. Counter-attacks only when safe.',
     style: 'Fortress',
@@ -103,7 +109,7 @@ export const BOT_DEFINITIONS: BotDefinition[] = [
     id: 'bot-joker',
     name: 'Joker',
     title: 'Agent of Chaos',
-    elo: 1500,
+    elo: 1100,
     avatar: '🤡',
     description: 'Chaotic unpredictable. Makes random sacrifices and bizarre moves just to confuse you.',
     style: 'Chaotic',
@@ -204,7 +210,7 @@ export const BOT_DEFINITIONS: BotDefinition[] = [
     id: 'bot-rook',
     name: 'Rook Mastermind',
     title: 'Master',
-    elo: 1900,
+    elo: 1800,
     avatar: '🏰',
     description: 'Deep strategic planning, open-file control and king-safety calculation. Rarely gives anything away.',
     style: 'Positional Precision',

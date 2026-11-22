@@ -374,6 +374,8 @@ export interface AppSettings {
   uiThemeId?: string;
   customBackground?: CustomBackgroundConfig;
   pieceTheme: PieceThemeId;
+  /** '3d' shows the Spatial Chess board in local games; '2d' (the default) is the competitive board. */
+  boardView?: '2d' | '3d';
   whitePieceTheme?: PieceThemeId;
   blackPieceTheme?: PieceThemeId;
   crossoverEnabled?: boolean;
