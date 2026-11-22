@@ -43,6 +43,7 @@ import { GlassButton } from './components/GlassButton';
 import { InGameChatPanel } from './components/InGameChatPanel';
 import { PromotionModal } from './components/PromotionModal';
 import { Watermark } from './components/Watermark';
+import { AppNavBar, AppTabBar, NavId, navIdForMode } from './components/AppNav';
 import { ViewFallback } from './components/ViewFallback';
 import type { SettingsTab } from './components/SettingsModal';
 import { InGameMessage } from './services/chatService';
@@ -791,7 +792,26 @@ export default function App() {
     : {};
 
   // Each clock belongs to a colour; in a bot game the side that is not the player's is the bot.
-  const renderClock = (color: PieceColor) => {
+  const handleNavSelect = (id: NavId) => {
+    if (id === 'friends') {
+      setIsFriendsModalOpen(true);
+      return;
+    }
+    const modes: Record<Exclude<NavId, 'friends'>, GameMode> = {
+      home: 'ai',
+      play: 'multiplayer',
+      puzzles: 'puzzle',
+      analysis: 'analysis',
+      learn: 'coach',
+      tournaments: 'tournament',
+      profile: 'profile_page',
+    };
+    if (activeMode === 'online_match') setActiveOnlineMatchId(null);
+    setActiveMode(modes[id]);
+  };
+  const activeNavId = navIdForMode(activeMode);
+
+  const renderClock = (color: PieceColor, detail?: React.ReactNode) => {
     const isWhite = color === 'w';
     const isBot = activeMode === 'ai' && color !== playerColor;
     const isPlayer = activeMode === 'ai' && color === playerColor;
@@ -807,6 +827,7 @@ export default function App() {
         elo={isBot ? currentBot.elo : playerRating}
         {...(isPlayer ? playerRecord : {})}
         isUnlimited={timeControl.category === 'unlimited'}
+        detail={detail}
       />
     );
   };
@@ -987,9 +1008,10 @@ export default function App() {
       <Header onToggleSidebar={() => setIsSidebarOpen(prev => !prev)} isSidebarOpen={isSidebarOpen} onOpenProfile={() => setActiveMode('profile_page')} onOpenLogin={() => setActiveMode('login')} respectProfile={respectProfile}
         evaluation={activeMode === 'ai' || activeMode === 'pass_and_play' ? evalScore : null}
         mateIn={activeMode === 'ai' || activeMode === 'pass_and_play' ? evalMate : null}
-        resultLabel={(activeMode === 'ai' || activeMode === 'pass_and_play') && gameResult ? (gameResult.winner === 'w' ? '1-0' : gameResult.winner === 'b' ? '0-1' : '½-½') : null} />
+        resultLabel={(activeMode === 'ai' || activeMode === 'pass_and_play') && gameResult ? (gameResult.winner === 'w' ? '1-0' : gameResult.winner === 'b' ? '0-1' : '½-½') : null}
+        nav={<AppNavBar active={activeNavId} onSelect={handleNavSelect} />} />
 
-      <main className="flex-1 flex flex-col justify-start overflow-y-auto w-full z-10 min-h-0">
+      <main className="flex-1 flex flex-col justify-start overflow-y-auto w-full z-10 min-h-0 pb-[calc(56px+env(safe-area-inset-bottom))] lg:pb-0">
         <Suspense fallback={<ViewFallback />}>
         <AnimatePresence mode="wait" initial={false}>
           {activeMode === 'login' ? (
@@ -1013,10 +1035,11 @@ export default function App() {
                 }}
               />
             </motion.div>
-          ) : (activeMode === 'multiplayer' || (activeMode === 'online_match' && !activeOnlineMatchId)) ? (
-            <motion.div key="multiplayer-lobby" className="w-full h-full">
+          ) : (activeMode === 'multiplayer' || activeMode === 'tournament' || (activeMode === 'online_match' && !activeOnlineMatchId)) ? (
+            <motion.div key={activeMode === 'tournament' ? 'tournament-lobby' : 'multiplayer-lobby'} className="w-full h-full">
               <MultiplayerLobbyView
                 settings={settings}
+                initialTab={activeMode === 'tournament' ? 'tournaments' : 'quick'}
                 onStartMatch={matchId => {
                   setActiveOnlineMatchId(matchId);
                   setIsSpectatingOnlineMatch(false);
@@ -1075,59 +1098,58 @@ export default function App() {
               <CoachPanel settings={settings} onUpdateSettings={updates => setSettings(s => ({ ...s, ...updates }))} reviewGame={coachReview} autoReview={autoCoachReview} />
             </motion.div>
           ) : (
-            <motion.div key="local-game-view" className="w-full max-w-7xl mx-auto p-3 sm:p-6 lg:px-8 lg:py-5 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 items-start justify-center relative z-10">
-              <div className="lg:col-span-8 flex flex-col items-center justify-center relative">
-                <div className="w-full max-w-[644px] lg:max-w-[min(644px,calc(100svh-300px))] grid grid-cols-[auto_1fr] gap-x-2 sm:gap-x-4 gap-y-3 items-stretch">
-                  <div className="col-start-2 flex flex-col gap-3 min-w-0">
-                    <GlassCard intensity="low" className="p-3 !rounded-2xl">
-                      {renderClock(isBoardFlipped ? 'w' : 'b')}
-                    </GlassCard>
-                    <div className="px-1 flex items-center justify-between">
-                      <CapturedPieces pieces={isBoardFlipped ? capturedMaterial.capturedByBlack : capturedMaterial.capturedByWhite} pieceTheme={settings.pieceTheme} colorOfCapturedPieces={isBoardFlipped ? 'w' : 'b'} materialAdvantage={isBoardFlipped ? (capturedMaterial.materialDifference < 0 ? Math.abs(capturedMaterial.materialDifference) : 0) : (capturedMaterial.materialDifference > 0 ? capturedMaterial.materialDifference : 0)} />
-                      {isAiThinking && (isBoardFlipped ? 'w' : 'b') !== playerColor && (
-                        <div className="flex items-center gap-2 text-[10px] text-[var(--secondary-accent)] font-black uppercase tracking-widest animate-pulse px-3 py-1 rounded-full bg-[var(--app-bg)] border border-[var(--secondary-accent)]/30 shadow-lg"><span className="w-1.5 h-1.5 rounded-full bg-[var(--secondary-accent)] animate-ping" /><span>Thinking...</span></div>
-                      )}
-                    </div>
+            <motion.div key="local-game-view" className="w-full max-w-[1400px] mx-auto px-3 sm:px-6 lg:px-8 py-3 sm:py-5 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(320px,380px)] gap-4 lg:gap-8 items-start justify-center relative z-10">
+              <section aria-label="Game board" className="flex flex-col items-center relative min-w-0">
+                {/* The board is sized to the viewport so both player rows stay on screen */}
+                <div className="w-full max-w-[min(760px,calc(100svh-190px))] grid grid-cols-[auto_1fr] gap-x-2 sm:gap-x-3 gap-y-2 items-stretch">
+                  <div className="col-start-2 min-w-0">
+                    {renderClock(isBoardFlipped ? 'w' : 'b', (
+                      <>
+                        <CapturedPieces pieces={isBoardFlipped ? capturedMaterial.capturedByBlack : capturedMaterial.capturedByWhite} pieceTheme={settings.pieceTheme} colorOfCapturedPieces={isBoardFlipped ? 'w' : 'b'} materialAdvantage={isBoardFlipped ? (capturedMaterial.materialDifference < 0 ? Math.abs(capturedMaterial.materialDifference) : 0) : (capturedMaterial.materialDifference > 0 ? capturedMaterial.materialDifference : 0)} />
+                        {isAiThinking && (isBoardFlipped ? 'w' : 'b') !== playerColor && (
+                          <span role="status" className="flex items-center gap-1.5 text-[12px] text-[var(--ds-text-2,var(--secondary-accent))]"><span className="w-1.5 h-1.5 rounded-full bg-[var(--ds-accent,var(--secondary-accent))] animate-pulse" />Thinking…</span>
+                        )}
+                      </>
+                    ))}
                   </div>
                   {settings.showEvalBar && (
                     <div className="col-start-1 row-start-2 flex">
-                      <div className="w-5 sm:w-8 h-full glass-premium overflow-hidden !rounded-xl border-white/10"><EvalBar score={evalScore} isFlipped={isBoardFlipped} mateIn={activeMode === 'ai' || activeMode === 'pass_and_play' ? evalMate : null} /></div>
+                      <div className="w-2.5 sm:w-3 h-full overflow-hidden rounded-full eval-bar-track"><EvalBar score={evalScore} isFlipped={isBoardFlipped} mateIn={activeMode === 'ai' || activeMode === 'pass_and_play' ? evalMate : null} /></div>
                     </div>
                   )}
                   <div className="col-start-2 row-start-2 flex justify-center min-w-0">
-                    <div className="relative group w-full max-w-[600px] glass-platform">
+                    <div className="relative group w-full glass-platform board-stage">
                       <div className="absolute -bottom-8 left-1/2 -translate-x-1/2 w-[90%] h-6 bg-black/40 blur-2xl rounded-full pointer-events-none" />
                       <div className="absolute inset-0 z-[5] pointer-events-none rounded-[2rem] bg-gradient-to-tr from-[#FFD700]/10 via-transparent to-white/10 opacity-50" />
                       <ChessBoard game={displayGame} isFlipped={isBoardFlipped} boardTheme={settings.boardTheme} pieceTheme={settings.pieceTheme} whitePieceTheme={settings.whitePieceTheme} blackPieceTheme={settings.blackPieceTheme} showCoordinates={settings.showCoordinates} highlightLastMove={settings.highlightLastMove} showLegalMoves={settings.showLegalMoves} lastMove={lastMove} onMove={handleBoardMove} disabled={viewingMoveIndex !== -1 || isAiThinking || !!gameResult || isJudgmentModalOpen} showTerritory={settings.showTerritory} showWeather={settings.showWeather} />
                     </div>
                   </div>
-                  <div className="col-start-2 row-start-3 flex flex-col gap-3 min-w-0">
-                    <div className="px-1 flex items-center justify-between">
-                      <CapturedPieces pieces={isBoardFlipped ? capturedMaterial.capturedByWhite : capturedMaterial.capturedByBlack} pieceTheme={settings.pieceTheme} colorOfCapturedPieces={isBoardFlipped ? 'b' : 'w'} materialAdvantage={isBoardFlipped ? (capturedMaterial.materialDifference > 0 ? capturedMaterial.materialDifference : 0) : (capturedMaterial.materialDifference < 0 ? Math.abs(capturedMaterial.materialDifference) : 0)} />
-                      {isAiThinking && (isBoardFlipped ? 'b' : 'w') !== playerColor && (
-                        <div className="flex items-center gap-2 text-[10px] text-[#FFD700] font-black uppercase tracking-widest animate-pulse px-3 py-1 rounded-full bg-white/5 border border-[#FFD700]/30 shadow-lg backdrop-blur-md"><span className="w-1.5 h-1.5 rounded-full bg-[#FFD700] animate-ping" /><span>Thinking...</span></div>
-                      )}
-                    </div>
-                    <GlassCard intensity="low" className="p-3 !rounded-2xl border-white/10">
-                      {renderClock(isBoardFlipped ? 'b' : 'w')}
-                    </GlassCard>
+                  <div className="col-start-2 row-start-3 min-w-0">
+                    {renderClock(isBoardFlipped ? 'b' : 'w', (
+                      <>
+                        <CapturedPieces pieces={isBoardFlipped ? capturedMaterial.capturedByWhite : capturedMaterial.capturedByBlack} pieceTheme={settings.pieceTheme} colorOfCapturedPieces={isBoardFlipped ? 'b' : 'w'} materialAdvantage={isBoardFlipped ? (capturedMaterial.materialDifference > 0 ? capturedMaterial.materialDifference : 0) : (capturedMaterial.materialDifference < 0 ? Math.abs(capturedMaterial.materialDifference) : 0)} />
+                        {isAiThinking && (isBoardFlipped ? 'b' : 'w') !== playerColor && (
+                          <span role="status" className="flex items-center gap-1.5 text-[12px] text-[var(--ds-text-2,#FFD700)]"><span className="w-1.5 h-1.5 rounded-full bg-[var(--ds-accent,#FFD700)] animate-pulse" />Thinking…</span>
+                        )}
+                      </>
+                    ))}
                   </div>
                 </div>
-              </div>
-              <div className="lg:col-span-4 flex flex-col gap-5 w-full max-w-[600px] mx-auto lg:max-w-none">
-                <GlassCard className="p-4 !rounded-[2rem] border-white/10 shadow-2xl">
+              </section>
+              <aside aria-label="Game panel" className="flex flex-col gap-4 w-full max-w-[760px] mx-auto lg:max-w-none min-w-0">
+                <div>
                   <GameControls onNewGame={() => setIsNewGameModalOpen(true)} onFlipBoard={() => setSettings(s => ({ ...s, flipBoard: !s.flipBoard }))} onUndo={handleUndo} onRedo={handleRedo} onResign={handleResign} onHint={handleGetHint} soundEnabled={settings.sound} onToggleSound={() => setSettings(s => ({ ...s, sound: !s.sound }))} canUndo={moveLogs.length > 0 && !gameResult && !isAiThinking && (activeMode as string) !== 'multiplayer' && (activeMode as string) !== 'puzzle' && (activeMode as string) !== 'online_match'} canRedo={redoStack.length > 0 && !gameResult && !isAiThinking && (activeMode as string) !== 'multiplayer' && (activeMode as string) !== 'puzzle' && (activeMode as string) !== 'online_match'} isAiMode={activeMode === 'ai'} onOpenShortcuts={() => setIsShortcutsModalOpen(true)} />
-                </GlassCard>
+                </div>
                 <div className="flex flex-col gap-4 h-full">
                   <GlassCard className="flex-1 !rounded-[2rem] border-white/10 shadow-2xl overflow-hidden flex flex-col">
-                    <div className="flex items-center p-1.5 bg-white/5 border-b border-white/10 shrink-0">
-                      <button onClick={() => setActiveTacticalTab('moves')} className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-2xl text-xs font-black uppercase tracking-wider transition-all relative min-w-0 ${activeTacticalTab === 'moves' ? 'text-black' : 'text-[#94A3B8] hover:text-white'}`}>
-                        {activeTacticalTab === 'moves' && <motion.div layoutId="tactical-tab-bg" className="absolute inset-0 bg-[var(--secondary-accent)] rounded-2xl shadow-lg shadow-[var(--secondary-accent)]/20" transition={{ type: 'spring', bounce: 0.2, duration: 0.6 }} />}
+                    <div role="tablist" aria-label="Game panel" className="segmented flex items-center gap-0.5 m-2 p-0.5 rounded-[10px] bg-[var(--ds-fill,rgba(255,255,255,0.05))] shrink-0">
+                      <button role="tab" aria-selected={activeTacticalTab === 'moves'} onClick={() => setActiveTacticalTab('moves')} className={`flex-1 flex items-center justify-center gap-2 py-1.5 rounded-[8px] text-[13px] font-medium transition-colors relative min-w-0 ${activeTacticalTab === 'moves' ? 'text-[var(--ds-text,#000)]' : 'text-[var(--ds-text-2,#94A3B8)] hover:text-[var(--ds-text,#fff)]'}`}>
+                        {activeTacticalTab === 'moves' && <motion.div layoutId="tactical-tab-bg" className="absolute inset-0 rounded-[8px] bg-[var(--ds-elevated,var(--secondary-accent))] shadow-[0_1px_3px_rgba(0,0,0,0.25)]" transition={{ type: 'spring', bounce: 0, duration: 0.3 }} />}
                         <Layers className="w-3.5 h-3.5 relative z-10" />
                         <span className="relative z-10">Moves</span>
                       </button>
-                      <button onClick={() => setActiveTacticalTab('chat')} className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-2xl text-xs font-black uppercase tracking-wider transition-all relative min-w-0 ${activeTacticalTab === 'chat' ? 'text-black' : 'text-[#94A3B8] hover:text-white'}`}>
-                        {activeTacticalTab === 'chat' && <motion.div layoutId="tactical-tab-bg" className="absolute inset-0 bg-[var(--secondary-accent)] rounded-2xl shadow-lg shadow-[var(--secondary-accent)]/20" transition={{ type: 'spring', bounce: 0.2, duration: 0.6 }} />}
+                      <button role="tab" aria-selected={activeTacticalTab === 'chat'} onClick={() => setActiveTacticalTab('chat')} className={`flex-1 flex items-center justify-center gap-2 py-1.5 rounded-[8px] text-[13px] font-medium transition-colors relative min-w-0 ${activeTacticalTab === 'chat' ? 'text-[var(--ds-text,#000)]' : 'text-[var(--ds-text-2,#94A3B8)] hover:text-[var(--ds-text,#fff)]'}`}>
+                        {activeTacticalTab === 'chat' && <motion.div layoutId="tactical-tab-bg" className="absolute inset-0 rounded-[8px] bg-[var(--ds-elevated,var(--secondary-accent))] shadow-[0_1px_3px_rgba(0,0,0,0.25)]" transition={{ type: 'spring', bounce: 0, duration: 0.3 }} />}
                         <MessageSquare className="w-3.5 h-3.5 relative z-10" />
                         <span className="relative z-10">Chat</span>
                         {unreadChatCount > 0 && activeTacticalTab !== 'chat' && (
@@ -1165,12 +1187,14 @@ export default function App() {
                   </div>
                   <div className="px-3 py-1.5 rounded-lg bg-[var(--app-bg)] border border-[var(--glass-border)] text-[10px] font-black text-[var(--secondary-accent)] uppercase tracking-tighter">{timeControl.name}</div>
                 </div>
-              </div>
+              </aside>
             </motion.div>
           )}
           </AnimatePresence>
         </Suspense>
       </main>
+
+      <AppTabBar active={activeNavId} onSelect={handleNavSelect} />
 
       <AboutUsModal isOpen={isAboutUsModalOpen} onClose={() => setIsAboutUsModalOpen(false)} />
       {pendingPromotion && (

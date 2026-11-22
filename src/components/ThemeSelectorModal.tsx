@@ -133,6 +133,11 @@ export const ThemeSelectorModal: React.FC<ThemeSelectorModalProps> = ({
   ];
 
   const boardOptions: { id: BoardThemeId; name: string; lightBg: string; darkBg: string }[] = [
+    { id: 'ivory', name: 'Classic Ivory', lightBg: '#F0E9DA', darkBg: '#B7977A' },
+    { id: 'apple-midnight', name: 'Midnight', lightBg: '#8E97A8', darkBg: '#4E5768' },
+    { id: 'titanium', name: 'Titanium', lightBg: '#D9D6D0', darkBg: '#8F8B84' },
+    { id: 'natural-wood', name: 'Natural Wood', lightBg: '#EBD3AE', darkBg: '#B5835A' },
+    { id: 'silver', name: 'Minimal Silver', lightBg: '#F2F3F5', darkBg: '#B9BFC9' },
     { id: 'obsidian', name: 'AAA Deep Obsidian', lightBg: '#1F293D', darkBg: '#111827' },
     { id: 'one-piece', name: 'Thousand Sunny & Deep Navy', lightBg: '#d4a359', darkBg: '#0b1d3a' },
     { id: 'aot', name: 'Wall Maria Weathered Stone', lightBg: '#5d6f54', darkBg: '#1f232b' },

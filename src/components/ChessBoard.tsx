@@ -48,8 +48,77 @@ const THEME_STYLES: Record<
     /** Move markers default to dark ink; boards with dark squares override them. */
     marker?: string;
     captureRing?: string;
+    /** Optional overrides for the square highlights (the Apple-inspired boards use them). */
+    selected?: string;
+    lastMove?: string;
+    check?: string;
   }
 > = {
+  ivory: {
+    light: 'bg-[#F0E9DA]',
+    dark: 'bg-[#B7977A]',
+    lightText: 'text-[#9C7E62]',
+    darkText: 'text-[#F0E9DA]',
+    border: 'border-[#8F7259]',
+    glow: '',
+    marker: 'bg-[#1D1D1F]/25',
+    captureRing: 'border-[#1D1D1F]/30',
+    selected: 'bg-[#0A84FF]/30',
+    lastMove: 'bg-[#FFD60A]/35',
+    check: 'bg-[radial-gradient(circle,rgba(255,69,58,0.85)_0%,rgba(255,69,58,0.35)_55%,transparent_80%)]'
+  },
+  'apple-midnight': {
+    light: 'bg-[#8E97A8]',
+    dark: 'bg-[#4E5768]',
+    lightText: 'text-[#4E5768]',
+    darkText: 'text-[#8E97A8]',
+    border: 'border-[#22262C]',
+    glow: '',
+    marker: 'bg-[#F5F5F7]/45',
+    captureRing: 'border-[#F5F5F7]/50',
+    selected: 'bg-[#0A84FF]/45',
+    lastMove: 'bg-[#64D2FF]/30',
+    check: 'bg-[radial-gradient(circle,rgba(255,69,58,0.9)_0%,rgba(255,69,58,0.4)_55%,transparent_80%)]'
+  },
+  titanium: {
+    light: 'bg-[#D9D6D0]',
+    dark: 'bg-[#8F8B84]',
+    lightText: 'text-[#8F8B84]',
+    darkText: 'text-[#D9D6D0]',
+    border: 'border-[#6E6A64]',
+    glow: '',
+    marker: 'bg-[#1D1D1F]/25',
+    captureRing: 'border-[#1D1D1F]/30',
+    selected: 'bg-[#0A84FF]/30',
+    lastMove: 'bg-[#FFD60A]/30',
+    check: 'bg-[radial-gradient(circle,rgba(255,69,58,0.85)_0%,rgba(255,69,58,0.35)_55%,transparent_80%)]'
+  },
+  'natural-wood': {
+    light: 'bg-[#EBD3AE]',
+    dark: 'bg-[#B5835A]',
+    lightText: 'text-[#B5835A]',
+    darkText: 'text-[#EBD3AE]',
+    border: 'border-[#7A5236]',
+    glow: '',
+    marker: 'bg-[#1D1D1F]/25',
+    captureRing: 'border-[#1D1D1F]/30',
+    selected: 'bg-[#0A84FF]/30',
+    lastMove: 'bg-[#FFD60A]/35',
+    check: 'bg-[radial-gradient(circle,rgba(255,69,58,0.85)_0%,rgba(255,69,58,0.35)_55%,transparent_80%)]'
+  },
+  silver: {
+    light: 'bg-[#F2F3F5]',
+    dark: 'bg-[#B9BFC9]',
+    lightText: 'text-[#9198A3]',
+    darkText: 'text-[#F2F3F5]',
+    border: 'border-[#9198A3]',
+    glow: '',
+    marker: 'bg-[#1D1D1F]/22',
+    captureRing: 'border-[#1D1D1F]/28',
+    selected: 'bg-[#0A84FF]/28',
+    lastMove: 'bg-[#0A84FF]/14',
+    check: 'bg-[radial-gradient(circle,rgba(255,69,58,0.85)_0%,rgba(255,69,58,0.35)_55%,transparent_80%)]'
+  },
   obsidian: {
     light: 'obsidian-texture-light bg-[#3f3f46]', // Zinc 700 (was Zinc 800, too close to the dark squares)
     dark: 'obsidian-texture-dark bg-[#09090b]',  // Zinc 950
@@ -939,7 +1008,7 @@ const ChessBoardInner: React.FC<ChessBoardProps> = React.memo(({
   }, []);
 
   return (
-    <div className="relative block w-full flex-1 min-w-[240px] max-w-[min(600px,88svh)] select-none touch-none mx-auto p-2 sm:p-4 board-3d-frame rounded-2xl" dir="ltr">
+    <div className="relative block w-full flex-1 min-w-[240px] max-w-[min(760px,88svh)] select-none touch-none mx-auto p-2 sm:p-4 board-3d-frame rounded-2xl" dir="ltr">
       {/* 3D Rim Lighting for tactical feel */}
       <div className="absolute inset-0 rounded-2xl pointer-events-none shadow-[inset_0_2px_4px_rgba(255,255,255,0.1),inset_0_-2px_4px_rgba(0,0,0,0.4)] z-50" />
       
@@ -1000,7 +1069,11 @@ const ChessBoardInner: React.FC<ChessBoardProps> = React.memo(({
                 
                 {/* Last Move Overlay */}
                 {isLastMoveSquare && (
-                  <div className="absolute inset-0 bg-yellow-500/20 border border-yellow-400/30 shadow-[inset_0_0_12px_rgba(234,179,8,0.2)] pointer-events-none z-10" />
+                  theme.lastMove ? (
+                    <div className={`absolute inset-0 ${theme.lastMove} pointer-events-none z-10`} />
+                  ) : (
+                    <div className="absolute inset-0 bg-yellow-500/20 border border-yellow-400/30 shadow-[inset_0_0_12px_rgba(234,179,8,0.2)] pointer-events-none z-10" />
+                  )
                 )}
 
                 {/* Selected Square Highlight (ODM Gas Glow Aura for AoT, Bat-Signal Yellow for Batman) */}
@@ -1017,6 +1090,8 @@ const ChessBoardInner: React.FC<ChessBoardProps> = React.memo(({
                       <div className="haki-lightning-particle top-3 right-3 h-8" style={{ animationDelay: '0.4s' }} />
                       <div className="haki-lightning-particle bottom-2 left-1/2 h-5" style={{ animationDelay: '0.8s' }} />
                     </div>
+                  ) : theme.selected ? (
+                    <div className={`absolute inset-0 ${theme.selected} z-10 pointer-events-none`} />
                   ) : (
                     <div className="absolute inset-0 bg-yellow-400/40 border-2 border-yellow-300 shadow-[inset_0_0_12px_rgba(234,179,8,0.6)] z-10 pointer-events-none" />
                   )
@@ -1046,6 +1121,8 @@ const ChessBoardInner: React.FC<ChessBoardProps> = React.memo(({
                       <div className="absolute top-2 right-2 w-4 h-4 rounded-full bg-orange-400/60 aot-steam-particle" style={{ animationDelay: '0.4s' }} />
                       <div className="absolute bottom-2 left-3 w-3.5 h-3.5 rounded-full bg-red-400/50 aot-steam-particle" style={{ animationDelay: '0.8s' }} />
                     </div>
+                  ) : theme.check ? (
+                    <div className={`absolute inset-0 ${theme.check} pulse-check z-10 pointer-events-none`} />
                   ) : (
                     <div className="absolute inset-0 bg-rose-600/70 pulse-check shadow-[inset_0_0_20px_rgba(225,29,72,0.8)] z-10 pointer-events-none" />
                   )

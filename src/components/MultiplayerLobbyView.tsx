@@ -65,17 +65,20 @@ interface MultiplayerLobbyViewProps {
   onStartMatch: (matchId: string) => void;
   onSpectateMatch?: (matchId: string) => void;
   onOpenWorldwideModal?: () => void;
+  /** Tab to open on, e.g. 'tournaments' when arriving from the Tournaments link. */
+  initialTab?: 'quick' | 'create' | 'join' | 'my_rooms' | 'open_challenges' | 'spectate' | 'tournaments';
 }
 
 export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
   settings,
   onStartMatch,
   onSpectateMatch,
-  onOpenWorldwideModal
+  onOpenWorldwideModal,
+  initialTab = 'quick'
 }) => {
   const { profile, user } = useAuth();
 
-  const [activeTab, setActiveTab] = useState<'quick' | 'create' | 'join' | 'my_rooms' | 'open_challenges' | 'spectate' | 'tournaments'>('quick');
+  const [activeTab, setActiveTab] = useState<'quick' | 'create' | 'join' | 'my_rooms' | 'open_challenges' | 'spectate' | 'tournaments'>(initialTab);
 
   // Spectate Active Matches state
   const [activeLiveMatches, setActiveLiveMatches] = useState<OnlineMatchSession[]>([]);

@@ -3,6 +3,7 @@
  * actually plays at, so the ratings shown in the app can be checked.
  *
  *   npx tsx scripts/bot-ladder.ts play <shard> <shards> <out.jsonl> [gamesPerPair]
+ *   npx tsx scripts/bot-ladder.ts match <botA> <botB> <games> <out.jsonl>
  *   npx tsx scripts/bot-ladder.ts rate <results.jsonl...>
  *
  * Every bot plays its neighbours on the ladder (one and two steps away) with
@@ -97,6 +98,18 @@ if (mode === 'play') {
     fs.appendFileSync(out, JSON.stringify(result) + '\n');
     console.log(`${w.name} - ${b.name}: ${result.score === 1 ? '1-0' : result.score === 0 ? '0-1' : '1/2'} (${result.reason}, ${result.plies} plies, ${Math.round((Date.now() - started) / 1000)}s)`);
   }
+} else if (mode === 'match') {
+  // A longer match between two bots, to settle a pair the ladder could not
+  const [idA, idB, count, out] = args;
+  const a = BOT_DEFINITIONS.find(bot => bot.id === idA);
+  const b = BOT_DEFINITIONS.find(bot => bot.id === idB);
+  if (!a || !b) throw new Error(`unknown bot: ${!a ? idA : idB}`);
+  for (let g = 0; g < Number(count); g++) {
+    const [w, bl] = g % 2 === 0 ? [a, b] : [b, a];
+    const result = playGame(w, bl);
+    fs.appendFileSync(out, JSON.stringify(result) + '\n');
+    console.log(`${w.name} - ${bl.name}: ${result.score === 1 ? '1-0' : result.score === 0 ? '0-1' : '1/2'} (${result.reason}, ${result.plies} plies)`);
+  }
 } else if (mode === 'rate') {
   const results: LadderResult[] = args.flatMap(f =>
     fs.readFileSync(f, 'utf-8').split('\n').filter(Boolean).map(l => JSON.parse(l) as LadderResult));
@@ -111,5 +124,5 @@ if (mode === 'play') {
     console.log(`${bot.name.padEnd(22)}${String(bot.elo).padStart(6)}  ${String(m).padStart(8)}  ${String(m - bot.elo).padStart(5)}   ${pts}/${mine.length}`);
   }
 } else if (mode !== undefined) {
-  console.log('usage: bot-ladder.ts play <shard> <shards> <out.jsonl> [gamesPerPair] | rate <files...>');
+  console.log('usage: bot-ladder.ts play <shard> <shards> <out.jsonl> [gamesPerPair] | match <a> <b> <games> <out.jsonl> | rate <files...>');
 }

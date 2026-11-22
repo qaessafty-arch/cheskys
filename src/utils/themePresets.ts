@@ -3,6 +3,58 @@ import { CustomBackgroundConfig } from '../types/chess';
 
 export const PRESET_THEMES: UITheme[] = [
   {
+    id: 'midnight',
+    name: 'Midnight',
+    description: 'Quiet near-black surfaces, one blue accent and the board as the focus. Apple-inspired.',
+    category: 'dark',
+    colors: {
+      primary: '#0A84FF',
+      primaryHover: '#409CFF',
+      secondary: '#0A84FF',
+      accentGlow: 'rgba(0, 0, 0, 0)',
+      appBg: '#08090B',
+      mesh1: 'rgba(0, 0, 0, 0)',
+      mesh2: 'rgba(0, 0, 0, 0)',
+      mesh3: 'rgba(0, 0, 0, 0)',
+      cardBg: '#111317',
+      cardBorder: 'rgba(255, 255, 255, 0.08)',
+      cardHoverBg: '#191C21',
+      cardHoverBorder: 'rgba(255, 255, 255, 0.14)',
+      panelBg: '#111317',
+      textMain: '#F5F5F7',
+      textMuted: '#A1A1AA',
+      boardLight: '#EDE6D6',
+      boardDark: '#8B7B65',
+      boardBorder: '#22262C'
+    }
+  },
+  {
+    id: 'daylight',
+    name: 'Daylight',
+    description: 'The light counterpart of Midnight: soft grey page, white cards, blue accent. Apple-inspired.',
+    category: 'luxury',
+    colors: {
+      primary: '#007AFF',
+      primaryHover: '#0066D6',
+      secondary: '#007AFF',
+      accentGlow: 'rgba(0, 0, 0, 0)',
+      appBg: '#F5F5F7',
+      mesh1: 'rgba(0, 0, 0, 0)',
+      mesh2: 'rgba(0, 0, 0, 0)',
+      mesh3: 'rgba(0, 0, 0, 0)',
+      cardBg: '#FFFFFF',
+      cardBorder: 'rgba(0, 0, 0, 0.08)',
+      cardHoverBg: '#EBEBF0',
+      cardHoverBorder: 'rgba(0, 0, 0, 0.14)',
+      panelBg: '#FFFFFF',
+      textMain: '#1D1D1F',
+      textMuted: '#6E6E73',
+      boardLight: '#EDE6D6',
+      boardDark: '#8B7B65',
+      boardBorder: '#D1D1D6'
+    }
+  },
+  {
     id: 'brutalist',
     name: '🧱 Brutalist',
     description: 'Light neo-brutalism: cream page, black ink, thick outlines, hard offset shadows and flat colour. No gradients, blur or glow',
@@ -526,8 +578,11 @@ export const PRESET_THEMES: UITheme[] = [
 ];
 
 const LOCAL_STORAGE_KEY_THEME = 'chesskys_active_theme_id';
-// New visitors start on the bright theme; a theme they pick is remembered instead.
-export const DEFAULT_THEME_ID = 'brutalist';
+// New visitors start on Midnight; a theme they pick is remembered instead.
+export const DEFAULT_THEME_ID = 'midnight';
+
+/** The Apple-inspired presets and the colour mode each one uses. */
+export const APPLE_THEME_MODES: Record<string, 'dark' | 'light'> = { midnight: 'dark', daylight: 'light' };
 const LOCAL_STORAGE_KEY_CUSTOM_THEMES = 'chesskys_custom_themes_list';
 
 // Helper: Convert HEX to RGBA string
@@ -542,7 +597,7 @@ export function hexToRgba(hex: string, alpha: number): string {
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
 
-export const PROTECTED_PRESET_IDS = ['peshmerga', 'ukh'];
+export const PROTECTED_PRESET_IDS = ['peshmerga', 'ukh', 'midnight', 'daylight'];
 
 export function isProtectedTheme(themeId: string): boolean {
   return PROTECTED_PRESET_IDS.includes(themeId) || PRESET_THEMES.some(t => t.id === themeId);
@@ -601,12 +656,21 @@ export function applyThemeToDOM(theme: UITheme) {
     root.removeAttribute('data-theme');
   }
 
-  // Brutalist restyles surfaces, borders and shadows via src/styles/brutalist.css
+  // Brutalist and the Apple-inspired style restyle surfaces, borders and shadows
+  // via src/styles/brutalist.css and src/styles/apple.css
+  const appleMode = APPLE_THEME_MODES[theme.id];
   if (theme.id === 'brutalist') {
     root.setAttribute('data-ui-style', 'brutalist');
+    root.removeAttribute('data-color-mode');
+  } else if (appleMode) {
+    root.setAttribute('data-ui-style', 'apple');
+    root.setAttribute('data-color-mode', appleMode);
   } else {
     root.removeAttribute('data-ui-style');
+    root.removeAttribute('data-color-mode');
   }
+  const themeColor = document.querySelector('meta[name="theme-color"]');
+  if (themeColor) themeColor.setAttribute('content', c.appBg);
 
   root.style.setProperty('--app-bg', c.appBg);
   root.style.setProperty('--primary-accent', c.primary);
