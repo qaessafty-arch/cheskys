@@ -79,7 +79,7 @@ export const PrivateRoom: React.FC<PrivateRoomProps> = ({
       {/* 1. Header Banner */}
       <div className="room-glass-card p-6 sm:p-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
         <div className="flex items-center gap-4">
-          <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-[#F5C453]/20 to-[#E5B543]/40 border border-[#F5C453]/40 flex items-center justify-center text-[#F5C453] shadow-lg shadow-[#F5C453]/10">
+          <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-[#F5C453]/20 to-[#E5B543]/40 border border-[#F5C453]/40 flex items-center justify-center text-white shadow-lg shadow-[#F5C453]/10">
             <Swords className="w-7 h-7" />
           </div>
           <div>

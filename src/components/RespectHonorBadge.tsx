@@ -136,7 +136,7 @@ export const RespectHonorBadge: React.FC<RespectHonorBadgeProps> = ({
     return (
       <div
         onClick={onClick}
-        className={`respect-badge-entry inline-flex items-center gap-1.5 py-1.5 px-2.5 sm:px-3 rounded-xl bg-gradient-to-r from-[#52673A]/40 to-[#8C2425]/40 hover:from-[#52673A]/60 hover:to-[#8C2425]/60 border border-[#F5C453]/40 text-[#F5C453] text-xs font-black transition-all hover:scale-[1.02] shadow-sm shadow-[#F5C453]/10 relative overflow-hidden select-none ${
+        className={`respect-badge-entry inline-flex items-center gap-1.5 py-1.5 px-2.5 sm:px-3 rounded-xl bg-gradient-to-r from-[#52673A]/40 to-[#8C2425]/40 hover:from-[#52673A]/60 hover:to-[#8C2425]/60 border border-[#F5C453]/40 text-white text-xs font-black transition-all hover:scale-[1.02] shadow-sm shadow-[#F5C453]/10 relative overflow-hidden select-none ${
           interactive ? 'cursor-pointer' : ''
         } ${isUpdating ? 'respect-bloom-active ring-1 ring-[#F5C453]' : ''} ${className}`}
       >

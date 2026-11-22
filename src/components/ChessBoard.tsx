@@ -6,6 +6,12 @@ import { ChessPiece } from './ChessPiece';
 import { PieceThemeId, BoardThemeId, PieceColor, PieceType } from '../types/chess';
 import ukhLogo from '../assets/themes/ukh-logo.webp';
 import { ComponentErrorBoundary } from "./ComponentErrorBoundary";
+import { toast } from 'sonner';
+import { useSettings } from '../context/SettingsContext';
+import { BoardViewToggle, preloadSpatialBoard } from './BoardViewToggle';
+
+// three.js loads only when someone picks the 3D view
+const SpatialBoard = React.lazy(() => preloadSpatialBoard().then(m => ({ default: m.SpatialBoard })));
 
 interface ChessBoardProps {
   game: Chess;
@@ -25,6 +31,11 @@ interface ChessBoardProps {
   showTerritory?: boolean;
   is3dPerspective?: boolean;
   showGameOverOverlay?: boolean;
+  /**
+   * Follow the app-wide 2D / 3D setting and show its switch above the board
+   * (default). Pass false where the caller draws its own switch and 3D board.
+   */
+  allowSpatial?: boolean;
 }
 
 const PIECE_NAMES: Record<PieceType, string> = {
@@ -1346,11 +1357,42 @@ const ChessBoardInner: React.FC<ChessBoardProps> = React.memo(({
   );
 });
 
-export const ChessBoard: React.FC<ChessBoardProps> = (props) => {
+export const ChessBoard: React.FC<ChessBoardProps> = ({ allowSpatial = true, ...props }) => {
+  const { settings, updateSettings } = useSettings();
+  if (!allowSpatial) {
+    return (
+      <ComponentErrorBoundary componentName="ChessBoard">
+        <ChessBoardInner {...props} />
+      </ComponentErrorBoundary>
+    );
+  }
+  const spatial = settings.boardView === '3d';
   return (
-    <ComponentErrorBoundary componentName="ChessBoard">
-      <ChessBoardInner {...props} />
-    </ComponentErrorBoundary>
+    <div className="w-full flex flex-col gap-2">
+      <BoardViewToggle showLabel={false} className="justify-end" />
+      <ComponentErrorBoundary componentName="ChessBoard">
+        {spatial ? (
+          <React.Suspense fallback={<div className="w-full aspect-[4/3] rounded-[14px] ds-skeleton" aria-busy="true" />}>
+            <SpatialBoard
+              game={props.game}
+              isFlipped={props.isFlipped}
+              boardTheme={props.boardTheme}
+              lastMove={props.lastMove ?? null}
+              onMove={(from, to) => { props.onMove(from, to); }}
+              disabled={props.disabled}
+              showLegalMoves={props.showLegalMoves}
+              highlightLastMove={props.highlightLastMove}
+              onUnsupported={() => {
+                updateSettings({ boardView: '2d' });
+                toast.error('3D view needs WebGL, which this browser does not provide.');
+              }}
+            />
+          </React.Suspense>
+        ) : (
+          <ChessBoardInner {...props} />
+        )}
+      </ComponentErrorBoundary>
+    </div>
   );
 };
 

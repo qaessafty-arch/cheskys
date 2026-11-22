@@ -77,7 +77,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
 
         {/* Header */}
         <div className="flex items-center gap-3 mb-5">
-          <div className="p-2.5 rounded-2xl bg-gradient-to-tr from-[#8C2425] to-[#52673A] border border-[#F5C453]/40 text-[#F5C453] shadow-md">
+          <div className="p-2.5 rounded-2xl bg-gradient-to-tr from-[#8C2425] to-[#52673A] border border-[#F5C453]/40 text-white shadow-md">
             <MessageSquare className="w-5 h-5" />
           </div>
           <div>

@@ -188,7 +188,7 @@ export const PuzzleMode: React.FC<PuzzleModeProps> = ({ settings }) => {
       {/* Top Header Mode Tabs: Daily Puzzle vs Tactics Trainer */}
       <div className="flex flex-col sm:flex-row items-center justify-between gap-3 glass-panel p-3 sm:p-4 rounded-3xl border border-[#F5C453]/30 shadow-xl">
         <div className="flex items-center gap-3">
-          <div className="p-2.5 rounded-2xl bg-gradient-to-tr from-[#8C2425] via-[#52673A] to-[#F5C453] text-[#F5C453] border border-[#F5C453]/40 shadow-md">
+          <div className="p-2.5 rounded-2xl bg-gradient-to-tr from-[#8C2425] via-[#52673A] to-[#F5C453] text-white border border-[#F5C453]/40 shadow-md">
             <Sun className="w-6 h-6" />
           </div>
           <div>

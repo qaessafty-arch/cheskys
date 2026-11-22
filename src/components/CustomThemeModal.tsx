@@ -193,7 +193,7 @@ export const CustomThemeModal: React.FC<CustomThemeModalProps> = ({
         <div className="flex items-center justify-between mb-4 pr-8">
           <div>
             <div className="flex items-center gap-2 mb-1">
-              <div className="p-1.5 rounded-xl bg-gradient-to-tr from-[#52673A]/40 to-[#F5C453]/30 border border-[#F5C453]/40 text-[#F5C453]">
+              <div className="p-1.5 rounded-xl bg-gradient-to-tr from-[#52673A]/40 to-[#F5C453]/30 border border-[#F5C453]/40 text-white">
                 <Palette className="w-5 h-5" />
               </div>
               <h2 className="text-xl font-bold text-white font-heading">
