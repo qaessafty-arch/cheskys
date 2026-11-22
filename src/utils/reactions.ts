@@ -6,20 +6,26 @@
 
 export interface Reaction {
   emoji: string;
+  /** English label, also the fallback when a translation is missing. */
   label: string;
+  /** Translation key under `reactions.` in the locale files. */
+  key: string;
 }
 
 export const REACTIONS: Reaction[] = [
-  { emoji: '👏', label: 'Well played' },
-  { emoji: '🔥', label: 'Brilliant' },
-  { emoji: '😮', label: 'Wow' },
-  { emoji: '🤝', label: 'Respect' },
-  { emoji: '🤔', label: 'Thinking' },
-  { emoji: '👑', label: 'Good game' },
+  { emoji: '👏', label: 'Well played', key: 'wellPlayed' },
+  { emoji: '🔥', label: 'Brilliant', key: 'brilliant' },
+  { emoji: '😮', label: 'Wow', key: 'wow' },
+  { emoji: '🤝', label: 'Respect', key: 'respect' },
+  { emoji: '🤔', label: 'Thinking', key: 'thinking' },
+  { emoji: '👑', label: 'Good game', key: 'goodGame' },
 ];
 
-/** Label for an emoji, or the emoji itself for older emotes. */
+/** English label for an emoji; empty for older emotes that have none. */
 export const reactionLabel = (emoji: string) => REACTIONS.find(r => r.emoji === emoji)?.label ?? '';
+
+/** The reaction an emoji belongs to, if any. */
+export const reactionFor = (emoji: string) => REACTIONS.find(r => r.emoji === emoji);
 
 export const REACTION_COOLDOWN_MS = 2500;
 export const REACTION_WINDOW_MS = 30_000;

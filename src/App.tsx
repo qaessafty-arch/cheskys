@@ -1120,7 +1120,7 @@ export default function App() {
                       <>
                         <CapturedPieces pieces={isBoardFlipped ? capturedMaterial.capturedByBlack : capturedMaterial.capturedByWhite} pieceTheme={settings.pieceTheme} colorOfCapturedPieces={isBoardFlipped ? 'w' : 'b'} materialAdvantage={isBoardFlipped ? (capturedMaterial.materialDifference < 0 ? Math.abs(capturedMaterial.materialDifference) : 0) : (capturedMaterial.materialDifference > 0 ? capturedMaterial.materialDifference : 0)} />
                         {isAiThinking && (isBoardFlipped ? 'w' : 'b') !== playerColor && (
-                          <span role="status" className="flex items-center gap-1.5 text-[12px] text-[var(--ds-text-2,var(--secondary-accent))]"><span className="w-1.5 h-1.5 rounded-full bg-[var(--ds-accent,var(--secondary-accent))] animate-pulse" />Thinking…</span>
+                          <span role="status" className="flex items-center gap-1.5 text-[12px] text-[var(--ds-text-2,var(--secondary-accent))]"><span className="w-1.5 h-1.5 rounded-full bg-[var(--ds-accent,var(--secondary-accent))] animate-pulse" />{t('board.thinking', 'Thinking…')}</span>
                         )}
                       </>
                     ))}
@@ -1148,7 +1148,7 @@ export default function App() {
                       <>
                         <CapturedPieces pieces={isBoardFlipped ? capturedMaterial.capturedByWhite : capturedMaterial.capturedByBlack} pieceTheme={settings.pieceTheme} colorOfCapturedPieces={isBoardFlipped ? 'b' : 'w'} materialAdvantage={isBoardFlipped ? (capturedMaterial.materialDifference > 0 ? capturedMaterial.materialDifference : 0) : (capturedMaterial.materialDifference < 0 ? Math.abs(capturedMaterial.materialDifference) : 0)} />
                         {isAiThinking && (isBoardFlipped ? 'b' : 'w') !== playerColor && (
-                          <span role="status" className="flex items-center gap-1.5 text-[12px] text-[var(--ds-text-2,#FFD700)]"><span className="w-1.5 h-1.5 rounded-full bg-[var(--ds-accent,#FFD700)] animate-pulse" />Thinking…</span>
+                          <span role="status" className="flex items-center gap-1.5 text-[12px] text-[var(--ds-text-2,#FFD700)]"><span className="w-1.5 h-1.5 rounded-full bg-[var(--ds-accent,#FFD700)] animate-pulse" />{t('board.thinking', 'Thinking…')}</span>
                         )}
                       </>
                     ))}
@@ -1157,9 +1157,9 @@ export default function App() {
               </section>
               <aside aria-label="Game panel" className="flex flex-col gap-4 w-full max-w-[760px] mx-auto lg:max-w-none min-w-0">
                 <div className="flex items-center justify-between gap-3 px-1">
-                  <span className="text-[13px] text-[var(--ds-text-2,var(--text-muted))]">Board view</span>
-                  <div role="radiogroup" aria-label="Board view" className="flex items-center gap-0.5 p-0.5 rounded-[9px] bg-[var(--ds-fill,rgba(255,255,255,0.06))]">
-                    {([['2d', '2D'], ['3d', '3D Spatial']] as const).map(([value, label]) => {
+                  <span className="text-[13px] text-[var(--ds-text-2,var(--text-muted))]">{t('board.view', 'Board view')}</span>
+                  <div role="radiogroup" aria-label={t('board.view', 'Board view')} className="flex items-center gap-0.5 p-0.5 rounded-[9px] bg-[var(--ds-fill,rgba(255,255,255,0.06))]">
+                    {([['2d', t('board.view2d', '2D')], ['3d', t('board.view3d', '3D Spatial')]] as const).map(([value, label]) => {
                       const on = (settings.boardView ?? '2d') === value;
                       return (
                         <button
@@ -1186,12 +1186,12 @@ export default function App() {
                       <button role="tab" aria-selected={activeTacticalTab === 'moves'} onClick={() => setActiveTacticalTab('moves')} className={`flex-1 flex items-center justify-center gap-2 py-1.5 rounded-[8px] text-[13px] font-medium transition-colors relative min-w-0 ${activeTacticalTab === 'moves' ? 'text-[var(--ds-text,#000)]' : 'text-[var(--ds-text-2,#94A3B8)] hover:text-[var(--ds-text,#fff)]'}`}>
                         {activeTacticalTab === 'moves' && <motion.div layoutId="tactical-tab-bg" className="absolute inset-0 rounded-[8px] bg-[var(--ds-elevated,var(--secondary-accent))] shadow-[0_1px_3px_rgba(0,0,0,0.25)]" transition={{ type: 'spring', bounce: 0, duration: 0.3 }} />}
                         <Layers className="w-3.5 h-3.5 relative z-10" />
-                        <span className="relative z-10">Moves</span>
+                        <span className="relative z-10">{t('controls.moves', 'Moves')}</span>
                       </button>
                       <button role="tab" aria-selected={activeTacticalTab === 'chat'} onClick={() => setActiveTacticalTab('chat')} className={`flex-1 flex items-center justify-center gap-2 py-1.5 rounded-[8px] text-[13px] font-medium transition-colors relative min-w-0 ${activeTacticalTab === 'chat' ? 'text-[var(--ds-text,#000)]' : 'text-[var(--ds-text-2,#94A3B8)] hover:text-[var(--ds-text,#fff)]'}`}>
                         {activeTacticalTab === 'chat' && <motion.div layoutId="tactical-tab-bg" className="absolute inset-0 rounded-[8px] bg-[var(--ds-elevated,var(--secondary-accent))] shadow-[0_1px_3px_rgba(0,0,0,0.25)]" transition={{ type: 'spring', bounce: 0, duration: 0.3 }} />}
                         <MessageSquare className="w-3.5 h-3.5 relative z-10" />
-                        <span className="relative z-10">Chat</span>
+                        <span className="relative z-10">{t('controls.chat', 'Chat')}</span>
                         {unreadChatCount > 0 && activeTacticalTab !== 'chat' && (
                           <span className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-rose-500 text-white text-[10px] font-black flex items-center justify-center animate-bounce shadow-lg border-2 border-[var(--app-bg)] relative z-20">{unreadChatCount}</span>
                         )}

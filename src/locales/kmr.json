@@ -106,5 +106,56 @@
     "tournaments": "Tûrnûva",
     "lightMode": "Ronahî",
     "darkMode": "Tarî"
+  },
+  "board": {
+    "view": "Dîtina textê",
+    "view2d": "Dudîmenî",
+    "view3d": "Sêdîmenî",
+    "thinking": "Difikire…",
+    "spatialHint": "Ji bo zivirandinê bikişîne · Li kevirekî, paşê li çargoşeyekê bitikîne",
+    "spatialLabel": "Textê şetrencê yê sêdîmenî. Ji bo zivirandinê bikişîne; ji bo tevgerê li kevirekî, paşê li çargoşeyekê bitikîne."
+  },
+  "result": {
+    "victory": "Serkeftin",
+    "defeat": "Têkçûn",
+    "draw": "Wekhev",
+    "whiteWins": "Spî qezenc kir",
+    "blackWins": "Reş qezenc kir",
+    "wellFought": "Te baş lîst.",
+    "rating": "Pûan",
+    "moves": "Tevger",
+    "duration": "Dem",
+    "rematch": "Dîsa bilîze",
+    "acceptRematch": "Lîstika dîsa qebûl bike",
+    "waiting": "Li benda hevrikê…",
+    "review": "Vekolîn",
+    "reviewMistakes": "Şaşiyan vekole",
+    "analyze": "Analîz",
+    "newOpponent": "Hevrikê nû",
+    "practicePuzzles": "Bi mamikan perwerde bibe",
+    "aiRecap": "Kurteya lîstikê bi AI",
+    "close": "Bigire"
+  },
+  "reactions": {
+    "group": "Bertek",
+    "send": "Bertekê bişîne: {{label}}",
+    "wellPlayed": "Baş lîst",
+    "brilliant": "Hêja",
+    "wow": "Wey!",
+    "respect": "Rêz",
+    "thinking": "Difikirim",
+    "goodGame": "Lîstikeke xweş"
+  },
+  "controls": {
+    "new": "Nû",
+    "flip": "Bizivirîne",
+    "undo": "Paşve",
+    "redo": "Dîsa",
+    "hint": "Alîkarî",
+    "soundOn": "Vekirî",
+    "soundOff": "Girtî",
+    "keys": "Bişkok",
+    "moves": "Tevger",
+    "chat": "Sohbet"
   }
 }

@@ -15,6 +15,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { Chess, Move, Square } from 'chess.js';
 import { BoardThemeId } from '../types/chess';
+import { useTranslation } from 'react-i18next';
 
 interface SpatialBoardProps {
   game: Chess;
@@ -141,6 +142,7 @@ export const SpatialBoard: React.FC<SpatialBoardProps> = ({
   highlightLastMove = true,
   onUnsupported,
 }) => {
+  const { t } = useTranslation();
   const hostRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<SceneRefs | null>(null);
   const [selected, setSelected] = useState<Square | null>(null);
@@ -511,8 +513,8 @@ export const SpatialBoard: React.FC<SpatialBoardProps> = ({
 
   return (
     <div className="relative w-full select-none" data-ds-keep>
-      <div ref={hostRef} className="w-full aspect-[1/0.86] rounded-[14px] overflow-hidden" role="img" aria-label="3D chess board. Drag to rotate; tap a piece, then a square, to move." />
-      <p className="mt-2 text-center text-[12px] text-[var(--ds-text-3,rgba(255,255,255,0.45))]">Drag to rotate · Tap a piece, then a square</p>
+      <div ref={hostRef} className="w-full aspect-[1/0.86] rounded-[14px] overflow-hidden" role="img" aria-label={t('board.spatialLabel', '3D chess board. Drag to rotate; tap a piece, then a square, to move.')} />
+      <p className="mt-2 text-center text-[12px] text-[var(--ds-text-3,rgba(255,255,255,0.45))]">{t('board.spatialHint', 'Drag to rotate · Tap a piece, then a square')}</p>
     </div>
   );
 };

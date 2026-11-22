@@ -106,5 +106,56 @@
     "tournaments": "Tournaments",
     "lightMode": "Light mode",
     "darkMode": "Dark mode"
+  },
+  "board": {
+    "view": "Board view",
+    "view2d": "2D",
+    "view3d": "3D Spatial",
+    "thinking": "Thinking…",
+    "spatialHint": "Drag to rotate · Tap a piece, then a square",
+    "spatialLabel": "3D chess board. Drag to rotate; tap a piece, then a square, to move."
+  },
+  "result": {
+    "victory": "Victory",
+    "defeat": "Defeat",
+    "draw": "Draw",
+    "whiteWins": "White wins",
+    "blackWins": "Black wins",
+    "wellFought": "Well fought.",
+    "rating": "Rating",
+    "moves": "Moves",
+    "duration": "Duration",
+    "rematch": "Rematch",
+    "acceptRematch": "Accept rematch",
+    "waiting": "Waiting for opponent…",
+    "review": "Review",
+    "reviewMistakes": "Review mistakes",
+    "analyze": "Analyze",
+    "newOpponent": "New opponent",
+    "practicePuzzles": "Practice puzzles",
+    "aiRecap": "AI game recap",
+    "close": "Close"
+  },
+  "reactions": {
+    "group": "Reactions",
+    "send": "Send reaction: {{label}}",
+    "wellPlayed": "Well played",
+    "brilliant": "Brilliant",
+    "wow": "Wow",
+    "respect": "Respect",
+    "thinking": "Thinking",
+    "goodGame": "Good game"
+  },
+  "controls": {
+    "new": "New",
+    "flip": "Flip",
+    "undo": "Undo",
+    "redo": "Redo",
+    "hint": "Hint",
+    "soundOn": "On",
+    "soundOff": "Off",
+    "keys": "Keys",
+    "moves": "Moves",
+    "chat": "Chat"
   }
 }

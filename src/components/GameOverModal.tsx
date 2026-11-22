@@ -4,6 +4,7 @@ import { GameResult } from '../types/chess';
 import { Crown, RefreshCw, Compass, Award, X, GraduationCap, Flag, Handshake, ChevronDown, Swords } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { AiMangaRecap } from './AiMangaRecap';
+import { useTranslation } from 'react-i18next';
 
 interface GameOverModalProps {
   result: GameResult;
@@ -74,6 +75,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
   plies,
   durationSeconds
 }) => {
+  const { t } = useTranslation();
   const isDraw = result.winner === 'draw';
   const hasPov = playerColor === 'w' || playerColor === 'b';
   const won = hasPov && result.winner === playerColor;
@@ -93,19 +95,20 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
   }, [result.winner, hasPov, won, isDraw]);
 
   const title = hasPov
-    ? (won ? 'Victory' : lost ? 'Defeat' : 'Draw')
-    : (isDraw ? 'Draw' : result.winner === 'w' ? 'White wins' : 'Black wins');
-  const subtitle = hasPov && lost ? `${result.reason}. Well fought.` : result.reason;
+    ? (won ? t('result.victory', 'Victory') : lost ? t('result.defeat', 'Defeat') : t('result.draw', 'Draw'))
+    : (isDraw ? t('result.draw', 'Draw') : result.winner === 'w' ? t('result.whiteWins', 'White wins') : t('result.blackWins', 'Black wins'));
+  const encouragement = hasPov && lost ? t('result.wellFought', 'Well fought.') : null;
   const score = result.winner === 'w' ? '1–0' : result.winner === 'b' ? '0–1' : '½–½';
   const Icon = isDraw ? Handshake : lost ? Flag : Crown;
   const tone = won
     ? 'text-[var(--ds-warning,#f59e0b)] bg-[color-mix(in_srgb,var(--ds-warning,#f59e0b)_14%,transparent)]'
     : 'text-[var(--ds-text-2,#94a3b8)] bg-[var(--ds-fill,rgba(255,255,255,0.06))]';
 
-  const stats: { label: string; value: React.ReactNode }[] = [];
+  const stats: { key: string; label: string; value: React.ReactNode }[] = [];
   if (ratingChange) {
     stats.push({
-      label: 'Rating',
+      key: 'rating',
+      label: t('result.rating', 'Rating'),
       value: (
         <span className={ratingChange.delta > 0 ? 'text-[var(--ds-success,#22c55e)]' : ratingChange.delta < 0 ? 'text-[var(--ds-danger,#ef4444)]' : ''}>
           {ratingChange.delta > 0 ? '+' : ratingChange.delta < 0 ? '−' : '±'}{Math.abs(delta)}
@@ -114,8 +117,8 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
       )
     });
   }
-  if (plies !== undefined && plies > 0) stats.push({ label: 'Moves', value: Math.ceil(plies / 2) });
-  if (durationSeconds) stats.push({ label: 'Duration', value: formatDuration(durationSeconds) });
+  if (plies !== undefined && plies > 0) stats.push({ key: 'moves', label: t('result.moves', 'Moves'), value: Math.ceil(plies / 2) });
+  if (durationSeconds) stats.push({ key: 'duration', label: t('result.duration', 'Duration'), value: formatDuration(durationSeconds) });
 
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm p-0 sm:p-4" role="presentation" onClick={onClose}>
@@ -132,7 +135,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
         <button
           type="button"
           onClick={onClose}
-          aria-label="Close"
+          aria-label={t('result.close', 'Close')}
           className="absolute top-3 right-3 w-8 h-8 rounded-full flex items-center justify-center text-[var(--ds-text-2,#94a3b8)] bg-[var(--ds-fill,rgba(255,255,255,0.06))] hover:bg-[var(--ds-fill-hover,rgba(255,255,255,0.1))] transition-colors"
         >
           <X className="w-4 h-4" />
@@ -149,16 +152,18 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
 
         <h2 id="game-over-title" className="text-[28px] leading-tight font-semibold text-[var(--ds-text,#fff)]">{title}</h2>
         <p className="mt-1 text-[15px] text-[var(--ds-text-2,#94a3b8)]">
-          <span className="tabular-nums text-[var(--ds-text,#fff)] mr-1.5">{score}</span>
-          {subtitle}
+          {/* bdi keeps the score and the (English) reason in order inside right-to-left text */}
+          <bdi dir="ltr" className="tabular-nums text-[var(--ds-text,#fff)]">{score}</bdi>{' '}
+          <bdi>{result.reason}{encouragement ? '.' : ''}</bdi>
+          {encouragement && <> {encouragement}</>}
         </p>
 
         {stats.length > 0 && (
           <dl className={`mt-5 grid gap-px overflow-hidden rounded-[14px] bg-[var(--ds-border,rgba(255,255,255,0.08))] ${stats.length === 3 ? 'grid-cols-3' : stats.length === 2 ? 'grid-cols-2' : 'grid-cols-1'}`}>
             {stats.map(s => (
-              <div key={s.label} className="bg-[var(--ds-surface-2,rgba(255,255,255,0.04))] px-2 py-3">
+              <div key={s.key} className="bg-[var(--ds-surface-2,rgba(255,255,255,0.04))] px-2 py-3">
                 <dt className="text-[12px] text-[var(--ds-text-3,#6b7280)]">{s.label}</dt>
-                <dd className="mt-0.5 text-[18px] font-semibold tabular-nums text-[var(--ds-text,#fff)]" data-testid={s.label === 'Rating' ? 'rating-change' : undefined}>{s.value}</dd>
+                <dd className="mt-0.5 text-[18px] font-semibold tabular-nums text-[var(--ds-text,#fff)]" data-testid={s.key === 'rating' ? 'rating-change' : undefined}>{s.value}</dd>
               </div>
             ))}
           </dl>
@@ -167,36 +172,36 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
         <div className="mt-6 space-y-2">
           {rematchState === 'offered_by_opponent' ? (
             <button type="button" onClick={onAcceptRematch || onRematch} className="w-full h-12 rounded-[12px] flex items-center justify-center gap-2 bg-[var(--ds-success,#22c55e)] text-[var(--ds-on-accent,#fff)] text-[15px] font-semibold">
-              <RefreshCw className="w-4 h-4" /> Accept rematch
+              <RefreshCw className="w-4 h-4" /> {t('result.acceptRematch', 'Accept rematch')}
             </button>
           ) : rematchState === 'offered_by_me' ? (
             <button type="button" disabled className="w-full h-12 rounded-[12px] flex items-center justify-center gap-2 bg-[var(--ds-fill,rgba(255,255,255,0.06))] text-[var(--ds-text-2,#94a3b8)] text-[15px] font-medium">
-              <RefreshCw className="w-4 h-4 animate-spin" /> Waiting for opponent…
+              <RefreshCw className="w-4 h-4 animate-spin" /> {t('result.waiting', 'Waiting for opponent…')}
             </button>
           ) : (
             <button type="button" onClick={onRematch} className="w-full h-12 rounded-[12px] flex items-center justify-center gap-2 bg-[var(--ds-accent,#3b82f6)] hover:bg-[var(--ds-accent-hover,#2563eb)] text-[var(--ds-on-accent,#fff)] text-[15px] font-semibold">
-              <RefreshCw className="w-4 h-4" /> Rematch
+              <RefreshCw className="w-4 h-4" /> {t('result.rematch', 'Rematch')}
             </button>
           )}
 
           <div className={`grid gap-2 ${onReviewWithCoach ? 'grid-cols-2' : 'grid-cols-1'}`}>
             {onReviewWithCoach && (
               <button type="button" onClick={onReviewWithCoach} className="h-11 rounded-[12px] flex items-center justify-center gap-2 bg-[var(--ds-fill,rgba(255,255,255,0.06))] hover:bg-[var(--ds-fill-hover,rgba(255,255,255,0.1))] text-[var(--ds-text,#fff)] text-[14px] font-medium">
-                <GraduationCap className="w-4 h-4" /> {lost ? 'Review mistakes' : 'Review'}
+                <GraduationCap className="w-4 h-4" /> {lost ? t('result.reviewMistakes', 'Review mistakes') : t('result.review', 'Review')}
               </button>
             )}
             <button type="button" onClick={onAnalyze} className="h-11 rounded-[12px] flex items-center justify-center gap-2 bg-[var(--ds-fill,rgba(255,255,255,0.06))] hover:bg-[var(--ds-fill-hover,rgba(255,255,255,0.1))] text-[var(--ds-text,#fff)] text-[14px] font-medium">
-              <Compass className="w-4 h-4" /> Analyze
+              <Compass className="w-4 h-4" /> {t('result.analyze', 'Analyze')}
             </button>
           </div>
 
           <div className="flex items-center justify-center gap-5 pt-2 text-[14px]">
             <button type="button" onClick={onNewGame} className="flex items-center gap-1.5 text-[var(--ds-accent,#60a5fa)] hover:underline underline-offset-4">
-              <Swords className="w-4 h-4" /> New opponent
+              <Swords className="w-4 h-4" /> {t('result.newOpponent', 'New opponent')}
             </button>
             {onPracticePuzzles && (
               <button type="button" onClick={onPracticePuzzles} className="flex items-center gap-1.5 text-[var(--ds-accent,#60a5fa)] hover:underline underline-offset-4">
-                <Award className="w-4 h-4" /> Practice puzzles
+                <Award className="w-4 h-4" /> {t('result.practicePuzzles', 'Practice puzzles')}
               </button>
             )}
           </div>
@@ -210,7 +215,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
               aria-expanded={showRecap}
               className="w-full flex items-center justify-between text-[14px] text-[var(--ds-text-2,#94a3b8)] hover:text-[var(--ds-text,#fff)]"
             >
-              AI game recap
+              {t('result.aiRecap', 'AI game recap')}
               <ChevronDown className={`w-4 h-4 transition-transform duration-200 ${showRecap ? 'rotate-180' : ''}`} />
             </button>
             {showRecap && <div className="mt-3"><AiMangaRecap pgn={pgn} /></div>}
