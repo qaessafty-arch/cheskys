@@ -12,7 +12,7 @@ import os from 'node:os';
 import {
   analyseGame, assessSide, escalateWithHistory, expectedEquivalentRate, MIN_ANALYSED_MOVES, type SideStats
 } from './fairPlay';
-import { FairPlayService } from './fairPlayService';
+import { FairPlayService, isFairPlayReviewer } from './fairPlayService';
 
 let passed = 0;
 let failed = 0;
@@ -93,6 +93,11 @@ const stats = (over: Partial<SideStats> = {}): SideStats => ({
   const reloaded = new FairPlayService(dir);
   check('history survives a restart', reloaded.historyOf('alice').length === 2);
   fs.rmSync(dir, { recursive: true, force: true });
+
+  /* ---- reviewer access ---- */
+  check('nobody is a reviewer when none are listed', !isFairPlayReviewer('alice', ''));
+  check('listed reviewers are recognised, with spaces trimmed', isFairPlayReviewer('bob', 'alice, bob ,carol'));
+  check('a uid must match exactly', !isFairPlayReviewer('ali', 'alice') && !isFairPlayReviewer('', 'alice,,bob'));
 
   console.log(`\nResults: ${passed} passed, ${failed} failed.`);
   process.exit(failed ? 1 : 0);

@@ -201,4 +201,12 @@ export class FairPlayService {
   }
 }
 
+/**
+ * Whether `uid` may read the review queue. Reviewers are listed by uid in
+ * FAIRPLAY_REVIEWER_UIDS (comma separated); with none listed, nobody can.
+ */
+export function isFairPlayReviewer(uid: string, list = process.env.FAIRPLAY_REVIEWER_UIDS ?? ''): boolean {
+  return list.split(',').map(s => s.trim()).filter(Boolean).includes(uid);
+}
+
 export const fairPlay = new FairPlayService();

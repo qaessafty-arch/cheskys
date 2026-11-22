@@ -358,22 +358,45 @@ app.get('/api/auth/session-verify', (req, res) => {
 });
 
 // ----------------------------------------------------
-// FAIR PLAY: client signals (weak evidence, stored for context only)
+// FAIR PLAY
 // ----------------------------------------------------
-app.post('/api/security/telemetry-report', telemetryRateLimit, (req, res) => {
-  const reason = typeof req.body?.reason === 'string' ? req.body.reason : '';
-  let uid: string | null = null;
+
+/** The signed-in player's uid from the signed session cookie, or null. */
+function sessionUid(req: express.Request): string | null {
   try {
     const cookie = req.signedCookies.chesskys_auth_session;
     const session = typeof cookie === 'string' ? JSON.parse(cookie) : cookie;
-    if (session?.uid && (!session.expiresAt || Date.now() < session.expiresAt)) uid = String(session.uid);
+    if (session?.uid && (!session.expiresAt || Date.now() < session.expiresAt)) return String(session.uid);
   } catch {
-    // anonymous report
+    // unsigned, tampered or malformed cookie
   }
-  if (!fairPlay.recordClientSignal(uid, reason)) {
+  return null;
+}
+
+// Client signals: weak evidence, stored for context only.
+app.post('/api/security/telemetry-report', telemetryRateLimit, (req, res) => {
+  const reason = typeof req.body?.reason === 'string' ? req.body.reason : '';
+  if (!fairPlay.recordClientSignal(sessionUid(req), reason)) {
     return res.status(400).json({ error: 'Unknown report reason.' });
   }
   res.json({ ok: true });
+});
+
+// Review queue for the people listed in FAIRPLAY_REVIEWER_UIDS.
+function requireReviewer(req: express.Request, res: express.Response, next: express.NextFunction) {
+  const uid = sessionUid(req);
+  if (!uid) return res.status(401).json({ error: 'Sign in first.' });
+  if (!isFairPlayReviewer(uid)) return res.status(403).json({ error: 'Not a fair-play reviewer.' });
+  next();
+}
+
+app.get('/api/fairplay/review', requireReviewer, (req, res) => {
+  const limit = Math.max(1, Math.min(200, Number(req.query.limit) || 50));
+  res.json({ games: fairPlay.reviewQueue(limit) });
+});
+
+app.get('/api/fairplay/player/:uid', requireReviewer, (req, res) => {
+  res.json({ uid: req.params.uid, games: fairPlay.historyOf(req.params.uid) });
 });
 
 // ----------------------------------------------------
@@ -411,7 +434,7 @@ import { Server as SocketIOServer } from 'socket.io';
 import http from 'http';
 import { MatchmakingEngine } from './server/matchmaking';
 import { mountMcp } from './mcp/chesskys-server';
-import { fairPlay } from './server/security/fairPlayService';
+import { fairPlay, isFairPlayReviewer } from './server/security/fairPlayService';
 
 // ----------------------------------------------------
 
