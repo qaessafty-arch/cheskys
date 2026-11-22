@@ -13,10 +13,12 @@ code as before. This page says what changed, how it works and what is not done.
 | Navigation | Home, Play, Puzzles, Analysis, Learn, Tournaments, Friends and Profile in the header on wide screens; a five-item tab bar on phones and tablets (`src/components/AppNav.tsx`). The side menu still holds everything. |
 | Board | Peshmerga is the default board. Five new board themes: Classic Ivory, Midnight, Titanium, Natural Wood and Minimal Silver, with quiet selected, last-move and check highlights. The board is sized to the viewport so both players stay on screen. |
 | Live game | Flat player rows with avatar, rating, captured pieces and clock; the side to move has an inverted clock, orange under 30 s, red under 10 s. Segmented Moves/Chat tabs; one filled button (New) and one red one (Resign). |
-| Spatial Chess Mode | Optional 3D board for games against the bots and pass-and-play (`src/components/SpatialBoard.tsx`): turned ceramic and graphite pieces, studio lighting, drag to rotate, tap to move, arced moves. 2D stays the default. Without WebGL it falls back to 2D. |
+| Spatial Chess Mode | Optional 3D board for games against the bots and pass-and-play (`src/components/SpatialBoard.tsx`): turned ceramic and graphite pieces, drag to rotate, tap to move, arced moves, set in a library room (`src/components/SpatialRoom.ts`: round table, shelves of books, tall window, armchairs, lamps) that is an evening library in Midnight and a daylit one in Daylight. 2D stays the default. Without WebGL it falls back to 2D. |
 | Game over | Victory / Defeat / Draw from the player's side, with rating change (only when one was recorded), moves and duration; confetti only for a win and never with reduced motion. |
 | Reactions | Six reactions in online games (👏 Well played, 🔥 Brilliant, 😮 Wow, 🤝 Respect, 🤔 Thinking, 👑 Good game). They appear as chips in the sender's player row, never over the board. A 2.5 s cooldown and five per 30 s are enforced when sending and again when showing; only the two players' reactions are shown. |
 | Accessibility | Focus rings, reduced-motion support throughout the style, ARIA roles on tabs, switches and dialogs, sentence-case labels. |
+
+Real data only: profile ratings, peak, records, rating chart, badges and friends come from the player's own game log and friend list; the fake showcase games, sample spectators, seeded sample games and stock-photo avatars were removed (`src/utils/profileStats.ts`, `src/utils/avatar.ts`).
 
 Also fixed along the way: the header's "Private Room" button opened the login
 page; emotes in online games were shown twice; the signature badge read

@@ -16,6 +16,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { Chess, Move, Square } from 'chess.js';
 import { BoardThemeId } from '../types/chess';
 import { useTranslation } from 'react-i18next';
+import { buildRoom, Room, RoomMood } from './SpatialRoom';
 
 interface SpatialBoardProps {
   game: Chess;
@@ -185,9 +186,9 @@ export const SpatialBoard: React.FC<SpatialBoardProps> = ({
     controls.dampingFactor = 0.08;
     controls.rotateSpeed = 0.6;
     controls.minDistance = 10;
-    controls.maxDistance = 19;
+    controls.maxDistance = 21;
     controls.minPolarAngle = 0.25;
-    controls.maxPolarAngle = 1.15;
+    controls.maxPolarAngle = 1.25;
     controls.target.set(0, 0, 0);
 
     // Cinematic studio light: soft key with shadows, cool fill, warm rim
@@ -241,6 +242,23 @@ export const SpatialBoard: React.FC<SpatialBoardProps> = ({
 
     const overlays = new THREE.Group();
     scene.add(overlays);
+
+    // The library around the board follows the app's light or dark mode
+    const currentMood = (): RoomMood => (document.documentElement.getAttribute('data-color-mode') === 'light' ? 'day' : 'night');
+    let room: Room | null = null;
+    const setRoom = (mood: RoomMood) => {
+      if (room) { scene.remove(room.group); room.dispose(); }
+      room = buildRoom(mood);
+      scene.add(room.group);
+      scene.fog = room.fog;
+      scene.background = room.fog.color.clone();
+    };
+    setRoom(currentMood());
+    const moodObserver = new MutationObserver(() => {
+      setRoom(currentMood());
+      needsRender = true;
+    });
+    moodObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-color-mode', 'data-ui-style'] });
 
     const materials = {
       w: new THREE.MeshPhysicalMaterial({ color: '#e6e0d4', roughness: 0.38, metalness: 0, clearcoat: 0.8, clearcoatRoughness: 0.18 }),
@@ -324,6 +342,8 @@ export const SpatialBoard: React.FC<SpatialBoardProps> = ({
 
     return () => {
       cancelAnimationFrame(raf);
+      moodObserver.disconnect();
+      if (room) { scene.remove(room.group); room.dispose(); }
       ro.disconnect();
       io.disconnect();
       renderer.domElement.removeEventListener('pointerdown', onPointerDown);
@@ -376,8 +396,8 @@ export const SpatialBoard: React.FC<SpatialBoardProps> = ({
   useEffect(() => {
     const refs = sceneRef.current;
     if (!refs) return;
-    const z = isFlipped ? -10 : 10;
-    refs.camera.position.set(0, 12, z);
+    const z = isFlipped ? -14.5 : 14.5;
+    refs.camera.position.set(0, 8.4, z);
     refs.controls.target.set(0, 0, 0);
     refs.controls.update();
     refs.invalidate();
@@ -513,7 +533,7 @@ export const SpatialBoard: React.FC<SpatialBoardProps> = ({
 
   return (
     <div className="relative w-full select-none" data-ds-keep>
-      <div ref={hostRef} className="w-full aspect-[1/0.86] rounded-[14px] overflow-hidden" role="img" aria-label={t('board.spatialLabel', '3D chess board. Drag to rotate; tap a piece, then a square, to move.')} />
+      <div ref={hostRef} className="w-full aspect-[4/3] rounded-[14px] overflow-hidden" role="img" aria-label={t('board.spatialLabel', '3D chess board. Drag to rotate; tap a piece, then a square, to move.')} />
       <p className="mt-2 text-center text-[12px] text-[var(--ds-text-3,rgba(255,255,255,0.45))]">{t('board.spatialHint', 'Drag to rotate · Tap a piece, then a square')}</p>
     </div>
   );
