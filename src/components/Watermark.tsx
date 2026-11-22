@@ -9,6 +9,7 @@ export const Watermark: React.FC<WatermarkProps> = ({ className = '', onClick })
   return (
     <div
       onClick={onClick}
+      dir="ltr"
       className={`max-sm:hidden fixed bottom-4 right-4 sm:bottom-5 sm:right-5 max-lg:!bottom-[calc(68px+env(safe-area-inset-bottom))] z-40 watermark-glass-panel px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-2xl flex items-center gap-2 select-none cursor-pointer group pointer-events-auto ${className}`}
       title="Chesskys PRO - Built with reverence & precision"
     >

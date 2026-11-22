@@ -1,0 +1,51 @@
+# Midnight redesign
+
+An Apple-inspired redesign of the existing app. Nothing was rebuilt from
+scratch: the chess engine, rules, online play, accounts and data are the same
+code as before. This page says what changed, how it works and what is not done.
+
+## What changed
+
+| Area | Change |
+| --- | --- |
+| Design system | Tokens for colour, type, spacing, radii, shadows and motion in `src/styles/apple.css`. **Midnight** (dark) is the default theme; **Daylight** is its light counterpart. The sun/moon button in the header switches between them. |
+| Whole app | Every screen, dialog and menu is restyled through the theme engine: `applyThemeToDOM` sets `data-ui-style="apple"` and `data-color-mode` on `<html>`, and `apple-palette.css` remaps the app's hard-coded colours to system colours. Other themes are untouched. |
+| Navigation | Home, Play, Puzzles, Analysis, Learn, Tournaments, Friends and Profile in the header on wide screens; a five-item tab bar on phones and tablets (`src/components/AppNav.tsx`). The side menu still holds everything. |
+| Board | Five new board themes: Classic Ivory (the new default), Midnight, Titanium, Natural Wood and Minimal Silver, with quiet selected, last-move and check highlights. The board is sized to the viewport so both players stay on screen. |
+| Live game | Flat player rows with avatar, rating, captured pieces and clock; the side to move has an inverted clock, orange under 30 s, red under 10 s. Segmented Moves/Chat tabs; one filled button (New) and one red one (Resign). |
+| Spatial Chess Mode | Optional 3D board for games against the bots and pass-and-play (`src/components/SpatialBoard.tsx`): turned ceramic and graphite pieces, studio lighting, drag to rotate, tap to move, arced moves. 2D stays the default. Without WebGL it falls back to 2D. |
+| Game over | Victory / Defeat / Draw from the player's side, with rating change (only when one was recorded), moves and duration; confetti only for a win and never with reduced motion. |
+| Reactions | Six reactions in online games (👏 Well played, 🔥 Brilliant, 😮 Wow, 🤝 Respect, 🤔 Thinking, 👑 Good game). They appear as chips in the sender's player row, never over the board. A 2.5 s cooldown and five per 30 s are enforced when sending and again when showing; only the two players' reactions are shown. |
+| Accessibility | Focus rings, reduced-motion support throughout the style, ARIA roles on tabs, switches and dialogs, sentence-case labels. |
+
+Also fixed along the way: the header's "Private Room" button opened the login
+page; emotes in online games were shown twice; the signature badge read
+backwards in right-to-left languages.
+
+## Regenerating the palette
+
+The palette file is generated from the colour utilities used in `src/`. After
+adding components with new colour classes:
+
+```bash
+npm run theme:apple       # src/styles/apple-palette.css
+npm run theme:brutalist   # src/styles/brutalist-palette.css
+```
+
+Both generators share `scripts/palette-common.mjs`.
+
+## Not done, or only partly
+
+- **New strings are in English.** The navigation labels have Sorani, Kurmanji
+  and Arabic translations (please have a native speaker check them); the board
+  view switch, game-over screen and reaction labels do not yet.
+- **Reactions were not tested end to end** with two live players; the limits
+  are unit-tested (`src/utils/reactions.test.ts`). They travel through the
+  existing online-match chat channel, so they need the Firestore rules deployed.
+- **Spatial Chess Mode** is offered in local games only. Online games stay 2D,
+  where speed and clarity matter most.
+- **Profiles, puzzles, analysis and tournaments** use the new style but kept
+  their layouts. Peak rating, favourite openings and a performance chart were
+  not added to the profile.
+- **Chess960** does not exist in this app, so there was nothing to preserve.
+- Tournaments are a tab of the Play lobby; the Tournaments link opens that tab.

@@ -58,10 +58,13 @@ import { ConnectionStatus } from './multiplayer/ConnectionStatus';
 import { InGameChatPanel } from './InGameChatPanel';
 import { ModernFloatingControls } from './multiplayer/ModernFloatingControls';
 import { ModernSpectatorWidget } from './multiplayer/ModernSpectatorWidget';
+import { ReactionBar, ReactionChips } from './ReactionBar';
+import { reactionAllowed } from '../utils/reactions';
 
 interface FloatingEmote {
   id: string;
   emote: string;
+  /** Shown in the bottom player row (otherwise the top one). */
   isMe: boolean;
 }
 
@@ -126,6 +129,10 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
   const [seenChatCount, setSeenChatCount] = useState(0);
   const [typingMap, setTypingMap] = useState<Record<string, boolean>>({});
   const [floatingEmotes, setFloatingEmotes] = useState<FloatingEmote[]>([]);
+  const shownEmoteIdsRef = useRef<Set<string>>(new Set());
+  const emoteTimesRef = useRef<Map<string, number[]>>(new Map());
+  // Read by the chat listener, which outlives a render
+  const playersRef = useRef<{ white?: string; black?: string; bottom: 'w' | 'b' }>({ bottom: 'w' });
 
   const [whiteTime, setWhiteTime] = useState<number>(600);
   const [blackTime, setBlackTime] = useState<number>(600);
@@ -210,6 +217,11 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
   );
 
   const isSpectator = Boolean(isSpectatorMode || (!isParticipant && !isSoloTest));
+  playersRef.current = {
+    white: session?.whitePlayer?.uid || session?.whiteId,
+    black: session?.blackPlayer?.uid || session?.blackId,
+    bottom: isSpectator ? (manualFlipped ? 'b' : 'w') : myColor,
+  };
 
   const isMyTurn = !isSpectator && isGameLive && (isSoloTest || currentTurn === myColor);
   const capturedMaterial = getCapturedMaterial(game);
@@ -631,13 +643,25 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
       setChatMessages(msgs);
       const lastMsg = msgs[msgs.length - 1];
       if (lastMsg && (lastMsg.type === 'emote' || lastMsg.type === 'canned')) {
+        // The listener re-subscribes as messages arrive; show each reaction once
+        if (shownEmoteIdsRef.current.has(lastMsg.id)) return;
+        shownEmoteIdsRef.current.add(lastMsg.id);
+        // Only the two players' reactions are shown, and a flood from a modified
+        // client is held to the same limits the reaction bar enforces
+        const players = playersRef.current;
+        const senderColor = lastMsg.senderUid === players.white ? 'w' : lastMsg.senderUid === players.black ? 'b' : null;
+        if (!senderColor) return;
+        const now = Date.now();
+        const times = emoteTimesRef.current.get(lastMsg.senderUid) ?? [];
+        if (!reactionAllowed(times, now).ok) return;
+        emoteTimesRef.current.set(lastMsg.senderUid, [...times.filter(t => now - t < 60_000), now]);
         const isMsgMe = lastMsg.senderUid === myUid;
         if (isMuted && !isMsgMe) return;
         if (!isMsgMe) soundManager.playEmote();
         const newEmote: FloatingEmote = {
-          id: `emote_${Date.now()}_${Math.random()}`,
+          id: `emote_${lastMsg.id}`,
           emote: lastMsg.text,
-          isMe: isMsgMe
+          isMe: senderColor === players.bottom
         };
         setFloatingEmotes(prev => [...prev, newEmote]);
         setTimeout(() => {
@@ -1220,22 +1244,7 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
                     : (opponent?.elo || 1200)
                 }
               />
-              <div className="absolute top-0 left-12 z-20">
-                <AnimatePresence>
-                  {floatingEmotes.filter(e => !e.isMe).map(e => (
-                    <motion.div
-                      key={e.id}
-                      initial={{ opacity: 0, y: 0, scale: 0.5 }}
-                      animate={{ opacity: 1, y: -40, scale: 1.5 }}
-                      exit={{ opacity: 0, scale: 0.5 }}
-                      transition={{ duration: 1, type: 'spring' }}
-                      className="text-3xl pointer-events-none drop-shadow-2xl"
-                    >
-                      {e.emote}
-                    </motion.div>
-                  ))}
-                </AnimatePresence>
-              </div>
+              <ReactionChips reactions={floatingEmotes.filter(e => !e.isMe).map(e => ({ id: e.id, emoji: e.emote }))} />
               <div className="px-2 flex items-center justify-between">
                 <CapturedPieces
                   pieces={isWhitePlayer ? capturedMaterial.capturedByBlack : capturedMaterial.capturedByWhite}
@@ -1507,22 +1516,12 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
                     : (Number(profile?.elo) || 1200)
                 }
               />
-              <div className="absolute bottom-16 left-12 z-20">
-                <AnimatePresence>
-                  {floatingEmotes.filter(e => e.isMe).map(e => (
-                    <motion.div
-                      key={e.id}
-                      initial={{ opacity: 0, y: 0, scale: 0.5 }}
-                      animate={{ opacity: 1, y: -40, scale: 1.5 }}
-                      exit={{ opacity: 0, scale: 0.5 }}
-                      transition={{ duration: 1, type: 'spring' }}
-                      className="text-3xl pointer-events-none drop-shadow-2xl"
-                    >
-                      {e.emote}
-                    </motion.div>
-                  ))}
-                </AnimatePresence>
-              </div>
+              <ReactionChips reactions={floatingEmotes.filter(e => e.isMe).map(e => ({ id: e.id, emoji: e.emote }))} />
+              {!isSpectator && (
+                <div className="mt-1.5">
+                  <ReactionBar onSend={emoji => handleSendMessage(emoji, 'emote')} disabled={!myUid} />
+                </div>
+              )}
             </div>
           </div>
 
