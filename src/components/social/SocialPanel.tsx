@@ -140,7 +140,7 @@ export const SocialPanel: React.FC<SocialPanelProps> = ({ isOpen, onClose, onOpe
         {!signedIn ? (
           <div className="p-6 text-center space-y-3">
             <p className="text-sm text-white/80">Friends, chat and the leaderboard are for real players. Sign in with your Google account to join.</p>
-            <button type="button" onClick={() => signInWithGoogle().catch(() => notify('Google sign-in did not complete.', false))} className="px-5 py-2.5 rounded-xl bg-white text-black font-black text-sm">
+            <button type="button" onClick={() => signInWithGoogle().catch((err: Error) => notify(err?.message || 'Google sign-in did not complete.', false))} className="px-5 py-2.5 rounded-xl bg-white text-black font-black text-sm">
               Continue with Google
             </button>
           </div>

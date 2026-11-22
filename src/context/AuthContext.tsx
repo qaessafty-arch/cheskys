@@ -76,6 +76,10 @@ const AUTH_ERROR_MESSAGES: Record<string, string> = {
 
 export function describeAuthError(error: any): string {
   const code = error?.code as string | undefined;
+  // Name the exact host: each Vercel preview deployment has its own address
+  if (code === 'auth/unauthorized-domain' && typeof window !== 'undefined') {
+    return `This website (${window.location.hostname}) is not authorised for sign-in yet. Add it under Firebase Console → Authentication → Settings → Authorized domains.`;
+  }
   if (code && AUTH_ERROR_MESSAGES[code]) return AUTH_ERROR_MESSAGES[code];
   return error?.message || 'Sign-in failed. Please try again.';
 }
