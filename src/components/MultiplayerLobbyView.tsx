@@ -9,6 +9,7 @@ import {
 } from '../types/chess';
 import { TIME_CONTROLS } from '../utils/chessEngine';
 import { useAuth } from '../context/AuthContext';
+import { useTranslation } from 'react-i18next';
 import { 
   createOnlineMatch, 
   joinOnlineMatch,
@@ -77,6 +78,14 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
   initialTab = 'quick'
 }) => {
   const { profile, user } = useAuth();
+  const { t } = useTranslation();
+  // "5 | 3" stays as written; plain minutes and "Unlimited" are translated
+  const tcLabel = (tc: { name: string; initialSeconds: number; incrementSeconds: number }) =>
+    tc.initialSeconds === 0
+      ? t('lobby.unlimited', 'Unlimited')
+      : tc.incrementSeconds > 0
+        ? tc.name
+        : t('lobby.minShort', { min: tc.initialSeconds / 60, defaultValue: '{{min}} min' });
 
   const [activeTab, setActiveTab] = useState<'quick' | 'create' | 'join' | 'my_rooms' | 'open_challenges' | 'spectate' | 'tournaments'>(initialTab);
 
@@ -533,14 +542,14 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
           <div>
             <div className="flex items-center gap-2">
               <h2 className="text-xl sm:text-2xl font-black font-heading text-white tracking-tight">
-                Play Online
+                {t('lobby.title', 'Play Online')}
               </h2>
               <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-[#8C2425] text-white border border-[#F5C453]/40 uppercase tracking-wider">
-                Live
+                {t('lobby.live', 'Live')}
               </span>
             </div>
             <p className="text-xs text-[#DFD0B0]/75">
-              Play live against people around the world, invite a friend with a room code, or join an open game.
+              {t('lobby.subtitle', 'Play live against people around the world, invite a friend with a room code, or join an open game.')}
             </p>
           </div>
         </div>
@@ -556,7 +565,7 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
             }`}
           >
             <Zap className="w-3.5 h-3.5 text-[#F5C453]" />
-            <span>Quick Match</span>
+            <span>{t('lobby.quickMatch', 'Quick Match')}</span>
           </button>
 
           <button
@@ -568,7 +577,7 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
             }`}
           >
             <Plus className="w-3.5 h-3.5 text-[#F5C453]" />
-            <span>Create Room</span>
+            <span>{t('lobby.createRoom', 'Create Room')}</span>
           </button>
 
           <button
@@ -580,7 +589,7 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
             }`}
           >
             <Users className="w-3.5 h-3.5 text-[#F5C453]" />
-            <span>Join by Code</span>
+            <span>{t('lobby.joinByCode', 'Join by Code')}</span>
           </button>
 
           <button
@@ -592,7 +601,7 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
             }`}
           >
             <Crown className="w-3.5 h-3.5 text-[#F5C453]" />
-            <span>Rooms</span>
+            <span>{t('lobby.rooms', 'Rooms')}</span>
             {myRooms.length > 0 && (
               <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono font-bold ${
                 activeTab === 'my_rooms' ? 'bg-[#F5C453] text-black' : 'bg-white/10 text-[#DFD0B0]'
@@ -611,7 +620,7 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
             }`}
           >
             <Globe className="w-3.5 h-3.5 text-[#F5C453]" />
-            <span>Open Games ({openMatches.length})</span>
+            <span>{t('lobby.openGames', { count: openMatches.length, defaultValue: 'Open Games ({{count}})' })}</span>
           </button>
 
           <button
@@ -626,7 +635,7 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
               <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping absolute" />
               <Eye className="w-3.5 h-3.5 text-emerald-300 relative" />
             </div>
-            <span>Watch Live</span>
+            <span>{t('lobby.watchLive', 'Watch Live')}</span>
             {activeLiveMatches.length > 0 && (
               <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono font-bold ${
                 activeTab === 'spectate' ? 'bg-emerald-400 text-black' : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
@@ -645,7 +654,7 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
             }`}
           >
             <Trophy className="w-3.5 h-3.5 text-[#F5C453]" />
-            <span>Tournaments</span>
+            <span>{t('nav.tournaments', 'Tournaments')}</span>
           </button>
         </div>
       </div>
@@ -658,7 +667,7 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
           </div>
           <div>
             <div className="text-xs font-black text-white flex items-center gap-1.5">
-              <span>{profile?.displayName || user?.displayName || 'Peshmerga Tactician'}</span>
+              <span>{profile?.displayName || user?.displayName || t('players.guest', 'Guest')}</span>
               {profile?.honorRank && (
                 <span className="text-[10px] font-mono text-[#F5C453]">
                   ({profile.rankBadge ? `${profile.rankBadge} ` : ''}{profile.honorRank})
@@ -666,7 +675,7 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
               )}
             </div>
             <div className="text-[10px] text-[#DFD0B0]/60">
-              Rating: <strong className="text-white font-mono">{profile?.elo || 1200} Elo</strong> • Respect: <strong className="text-[#F5C453] font-mono">{profile?.respectPoints ?? 100} pts</strong>
+              {t('header.rating', 'Rating')}: <strong className="text-white font-mono">{profile?.elo || 1200} Elo</strong> • {t('lobby.respect', 'Respect')}: <strong className="text-[#F5C453] font-mono">{profile?.respectPoints ?? 100} {t('lobby.pts', 'pts')}</strong>
             </div>
           </div>
         </div>
@@ -678,7 +687,7 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
               className="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-[#DFD0B0] text-xs font-bold flex items-center gap-1.5 border border-white/10 cursor-pointer"
             >
               <Globe className="w-3.5 h-3.5 text-[#F5C453]" />
-              <span>Leaderboard</span>
+              <span>{t('lobby.leaderboard', 'Leaderboard')}</span>
             </button>
           )}
         </div>
@@ -736,7 +745,7 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
             <div className="glass-panel p-5 rounded-3xl border border-[#F5C453]/30 shadow-xl space-y-4">
               <h3 className="text-base font-black text-white flex items-center gap-2">
                 <Zap className="w-5 h-5 text-[#F5C453]" />
-                <span>Choose a Time Control</span>
+                <span>{t('lobby.chooseTime', 'Choose a Time Control')}</span>
               </h3>
 
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
@@ -749,16 +758,19 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
                       onClick={() => setSelectedQuickTime(tc)}
                       className={`p-3.5 rounded-2xl border text-left transition-all cursor-pointer ${
                         isSelected
-                          ? 'bg-[#52673A]/50 border-[#F5C453] shadow-lg shadow-[#F5C453]/15'
+                          ? 'bg-[#52673A]/15 border-[#F5C453] shadow-lg shadow-[#F5C453]/15'
                           : 'bg-black/40 border-white/10 hover:border-white/30 hover:bg-black/60'
                       }`}
                     >
                       <div className="flex items-center justify-between mb-1">
-                        <span className="text-xs font-black text-white font-mono">{tc.name}</span>
-                        <span className="text-[10px] uppercase font-bold text-[#F5C453]">{tc.category}</span>
+                        <span className="text-xs font-black text-white font-mono">{tcLabel(tc)}</span>
+                        <span className="text-[10px] uppercase font-bold text-[#F5C453]">{t(`lobby.${tc.category}`, tc.category.charAt(0).toUpperCase() + tc.category.slice(1))}</span>
                       </div>
-                      <div className="text-[10px] text-[#DFD0B0]/60">
-                        {tc.initialSeconds / 60} min {tc.incrementSeconds > 0 ? `+ ${tc.incrementSeconds}s` : ''}
+                      <div className="text-[11px] text-[#DFD0B0]/80">
+                        {tc.initialSeconds === 0
+                          ? t('lobby.noClock', 'No clock')
+                          : t('lobby.minEach', { min: tc.initialSeconds / 60, defaultValue: '{{min}} min each' }) +
+                            (tc.incrementSeconds > 0 ? t('lobby.sep', ', ') + t('lobby.increment', { sec: tc.incrementSeconds, defaultValue: '+{{sec}}s a move' }) : '')}
                       </div>
                     </button>
                   );
@@ -772,7 +784,7 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
                   className="w-full py-4 rounded-2xl bg-gradient-to-r from-[#8C2425] via-[#52673A] to-[#F5C453] hover:brightness-110 text-white font-black text-base flex items-center justify-center gap-2 shadow-xl shadow-[#F5C453]/20 border border-[#F5C453]/50 transition-all hover:scale-[1.01] active:scale-[0.99] cursor-pointer"
                 >
                   <Swords className="w-5 h-5" />
-                  <span>Find Match ({selectedQuickTime.name})</span>
+                  <span>{t('lobby.findMatch', { tc: tcLabel(selectedQuickTime), defaultValue: 'Find Match ({{tc}})' })}</span>
                 </button>
               ) : (
                 <div className="p-6 rounded-2xl bg-black/80 border-2 border-[#F5C453] text-center space-y-3">
@@ -806,20 +818,20 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
             <div className="glass-panel p-5 rounded-3xl border border-white/10 space-y-3">
               <h4 className="text-xs font-bold text-[#DFD0B0]/70 uppercase tracking-wider flex items-center gap-1.5">
                 <Shield className="w-4 h-4 text-[#F5C453]" />
-                <span>How Online Play Works</span>
+                <span>{t('lobby.howTitle', 'How Online Play Works')}</span>
               </h4>
               <ul className="text-xs text-[#DFD0B0]/80 space-y-2 leading-relaxed">
                 <li className="flex items-start gap-2">
                   <span className="text-[#F5C453] font-bold">•</span>
-                  <span><strong>Live Clock:</strong> Your clock runs on your turn. Each move adds the time bonus, if there is one.</span>
+                  <span><strong>{t('lobby.howClockTitle', 'Live Clock:')}</strong> {t('lobby.howClock', 'Your clock runs on your turn. Each move adds the time bonus, if there is one.')}</span>
                 </li>
                 <li className="flex items-start gap-2">
                   <span className="text-[#F5C453] font-bold">•</span>
-                  <span><strong>Respect Points:</strong> A win gives you +30 Respect Points and +20 Elo.</span>
+                  <span><strong>{t('lobby.howRespectTitle', 'Respect Points:')}</strong> {t('lobby.howRespect', 'A win gives you +30 Respect Points and +20 Elo.')}</span>
                 </li>
                 <li className="flex items-start gap-2">
                   <span className="text-[#F5C453] font-bold">•</span>
-                  <span><strong>No Waiting:</strong> If no player is free right now, you can play our bot straight away.</span>
+                  <span><strong>{t('lobby.howWaitTitle', 'No Waiting:')}</strong> {t('lobby.howWait', 'If no player is free right now, you can play our bot straight away.')}</span>
                 </li>
               </ul>
             </div>
@@ -1062,7 +1074,7 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
                 className="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#52673A] to-[#F5C453] hover:brightness-110 text-white font-black text-xs inline-flex items-center justify-center gap-2 cursor-pointer shadow-md border border-[#F5C453]/40 transition-all"
               >
                 <Plus className="w-4 h-4" />
-                <span>Create Room</span>
+                <span>{t('lobby.createRoom', 'Create Room')}</span>
               </button>
             </div>
           </div>
@@ -1382,7 +1394,7 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
           <div className="flex items-center justify-between">
             <h3 className="text-base font-black text-white flex items-center gap-2">
               <Globe className="w-5 h-5 text-[#F5C453]" />
-              <span>Open Games ({openMatches.length})</span>
+              <span>{t('lobby.openGames', { count: openMatches.length, defaultValue: 'Open Games ({{count}})' })}</span>
             </h3>
           </div>
 
@@ -1398,7 +1410,7 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
                 className="px-4 py-2 rounded-xl bg-[#52673A] hover:bg-[#52673A]/90 text-white font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer shadow-md"
               >
                 <Plus className="w-3.5 h-3.5 text-[#F5C453]" />
-                <span>Create Room</span>
+                <span>{t('lobby.createRoom', 'Create Room')}</span>
               </button>
             </div>
           ) : (
@@ -1438,7 +1450,7 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
             <div>
               <h3 className="text-base font-black text-white flex items-center gap-2">
                 <Trophy className="w-5 h-5 text-[#F5C453]" />
-                <span>Tournaments</span>
+                <span>{t('nav.tournaments', 'Tournaments')}</span>
               </h3>
               <p className="text-xs text-[#DFD0B0]/70 mt-1">Join or create knockout tournaments.</p>
             </div>

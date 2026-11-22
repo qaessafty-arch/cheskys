@@ -93,7 +93,7 @@ export const CheckmateJudgmentModal: React.FC<CheckmateJudgmentModalProps> = ({
                   <Sword className="w-5 h-5" />
                 </span>
                 <span className="text-[10px] font-black text-[#EF4444] bg-[#EF4444]/10 px-2 py-0.5 rounded-lg border border-[#EF4444]/20">
-                  {eloGain !== null ? 'RATED WIN' : 'WIN'}
+                  {eloGain !== null ? 'Rated win' : 'Win'}
                 </span>
               </div>
               <h3 className="font-black text-xs text-white group-hover:text-[#EF4444] transition-colors uppercase tracking-wider">

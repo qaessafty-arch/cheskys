@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { GameMode, RespectProfile, Notification } from '../types/chess';
-import { Menu, X, User, Crown, Shield, Bell, Swords, UserPlus, Trophy, Info, Check, Sun, Moon } from 'lucide-react';
+import { Menu, X, User, Crown, Bell, Swords, UserPlus, Trophy, Info, Check, Sun, Moon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { APPLE_THEME_MODES, PRESET_THEMES, applyThemeToDOM, setActiveThemeId } from '../utils/themePresets';
 import { useAuth } from '../context/AuthContext';
@@ -8,36 +8,6 @@ import { useNotification } from '../context/NotificationContext';
 import { motion, AnimatePresence } from 'motion/react';
 import { formatDistanceToNow } from 'date-fns';
 import { KurdishFlag } from './KurdishFlag';
-
-const LatencyIndicator: React.FC = React.memo(() => {
-  // Measured round trip to the app server; null while unknown or offline.
-  const [latency, setLatency] = useState<number | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    const measure = async () => {
-      const start = performance.now();
-      try {
-        await fetch('/api/health', { cache: 'no-store', signal: AbortSignal.timeout(5000) });
-        if (!cancelled) setLatency(Math.round(performance.now() - start));
-      } catch {
-        if (!cancelled) setLatency(null);
-      }
-    };
-    measure();
-    const interval = setInterval(measure, 15000);
-    return () => {
-      cancelled = true;
-      clearInterval(interval);
-    };
-  }, []);
-
-  return (
-    <span className={`text-[10px] font-black uppercase tracking-widest ${latency === null ? 'text-[var(--text-muted)]' : latency < 150 ? 'text-[#10B981]' : 'text-[var(--secondary-accent)]'}`}>
-      {latency === null ? 'offline' : `${latency}ms`}
-    </span>
-  );
-});
 
 interface HeaderProps {
   onToggleSidebar: () => void;
@@ -107,6 +77,7 @@ export const Header: React.FC<HeaderProps> = ({
   const evalText = resultLabel
     ?? (mateIn !== null && mateIn !== 0 ? `${mateIn > 0 ? '' : '-'}M${Math.abs(mateIn)}`
       : evaluation === null ? '' : `${evaluation > 0 ? '+' : ''}${evaluation.toFixed(1)}`);
+  const { t } = useTranslation();
   const [isNotifOpen, setIsNotifOpen] = useState(false);
   const notifRef = useRef<HTMLDivElement>(null);
 
@@ -141,7 +112,7 @@ export const Header: React.FC<HeaderProps> = ({
 
   const currentRespect = profile?.respectPoints ?? respectProfile?.respectPoints ?? 100;
   const currentElo = profile?.elo ?? respectProfile?.elo ?? 1200;
-  const userDisplayName = profile?.displayName || user?.displayName?.split(' ')[0] || (user ? 'Player' : 'Guest');
+  const userDisplayName = profile?.displayName || user?.displayName?.split(' ')[0] || (user ? 'Player' : t('players.guest', 'Guest'));
 
   return (
     <header
@@ -193,9 +164,9 @@ export const Header: React.FC<HeaderProps> = ({
       <div className="flex items-center gap-2 sm:gap-4 lg:gap-6 shrink-0">
         {/* Connection Status - Hidden on mobile */}
         <div className={`hidden sm:flex ${nav ? 'xl:flex lg:hidden' : ''} flex-col items-end`}>
-          <span className="text-[10px] font-black text-[var(--text-muted)] uppercase tracking-[0.2em] leading-none">Rating</span>
+          <span className="text-[10px] font-black text-[var(--text-muted)] uppercase tracking-[0.2em] leading-none">{t('header.rating', 'Rating')}</span>
           <span className="text-[11px] font-mono font-black text-white mt-1">
-            {currentElo} <span className="text-[var(--secondary-accent)]">ELO</span>
+            {currentElo} <span className="text-[var(--secondary-accent)]">Elo</span>
           </span>
         </div>
 
@@ -303,17 +274,16 @@ export const Header: React.FC<HeaderProps> = ({
                 {user ? <span className="text-xs font-black">{userDisplayName.charAt(0).toUpperCase()}</span> : <User className="w-5 h-5" />}
               </div>
             )}
-            <span className="absolute -bottom-1 -right-1 w-3.5 h-3.5 bg-[#10B981] rounded-full border-2 border-[var(--app-bg)] shadow-sm" />
+            {user && <span className="absolute -bottom-1 -right-1 w-3.5 h-3.5 bg-[#10B981] rounded-full border-2 border-[var(--app-bg)] shadow-sm" />}
           </div>
 
           <div className="hidden lg:flex flex-col items-start leading-tight">
             <span className="text-[10px] font-black text-white uppercase tracking-tighter truncate max-w-[80px]">
               {userDisplayName}
             </span>
-            <div className="flex items-center gap-2 mt-0.5">
-              <LatencyIndicator />
-              <Shield className="w-2.5 h-2.5 text-[var(--secondary-accent)]" />
-            </div>
+            <span className="text-[10px] font-semibold text-[var(--secondary-accent)] mt-0.5">
+              {user ? t('header.viewProfile', 'View profile') : t('header.signIn', 'Sign in')}
+            </span>
           </div>
         </button>
       </div>

@@ -20,6 +20,17 @@ code as before. This page says what changed, how it works and what is not done.
 
 Real data only: profile ratings, peak, records, rating chart, badges and friends come from the player's own game log and friend list; the fake showcase games, sample spectators, seeded sample games and stock-photo avatars were removed (`src/utils/profileStats.ts`, `src/utils/avatar.ts`).
 
+Text and colour pass: in Daylight, white text on solid blue, green and red
+buttons stays white (the palette generator lists those fills); numbers use the
+text face with even-width digits instead of a typewriter face; English and
+numbers inside Kurdish or Arabic screens keep their own reading order
+(`src/styles/rtl-script.css`); the signature is a small chip that expands on
+hover; the header shows "Sign in" / "View profile" instead of a ping time; the
+profile no longer offers to challenge or befriend yourself or shows an invented
+bio, country or rank; puzzle difficulty badges are green, orange, red and
+purple; the Play page, the move list, the board aids and the player names are
+translated.
+
 Also fixed along the way: the header's "Private Room" button opened the login
 page; emotes in online games were shown twice; the signature badge read
 backwards in right-to-left languages.
@@ -43,8 +54,9 @@ Both generators share `scripts/palette-common.mjs`.
   reactions, the 3D board hint) is in Sorani, Kurmanji and Arabic, and so are
   game result reasons ("White resigned", "Draw by stalemate"). Reasons are still
   stored in English and translated when shown (`src/utils/resultReasons.ts`), so
-  older games and other players' clients keep working. Many older screens are
-  still English.
+  older games and other players' clients keep working. Some older screens
+  (rooms, tournaments, settings, profile details) are still English; they now
+  read correctly inside right-to-left layouts.
 - **Reactions were not tested end to end** with two live players; the limits
   are unit-tested (`src/utils/reactions.test.ts`). They travel through the
   existing online-match chat channel, so they need the Firestore rules deployed.

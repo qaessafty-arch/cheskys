@@ -143,7 +143,6 @@ export const UserProfilePage: React.FC<UserProfilePageProps> = ({
 
   // Profile Customization & Social States
   const [onlineStatus, setOnlineStatus] = useState<'online' | 'in_game' | 'offline'>('online');
-  const [friendStatus, setFriendStatus] = useState<'add' | 'sent' | 'friends'>('add');
   const [copiedLink, setCopiedLink] = useState(false);
   const [isAvatarModalOpen, setIsAvatarModalOpen] = useState(false);
   const [failedAvatarUrl, setFailedAvatarUrl] = useState<string | null>(null);
@@ -167,8 +166,8 @@ export const UserProfilePage: React.FC<UserProfilePageProps> = ({
   }
 const displayName = profile?.displayName || user?.displayName || 'Guest';
   const username = profile?.username || 'guest';
-  const countryFlag = profile?.flag || '☀️';
-  const countryName = profile?.country || 'Kurdistan';
+  const countryFlag = profile?.flag || '';
+  const countryName = profile?.country || '';
   // Only real photos: the old stock hotlinks (images.unsplash.com) are unreachable and rendered a broken <img>.
   const avatarUrl = profile?.photoURL || user?.photoURL || null;
   const avatarInitials = displayName.trim().split(/\s+/).map(w => w.match(/[\p{L}\p{N}]/u)?.[0] ?? '').join('').slice(0, 2).toUpperCase() || '♚';
@@ -207,7 +206,7 @@ const displayName = profile?.displayName || user?.displayName || 'Guest';
     const record = (r: Record3) => ({
       value: r.games ? `${r.winRate}%` : '—',
       detailLeft: r.games ? `${r.wins}W ${r.losses}L ${r.draws}D` : 'No games yet',
-      detailRight: `${r.games} g`,
+      detailRight: `${r.games} ${r.games === 1 ? 'game' : 'games'}`,
     });
     return {
       rating: {
@@ -215,7 +214,7 @@ const displayName = profile?.displayName || user?.displayName || 'Guest';
         time: 'All games',
         value: String(baseElo),
         detailLeft: `Peak ${stats.peak}`,
-        detailRight: `${stats.total.games} g`,
+        detailRight: `${stats.total.games} ${stats.total.games === 1 ? 'game' : 'games'}`,
         icon: <Trophy className="w-5 h-5 text-amber-400" />,
         badgeBg: 'bg-amber-500/10 text-amber-300 border-amber-500/20'
       },
@@ -465,20 +464,24 @@ const displayName = profile?.displayName || user?.displayName || 'Guest';
                 </span>
                 {isOwner && (
                   <span className="text-[10px] font-black px-2.5 py-0.5 rounded bg-[#8C2425] text-white border border-[#F5C453]/40 tracking-wider">
-                    👑 FOUNDER
+                    👑 Founder
                   </span>
                 )}
                 {isSkyAccount && (
                   <span className="text-[10px] font-black px-2.5 py-0.5 rounded bg-sky-600 text-white border border-sky-300 tracking-wider">
-                    🦋 CELESTIAL
+                    🦋 Celestial
                   </span>
                 )}
               </div>
 
               <div className="flex items-center justify-center sm:justify-start gap-2 text-sm text-slate-400 font-medium flex-wrap">
-                <span className="font-mono text-slate-300">@{username}</span>
-                <span>•</span>
-                <span className="text-slate-300">{countryName}</span>
+                <span className="text-slate-300">@{username}</span>
+                {countryName && (
+                  <>
+                    <span>•</span>
+                    <span className="text-slate-300">{countryName}</span>
+                  </>
+                )}
                 <span>•</span>
                 <RespectHonorBadge
                   respectPoints={profile?.respectPoints ?? 100}
@@ -488,9 +491,9 @@ const displayName = profile?.displayName || user?.displayName || 'Guest';
                 />
               </div>
 
-              <p className="text-sm text-slate-400 italic max-w-md">
-                "{profile?.customStatus || 'Defending the mountain passes with calculated grandmaster honor.'}"
-              </p>
+              {profile?.customStatus && (
+                <p className="text-sm text-slate-400 italic max-w-md">"{profile.customStatus}"</p>
+              )}
             </div>
           </div>
 
@@ -499,39 +502,19 @@ const displayName = profile?.displayName || user?.displayName || 'Guest';
             <button
               type="button"
               onClick={onChallenge}
-              className="min-h-[44px] py-2.5 px-5 rounded-xl bg-gradient-to-r from-emerald-600 to-[#52673A] hover:from-emerald-500 hover:to-[#5f7843] text-white text-sm font-black uppercase tracking-wider flex items-center justify-center gap-2 shadow-md border border-emerald-400/30 transition-all cursor-pointer active:scale-95"
+              className="min-h-[44px] py-2.5 px-5 rounded-xl bg-gradient-to-r from-[#52673A] to-[#52673A] hover:brightness-110 text-white text-sm font-bold flex items-center justify-center gap-2 shadow-md border border-emerald-400/30 transition-all cursor-pointer active:scale-95"
             >
               <Swords className="w-4 h-4" />
-              <span>Challenge</span>
+              <span>New game</span>
             </button>
 
             <button
               type="button"
               onClick={handleAddFriendClick}
-              className={`min-h-[44px] py-2.5 px-4 rounded-xl text-sm font-bold flex items-center justify-center gap-2 border transition-all cursor-pointer active:scale-95 ${
-                friendStatus === 'friends'
-                  ? 'bg-emerald-950/70 text-emerald-300 border-emerald-500/40'
-                  : friendStatus === 'sent'
-                  ? 'bg-amber-950/70 text-amber-300 border-amber-500/40'
-                  : 'bg-slate-800 hover:bg-slate-750 text-white border-slate-700'
-              }`}
+              className="min-h-[44px] py-2.5 px-4 rounded-xl text-sm font-bold flex items-center justify-center gap-2 border transition-all cursor-pointer active:scale-95 bg-slate-800 hover:bg-slate-750 text-white border-slate-700"
             >
-              {friendStatus === 'friends' ? (
-                <>
-                  <Check className="w-4 h-4 text-emerald-400" />
-                  <span>Friends</span>
-                </>
-              ) : friendStatus === 'sent' ? (
-                <>
-                  <Activity className="w-4 h-4 text-amber-400 animate-spin" />
-                  <span>Sent</span>
-                </>
-              ) : (
-                <>
-                  <UserPlus className="w-4 h-4 text-[#F5C453]" />
-                  <span>Add Friend</span>
-                </>
-              )}
+              <Users className="w-4 h-4 text-[#F5C453]" />
+              <span>Friends</span>
             </button>
 
             <button
@@ -1393,18 +1376,20 @@ const displayName = profile?.displayName || user?.displayName || 'Guest';
                   <span className="text-base font-black text-white">{displayName}</span>
                   <span className="text-base">{countryFlag}</span>
                 </div>
-                <div className="text-xs text-slate-400 font-mono">@{username} • {countryName}</div>
-                <div className="text-xs text-[#F5C453] font-bold flex items-center gap-1">
-                  <Crown className="w-3.5 h-3.5" />
-                  <span>{profile?.honorRank || 'Peshmerga Grandmaster'}</span>
-                </div>
+                <div className="text-xs text-slate-400">@{username}{countryName ? ` • ${countryName}` : ''}</div>
+                {profile?.honorRank && (
+                  <div className="text-xs text-[#F5C453] font-bold flex items-center gap-1">
+                    <Crown className="w-3.5 h-3.5" />
+                    <span>{profile.honorRank}</span>
+                  </div>
+                )}
               </div>
             </div>
 
             {/* Custom Bio Quote */}
-            <p className="text-xs text-slate-400 italic bg-slate-950/60 p-3 rounded-xl border border-slate-800">
-              "{profile?.customStatus || 'Defending the mountain passes with calculated grandmaster honor.'}"
-            </p>
+            {profile?.customStatus && (
+              <p className="text-xs text-slate-400 italic bg-slate-950/60 p-3 rounded-xl border border-slate-800">"{profile.customStatus}"</p>
+            )}
 
             {/* Respect Points & Honor Score */}
             <RespectHonorBadge
@@ -1458,23 +1443,19 @@ const displayName = profile?.displayName || user?.displayName || 'Guest';
                   setIsMobileDrawerOpen(false);
                   onChallenge && onChallenge();
                 }}
-                className="min-h-[44px] py-2.5 px-3 rounded-xl bg-gradient-to-r from-emerald-600 to-[#52673A] text-white text-xs font-black uppercase tracking-wider flex items-center justify-center gap-2 shadow-md border border-emerald-400/30 active:scale-95"
+                className="min-h-[44px] py-2.5 px-3 rounded-xl bg-gradient-to-r from-[#52673A] to-[#52673A] text-white text-xs font-bold flex items-center justify-center gap-2 shadow-md border border-emerald-400/30 active:scale-95"
               >
                 <Swords className="w-4 h-4" />
-                <span>Challenge</span>
+                <span>New game</span>
               </button>
 
               <button
                 type="button"
                 onClick={handleAddFriendClick}
-                className={`min-h-[44px] py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-2 border active:scale-95 ${
-                  friendStatus === 'friends'
-                    ? 'bg-emerald-950/70 text-emerald-300 border-emerald-500/40'
-                    : 'bg-slate-800 text-white border-slate-700'
-                }`}
+                className="min-h-[44px] py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-2 border active:scale-95 bg-slate-800 text-white border-slate-700"
               >
-                <UserPlus className="w-4 h-4 text-[#F5C453]" />
-                <span>{friendStatus === 'friends' ? 'Friends' : 'Add Friend'}</span>
+                <Users className="w-4 h-4 text-[#F5C453]" />
+                <span>Friends</span>
               </button>
 
               <button

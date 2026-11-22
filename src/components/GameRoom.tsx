@@ -71,7 +71,7 @@ export const GameRoom: React.FC<GameRoomProps> = ({
             <div className="flex items-center gap-3">
               <WifiOff className="text-red-500" />
               <div>
-                <div className="text-sm font-black text-white">CONNECTION LOST</div>
+                <div className="text-sm font-black text-white">Connection lost</div>
                 <div className="text-[10px] text-white/50 uppercase font-bold tracking-widest">Opponent disconnected - Waiting 60s</div>
               </div>
             </div>
@@ -136,7 +136,7 @@ export const GameRoom: React.FC<GameRoomProps> = ({
               <div className="flex items-center justify-center gap-4 text-[#FFD700] font-mono text-sm pt-4">
                 <span>ELO +24</span>
                 <span className="w-1 h-1 bg-white/20 rounded-full" />
-                <span>RESPECT +50</span>
+                <span>Respect +50</span>
               </div>
             </GlassCard>
           </motion.div>

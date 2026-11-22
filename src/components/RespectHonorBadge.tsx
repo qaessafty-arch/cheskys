@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Crown, Shield, Sparkles, Award } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { getHonorRank } from '../utils/respectSystem';
 
 interface RespectHonorBadgeProps {
@@ -23,6 +24,7 @@ export const RespectHonorBadge: React.FC<RespectHonorBadgeProps> = ({
   onClick,
   className = ''
 }) => {
+  const { t } = useTranslation();
   const [isUpdating, setIsUpdating] = useState(false);
   const [pointDelta, setPointDelta] = useState<number | null>(null);
   const [displayPoints, setDisplayPoints] = useState<number | string>(respectPoints);
@@ -186,7 +188,7 @@ export const RespectHonorBadge: React.FC<RespectHonorBadgeProps> = ({
           {activeBadgeIcon}
         </span>
         <span className="text-[#F5C453] font-bold text-xs sm:text-sm tracking-wide">
-          Respect:
+          {t('lobby.respect', 'Respect')}:
         </span>
       </div>
 
@@ -199,11 +201,11 @@ export const RespectHonorBadge: React.FC<RespectHonorBadgeProps> = ({
         >
           {displayPoints}
         </span>
-        <span className="text-[11px] font-semibold text-[#DFD0B0]/75">pts</span>
+        <span className="text-[11px] font-semibold text-[#DFD0B0]/75">{t('lobby.pts', 'pts')}</span>
       </div>
 
       {/* Subtle rank trophy hint */}
-      <div className="relative z-10 pl-1 border-l border-white/10 hidden sm:flex items-center text-[10px] font-sans font-bold text-[#F5C453]/90 truncate max-w-[110px]">
+      <div className="relative z-10 ps-1 border-s border-white/10 hidden sm:flex items-center text-[10px] font-sans font-bold text-[#F5C453]/90 truncate max-w-[110px]">
         {activeHonorTitle}
       </div>
     </div>

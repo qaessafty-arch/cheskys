@@ -15,10 +15,23 @@ export interface DailyPuzzleData extends Puzzle {
 export const DAILY_PUZZLES_ARCHIVE: Omit<DailyPuzzleData, 'dateKey'>[] = VERIFIED_PUZZLES.map(p => ({
   ...toPuzzle(p),
   source: p.game ? 'grandmaster_daily' : 'peshmerga_archive',
-  loreContext: p.game ? `${p.game.white} – ${p.game.black}, ${p.game.event} ${p.game.year}.` : 'A pattern every player should know.',
+  loreContext: p.game ? `${p.game.white} – ${p.game.black}, ${p.game.event} ${p.game.year}.` : '',
   tacticalTidbit: p.tip,
   solutionExplanation: p.explanation
 }));
+
+/** Badge colours for a puzzle difficulty: green, orange, red, purple. */
+export const difficultyBadgeClass = (difficulty: string): string => {
+  switch (difficulty) {
+    case 'Easy': return 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30';
+    case 'Medium': return 'bg-amber-500/15 text-amber-300 border-amber-500/30';
+    case 'Hard': return 'bg-rose-500/15 text-rose-300 border-rose-500/30';
+    default: return 'bg-purple-500/15 text-purple-300 border-purple-500/30';
+  }
+};
+
+/** "No streak yet", "1-day streak", "4-day streak". */
+export const streakLabel = (days: number): string => (days > 0 ? `${days}-day streak` : 'No streak yet');
 
 export const getTodayDateKey = (): string => {
   const now = new Date();

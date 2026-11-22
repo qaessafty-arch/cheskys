@@ -825,7 +825,7 @@ export default function App() {
         totalTimeSeconds={timeControl.initialSeconds}
         isActive={isClockRunning && game.turn() === color}
         isWhite={isWhite}
-        playerName={isBot ? currentBot.name : isPlayer ? 'Player (You)' : isWhite ? 'White Player' : 'Black Player'}
+        playerName={isBot ? currentBot.name : isPlayer ? t('players.you', 'Player (You)') : isWhite ? t('players.white', 'White Player') : t('players.black', 'Black Player')}
         playerTitle={isBot ? currentBot.title : undefined}
         avatar={isBot ? currentBot.avatar : isWhite ? '♔' : '♚'}
         elo={isBot ? currentBot.elo : playerRating}
