@@ -1,48 +1,21 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Award, BarChart3, Compass, History, Lock, Users } from 'lucide-react';
+import { Chess } from 'chess.js';
 import { PanelContainer } from './PanelContainer';
-import { Lock } from 'lucide-react';
+import { ChessAvatarModal } from './ChessAvatarModal';
+import { RespectHonorBadge } from './RespectHonorBadge';
+import { ProfileHeader } from './profile/ProfileHeader';
+import { ProfileTabs, TabDef } from './profile/ProfileTabs';
+import { AchievementsTab, FriendsTab, GamesTab, OverviewTab, StatisticsTab } from './profile/ProfileSections';
+import { ChartPoint, FriendRow, MatchItem, TabId } from './profile/types';
 import { useAuth } from '../context/AuthContext';
 import { getLocalGameLogs } from '../services/loggingService';
 import { listenToFriendsList } from '../services/friendService';
-import { computeAchievements, computeProfileStats, Record3 } from '../utils/profileStats';
+import { computeAchievements, computeProfileStats, isGameLog, outcomeOf } from '../utils/profileStats';
 import { TIME_CONTROLS } from '../utils/chessEngine';
-import type { FriendUser } from '../types/chess';
-import { Chess } from 'chess.js';
 import { detectOpening } from '../utils/openings';
-import { 
-  Trophy, 
-  Swords, 
-  Flame, 
-  Zap, 
-  Clock, 
-  Sun, 
-  Puzzle, 
-  UserPlus, 
-  Check, 
-  TrendingUp, 
-  Award, 
-  BarChart2, 
-  PieChart, 
-  Layers, 
-  Crown, 
-  Share2, 
-  CheckCircle2, 
-  Target,
-  Users,
-  History,
-  Compass,
-  Search,
-  ChevronRight,
-  Camera,
-  Activity,
-  ChevronDown,
-  X,
-  SlidersHorizontal,
-  UserCheck,
-  ShieldAlert
-} from 'lucide-react';
-import { ChessAvatarModal } from './ChessAvatarModal';
-import { RespectHonorBadge } from './RespectHonorBadge';
+import type { FriendUser } from '../types/chess';
+import '../styles/profile.css';
 
 interface UserProfilePageProps {
   onChallenge?: () => void;
@@ -52,21 +25,6 @@ interface UserProfilePageProps {
   /** Opens the Friends panel, where requests are really sent. */
   onOpenFriends?: () => void;
   onOpenAbout?: () => void;
-}
-
-type TabType = 'overview' | 'matches' | 'analytics' | 'social';
-type TimeRangeFilter = '1W' | '1M' | '1Y' | 'ALL';
-type MatchFilter = 'all' | 'win' | 'loss' | 'draw';
-
-interface RatingCategory {
-  title: string;
-  time: string;
-  /** The big number on the card. */
-  value: string;
-  detailLeft: string;
-  detailRight: string;
-  icon: React.ReactNode;
-  badgeBg: string;
 }
 
 // Names the opening from the moves actually played, instead of a fixed label.
@@ -81,1418 +39,187 @@ const openingFromPgn = (pgn?: string): string => {
   }
 };
 
-interface MatchItem {
-  id: string;
-  opponentName: string;
-  opponentAvatar: string;
-  opponentRating: number;
-  result: 'win' | 'loss' | 'draw';
-  ratingChange: number;
-  /** Null when the game was never analysed. */
-  accuracy: number | null;
-  timeControl: string;
-  playerColor: 'w' | 'b';
-  date: string;
-  openingName: string;
-  pgn?: string;
-  fen?: string;
-}
+/** A join date from a Firestore timestamp, a date string or a number; undefined when unknown. */
+const joinDate = (value: unknown): string | undefined => {
+  let ms: number | undefined;
+  if (value && typeof value === 'object') {
+    const v = value as { toDate?: () => Date; seconds?: number };
+    if (typeof v.toDate === 'function') ms = v.toDate().getTime();
+    else if (typeof v.seconds === 'number') ms = v.seconds * 1000;
+  } else if (typeof value === 'string' || typeof value === 'number') {
+    ms = new Date(value).getTime();
+  }
+  if (!ms || Number.isNaN(ms)) return undefined;
+  return new Date(ms).toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+};
 
-export const UserProfilePage: React.FC<UserProfilePageProps> = ({
-  onChallenge,
-  onAnalyzeGame,
-  onEditProfileModal,
-  onOpenFriends
-}) => {
+const chip = 'inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold';
+
+export const UserProfilePage: React.FC<UserProfilePageProps> = ({ onChallenge, onAnalyzeGame, onEditProfileModal, onOpenFriends }) => {
   const { user, profile, isSkyAccount, isOwner } = useAuth();
+  const [activeTab, setActiveTab] = useState<TabId>('overview');
+  const [copied, setCopied] = useState(false);
+  const [avatarOpen, setAvatarOpen] = useState(false);
+  const [failedAvatar, setFailedAvatar] = useState<string | null>(null);
   const [titleBadge, setTitleBadge] = useState<string | null>(null);
+  const [online, setOnline] = useState(typeof navigator === 'undefined' ? true : navigator.onLine);
+  const [friends, setFriends] = useState<FriendUser[]>([]);
 
   useEffect(() => {
-    if (user?.uid) {
-      fetch(`/api/leaderboard/rank/${user.uid}?mode=blitz`)
-        .then(r => r.json())
-        .then(data => {
-          if (data.userData?.title && ['GM', 'IM', 'FM', 'NM'].includes(data.userData.title)) {
-            setTitleBadge(data.userData.title);
-          }
-        })
-        .catch(e => console.error(e));
-    }
+    if (!user?.uid) return;
+    fetch(`/api/leaderboard/rank/${user.uid}?mode=blitz`)
+      .then(r => r.json())
+      .then(data => {
+        if (data.userData?.title && ['GM', 'IM', 'FM', 'NM'].includes(data.userData.title)) setTitleBadge(data.userData.title);
+      })
+      .catch(() => undefined);
   }, [user?.uid]);
 
-  const renderTitleBadge = (title: string) => {
-    if (!title) return null;
-    let bg = 'bg-slate-700/50 text-slate-300 border-slate-600/50';
-    if (title === 'GM') bg = 'bg-red-500/20 text-red-300 border-red-500/40 shadow-[0_0_10px_rgba(239,68,68,0.3)]';
-    else if (title === 'IM') bg = 'bg-amber-500/20 text-amber-300 border-amber-500/40 shadow-[0_0_10px_rgba(245,158,11,0.3)]';
-    else if (title === 'FM') bg = 'bg-blue-500/20 text-blue-300 border-blue-500/40 shadow-[0_0_10px_rgba(59,130,246,0.3)]';
-    else if (title === 'NM') bg = 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40 shadow-[0_0_10px_rgba(16,185,129,0.3)]';
-    
-    return (
-      <span className={`text-[10px] font-black px-2 py-0.5 rounded-sm border ${bg} mr-2`}>
-        {title}
-      </span>
-    );
-  };
+  useEffect(() => {
+    const up = () => setOnline(true);
+    const down = () => setOnline(false);
+    window.addEventListener('online', up);
+    window.addEventListener('offline', down);
+    return () => { window.removeEventListener('online', up); window.removeEventListener('offline', down); };
+  }, []);
 
-  // Tab State: 'overview' | 'matches' | 'analytics' | 'social'
-  const [activeTab, setActiveTab] = useState<TabType>('overview');
+  useEffect(() => {
+    if (!user?.uid) { setFriends([]); return; }
+    return listenToFriendsList(user.uid, setFriends);
+  }, [user?.uid]);
 
-  // Mobile Drawer State
-  const [isMobileDrawerOpen, setIsMobileDrawerOpen] = useState(false);
-
-  // Profile Customization & Social States
-  const [onlineStatus, setOnlineStatus] = useState<'online' | 'in_game' | 'offline'>('online');
-  const [copiedLink, setCopiedLink] = useState(false);
-  const [isAvatarModalOpen, setIsAvatarModalOpen] = useState(false);
-  const [failedAvatarUrl, setFailedAvatarUrl] = useState<string | null>(null);
-
-  // Analytics & History Filters
-  const [timeRange, setTimeRange] = useState<TimeRangeFilter>('1M');
-  const [matchFilter, setMatchFilter] = useState<MatchFilter>('all');
-  const [searchOpponent, setSearchOpponent] = useState('');
-  const [hoveredPoint, setHoveredPoint] = useState<{ index: number; x: number; y: number; data: any } | null>(null);
-
-  // Dynamic User Information
-  
-  if (profile && profile.isPublic === false && !isOwner) {
-    return (
-      <div className="flex flex-col items-center justify-center min-h-[400px] text-center px-4">
-        <Lock className="w-12 h-12 text-[#DFD0B0]/40 mb-4" />
-        <h2 className="text-xl font-black text-white mb-2">Private Profile</h2>
-        <p className="text-sm text-[#DFD0B0]/60 max-w-sm">This profile is private and cannot be viewed.</p>
-      </div>
-    );
-  }
-const displayName = profile?.displayName || user?.displayName || 'Guest';
+  const displayName = profile?.displayName || user?.displayName || 'Guest';
   const username = profile?.username || 'guest';
-  const countryFlag = profile?.flag || '';
-  const countryName = profile?.country || '';
-  // Only real photos: the old stock hotlinks (images.unsplash.com) are unreachable and rendered a broken <img>.
   const avatarUrl = profile?.photoURL || user?.photoURL || null;
-  const avatarInitials = displayName.trim().split(/\s+/).map(w => w.match(/[\p{L}\p{N}]/u)?.[0] ?? '').join('').slice(0, 2).toUpperCase() || '♚';
-  const renderAvatar = (className: string, initialsClassName: string) =>
-    avatarUrl && avatarUrl !== failedAvatarUrl ? (
-      <img
-        src={avatarUrl}
-        alt={displayName}
-        className={className}
-        referrerPolicy="no-referrer"
-        onError={() => setFailedAvatarUrl(avatarUrl)}
-      />
-    ) : (
-      <div
-        role="img"
-        aria-label={displayName}
-        className={`${className} bg-gradient-to-br from-[#52673A] to-[#8C2425] flex items-center justify-center font-black text-white select-none ${initialsClassName}`}
-      >
-        {avatarInitials}
-      </div>
-    );
+  const initials = displayName.trim().split(/\s+/).map(w => w.match(/[\p{L}\p{N}]/u)?.[0] ?? '').join('').slice(0, 2).toUpperCase() || '♚';
 
-  // Single rating source for cards, header badge and chart: the profile's real Elo (may be stored as a string), 1200 for a guest.
+  // One rating, the profile's own (it may be stored as a string); 1200 for a guest
   const parsedElo = Number(profile?.elo);
-  const baseElo = Number.isFinite(parsedElo) && parsedElo > 0 ? Math.round(parsedElo) : 1200;
+  const rating = Number.isFinite(parsedElo) && parsedElo > 0 ? Math.round(parsedElo) : 1200;
 
   // Everything below comes from this player's own game log on this device
-  const gameLogs = useMemo(() => getLocalGameLogs(), [profile?.gamesPlayed]);
-  const stats = useMemo(
-    () => computeProfileStats(gameLogs, baseElo, TIME_CONTROLS, pgn => openingFromPgn(pgn)),
-    [gameLogs, baseElo]
+  const logs = useMemo(() => getLocalGameLogs(), [profile?.gamesPlayed]);
+  const stats = useMemo(() => computeProfileStats(logs, rating, TIME_CONTROLS, pgn => openingFromPgn(pgn)), [logs, rating]);
+
+  const matches: MatchItem[] = useMemo(
+    () => logs.filter(isGameLog).slice(0, 200).map((l, i) => ({
+      id: l.id || `log-${i}`,
+      opponentName: l.opponentName || 'Opponent',
+      opponentRating: l.opponentElo || 0,
+      result: outcomeOf(l.result),
+      ratingChange: typeof l.eloChange === 'number' ? l.eloChange : 0,
+      accuracy: typeof l.accuracy === 'number' ? l.accuracy : null,
+      timeControl: l.timeControlName || 'Unlimited',
+      playerColor: l.playerColor === 'b' ? 'b' : 'w',
+      date: l.date ? new Date(l.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '',
+      openingName: openingFromPgn(l.pgn),
+      moves: l.movesCount || 0,
+      pgn: l.pgn,
+      fen: l.finalFen,
+    })),
+    [logs]
   );
 
-  // The app keeps one rating; the time-control cards show the record in each, not invented ratings
-  const ratingsData: Record<string, RatingCategory> = useMemo(() => {
-    const record = (r: Record3) => ({
-      value: r.games ? `${r.winRate}%` : '—',
-      detailLeft: r.games ? `${r.wins}W ${r.losses}L ${r.draws}D` : 'No games yet',
-      detailRight: `${r.games} ${r.games === 1 ? 'game' : 'games'}`,
-    });
-    return {
-      rating: {
-        title: 'Rating',
-        time: 'All games',
-        value: String(baseElo),
-        detailLeft: `Peak ${stats.peak}`,
-        detailRight: `${stats.total.games} ${stats.total.games === 1 ? 'game' : 'games'}`,
-        icon: <Trophy className="w-5 h-5 text-amber-400" />,
-        badgeBg: 'bg-amber-500/10 text-amber-300 border-amber-500/20'
-      },
-      bullet: { title: 'Bullet', time: '1-2 min', ...record(stats.byCategory.bullet), icon: <Zap className="w-5 h-5 text-amber-400" />, badgeBg: '' },
-      blitz: { title: 'Blitz', time: '3-5 min', ...record(stats.byCategory.blitz), icon: <Flame className="w-5 h-5 text-orange-400" />, badgeBg: '' },
-      rapid: { title: 'Rapid', time: '10-15 min', ...record(stats.byCategory.rapid), icon: <Clock className="w-5 h-5 text-emerald-400" />, badgeBg: '' },
-      classical: { title: 'Classical', time: '30+ min', ...record(stats.byCategory.classical), icon: <Sun className="w-5 h-5 text-sky-400" />, badgeBg: '' },
-    };
-  }, [baseElo, stats]);
-
-  // Rating history from the log: the rating after each rated game
-  const chartData = useMemo(() => {
-    const days = timeRange === '1W' ? 7 : timeRange === '1M' ? 30 : timeRange === '1Y' ? 365 : Infinity;
-    const since = Date.now() - days * 24 * 60 * 60 * 1000;
+  const chartFor = (range: '1W' | '1M' | '1Y' | 'ALL'): ChartPoint[] => {
+    const days = { '1W': 7, '1M': 30, '1Y': 365, ALL: 36500 }[range];
+    const since = Date.now() - days * 86400000;
     const points = stats.history.filter(p => new Date(p.date).getTime() >= since);
     if (points.length < 2) return [];
     return points.map(p => {
       const d = new Date(p.date);
       return {
-        date: d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
-        fullDate: d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }),
+        date: d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }),
+        fullDate: d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }),
         rating: p.rating,
         change: p.change === undefined ? '' : p.change >= 0 ? `+${p.change}` : `${p.change}`,
-        opponent: p.opponent ?? 'Start'
+        opponent: p.opponent ?? 'start',
       };
     });
-  }, [timeRange, stats]);
+  };
+  const overviewChart = useMemo(() => chartFor('ALL'), [stats]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Trend derived from the plotted series (replaces the hardcoded "+48 past 30 days")
-  const ratingTrend = chartData.length > 1 ? chartData[chartData.length - 1].rating - chartData[0].rating : 0;
-  const trendRangeLabel = { '1W': 'past 7 days', '1M': 'past 30 days', '1Y': 'past year', ALL: 'all time' }[timeRange];
+  const achievements = useMemo(() => computeAchievements(stats, Number(profile?.respectPoints) || 0), [stats, profile?.respectPoints]);
+  const earned = achievements.filter(a => a.earned).length;
 
-  // Chart SVG Coordinates Math
-  const minRating = chartData.length > 0 ? Math.min(...chartData.map(d => isNaN(d.rating) ? 1200 : d.rating)) - 25 : 0;
-  const maxRating = chartData.length > 0 ? Math.max(...chartData.map(d => isNaN(d.rating) ? 1200 : d.rating)) + 25 : 100;
-  const chartWidth = 700;
-  const chartHeight = 220;
-  const paddingX = 35;
-  const paddingY = 25;
+  const friendRows: FriendRow[] = friends.map(f => ({ id: f.uid, name: f.displayName, rating: f.elo, online: !!f.isOnline, badge: f.rankBadge || '', avatar: f.photoURL || '' }));
 
-  const points = chartData.map((d, i) => {
-    const x = paddingX + (i / (chartData.length - 1)) * (chartWidth - paddingX * 2);
-    const y = chartHeight - paddingY - ((d.rating - minRating) / (maxRating - minRating)) * (chartHeight - paddingY * 2);
-    return { x, y, data: d };
-  });
-
-  const pathD = points.length > 0 ? points.reduce((acc, point, i, arr) => {
-    if (i === 0) return `M ${point.x} ${point.y}`;
-    const prev = arr[i - 1];
-    const cpX1 = prev.x + (point.x - prev.x) / 2;
-    const cpY1 = prev.y;
-    const cpX2 = prev.x + (point.x - prev.x) / 2;
-    const cpY2 = point.y;
-    return `${acc} C ${cpX1} ${cpY1}, ${cpX2} ${cpY2}, ${point.x} ${point.y}`;
-  }, '') : '';
-
-  const areaD = points.length > 0 ? `${pathD} L ${points[points.length - 1].x} ${chartHeight - paddingY} L ${points[0].x} ${chartHeight - paddingY} Z` : '';
-
-  // Recent Match History List
-  const allMatches: MatchItem[] = useMemo(() => {
-    const rawLogs = getLocalGameLogs();
-    const formattedFromLogs: MatchItem[] = rawLogs.slice(0, 10).map((l, idx) => ({
-      id: l.id || `log-${idx}`,
-      opponentName: l.opponentName || 'Peshmerga Tactician',
-      opponentAvatar: l.opponentAvatar || '♚',
-      opponentRating: l.opponentElo || 0,
-      result: l.result === 'win' || l.result === 'executed' ? 'win' : l.result === 'draw' ? 'draw' : 'loss',
-      ratingChange: typeof l.eloChange === 'number' ? l.eloChange : 0,
-      accuracy: typeof l.accuracy === 'number' ? l.accuracy : null,
-      timeControl: l.timeControlName || 'Rapid (10m)',
-      playerColor: l.playerColor || 'w',
-      date: l.date ? new Date(l.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : 'Today',
-      openingName: openingFromPgn(l.pgn),
-      pgn: l.pgn,
-      fen: l.finalFen
-    }));
-
-    return formattedFromLogs;
-  }, []);
-
-  // Filtered Matches
-  const filteredMatches = useMemo(() => {
-    return allMatches.filter(m => {
-      if (matchFilter !== 'all' && m.result !== matchFilter) return false;
-      if (searchOpponent.trim()) {
-        const query = searchOpponent.toLowerCase();
-        return m.opponentName.toLowerCase().includes(query) || m.openingName.toLowerCase().includes(query);
-      }
-      return true;
-    });
-  }, [allMatches, matchFilter, searchOpponent]);
-
-  // Achievement Badges
-  const achievementBadges = useMemo(
-    () =>
-      computeAchievements(stats, Number(profile?.respectPoints) || 0).map(a => ({
-        ...a,
-        rarity: a.earned ? 'Earned' : a.progress ?? 'Locked',
-        color: a.earned ? 'from-amber-500/15 to-emerald-500/10 border-amber-400/30 text-amber-200' : 'from-slate-800/40 to-slate-900/40 border-slate-700/60 text-slate-400 opacity-60'
-      })),
-    [stats, profile?.respectPoints]
-  );
-  const earnedCount = achievementBadges.filter(b => b.earned).length;
-
-  // Real friends of the signed-in player
-  const [friends, setFriends] = useState<FriendUser[]>([]);
-  useEffect(() => {
-    if (!user?.uid) { setFriends([]); return; }
-    return listenToFriendsList(user.uid, setFriends);
-  }, [user?.uid]);
-  const friendsList = friends.map(f => ({
-    id: f.uid,
-    name: f.displayName,
-    rating: f.elo,
-    status: f.isOnline ? 'online' : 'offline',
-    flag: f.rankBadge || '',
-    avatar: f.photoURL || ''
-  }));
-
-  const handleShareProfile = () => {
-    navigator.clipboard.writeText(window.location.href);
-    setCopiedLink(true);
-    setTimeout(() => setCopiedLink(false), 3000);
+  const handleShare = () => {
+    navigator.clipboard?.writeText(window.location.href);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 3000);
   };
 
-  const handleAddFriendClick = () => onOpenFriends?.();
+  if (profile && profile.isPublic === false && !isOwner) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[400px] text-center px-4" style={{ color: 'var(--ds-text)' }}>
+        <Lock className="w-12 h-12 mb-4" style={{ color: 'var(--ds-text-3)' }} aria-hidden />
+        <h2 className="text-xl font-semibold mb-2">Private profile</h2>
+        <p className="text-sm max-w-sm" style={{ color: 'var(--ds-text-2)' }}>This profile is private and cannot be viewed.</p>
+      </div>
+    );
+  }
+
+  const avatar = avatarUrl && avatarUrl !== failedAvatar ? (
+    <img src={avatarUrl} alt={displayName} className="w-[72px] h-[72px] sm:w-24 sm:h-24 rounded-2xl object-cover" referrerPolicy="no-referrer" onError={() => setFailedAvatar(avatarUrl)} />
+  ) : (
+    <div role="img" aria-label={displayName} className="w-[72px] h-[72px] sm:w-24 sm:h-24 rounded-2xl flex items-center justify-center text-2xl sm:text-3xl font-semibold select-none" style={{ background: 'var(--ds-accent)', color: 'var(--ds-on-accent)' }}>
+      {initials}
+    </div>
+  );
+
+  const badges = (
+    <>
+      {titleBadge && <span className={chip} style={{ background: 'var(--ds-fill-hover)', color: 'var(--ds-text)' }}>{titleBadge}</span>}
+      {isOwner && <span className={chip} style={{ background: 'var(--ds-accent-soft)', color: 'var(--ds-accent-text)' }}>Founder</span>}
+      {isSkyAccount && <span className={chip} style={{ background: 'var(--ds-accent-soft)', color: 'var(--ds-accent-text)' }}>Celestial</span>}
+    </>
+  );
+
+  const tabs: TabDef[] = [
+    { id: 'overview', label: 'Overview', icon: <Compass className="w-4 h-4" /> },
+    { id: 'games', label: 'Games', icon: <History className="w-4 h-4" />, count: matches.length },
+    { id: 'statistics', label: 'Statistics', icon: <BarChart3 className="w-4 h-4" /> },
+    { id: 'achievements', label: 'Achievements', icon: <Award className="w-4 h-4" />, count: `${earned}/${achievements.length}` },
+    { id: 'friends', label: 'Friends', icon: <Users className="w-4 h-4" />, count: friendRows.length },
+  ];
 
   return (
-    <PanelContainer className="min-h-[100dvh] pb-24 md:pb-12 text-slate-100 font-ui">
-      
-      {/* ========================================================================= */}
-      {/* 1. HEADER SECTION (RESPONSIVE ARCHITECTURE)                                */}
-      {/*    - Mobile (< 768px): Sleek 56px sticky bar                              */}
-      {/*    - Desktop (>= 768px): Full rich header card                            */}
-      {/* ========================================================================= */}
+    <PanelContainer className="min-h-[100dvh] pb-24 md:pb-12">
+      <ProfileHeader
+        displayName={displayName}
+        username={username}
+        avatar={avatar}
+        onEditAvatar={() => setAvatarOpen(true)}
+        flag={profile?.flag || undefined}
+        country={profile?.country || undefined}
+        memberSince={joinDate((profile as { createdAt?: unknown } | null)?.createdAt)}
+        online={online}
+        badges={badges}
+        respect={<RespectHonorBadge respectPoints={profile?.respectPoints ?? 100} honorRank={profile?.honorRank} rankBadge={profile?.rankBadge} variant="header-rank" />}
+        bio={profile?.customStatus || undefined}
+        rating={rating}
+        peak={stats.peak}
+        games={stats.total.games}
+        copied={copied}
+        onNewGame={onChallenge}
+        onFriends={onOpenFriends}
+        onShare={handleShare}
+        onSettings={onEditProfileModal}
+      />
 
-      {/* MOBILE COMPACT STICKY 56PX HEADER (< 768px) */}
-      <div className="md:hidden sticky top-0 z-30 -mx-1 sm:-mx-3 px-3 h-14 bg-slate-900/95 backdrop-blur-xl border-b border-slate-800 flex items-center justify-between shadow-lg">
-        {/* Left: Avatar, Name & Flag */}
-        <div 
-          onClick={() => setIsMobileDrawerOpen(true)}
-          className="flex items-center gap-2.5 min-w-0 cursor-pointer active:opacity-80 py-1"
-        >
-          <div className="relative shrink-0">
-            {renderAvatar('w-9 h-9 rounded-xl object-cover border-2 border-[#F5C453] shadow-sm', 'text-xs')}
-            <span 
-              className={`absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full border-2 border-slate-900 ${
-                onlineStatus === 'online'
-                  ? 'bg-emerald-400'
-                  : onlineStatus === 'in_game'
-                  ? 'bg-amber-400 animate-pulse'
-                  : 'bg-slate-500'
-              }`}
-            />
-          </div>
+      <ProfileTabs tabs={tabs} active={activeTab} onChange={setActiveTab} />
 
-          <div className="min-w-0">
-            <div className="flex items-center gap-1.5">
-              <span className="text-sm font-bold text-white truncate max-w-[125px]">
-                {displayName}
-              </span>
-              <span className="text-sm shrink-0 select-none" title={countryName}>
-                {countryFlag}
-              </span>
-            </div>
-            <div className="text-[11px] text-slate-400 font-mono flex items-center gap-1">
-              <span>@{username}</span>
-            </div>
-          </div>
-        </div>
-
-        {/* Right: Primary Rating Badge & Drawer Trigger Button */}
-        <div className="flex items-center gap-2 shrink-0">
-          <div 
-            onClick={() => setActiveTab('analytics')}
-            className="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 cursor-pointer shadow-sm"
-          >
-            <Clock className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-            <span className="text-xs font-black font-mono tracking-tight">{baseElo}</span>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => setIsMobileDrawerOpen(true)}
-            className="min-w-[44px] min-h-[44px] p-2 rounded-xl bg-slate-800 hover:bg-slate-750 active:bg-slate-700 text-[#F5C453] border border-slate-700/80 flex items-center justify-center transition-all cursor-pointer"
-            title="Open profile menu"
-            aria-label="Open Profile Details"
-          >
-            <SlidersHorizontal className="w-4 h-4" />
-          </button>
-        </div>
-      </div>
-
-      {/* DESKTOP FULL HERO CARD (>= 768px) */}
-      <div className="hidden md:block relative rounded-3xl bg-slate-900/90 backdrop-blur-xl border border-slate-800 p-6 sm:p-7 shadow-xl overflow-hidden">
-        {/* Kurdish Accent Bar */}
-        <div className="absolute top-0 left-0 h-1.5 w-full bg-gradient-to-r from-[#8C2425] via-[#52673A] to-[#F5C453]" />
-
-        <div className="flex flex-col md:flex-row items-center md:items-start justify-between gap-6 relative z-10">
-          {/* Avatar & User Details */}
-          <div className="flex flex-col sm:flex-row items-center sm:items-start gap-5 text-center sm:text-left">
-            {/* Avatar */}
-            <div className="relative group shrink-0">
-              {renderAvatar('w-20 h-20 sm:w-24 sm:h-24 rounded-2xl object-cover border-2 border-[#F5C453] shadow-lg shadow-black/40', 'text-2xl sm:text-3xl')}
-              <button
-                type="button"
-                onClick={() => setIsAvatarModalOpen(true)}
-                className="absolute inset-0 rounded-2xl bg-black/60 opacity-0 group-hover:opacity-100 flex flex-col items-center justify-center transition-opacity text-[#F5C453] cursor-pointer"
-                title="Change Avatar"
-              >
-                <Camera className="w-5 h-5" />
-                <span className="text-[11px] font-bold text-white mt-0.5">Edit</span>
-              </button>
-
-              {/* Status Indicator */}
-              <div 
-                className={`absolute -bottom-2 right-1/2 translate-x-1/2 sm:translate-x-0 sm:right-0 px-2 py-0.5 rounded-full text-[11px] font-bold border flex items-center gap-1.5 shadow-md ${
-                  onlineStatus === 'online'
-                    ? 'bg-emerald-950 text-emerald-300 border-emerald-500/40'
-                    : onlineStatus === 'in_game'
-                    ? 'bg-amber-950 text-amber-300 border-amber-500/40 animate-pulse'
-                    : 'bg-slate-900 text-slate-400 border-slate-700'
-                }`}
-              >
-                <span 
-                  className={`w-2 h-2 rounded-full ${
-                    onlineStatus === 'online'
-                      ? 'bg-emerald-400'
-                      : onlineStatus === 'in_game'
-                      ? 'bg-amber-400'
-                      : 'bg-slate-500'
-                  }`} 
-                />
-                <span className="capitalize">{onlineStatus === 'in_game' ? 'In-Game' : onlineStatus}</span>
-              </div>
-            </div>
-
-            {/* Typography Details */}
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-center sm:justify-start gap-2 flex-wrap">
-                <h1 className="text-2xl sm:text-3xl font-black font-heading text-white tracking-tight flex items-center">
-                  {titleBadge && renderTitleBadge(titleBadge)}
-                  {displayName}
-                </h1>
-                <span className="text-xl select-none" title={countryName}>
-                  {countryFlag}
-                </span>
-                {isOwner && (
-                  <span className="text-[10px] font-black px-2.5 py-0.5 rounded bg-[#8C2425] text-white border border-[#F5C453]/40 tracking-wider">
-                    👑 Founder
-                  </span>
-                )}
-                {isSkyAccount && (
-                  <span className="text-[10px] font-black px-2.5 py-0.5 rounded bg-sky-600 text-white border border-sky-300 tracking-wider">
-                    🦋 Celestial
-                  </span>
-                )}
-              </div>
-
-              <div className="flex items-center justify-center sm:justify-start gap-2 text-sm text-slate-400 font-medium flex-wrap">
-                <span className="text-slate-300">@{username}</span>
-                {countryName && (
-                  <>
-                    <span>•</span>
-                    <span className="text-slate-300">{countryName}</span>
-                  </>
-                )}
-                <span>•</span>
-                <RespectHonorBadge
-                  respectPoints={profile?.respectPoints ?? 100}
-                  honorRank={profile?.honorRank}
-                  rankBadge={profile?.rankBadge}
-                  variant="header-rank"
-                />
-              </div>
-
-              {profile?.customStatus && (
-                <p className="text-sm text-slate-400 italic max-w-md">"{profile.customStatus}"</p>
-              )}
-            </div>
-          </div>
-
-          {/* Action Buttons (Desktop) */}
-          <div className="flex items-center gap-3 w-full sm:w-auto shrink-0 justify-center">
-            <button
-              type="button"
-              onClick={onChallenge}
-              className="min-h-[44px] py-2.5 px-5 rounded-xl bg-gradient-to-r from-[#52673A] to-[#52673A] hover:brightness-110 text-white text-sm font-bold flex items-center justify-center gap-2 shadow-md border border-emerald-400/30 transition-all cursor-pointer active:scale-95"
-            >
-              <Swords className="w-4 h-4" />
-              <span>New game</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={handleAddFriendClick}
-              className="min-h-[44px] py-2.5 px-4 rounded-xl text-sm font-bold flex items-center justify-center gap-2 border transition-all cursor-pointer active:scale-95 bg-slate-800 hover:bg-slate-750 text-white border-slate-700"
-            >
-              <Users className="w-4 h-4 text-[#F5C453]" />
-              <span>Friends</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={handleShareProfile}
-              className="min-h-[44px] min-w-[44px] p-2.5 rounded-xl bg-slate-800 hover:bg-slate-750 text-slate-300 hover:text-white border border-slate-700 transition-all cursor-pointer flex items-center justify-center active:scale-95"
-              title="Share profile link"
-            >
-              {copiedLink ? <CheckCircle2 className="w-4 h-4 text-emerald-400" /> : <Share2 className="w-4 h-4" />}
-            </button>
-
-            {onEditProfileModal && (
-              <button
-                type="button"
-                onClick={onEditProfileModal}
-                className="min-h-[44px] py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-sm font-bold border border-slate-700 transition-all cursor-pointer active:scale-95"
-              >
-                Settings
-              </button>
-            )}
-          </div>
-        </div>
-      </div>
-
-      {/* ========================================================================= */}
-      {/* 2. SWIPEABLE TOP TABS (DESKTOP & MOBILE SCROLLABLE)                       */}
-      {/* ========================================================================= */}
-      <div className="flex items-center justify-between border-b border-slate-800 pb-2.5 pt-1 overflow-x-auto no-scrollbar scroll-smooth">
-        <div className="flex items-center gap-2 sm:gap-2.5 w-full sm:w-auto">
-          {[
-            { id: 'overview', label: 'Overview', icon: <Compass className="w-4 h-4" /> },
-            { id: 'matches', label: 'Match History', icon: <History className="w-4 h-4" />, count: allMatches.length },
-            { id: 'analytics', label: 'Analytics', icon: <BarChart2 className="w-4 h-4" /> },
-            { id: 'social', label: 'Social', icon: <Users className="w-4 h-4" />, count: friendsList.length }
-          ].map(tab => {
-            const isActive = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveTab(tab.id as TabType)}
-                className={`min-h-[44px] py-2.5 px-4 rounded-xl text-sm font-bold flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap border shrink-0 active:scale-95 ${
-                  isActive
-                    ? 'bg-slate-800 text-white border-slate-700 shadow-md ring-1 ring-[#F5C453]/20'
-                    : 'bg-slate-900/60 text-slate-400 hover:text-slate-200 border-slate-800 hover:bg-slate-800/60'
-                }`}
-              >
-                {tab.icon}
-                <span>{tab.label}</span>
-                {tab.count !== undefined && (
-                  <span className={`text-xs px-2 py-0.5 rounded-md font-mono font-bold ${
-                    isActive ? 'bg-slate-950 text-[#F5C453]' : 'bg-slate-800 text-slate-400'
-                  }`}>
-                    {tab.count}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Respect Points Badge */}
-        <div className="hidden md:block shrink-0">
-          <RespectHonorBadge
-            respectPoints={profile?.respectPoints ?? 100}
-            honorRank={profile?.honorRank}
-            rankBadge={profile?.rankBadge}
-            variant="points-pill"
-            interactive={true}
-            onClick={() => setActiveTab('social')}
-          />
-        </div>
-      </div>
-
-      {/* ========================================================================= */}
-      {/* 3. MAIN PANELS BODY AREA (SCROLLABLE & RESPONSIVE)                         */}
-      {/* ========================================================================= */}
-      <div className="w-full space-y-5 overflow-y-auto min-h-0 flex-1">
-        
-        {/* ----------------------------------------------------------------------- */}
-        {/* TAB 1: OVERVIEW                                                         */}
-        {/* ----------------------------------------------------------------------- */}
+      <div role="tabpanel" id={`pf-panel-${activeTab}`} aria-labelledby={`pf-tab-${activeTab}`} tabIndex={0} className="outline-none">
         {activeTab === 'overview' && (
-          <div className="space-y-5">
-            {/* Primary Elo Ratings Cards Grid */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
-              {Object.entries(ratingsData).map(([key, item]) => (
-                <div 
-                  key={key}
-                  className="p-3.5 sm:p-4 rounded-2xl bg-slate-900/80 border border-slate-800 hover:border-slate-700 transition-all shadow-sm flex flex-col justify-between"
-                >
-                  <div>
-                    <div className="flex items-center justify-between mb-2">
-                      <div className="p-2 rounded-xl bg-slate-800/80 border border-slate-700">
-                        {item.icon}
-                      </div>
-                      <span className="text-xs font-mono text-slate-400">
-                        {item.time}
-                      </span>
-                    </div>
-                    <div className="text-sm font-bold text-slate-300">{item.title}</div>
-                    <div className="text-2xl sm:text-3xl font-black font-mono text-white tracking-tight my-1">
-                      {item.value}
-                    </div>
-                  </div>
-
-                  <div className="pt-2 border-t border-slate-800/80 flex items-center justify-between gap-2 text-xs text-slate-400 font-mono">
-                    <span className="truncate">{item.detailLeft}</span>
-                    <span className="shrink-0">{item.detailRight}</span>
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            {/* 2-Column Responsive Layout for Overview */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6">
-              {/* Left Column (7 Cols): Quick Rating Trajectory & Win Rates */}
-              <div className="lg:col-span-7 space-y-5">
-                {/* Rating Progress Teaser */}
-                <div className="p-4 sm:p-5 rounded-2xl bg-slate-900/80 border border-slate-800 shadow-sm space-y-4">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <TrendingUp className="w-5 h-5 text-emerald-400" />
-                      <h3 className="text-sm font-black uppercase tracking-wider text-slate-200">
-                        Rating Progress
-                      </h3>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setActiveTab('analytics')}
-                      className="min-h-[44px] text-xs font-bold text-[#F5C453] hover:underline flex items-center gap-1 cursor-pointer py-1 px-2"
-                    >
-                      <span>Full Analytics</span>
-                      <ChevronRight className="w-4 h-4" />
-                    </button>
-                  </div>
-
-                  {/* Mini Sparkline Curve */}
-                  <div className="relative w-full h-32 pt-2">
-                    {chartData.length === 0 ? (
-                      <div className="w-full h-full flex items-center justify-center">
-                        <p className="text-slate-400 text-sm">Play your first game to see your rating graph.</p>
-                      </div>
-                    ) : (
-                    <svg viewBox={`0 0 ${chartWidth} ${chartHeight}`} className="w-full h-full overflow-visible">
-                      <defs>
-                        <linearGradient id="miniGradient" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="0%" stopColor="#10B981" stopOpacity="0.3" />
-                          <stop offset="100%" stopColor="#10B981" stopOpacity="0.0" />
-                        </linearGradient>
-                      </defs>
-                      <path d={areaD} fill="url(#miniGradient)" />
-                      <path d={pathD} fill="none" stroke="#10B981" strokeWidth="2.5" strokeLinecap="round" />
-                    </svg>
-                    )}
-                  </div>
-
-                  <div className="flex items-center justify-between text-xs sm:text-sm text-slate-400 font-mono pt-2 border-t border-slate-800">
-                    <span>Current: <strong className="text-white">{baseElo} Elo</strong></span>
-                    <span>Trend: <strong className={ratingTrend >= 0 ? 'text-emerald-400' : 'text-rose-400'}>{chartData.length > 1 ? `${ratingTrend >= 0 ? '+' : ''}${ratingTrend} ${trendRangeLabel}` : 'No rated games yet'}</strong></span>
-                  </div>
-                </div>
-
-                {/* Color Performance Card */}
-                <div className="p-4 sm:p-5 rounded-2xl bg-slate-900/80 border border-slate-800 shadow-sm space-y-3">
-                  <div className="flex items-center gap-2">
-                    <PieChart className="w-5 h-5 text-emerald-400" />
-                    <h3 className="text-sm font-black uppercase tracking-wider text-slate-200">
-                      Wins by Color
-                    </h3>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                    <div className="p-3.5 rounded-xl bg-slate-950/60 border border-slate-800/80 space-y-2">
-                      <div className="flex items-center justify-between text-sm font-bold">
-                        <span className="text-white flex items-center gap-2">
-                          <span className="text-base">♔</span> <span>As White</span>
-                        </span>
-                        <span className="text-emerald-400 font-mono">64% Wins</span>
-                      </div>
-                      <div className="h-2.5 rounded-full bg-slate-800 overflow-hidden flex">
-                        <div style={{ width: '64%' }} className="bg-emerald-500 h-full" />
-                        <div style={{ width: '18%' }} className="bg-slate-500 h-full" />
-                        <div style={{ width: '18%' }} className="bg-rose-500 h-full" />
-                      </div>
-                    </div>
-
-                    <div className="p-3.5 rounded-xl bg-slate-950/60 border border-slate-800/80 space-y-2">
-                      <div className="flex items-center justify-between text-sm font-bold">
-                        <span className="text-slate-300 flex items-center gap-2">
-                          <span className="text-base">♚</span> <span>As Black</span>
-                        </span>
-                        <span className="text-emerald-400 font-mono">56% Wins</span>
-                      </div>
-                      <div className="h-2.5 rounded-full bg-slate-800 overflow-hidden flex">
-                        <div style={{ width: '56%' }} className="bg-emerald-500 h-full" />
-                        <div style={{ width: '22%' }} className="bg-slate-500 h-full" />
-                        <div style={{ width: '22%' }} className="bg-rose-500 h-full" />
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Right Column (5 Cols): Recent Matches Snapshot & Highlights */}
-              <div className="lg:col-span-5 space-y-5">
-                {/* Recent Matches Snapshot */}
-                <div className="p-4 sm:p-5 rounded-2xl bg-slate-900/80 border border-slate-800 shadow-sm space-y-3">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <History className="w-5 h-5 text-[#F5C453]" />
-                      <h3 className="text-sm font-black uppercase tracking-wider text-slate-200">
-                        Recent Matches
-                      </h3>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setActiveTab('matches')}
-                      className="min-h-[44px] text-xs font-bold text-[#F5C453] hover:underline flex items-center gap-1 cursor-pointer py-1 px-2"
-                    >
-                      <span>View All ({allMatches.length})</span>
-                      <ChevronRight className="w-4 h-4" />
-                    </button>
-                  </div>
-
-                  <div className="space-y-2.5">
-                    {allMatches.length === 0 && (
-                      <p className="p-4 text-center text-sm text-slate-400">No games yet. Your last three games will show here.</p>
-                    )}
-                    {allMatches.slice(0, 3).map(m => (
-                      <div 
-                        key={m.id}
-                        className="p-3 rounded-xl bg-slate-950/60 border border-slate-800/80 flex items-center justify-between gap-3 text-sm"
-                      >
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <span className={`px-2.5 py-1 rounded-lg text-xs font-black uppercase font-mono ${
-                            m.result === 'win' ? 'bg-emerald-500/20 text-emerald-300' : m.result === 'loss' ? 'bg-rose-500/20 text-rose-300' : 'bg-slate-700 text-slate-300'
-                          }`}>
-                            {m.result}
-                          </span>
-                          <div className="truncate">
-                            <div className="font-bold text-white truncate text-sm">{m.opponentName}</div>
-                            <div className="text-xs text-slate-400 font-mono">{m.timeControl} • {m.date}</div>
-                          </div>
-                        </div>
-                        <div className="text-right shrink-0">
-                          <div className={`font-mono font-bold text-sm ${m.ratingChange >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
-                            {m.ratingChange >= 0 ? `+${m.ratingChange}` : m.ratingChange}
-                          </div>
-                          <div className="text-xs text-slate-400 font-mono">{m.accuracy === null ? '— acc' : `${m.accuracy}% acc`}</div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Achievements Showcase Teaser */}
-                <div className="p-4 sm:p-5 rounded-2xl bg-slate-900/80 border border-slate-800 shadow-sm space-y-3">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <Award className="w-5 h-5 text-amber-400" />
-                      <h3 className="text-sm font-black uppercase tracking-wider text-slate-200">
-                        Top Badges
-                      </h3>
-                    </div>
-                    <span className="text-xs font-mono text-emerald-400 font-bold">{earnedCount} / {achievementBadges.length} earned</span>
-                  </div>
-
-                  <div className="grid grid-cols-4 gap-2">
-                    {achievementBadges.slice(0, 4).map(b => (
-                      <div
-                        key={b.id}
-                        onClick={() => setActiveTab('social')}
-                        className={`p-2.5 rounded-xl bg-slate-950/60 border border-slate-800/80 text-center flex flex-col items-center justify-center space-y-1 cursor-pointer hover:border-slate-700 active:scale-95 transition-all ${b.earned ? '' : 'opacity-40'}`}
-                        title={b.earned ? b.name : `${b.name}: ${b.desc} (${b.progress})`}
-                      >
-                        <span className="text-2xl">{b.icon}</span>
-                        <span className="text-[10px] font-bold text-slate-300 truncate w-full">{b.name}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
+          <OverviewTab stats={stats} rating={rating} matches={matches} chartData={overviewChart} earned={earned} totalAchievements={achievements.length} onTab={setActiveTab} onNewGame={onChallenge} />
         )}
-
-        {/* ----------------------------------------------------------------------- */}
-        {/* TAB 2: MATCH HISTORY                                                    */}
-        {/* ----------------------------------------------------------------------- */}
-        {activeTab === 'matches' && (
-          <div className="space-y-4">
-            {/* Controls Bar: Filters & Search */}
-            <div className="p-3.5 sm:p-4 rounded-2xl bg-slate-900/80 border border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-3 shadow-sm">
-              {/* Filter Pills with 44px Touch Targets */}
-              <div className="flex items-center gap-1.5 bg-slate-950 p-1 rounded-xl border border-slate-800 w-full sm:w-auto justify-center">
-                {(['all', 'win', 'loss', 'draw'] as MatchFilter[]).map(filter => (
-                  <button
-                    key={filter}
-                    type="button"
-                    onClick={() => setMatchFilter(filter)}
-                    className={`min-h-[44px] px-4 py-2 text-xs sm:text-sm font-bold rounded-lg uppercase tracking-wider transition-all cursor-pointer active:scale-95 flex items-center justify-center ${
-                      matchFilter === filter
-                        ? filter === 'win'
-                          ? 'bg-emerald-600 text-white shadow-sm'
-                          : filter === 'loss'
-                          ? 'bg-rose-600 text-white shadow-sm'
-                          : 'bg-slate-700 text-white shadow-sm'
-                        : 'text-slate-400 hover:text-white'
-                    }`}
-                  >
-                    {filter}
-                  </button>
-                ))}
-              </div>
-
-              {/* Search Input */}
-              <div className="relative w-full sm:w-72">
-                <input
-                  type="text"
-                  placeholder="Search opponent or opening..."
-                  value={searchOpponent}
-                  onChange={e => setSearchOpponent(e.target.value)}
-                  className="w-full min-h-[44px] pl-9 pr-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white placeholder:text-slate-500 focus:border-[#F5C453] outline-none"
-                />
-                <Search className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-              </div>
-            </div>
-
-            {/* Match History List */}
-            <div className="space-y-2.5">
-              {filteredMatches.length === 0 ? (
-                <div className="p-8 text-center rounded-2xl bg-slate-900/60 border border-slate-800 text-slate-400 text-sm">
-                  No match records found matching filter criteria.
-                </div>
-              ) : (
-                filteredMatches.map(match => {
-                  const isWin = match.result === 'win';
-                  const isLoss = match.result === 'loss';
-
-                  return (
-                    <div
-                      key={match.id}
-                      className="p-3.5 sm:p-4 rounded-2xl bg-slate-900/80 hover:bg-slate-850 border border-slate-800 hover:border-slate-700 transition-all flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 group shadow-sm"
-                    >
-                      {/* Left: Result Badge + Opponent */}
-                      <div className="flex items-center gap-3 min-w-0 w-full sm:w-auto">
-                        <div
-                          className={`w-14 py-2 rounded-xl text-center font-black text-xs uppercase tracking-wider font-mono shrink-0 ${
-                            isWin
-                              ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
-                              : isLoss
-                              ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
-                              : 'bg-slate-700/30 text-slate-300 border border-slate-600/30'
-                          }`}
-                        >
-                          {match.result}
-                        </div>
-
-                        <div className="flex items-center gap-3 min-w-0 flex-1">
-                          {match.opponentAvatar.startsWith('http') ? (
-                            <img
-                              src={match.opponentAvatar}
-                              alt={match.opponentName}
-                              className="w-10 h-10 rounded-xl object-cover border border-slate-700 shrink-0"
-                              referrerPolicy="no-referrer"
-                            />
-                          ) : (
-                            <div className="w-10 h-10 rounded-xl bg-slate-800 text-lg flex items-center justify-center border border-slate-700 shrink-0">
-                              {match.opponentAvatar}
-                            </div>
-                          )}
-
-                          <div className="truncate flex-1">
-                            <div className="text-sm font-bold text-white flex items-center gap-1.5 truncate">
-                              <span className="truncate">{match.opponentName}</span>
-                              <span className="text-xs text-slate-400 font-mono">({match.opponentRating})</span>
-                            </div>
-                            <div className="text-xs text-slate-400 flex items-center gap-1.5 mt-0.5">
-                              <span className="font-mono">{match.timeControl}</span>
-                              <span>•</span>
-                              <span className="text-slate-300 truncate">{match.openingName}</span>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Right: Metrics & Action Buttons */}
-                      <div className="flex items-center justify-between sm:justify-end gap-4 w-full sm:w-auto pt-2.5 sm:pt-0 border-t sm:border-t-0 border-slate-800/80">
-                        <div className="flex items-center gap-3.5 text-right">
-                          {/* Rating Change */}
-                          <div>
-                            <div
-                              className={`text-sm font-mono font-black ${
-                                match.ratingChange > 0
-                                  ? 'text-emerald-400'
-                                  : match.ratingChange < 0
-                                  ? 'text-rose-400'
-                                  : 'text-slate-400'
-                              }`}
-                            >
-                              {match.ratingChange > 0 ? `+${match.ratingChange}` : match.ratingChange}
-                            </div>
-                            <div className="text-[10px] text-slate-500 uppercase font-bold">Elo Δ</div>
-                          </div>
-
-                          {/* Accuracy */}
-                          <div>
-                            <div className="text-sm font-mono font-bold text-slate-200">
-                              {match.accuracy === null ? '—' : `${match.accuracy}%`}
-                            </div>
-                            <div className="text-[10px] text-slate-500 uppercase font-bold">Accuracy</div>
-                          </div>
-                        </div>
-
-                        {/* Analyze Game Action Button (44px touch target) */}
-                        <button
-                          type="button"
-                          onClick={() => onAnalyzeGame && onAnalyzeGame(match.pgn, match.fen)}
-                          className="min-h-[44px] py-2 px-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-[#F5C453] hover:text-white text-xs sm:text-sm font-bold border border-slate-700 transition-all flex items-center gap-1.5 cursor-pointer shrink-0 active:scale-95"
-                          title="Review this game move by move"
-                        >
-                          <Compass className="w-4 h-4" />
-                          <span>Analyze</span>
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })
-              )}
-            </div>
-          </div>
-        )}
-
-        {/* ----------------------------------------------------------------------- */}
-        {/* TAB 3: ANALYTICS                                                        */}
-        {/* ----------------------------------------------------------------------- */}
-        {activeTab === 'analytics' && (
-          <div className="space-y-5">
-            {/* Interactive Rating Chart Card */}
-            <div className="p-4 sm:p-6 rounded-2xl bg-slate-900/80 border border-slate-800 shadow-sm space-y-4">
-              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-                <div className="flex items-center gap-2">
-                  <TrendingUp className="w-5 h-5 text-emerald-400" />
-                  <div>
-                    <h3 className="text-sm font-black uppercase tracking-wider text-slate-200">
-                      Rating History
-                    </h3>
-                    <p className="text-xs text-slate-400">
-                      Tap or hover a point to see that game and your rating change
-                    </p>
-                  </div>
-                </div>
-
-                {/* Time Range Filter Buttons (44px min touch target) */}
-                <div className="flex items-center gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800 w-full sm:w-auto justify-center">
-                  {(['1W', '1M', '1Y', 'ALL'] as TimeRangeFilter[]).map(tab => (
-                    <button
-                      key={tab}
-                      type="button"
-                      onClick={() => setTimeRange(tab)}
-                      className={`min-h-[44px] min-w-[44px] px-3.5 py-2 text-xs sm:text-sm font-bold rounded-lg transition-all cursor-pointer active:scale-95 flex items-center justify-center ${
-                        timeRange === tab
-                          ? 'bg-emerald-500 text-slate-950 font-black shadow-sm'
-                          : 'text-slate-400 hover:text-white'
-                      }`}
-                    >
-                      {tab}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* SVG Interactive Line Chart Container */}
-              <div className="relative w-full overflow-hidden pt-2">
-                {chartData.length === 0 ? (
-                  <div className="w-full h-48 sm:h-64 flex items-center justify-center border-t border-slate-800">
-                    <p className="text-slate-400 text-sm">Play your first game to see your rating graph.</p>
-                  </div>
-                ) : (
-                  <>
-                    <svg
-                      viewBox={`0 0 ${chartWidth} ${chartHeight}`}
-                      className="w-full h-48 sm:h-64 overflow-visible select-none"
-                    >
-                  <defs>
-                    <linearGradient id="ratingAreaGradientTab" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#10B981" stopOpacity="0.35" />
-                      <stop offset="100%" stopColor="#047857" stopOpacity="0.0" />
-                    </linearGradient>
-                    <linearGradient id="ratingLineGradientTab" x1="0" y1="0" x2="1" y2="0">
-                      <stop offset="0%" stopColor="#34D399" />
-                      <stop offset="50%" stopColor="#F5C453" />
-                      <stop offset="100%" stopColor="#10B981" />
-                    </linearGradient>
-                  </defs>
-
-                  {/* Horizontal Gridlines */}
-                  {[0, 0.25, 0.5, 0.75, 1].map((ratio, idx) => {
-                    const y = paddingY + ratio * (chartHeight - paddingY * 2);
-                    const labelRating = Math.round(maxRating - ratio * (maxRating - minRating));
-                    return (
-                      <g key={idx}>
-                        <line
-                          x1={paddingX}
-                          y1={y}
-                          x2={chartWidth - paddingX}
-                          y2={y}
-                          stroke="#334155"
-                          strokeDasharray="4 4"
-                          strokeOpacity="0.4"
-                        />
-                        <text
-                          x={paddingX - 6}
-                          y={y + 3}
-                          fill="#64748B"
-                          fontSize="9"
-                          fontFamily="monospace"
-                          textAnchor="end"
-                        >
-                          {labelRating}
-                        </text>
-                      </g>
-                    );
-                  })}
-
-                  <path d={areaD} fill="url(#ratingAreaGradientTab)" />
-                  <path d={pathD} fill="none" stroke="url(#ratingLineGradientTab)" strokeWidth="3" strokeLinecap="round" />
-
-                  {points.map((pt, i) => {
-                    const isHovered = hoveredPoint?.index === i;
-                    const isLast = i === points.length - 1;
-                    return (
-                      <circle
-                        key={i}
-                        cx={pt.x}
-                        cy={pt.y}
-                        r={isHovered || isLast ? 6 : 3.5}
-                        fill={isHovered ? '#FFFFFF' : '#10B981'}
-                        stroke="#0F172A"
-                        strokeWidth="2"
-                        className="cursor-pointer transition-all hover:scale-125"
-                        onMouseEnter={() => setHoveredPoint({ index: i, x: pt.x, y: pt.y, data: pt.data })}
-                        onMouseLeave={() => setHoveredPoint(null)}
-                        onClick={() => setHoveredPoint({ index: i, x: pt.x, y: pt.y, data: pt.data })}
-                      />
-                    );
-                  })}
-                </svg>
-
-                {hoveredPoint && (
-                  <div
-                    className="absolute pointer-events-none z-20 -translate-x-1/2 -translate-y-full px-3 py-2 rounded-xl bg-slate-950 border border-emerald-500/50 shadow-xl text-xs space-y-1"
-                    style={{
-                      left: `${(hoveredPoint.x / chartWidth) * 100}%`,
-                      top: `${(hoveredPoint.y / chartHeight) * 100}%`
-                    }}
-                  >
-                    <div className="text-[10px] text-slate-400 font-mono">{hoveredPoint.data.fullDate}</div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-white font-mono font-black">{hoveredPoint.data.rating} Elo</span>
-                      <span className="text-emerald-400 font-bold">{hoveredPoint.data.change}</span>
-                    </div>
-                  </div>
-                )}
-                  </>
-                )}
-              </div>
-            </div>
-
-            {/* 2-Column Grid: Repertoire & Color Performance */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6">
-              {/* Opening Repertoire Win Rates */}
-              <div className="p-4 sm:p-5 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-3">
-                <div className="flex items-center gap-2">
-                  <Layers className="w-5 h-5 text-sky-400" />
-                  <h3 className="text-sm font-black uppercase tracking-wider text-slate-200">
-                    Best Openings
-                  </h3>
-                </div>
-
-                <div className="space-y-3 pt-1">
-                  {[
-                    { name: 'Sicilian Defense: Najdorf', winRate: 71 },
-                    { name: "Queen's Gambit Accepted", winRate: 68 },
-                    { name: 'King’s Indian Defense', winRate: 64 },
-                    { name: 'Ruy Lopez: Berlin Defense', winRate: 59 }
-                  ].map((op, idx) => (
-                    <div key={idx} className="p-3 rounded-xl bg-slate-950/60 border border-slate-800/80 space-y-2">
-                      <div className="flex items-center justify-between text-sm">
-                        <span className="font-bold text-white">{op.name}</span>
-                        <span className="text-emerald-400 font-mono font-bold">{op.winRate}% win</span>
-                      </div>
-                      <div className="h-2 rounded-full bg-slate-800 overflow-hidden">
-                        <div style={{ width: `${op.winRate}%` }} className="bg-emerald-500 h-full" />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Tactical Accuracy & Precision */}
-              <div className="p-4 sm:p-5 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-3">
-                <div className="flex items-center gap-2">
-                  <Target className="w-5 h-5 text-[#F5C453]" />
-                  <h3 className="text-sm font-black uppercase tracking-wider text-slate-200">
-                    Accuracy and Mistakes
-                  </h3>
-                </div>
-
-                <div className="grid grid-cols-2 gap-3 pt-1">
-                  <div className="p-4 rounded-xl bg-slate-950/60 border border-slate-800/80 text-center">
-                    <div className="text-2xl font-black font-mono text-emerald-400">88.4%</div>
-                    <div className="text-xs text-slate-400 uppercase font-bold mt-1">Average Accuracy</div>
-                  </div>
-                  <div className="p-4 rounded-xl bg-slate-950/60 border border-slate-800/80 text-center">
-                    <div className="text-2xl font-black font-mono text-white">0.42</div>
-                    <div className="text-xs text-slate-400 uppercase font-bold mt-1">Blunders / Game</div>
-                  </div>
-                  <div className="p-4 rounded-xl bg-slate-950/60 border border-slate-800/80 text-center">
-                    <div className="text-2xl font-black font-mono text-sky-400">92.1%</div>
-                    <div className="text-xs text-slate-400 uppercase font-bold mt-1">Opening Precision</div>
-                  </div>
-                  <div className="p-4 rounded-xl bg-slate-950/60 border border-slate-800/80 text-center">
-                    <div className="text-2xl font-black font-mono text-purple-400">84.6%</div>
-                    <div className="text-xs text-slate-400 uppercase font-bold mt-1">Endgame Conversion</div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* ----------------------------------------------------------------------- */}
-        {/* TAB 4: SOCIAL                                                           */}
-        {/* ----------------------------------------------------------------------- */}
-        {activeTab === 'social' && (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6">
-            {/* Left Column (5 Cols): Friends List & Online Status */}
-            <div className="lg:col-span-5 space-y-4">
-              <div className="p-4 sm:p-5 rounded-2xl bg-slate-900/80 border border-slate-800 shadow-sm space-y-4">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <Users className="w-5 h-5 text-[#F5C453]" />
-                    <h3 className="text-sm font-black uppercase tracking-wider text-slate-200">
-                      Friends List ({friendsList.length})
-                    </h3>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={handleAddFriendClick}
-                    className="min-h-[44px] text-xs font-bold text-[#F5C453] hover:underline cursor-pointer flex items-center px-2"
-                  >
-                    + Add New
-                  </button>
-                </div>
-
-                <div className="space-y-2.5">
-                  {friendsList.length === 0 && (
-                    <p className="text-sm text-slate-400 py-3">
-                      {user && !profile?.isGuest ? 'No friends yet. Open Friends to find players and send requests.' : 'Sign in with Google to add friends.'}
-                    </p>
-                  )}
-                  {friendsList.map(friend => (
-                    <div
-                      key={friend.id}
-                      className="p-3 rounded-xl bg-slate-950/60 border border-slate-800/80 flex items-center justify-between gap-3 text-sm"
-                    >
-                      <div className="flex items-center gap-3 min-w-0">
-                        {friend.avatar ? (
-                          <img
-                            src={friend.avatar}
-                            alt={friend.name}
-                            className="w-10 h-10 rounded-xl object-cover border border-slate-700 shrink-0"
-                            referrerPolicy="no-referrer"
-                          />
-                        ) : (
-                          <div role="img" aria-label={friend.name} className="w-10 h-10 rounded-xl bg-slate-800 border border-slate-700 shrink-0 flex items-center justify-center font-bold text-slate-200">
-                            {friend.name.trim().charAt(0).toUpperCase() || '♚'}
-                          </div>
-                        )}
-                        <div className="truncate">
-                          <div className="font-bold text-white flex items-center gap-1.5 truncate">
-                            <span>{friend.name}</span>
-                            <span>{friend.flag}</span>
-                          </div>
-                          <div className="text-xs text-slate-400 font-mono">{friend.rating} Elo</div>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-2.5 shrink-0">
-                        <span className={`w-2.5 h-2.5 rounded-full ${
-                          friend.status === 'online' ? 'bg-emerald-400' : friend.status === 'in_game' ? 'bg-amber-400 animate-pulse' : 'bg-slate-600'
-                        }`} />
-                        <button
-                          type="button"
-                          onClick={onChallenge}
-                          className="min-h-[44px] py-2 px-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs sm:text-sm text-white font-bold border border-slate-700 cursor-pointer active:scale-95 transition-all"
-                        >
-                          Play
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Quick Status Setter */}
-              <div className="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-2.5 text-sm">
-                <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
-                  Set Your Status
-                </span>
-                <div className="grid grid-cols-3 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setOnlineStatus('online')}
-                    className={`min-h-[44px] py-2 px-2 rounded-xl text-xs sm:text-sm font-bold border transition-all cursor-pointer active:scale-95 flex items-center justify-center ${
-                      onlineStatus === 'online' ? 'bg-emerald-950 text-emerald-300 border-emerald-500/40' : 'bg-slate-950 text-slate-400 border-slate-800'
-                    }`}
-                  >
-                    🟢 Online
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setOnlineStatus('in_game')}
-                    className={`min-h-[44px] py-2 px-2 rounded-xl text-xs sm:text-sm font-bold border transition-all cursor-pointer active:scale-95 flex items-center justify-center ${
-                      onlineStatus === 'in_game' ? 'bg-amber-950 text-amber-300 border-amber-500/40' : 'bg-slate-950 text-slate-400 border-slate-800'
-                    }`}
-                  >
-                    ⚔️ In-Game
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setOnlineStatus('offline')}
-                    className={`min-h-[44px] py-2 px-2 rounded-xl text-xs sm:text-sm font-bold border transition-all cursor-pointer active:scale-95 flex items-center justify-center ${
-                      onlineStatus === 'offline' ? 'bg-slate-800 text-slate-200 border-slate-700' : 'bg-slate-950 text-slate-400 border-slate-800'
-                    }`}
-                  >
-                    ⚪ Offline
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            {/* Right Column (7 Cols): Full Achievement Badges Showcase */}
-            <div className="lg:col-span-7 space-y-4">
-              <div className="p-4 sm:p-5 rounded-2xl bg-slate-900/80 border border-slate-800 shadow-sm space-y-4">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <Award className="w-5 h-5 text-amber-400" />
-                    <h3 className="text-sm font-black uppercase tracking-wider text-slate-200">
-                      Achievement Badges (8/8)
-                    </h3>
-                  </div>
-                  <span className="text-xs text-[#F5C453] font-bold">{earnedCount} of {achievementBadges.length} earned</span>
-                </div>
-
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
-                  {achievementBadges.map(badge => (
-                    <div
-                      key={badge.id}
-                      className={`p-3 rounded-xl bg-gradient-to-b ${badge.color} border flex flex-col items-center text-center space-y-1.5 hover:scale-[1.02] active:scale-95 transition-all shadow-sm min-h-[110px] justify-between`}
-                    >
-                      <span className="text-2xl select-none">{badge.icon}</span>
-                      <div className="space-y-0.5">
-                        <span className="text-xs font-bold leading-tight line-clamp-1 block">{badge.name}</span>
-                        <span className="text-[10px] text-slate-400 line-clamp-2 leading-tight block">{badge.desc}</span>
-                      </div>
-                      <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded bg-black/40 text-slate-300 border border-white/10 mt-auto">
-                        {badge.rarity}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
+        {activeTab === 'games' && <GamesTab matches={matches} onAnalyze={onAnalyzeGame} onNewGame={onChallenge} />}
+        {activeTab === 'statistics' && <StatisticsTab stats={stats} rating={rating} chartFor={chartFor} />}
+        {activeTab === 'achievements' && <AchievementsTab achievements={achievements} />}
+        {activeTab === 'friends' && <FriendsTab friends={friendRows} signedIn={!!user && !profile?.isGuest} onOpenFriends={onOpenFriends} />}
       </div>
 
-      {/* ========================================================================= */}
-      {/* 4. MOBILE FIXED BOTTOM NAVIGATION BAR (< 768px)                           */}
-      {/* ========================================================================= */}
-      <div className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-slate-950/95 backdrop-blur-2xl border-t border-slate-800 px-3 py-2 flex items-center justify-around shadow-2xl safe-bottom">
-        {[
-          { id: 'overview', label: 'Overview', icon: <Compass className="w-5 h-5" /> },
-          { id: 'matches', label: 'Games', icon: <History className="w-5 h-5" />, count: allMatches.length },
-          { id: 'analytics', label: 'Stats', icon: <BarChart2 className="w-5 h-5" /> },
-          { id: 'social', label: 'Social', icon: <Users className="w-5 h-5" />, count: friendsList.length }
-        ].map(item => {
-          const isActive = activeTab === item.id;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => setActiveTab(item.id as TabType)}
-              className={`min-h-[48px] min-w-[64px] flex flex-col items-center justify-center gap-1 rounded-xl transition-all cursor-pointer active:scale-95 ${
-                isActive
-                  ? 'text-[#F5C453] font-bold'
-                  : 'text-slate-400 hover:text-slate-200 font-medium'
-              }`}
-            >
-              <div className="relative">
-                {item.icon}
-                {item.count !== undefined && (
-                  <span className="absolute -top-1 -right-2.5 px-1.5 py-0.2 rounded-full bg-[#F5C453] text-slate-950 text-[10px] font-black font-mono">
-                    {item.count}
-                  </span>
-                )}
-              </div>
-              <span className="text-[11px] leading-none">{item.label}</span>
-            </button>
-          );
-        })}
-      </div>
-
-      {/* ========================================================================= */}
-      {/* 5. MOBILE EXPANDABLE PROFILE DRAWER / BOTTOM SHEET (< 768px)              */}
-      {/* ========================================================================= */}
-      {isMobileDrawerOpen && (
-        <div className="md:hidden fixed inset-0 z-50 flex flex-col justify-end bg-black/75 backdrop-blur-md animate-in fade-in duration-200">
-          <div 
-            className="w-full bg-slate-900 border-t border-slate-700 rounded-t-3xl p-5 shadow-2xl space-y-4 max-h-[88dvh] overflow-y-auto animate-in slide-in-from-bottom duration-250"
-          >
-            {/* Drawer Handle & Header */}
-            <div className="flex items-center justify-between pb-2 border-b border-slate-800">
-              <div className="w-12 h-1.5 rounded-full bg-slate-700 mx-auto absolute left-1/2 -translate-x-1/2 top-3" />
-              <h2 className="text-sm font-black uppercase tracking-wider text-slate-200 mt-2">
-                Profile
-              </h2>
-              <button
-                type="button"
-                onClick={() => setIsMobileDrawerOpen(false)}
-                className="min-w-[44px] min-h-[44px] rounded-xl bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center border border-slate-700 cursor-pointer active:scale-95"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            {/* Profile Hero Inside Drawer */}
-            <div className="flex items-center gap-4">
-              <div className="relative shrink-0">
-                {renderAvatar('w-16 h-16 rounded-2xl object-cover border-2 border-[#F5C453] shadow-md', 'text-xl')}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsAvatarModalOpen(true);
-                    setIsMobileDrawerOpen(false);
-                  }}
-                  className="absolute -bottom-1 -right-1 p-1.5 rounded-lg bg-slate-800 border border-slate-700 text-[#F5C453]"
-                  title="Edit Avatar"
-                >
-                  <Camera className="w-3.5 h-3.5" />
-                </button>
-              </div>
-
-              <div className="space-y-1 min-w-0 flex-1">
-                <div className="flex items-center gap-1.5 flex-wrap">
-                  <span className="text-base font-black text-white">{displayName}</span>
-                  <span className="text-base">{countryFlag}</span>
-                </div>
-                <div className="text-xs text-slate-400">@{username}{countryName ? ` • ${countryName}` : ''}</div>
-                {profile?.honorRank && (
-                  <div className="text-xs text-[#F5C453] font-bold flex items-center gap-1">
-                    <Crown className="w-3.5 h-3.5" />
-                    <span>{profile.honorRank}</span>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* Custom Bio Quote */}
-            {profile?.customStatus && (
-              <p className="text-xs text-slate-400 italic bg-slate-950/60 p-3 rounded-xl border border-slate-800">"{profile.customStatus}"</p>
-            )}
-
-            {/* Respect Points & Honor Score */}
-            <RespectHonorBadge
-              respectPoints={profile?.respectPoints ?? 100}
-              honorRank={profile?.honorRank}
-              rankBadge={profile?.rankBadge}
-              variant="drawer-row"
-            />
-
-            {/* Broadcast Status Selector */}
-            <div className="space-y-1.5">
-              <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
-                Your Status
-              </span>
-              <div className="grid grid-cols-3 gap-2">
-                <button
-                  type="button"
-                  onClick={() => setOnlineStatus('online')}
-                  className={`min-h-[44px] py-2 px-2 rounded-xl text-xs font-bold border transition-all cursor-pointer flex items-center justify-center ${
-                    onlineStatus === 'online' ? 'bg-emerald-950 text-emerald-300 border-emerald-500/40' : 'bg-slate-950 text-slate-400 border-slate-800'
-                  }`}
-                >
-                  🟢 Online
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setOnlineStatus('in_game')}
-                  className={`min-h-[44px] py-2 px-2 rounded-xl text-xs font-bold border transition-all cursor-pointer flex items-center justify-center ${
-                    onlineStatus === 'in_game' ? 'bg-amber-950 text-amber-300 border-amber-500/40' : 'bg-slate-950 text-slate-400 border-slate-800'
-                  }`}
-                >
-                  ⚔️ In-Game
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setOnlineStatus('offline')}
-                  className={`min-h-[44px] py-2 px-2 rounded-xl text-xs font-bold border transition-all cursor-pointer flex items-center justify-center ${
-                    onlineStatus === 'offline' ? 'bg-slate-800 text-slate-200 border-slate-700' : 'bg-slate-950 text-slate-400 border-slate-800'
-                  }`}
-                >
-                  ⚪ Offline
-                </button>
-              </div>
-            </div>
-
-            {/* Quick Action Buttons Grid */}
-            <div className="grid grid-cols-2 gap-2.5 pt-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setIsMobileDrawerOpen(false);
-                  onChallenge && onChallenge();
-                }}
-                className="min-h-[44px] py-2.5 px-3 rounded-xl bg-gradient-to-r from-[#52673A] to-[#52673A] text-white text-xs font-bold flex items-center justify-center gap-2 shadow-md border border-emerald-400/30 active:scale-95"
-              >
-                <Swords className="w-4 h-4" />
-                <span>New game</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={handleAddFriendClick}
-                className="min-h-[44px] py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-2 border active:scale-95 bg-slate-800 text-white border-slate-700"
-              >
-                <Users className="w-4 h-4 text-[#F5C453]" />
-                <span>Friends</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={handleShareProfile}
-                className="min-h-[44px] py-2.5 px-3 rounded-xl bg-slate-800 text-slate-200 border border-slate-700 text-xs font-bold flex items-center justify-center gap-2 active:scale-95"
-              >
-                {copiedLink ? <CheckCircle2 className="w-4 h-4 text-emerald-400" /> : <Share2 className="w-4 h-4" />}
-                <span>{copiedLink ? 'Link Copied!' : 'Share Profile'}</span>
-              </button>
-
-              {onEditProfileModal && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsMobileDrawerOpen(false);
-                    onEditProfileModal();
-                  }}
-                  className="min-h-[44px] py-2.5 px-3 rounded-xl bg-slate-800 text-slate-200 border border-slate-700 text-xs font-bold flex items-center justify-center gap-2 active:scale-95"
-                >
-                  <span>Edit Profile</span>
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ========================================================================= */}
-      {/* 6. AVATAR / AI STUDIO SELECTION MODAL                                     */}
-      {/* ========================================================================= */}
-      {isAvatarModalOpen && (
-        <ChessAvatarModal
-          isOpen={isAvatarModalOpen}
-          onClose={() => setIsAvatarModalOpen(false)}
-        />
-      )}
+      <ChessAvatarModal isOpen={avatarOpen} onClose={() => setAvatarOpen(false)} />
     </PanelContainer>
   );
 };

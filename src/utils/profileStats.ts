@@ -34,6 +34,16 @@ export interface RatingPoint {
 export interface ProfileStats {
   total: Record3;
   byCategory: Record<Category, Record3>;
+  /** Records as White and as Black. */
+  byColor: { w: Record3; b: Record3 };
+  /** The last ten results, oldest first. */
+  form: Outcome[];
+  /** Games finished on each of the last 14 days, oldest first (days with none included). */
+  activity: { date: string; games: number }[];
+  /** Average number of moves in a finished game; null with no games. */
+  avgMoves: number | null;
+  /** Average accuracy over the games that were analysed; null when none was. */
+  accuracy: { average: number | null; games: number };
   /** Rating after each rated game, oldest first, ending at the current rating. */
   history: RatingPoint[];
   peak: number;
@@ -60,18 +70,33 @@ export function categoryOf(timeControlName: string, controls: TimeControl[]): Ca
   return 'other';
 }
 
+/** Puzzles are logged too, but they are not games against a player. */
+export const isGameLog = (l: MatchLogRecord) => l.mode !== 'daily_puzzle' && l.mode !== 'puzzle' && l.mode !== 'puzzle_practice';
+
+const dayKey = (t: number) => {
+  const d = new Date(t);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+
 export function computeProfileStats(
   logs: MatchLogRecord[],
   currentRating: number,
   controls: TimeControl[],
-  openingOf: (pgn: string) => string
+  openingOf: (pgn: string) => string,
+  now: number = Date.now()
 ): ProfileStats {
-  const sorted = [...logs].filter(l => l && l.date).sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+  const sorted = [...logs].filter(l => l && l.date && isGameLog(l)).sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
   const total = emptyRecord();
   const byCategory = Object.fromEntries(
     (['bullet', 'blitz', 'rapid', 'classical', 'unlimited', 'other'] as Category[]).map(c => [c, emptyRecord()])
   ) as Record<Category, Record3>;
+  const byColor = { w: emptyRecord(), b: emptyRecord() };
   const openings = new Map<string, { games: number; wins: number }>();
+  const perDay = new Map<string, number>();
+  let moveSum = 0;
+  let moveGames = 0;
+  let accSum = 0;
+  let accGames = 0;
   let streak = 0;
   let longestWinStreak = 0;
   let bestWinAgainst: number | null = null;
@@ -79,6 +104,10 @@ export function computeProfileStats(
   for (const log of sorted) {
     const outcome = outcomeOf(log.result);
     add(total, outcome);
+    if (log.playerColor === 'w' || log.playerColor === 'b') add(byColor[log.playerColor], outcome);
+    perDay.set(dayKey(new Date(log.date).getTime()), (perDay.get(dayKey(new Date(log.date).getTime())) ?? 0) + 1);
+    if (typeof log.movesCount === 'number' && log.movesCount > 0) { moveSum += log.movesCount; moveGames++; }
+    if (typeof log.accuracy === 'number' && log.accuracy > 0) { accSum += log.accuracy; accGames++; }
     add(byCategory[categoryOf(log.timeControlName || '', controls)], outcome);
     streak = outcome === 'win' ? streak + 1 : 0;
     longestWinStreak = Math.max(longestWinStreak, streak);
@@ -107,9 +136,21 @@ export function computeProfileStats(
   if (rated.length) history.unshift({ date: rated[0].date, rating });
   const peak = Math.max(currentRating, ...history.map(p => p.rating));
 
+  const activity: { date: string; games: number }[] = [];
+  for (let i = 13; i >= 0; i--) {
+    const key = dayKey(now - i * 86400000);
+    activity.push({ date: key, games: perDay.get(key) ?? 0 });
+  }
+  const form = sorted.slice(-10).map(l => outcomeOf(l.result));
+
   return {
     total,
     byCategory,
+    byColor,
+    form,
+    activity,
+    avgMoves: moveGames ? Math.round(moveSum / moveGames) : null,
+    accuracy: { average: accGames ? Math.round((accSum / accGames) * 10) / 10 : null, games: accGames },
     history,
     peak,
     longestWinStreak,
@@ -126,11 +167,14 @@ export interface Achievement {
   earned: boolean;
   /** e.g. "3 / 10", for achievements not earned yet. */
   progress?: string;
+  /** What the player has, and what earns it, for a progress bar. */
+  current?: number;
+  target?: number;
 }
 
 /** Achievements that can be checked from the log and profile; nothing is granted without the facts. */
 export function computeAchievements(stats: ProfileStats, respectPoints: number): Achievement[] {
-  const count = (have: number, need: number) => ({ earned: have >= need, progress: `${Math.min(have, need)} / ${need}` });
+  const count = (have: number, need: number) => ({ earned: have >= need, progress: `${Math.min(have, need)} / ${need}`, current: Math.min(have, need), target: need });
   return [
     { id: 'first_win', name: 'First Victory', desc: 'Win your first game', icon: '🏁', ...count(stats.total.wins, 1) },
     { id: 'games_10', name: 'Regular', desc: 'Finish 10 games', icon: '♟️', ...count(stats.total.games, 10) },
