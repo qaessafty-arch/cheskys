@@ -162,7 +162,10 @@
     "newOpponent": "Hevrikê nû",
     "practicePuzzles": "Bi mamikan perwerde bibe",
     "aiRecap": "Kurteya lîstikê bi AI",
-    "close": "Bigire"
+    "close": "Bigire",
+    "shareCard": "Vê lîstikê parve bike",
+    "cardSaved": "Karta lîstikê hat tomarkirin",
+    "cardFailed": "Karta lîstikê çênebû. Ji kerema xwe dîsa biceribîne."
   },
   "reactions": {
     "group": "Bertek",

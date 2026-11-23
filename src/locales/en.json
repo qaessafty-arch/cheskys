@@ -162,7 +162,10 @@
     "newOpponent": "New opponent",
     "practicePuzzles": "Practice puzzles",
     "aiRecap": "AI game recap",
-    "close": "Close"
+    "close": "Close",
+    "shareCard": "Share this game",
+    "cardSaved": "Game card saved",
+    "cardFailed": "Could not make the game card. Please try again."
   },
   "reactions": {
     "group": "Reactions",
