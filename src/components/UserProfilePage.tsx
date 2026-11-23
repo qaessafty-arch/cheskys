@@ -12,6 +12,8 @@ import { useAuth } from '../context/AuthContext';
 import { getLocalGameLogs } from '../services/loggingService';
 import { listenToFriendsList } from '../services/friendService';
 import { computeAchievements, computeProfileStats, isGameLog, outcomeOf } from '../utils/profileStats';
+import { activeDaysFrom, computeActivityStreak, dayKeyOf } from '../utils/activityStreak';
+import { loadDailyProgress } from '../utils/dailyPuzzles';
 import { TIME_CONTROLS } from '../utils/chessEngine';
 import { detectOpening } from '../utils/openings';
 import type { FriendUser } from '../types/chess';
@@ -138,6 +140,13 @@ export const UserProfilePage: React.FC<UserProfilePageProps> = ({ onChallenge, o
   };
   const overviewChart = useMemo(() => chartFor('ALL'), [stats]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Activity streak: finished games and solved daily puzzles, on this device
+  const streak = useMemo(() => {
+    const gameTimes = logs.filter(isGameLog).map(l => l.date).filter(Boolean);
+    const puzzleDays = loadDailyProgress().solvedDates ?? [];
+    return computeActivityStreak(activeDaysFrom(gameTimes, puzzleDays), dayKeyOf(Date.now()));
+  }, [logs]);
+
   const achievements = useMemo(() => computeAchievements(stats, Number(profile?.respectPoints) || 0), [stats, profile?.respectPoints]);
   const earned = achievements.filter(a => a.earned).length;
 
@@ -211,7 +220,7 @@ export const UserProfilePage: React.FC<UserProfilePageProps> = ({ onChallenge, o
 
       <div role="tabpanel" id={`pf-panel-${activeTab}`} aria-labelledby={`pf-tab-${activeTab}`} tabIndex={0} className="outline-none">
         {activeTab === 'overview' && (
-          <OverviewTab stats={stats} rating={rating} matches={matches} chartData={overviewChart} earned={earned} totalAchievements={achievements.length} onTab={setActiveTab} onNewGame={onChallenge} />
+          <OverviewTab stats={stats} rating={rating} matches={matches} chartData={overviewChart} earned={earned} totalAchievements={achievements.length} onTab={setActiveTab} onNewGame={onChallenge} streak={streak} />
         )}
         {activeTab === 'games' && <GamesTab matches={matches} onAnalyze={onAnalyzeGame} onNewGame={onChallenge} />}
         {activeTab === 'statistics' && <StatisticsTab stats={stats} rating={rating} chartFor={chartFor} />}

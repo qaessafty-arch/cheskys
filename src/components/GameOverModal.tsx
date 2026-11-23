@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
 import { GameResult } from '../types/chess';
-import { Crown, RefreshCw, Compass, Award, X, GraduationCap, Flag, Handshake, ChevronDown, Swords } from 'lucide-react';
+import { Crown, RefreshCw, Compass, Award, X, GraduationCap, Flag, Handshake, ChevronDown, Swords, Share2 } from 'lucide-react';
+import { shareGameCard } from '../utils/shareCard';
+import { toast } from 'sonner';
 import confetti from 'canvas-confetti';
 import { AiMangaRecap } from './AiMangaRecap';
 import { useTranslation } from 'react-i18next';
@@ -194,6 +196,22 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
             <button type="button" onClick={onAnalyze} className="h-11 rounded-[12px] flex items-center justify-center gap-2 bg-[var(--ds-fill,rgba(255,255,255,0.06))] hover:bg-[var(--ds-fill-hover,rgba(255,255,255,0.1))] text-[var(--ds-text,#fff)] text-[14px] font-medium">
               <Compass className="w-4 h-4" /> {t('result.analyze', 'Analyze')}
             </button>
+            {pgn && (
+              <button
+                type="button"
+                onClick={async () => {
+                  try {
+                    const outcome = await shareGameCard(pgn, result.winner, playerColor ?? null);
+                    if (outcome === 'downloaded') toast.success(t('result.cardSaved', 'Game card saved'));
+                  } catch {
+                    toast.error(t('result.cardFailed', 'Could not make the game card. Please try again.'));
+                  }
+                }}
+                className="sm:col-span-2 h-11 rounded-[12px] flex items-center justify-center gap-2 bg-[var(--ds-fill,rgba(255,255,255,0.06))] hover:bg-[var(--ds-fill-hover,rgba(255,255,255,0.1))] text-[var(--ds-text,#fff)] text-[14px] font-medium"
+              >
+                <Share2 className="w-4 h-4" /> {t('result.shareCard', 'Share this game')}
+              </button>
+            )}
           </div>
 
           <div className="flex items-center justify-center gap-5 pt-2 text-[14px]">

@@ -2,6 +2,8 @@ import React, { useMemo, useState } from 'react';
 import { Activity, Award, BarChart3, Check, ChevronRight, Clock, Flame, Layers, Lock, Search, Sparkles, Swords, TrendingUp, Trophy, Users, Zap } from 'lucide-react';
 import type { Achievement, ProfileStats, Category, Record3 } from '../../utils/profileStats';
 import { ChartPoint, FriendRow, MatchItem, RESULT_CLASS, RESULT_LABEL, TabId } from './types';
+import { StreakCard } from './StreakCard';
+import type { ActivityStreak } from '../../utils/activityStreak';
 
 const pct = (r: Record3) => (r.winRate === null ? '—' : `${r.winRate}%`);
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -147,10 +149,11 @@ interface OverviewProps {
   onNewGame?: () => void;
 }
 
-export const OverviewTab: React.FC<OverviewProps> = ({ stats, rating, matches, chartData, earned, totalAchievements, onTab, onNewGame }) => {
+export const OverviewTab: React.FC<OverviewProps & { streak?: ActivityStreak }> = ({ stats, rating, matches, chartData, earned, totalAchievements, onTab, onNewGame, streak }) => {
   const none = stats.total.games === 0;
   return (
     <div className="space-y-4">
+      {streak && <StreakCard streak={streak} onPlay={onNewGame} />}
       {none && (
         <section className="pf-card">
           <Empty
