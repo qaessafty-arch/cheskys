@@ -1,5 +1,6 @@
 import { UITheme } from '../types/theme';
 import { CustomBackgroundConfig } from '../types/chess';
+import { applyTokens, deriveTokens } from './themeTokens';
 
 export const PRESET_THEMES: UITheme[] = [
   {
@@ -8,9 +9,9 @@ export const PRESET_THEMES: UITheme[] = [
     description: 'Quiet near-black surfaces, one blue accent and the board as the focus. Apple-inspired.',
     category: 'dark',
     colors: {
-      primary: '#0A84FF',
+      primary: '#3D9EFF',
       primaryHover: '#409CFF',
-      secondary: '#0A84FF',
+      secondary: '#3D9EFF',
       accentGlow: 'rgba(0, 0, 0, 0)',
       appBg: '#08090B',
       mesh1: 'rgba(0, 0, 0, 0)',
@@ -22,7 +23,7 @@ export const PRESET_THEMES: UITheme[] = [
       cardHoverBorder: 'rgba(255, 255, 255, 0.14)',
       panelBg: '#111317',
       textMain: '#F5F5F7',
-      textMuted: '#A1A1AA',
+      textMuted: '#A6A6AF',
       boardLight: '#EDE6D6',
       boardDark: '#8B7B65',
       boardBorder: '#22262C'
@@ -34,9 +35,9 @@ export const PRESET_THEMES: UITheme[] = [
     description: 'The light counterpart of Midnight: soft grey page, white cards, blue accent. Apple-inspired.',
     category: 'luxury',
     colors: {
-      primary: '#007AFF',
+      primary: '#005FC7',
       primaryHover: '#0066D6',
-      secondary: '#007AFF',
+      secondary: '#005FC7',
       accentGlow: 'rgba(0, 0, 0, 0)',
       appBg: '#F5F5F7',
       mesh1: 'rgba(0, 0, 0, 0)',
@@ -48,7 +49,7 @@ export const PRESET_THEMES: UITheme[] = [
       cardHoverBorder: 'rgba(0, 0, 0, 0.14)',
       panelBg: '#FFFFFF',
       textMain: '#1D1D1F',
-      textMuted: '#6E6E73',
+      textMuted: '#5D5D61',
       boardLight: '#EDE6D6',
       boardDark: '#8B7B65',
       boardBorder: '#D1D1D6'
@@ -59,6 +60,7 @@ export const PRESET_THEMES: UITheme[] = [
     name: '🧱 Brutalist',
     description: 'Light neo-brutalism: cream page, black ink, thick outlines, hard offset shadows and flat colour. No gradients, blur or glow',
     category: 'vibrant',
+    outlined: true,
     colors: {
       primary: '#FFD23F',
       primaryHover: '#FFC21A',
@@ -86,9 +88,9 @@ export const PRESET_THEMES: UITheme[] = [
     description: 'Clear azure horizons with bright clouds and solar brilliance',
     category: 'nature',
     colors: {
-      primary: '#00BFFF',
-      primaryHover: '#009BCC',
-      secondary: '#FFFFFF',
+      primary: '#065288', // deep azure: cyan cannot be read on a sky-blue page
+      primaryHover: '#054A7C',
+      secondary: '#823A07', // the sun
       accentGlow: 'rgba(0, 191, 255, 0.40)',
       appBg: '#87CEEB',
       mesh1: 'rgba(255, 255, 255, 0.50)',
@@ -100,7 +102,7 @@ export const PRESET_THEMES: UITheme[] = [
       cardHoverBorder: 'rgba(0, 191, 255, 0.80)',
       panelBg: 'rgba(255, 255, 255, 0.70)',
       textMain: '#003366',
-      textMuted: 'rgba(0, 51, 102, 0.70)',
+      textMuted: '#1F4D77',
       boardLight: '#FFFFFF',
       boardDark: '#00BFFF',
       boardBorder: '#007ACC'
@@ -138,9 +140,9 @@ export const PRESET_THEMES: UITheme[] = [
     description: 'Thousand Sunny Wood (#d4a359), Deep Ocean Navy (#0b1d3a), and Purple Conquerors Haki lightning (#a855f7)',
     category: 'vibrant',
     colors: {
-      primary: '#0b1d3a', // Deep Ocean Navy
-      primaryHover: '#1e3a8a',
-      secondary: '#ef4444', // Red Flame / Gear 5
+      primary: '#d4a359', // Thousand Sunny wood (the accent; navy is the page, so it cannot be)
+      primaryHover: '#e2b877',
+      secondary: '#C186F9', // Purple Haki
       accentGlow: 'rgba(168, 85, 247, 0.40)', // Purple Haki glow
       appBg: '#050c18', // Deepest Navy
       mesh1: 'rgba(168, 85, 247, 0.22)', // Haki ambient
@@ -152,7 +154,7 @@ export const PRESET_THEMES: UITheme[] = [
       cardHoverBorder: 'rgba(168, 85, 247, 0.55)',
       panelBg: 'rgba(5, 12, 24, 0.92)',
       textMain: '#FDFCF7',
-      textMuted: 'rgba(212, 163, 89, 0.70)',
+      textMuted: '#C9A874',
       boardLight: '#d4a359',
       boardDark: '#0b1d3a',
       boardBorder: '#a855f7'
@@ -165,9 +167,9 @@ export const PRESET_THEMES: UITheme[] = [
     description: 'Survey Corps Green (#5d6f54), Weathered Wall Maria Dark Stone (#1f232b), ODM Gas Emerald Glow (#22c55e), and Colossal Steam Crimson (#ef4444)',
     category: 'vibrant',
     colors: {
-      primary: '#5d6f54', // Survey Corps Green
+      primary: '#92A589', // Survey Corps Green
       primaryHover: '#4b5b44',
-      secondary: '#ef4444', // Titan Steam Crimson
+      secondary: '#F47C7C', // Titan Steam Crimson
       accentGlow: 'rgba(34, 197, 94, 0.40)', // ODM Gas Glow
       appBg: '#0d0f14', // Wall Maria Night
       mesh1: 'rgba(93, 111, 84, 0.32)', // Survey Corps ambient
@@ -191,7 +193,7 @@ export const PRESET_THEMES: UITheme[] = [
     description: 'Authentic Kurdish military attire with Tactical Olive (#435433), Sandstone Khaki (#DFD0B0), Jamadani Crimson (#8C2425), and 21-ray Sun Gold (#F5C453)',
     category: 'luxury',
     colors: {
-      primary: '#52673A', // Tactical Olive Green
+      primary: '#83A45E', // Tactical Olive Green
       primaryHover: '#435433',
       secondary: '#F5C453', // Kurdish Sun Gold
       accentGlow: 'rgba(245, 196, 83, 0.40)',
@@ -205,7 +207,7 @@ export const PRESET_THEMES: UITheme[] = [
       cardHoverBorder: 'rgba(245, 196, 83, 0.48)',
       panelBg: 'rgba(11, 15, 25, 0.85)',
       textMain: '#FDFCF7',
-      textMuted: 'rgba(223, 208, 176, 0.70)',
+      textMuted: '#AEA592',
       boardLight: '#DFD0B0', // Sandstone Khaki
       boardDark: '#435433',  // Tactical Olive Green
       boardBorder: '#8C2425' // Jamadani Crimson Red
@@ -217,9 +219,9 @@ export const PRESET_THEMES: UITheme[] = [
     description: 'Prestigious UKH academic identity: Chancellor Navy Blue (#1A3B5C), Academic Gold (#E5A93B), and Parchment White (#E8EEF5)',
     category: 'luxury',
     colors: {
-      primary: '#1A3B5C', // UKH Navy Blue
-      primaryHover: '#132C47',
-      secondary: '#E5A93B', // UKH Academic Gold
+      primary: '#E5A93B', // UKH Academic Gold (the accent; navy is the page, so it cannot be)
+      primaryHover: '#F0BC5A',
+      secondary: '#7FB2E5', // light UKH navy
       accentGlow: 'rgba(229, 169, 59, 0.38)',
       appBg: '#0B1726', // UKH Deep Night Navy
       mesh1: 'rgba(26, 59, 92, 0.35)', // Navy ambient
@@ -243,9 +245,9 @@ export const PRESET_THEMES: UITheme[] = [
     description: 'Electric azure & violet accents over a deep obsidian frosted canvas',
     category: 'vibrant',
     colors: {
-      primary: '#3b82f6',
+      primary: '#71A4F8',
       primaryHover: '#2563eb',
-      secondary: '#a855f7',
+      secondary: '#C38BFA',
       accentGlow: 'rgba(59, 130, 246, 0.35)',
       appBg: '#0a0a0c',
       mesh1: 'rgba(59, 130, 246, 0.22)',
@@ -257,7 +259,7 @@ export const PRESET_THEMES: UITheme[] = [
       cardHoverBorder: 'rgba(96, 165, 250, 0.35)',
       panelBg: 'rgba(15, 18, 28, 0.75)',
       textMain: '#f8fafc',
-      textMuted: 'rgba(255, 255, 255, 0.6)',
+      textMuted: '#ADADAE',
       boardLight: '#eeeed2',
       boardDark: '#769656',
       boardBorder: '#4a6333'
@@ -283,7 +285,7 @@ export const PRESET_THEMES: UITheme[] = [
       cardHoverBorder: 'rgba(52, 211, 153, 0.38)',
       panelBg: 'rgba(10, 26, 18, 0.8)',
       textMain: '#ecfdf5',
-      textMuted: 'rgba(209, 250, 229, 0.65)',
+      textMuted: '#93B3A3',
       boardLight: '#eeeed2',
       boardDark: '#769656',
       boardBorder: '#365314'
@@ -309,7 +311,7 @@ export const PRESET_THEMES: UITheme[] = [
       cardHoverBorder: 'rgba(251, 191, 36, 0.40)',
       panelBg: 'rgba(9, 9, 11, 0.9)',
       textMain: '#fffbeb',
-      textMuted: 'rgba(254, 243, 199, 0.65)',
+      textMuted: '#B1AA8F',
       boardLight: '#fef3c7',
       boardDark: '#b45309',
       boardBorder: '#78350f'
@@ -321,9 +323,9 @@ export const PRESET_THEMES: UITheme[] = [
     description: 'Cosmic purple, luminous magenta, and twilight mystic dark glass',
     category: 'vibrant',
     colors: {
-      primary: '#a855f7',
+      primary: '#C186F9',
       primaryHover: '#9333ea',
-      secondary: '#ec4899',
+      secondary: '#F17BB5',
       accentGlow: 'rgba(168, 85, 247, 0.35)',
       appBg: '#0e0b1a',
       mesh1: 'rgba(168, 85, 247, 0.22)',
@@ -335,7 +337,7 @@ export const PRESET_THEMES: UITheme[] = [
       cardHoverBorder: 'rgba(236, 72, 153, 0.4)',
       panelBg: 'rgba(20, 14, 38, 0.8)',
       textMain: '#faf5ff',
-      textMuted: 'rgba(243, 232, 255, 0.65)',
+      textMuted: '#B1AABC',
       boardLight: '#f3e8ff',
       boardDark: '#7e22ce',
       boardBorder: '#581c87'
@@ -347,9 +349,9 @@ export const PRESET_THEMES: UITheme[] = [
     description: 'Vibrant sunset coral, ruby glow, and blazing tangerine gradients',
     category: 'vibrant',
     colors: {
-      primary: '#f43f5e',
+      primary: '#F7798F',
       primaryHover: '#e11d48',
-      secondary: '#f97316',
+      secondary: '#FA7F2A',
       accentGlow: 'rgba(244, 63, 94, 0.35)',
       appBg: '#150a0f',
       mesh1: 'rgba(244, 63, 94, 0.22)',
@@ -361,7 +363,7 @@ export const PRESET_THEMES: UITheme[] = [
       cardHoverBorder: 'rgba(244, 63, 94, 0.40)',
       panelBg: 'rgba(28, 12, 18, 0.82)',
       textMain: '#fff1f2',
-      textMuted: 'rgba(255, 228, 230, 0.65)',
+      textMuted: '#BAA7AA',
       boardLight: '#ffe4e6',
       boardDark: '#be123c',
       boardBorder: '#881337'
@@ -387,7 +389,7 @@ export const PRESET_THEMES: UITheme[] = [
       cardHoverBorder: 'rgba(56, 189, 248, 0.38)',
       panelBg: 'rgba(10, 24, 38, 0.8)',
       textMain: '#ecfeff',
-      textMuted: 'rgba(207, 250, 254, 0.65)',
+      textMuted: '#92B2B8',
       boardLight: '#e0f2fe',
       boardDark: '#0369a1',
       boardBorder: '#075985'
@@ -413,7 +415,7 @@ export const PRESET_THEMES: UITheme[] = [
       cardHoverBorder: 'rgba(234, 179, 8, 0.45)',
       panelBg: 'rgba(8, 18, 12, 0.85)',
       textMain: '#f0fdf4',
-      textMuted: 'rgba(220, 252, 231, 0.65)',
+      textMuted: '#98AE9F',
       boardLight: '#dcfce7',
       boardDark: '#15803d',
       boardBorder: '#14532d'
@@ -439,19 +441,19 @@ export const PRESET_THEMES: UITheme[] = [
       cardHoverBorder: 'rgba(255, 255, 255, 0.3)',
       panelBg: 'rgba(18, 18, 22, 0.85)',
       textMain: '#f8fafc',
-      textMuted: 'rgba(255, 255, 255, 0.55)',
+      textMuted: '#A7A7A7',
       boardLight: '#e2e8f0',
       boardDark: '#475569',
       boardBorder: '#1e293b'
     }
   },
   {
-    id: 'midnight',
-    name: '🌌 Midnight',
+    id: 'midnight-indigo',
+    name: '🌌 Midnight Indigo',
     description: 'Deep cosmic obsidian with glowing electric violet and cyber cyan neon accents',
     category: 'dark',
     colors: {
-      primary: '#6C63FF',
+      primary: '#9C96FF',
       primaryHover: '#584ee8',
       secondary: '#00E676',
       accentGlow: 'rgba(108, 99, 255, 0.40)',
@@ -465,7 +467,7 @@ export const PRESET_THEMES: UITheme[] = [
       cardHoverBorder: 'rgba(108, 99, 255, 0.50)',
       panelBg: 'rgba(10, 12, 26, 0.88)',
       textMain: '#f8fafc',
-      textMuted: 'rgba(248, 250, 252, 0.65)',
+      textMuted: '#ABADB2',
       boardLight: '#d1d5db',
       boardDark: '#1f2937',
       boardBorder: '#6C63FF'
@@ -479,7 +481,7 @@ export const PRESET_THEMES: UITheme[] = [
     colors: {
       primary: '#4ECDC4',
       primaryHover: '#3bb7ae',
-      secondary: '#A78BFA',
+      secondary: '#AE95FA',
       accentGlow: 'rgba(78, 205, 196, 0.45)',
       appBg: '#041118',
       mesh1: 'rgba(78, 205, 196, 0.28)',
@@ -503,7 +505,7 @@ export const PRESET_THEMES: UITheme[] = [
     description: 'Warm dusk gradient with radiant coral, blazing ruby, and twilight gold highlights',
     category: 'vibrant',
     colors: {
-      primary: '#FF6B6B',
+      primary: '#FF7070',
       primaryHover: '#fa5252',
       secondary: '#FFD93D',
       accentGlow: 'rgba(255, 107, 107, 0.45)',
@@ -529,7 +531,7 @@ export const PRESET_THEMES: UITheme[] = [
     description: 'Deep oceanic trench blues with bioluminescent turquoise and marine sapphire glass',
     category: 'nature',
     colors: {
-      primary: '#0284c7',
+      primary: '#05A8FC',
       primaryHover: '#0369a1',
       secondary: '#38bdf8',
       accentGlow: 'rgba(2, 132, 199, 0.45)',
@@ -555,7 +557,7 @@ export const PRESET_THEMES: UITheme[] = [
     description: 'Emerald moss canopy with deep woodland dark hues and warm sunbeam amber accents',
     category: 'nature',
     colors: {
-      primary: '#15803d',
+      primary: '#1FBD5A',
       primaryHover: '#166534',
       secondary: '#eab308',
       accentGlow: 'rgba(21, 128, 61, 0.45)',
@@ -644,6 +646,12 @@ export function generateThemePalette(
   };
 }
 
+// The custom properties the token engine set last time, so a change of theme leaves none behind
+let appliedTokenNames: string[] = [];
+// Variables apple.css derives from the tokens; an inline value from an earlier theme must not shadow them
+const LEGACY_VARS = ['--app-bg', '--primary-accent', '--primary-accent-hover', '--secondary-accent', '--accent-glow', '--mesh-1', '--mesh-2', '--mesh-3',
+  '--glass-bg', '--glass-border', '--glass-bg-hover', '--glass-border-hover', '--glass-panel', '--text-main', '--text-muted'];
+
 // Apply theme to document element :root
 export function applyThemeToDOM(theme: UITheme) {
   if (typeof document === 'undefined') return;
@@ -656,37 +664,41 @@ export function applyThemeToDOM(theme: UITheme) {
     root.removeAttribute('data-theme');
   }
 
-  // Brutalist and the Apple-inspired style restyle surfaces, borders and shadows
-  // via src/styles/brutalist.css and src/styles/apple.css
-  const appleMode = APPLE_THEME_MODES[theme.id];
+  // Every theme except Brutalist is rendered through the semantic token engine:
+  // one set of rules (src/styles/apple.css, apple-palette.css), tokens derived
+  // from the theme's colours and checked for contrast (src/utils/themeTokens.ts).
+  // Brutalist keeps its own outlined style (src/styles/brutalist.css).
+  const themeColor = document.querySelector('meta[name="theme-color"]');
+  for (const name of appliedTokenNames) root.style.removeProperty(name);
+  appliedTokenNames = [];
   if (theme.id === 'brutalist') {
     root.setAttribute('data-ui-style', 'brutalist');
     root.removeAttribute('data-color-mode');
-  } else if (appleMode) {
-    root.setAttribute('data-ui-style', 'apple');
-    root.setAttribute('data-color-mode', appleMode);
+    if (themeColor) themeColor.setAttribute('content', c.appBg);
+    root.style.setProperty('--app-bg', c.appBg);
+    root.style.setProperty('--primary-accent', c.primary);
+    root.style.setProperty('--primary-accent-hover', c.primaryHover || c.primary);
+    root.style.setProperty('--secondary-accent', c.secondary);
+    root.style.setProperty('--accent-glow', c.accentGlow);
+    root.style.setProperty('--mesh-1', c.mesh1);
+    root.style.setProperty('--mesh-2', c.mesh2);
+    root.style.setProperty('--mesh-3', c.mesh3);
+    root.style.setProperty('--glass-bg', c.cardBg);
+    root.style.setProperty('--glass-border', c.cardBorder);
+    root.style.setProperty('--glass-bg-hover', c.cardHoverBg);
+    root.style.setProperty('--glass-border-hover', c.cardHoverBorder);
+    root.style.setProperty('--glass-panel', c.panelBg);
+    root.style.setProperty('--text-main', c.textMain);
+    root.style.setProperty('--text-muted', c.textMuted);
   } else {
-    root.removeAttribute('data-ui-style');
-    root.removeAttribute('data-color-mode');
+    const tokens = deriveTokens(theme);
+    root.setAttribute('data-ui-style', 'apple');
+    root.setAttribute('data-color-mode', tokens.mode);
+    applyTokens(root, tokens);
+    appliedTokenNames = Object.keys(tokens.vars);
+    for (const name of LEGACY_VARS) root.style.removeProperty(name);
+    if (themeColor) themeColor.setAttribute('content', tokens.vars['--ds-bg']);
   }
-  const themeColor = document.querySelector('meta[name="theme-color"]');
-  if (themeColor) themeColor.setAttribute('content', c.appBg);
-
-  root.style.setProperty('--app-bg', c.appBg);
-  root.style.setProperty('--primary-accent', c.primary);
-  root.style.setProperty('--primary-accent-hover', c.primaryHover || c.primary);
-  root.style.setProperty('--secondary-accent', c.secondary);
-  root.style.setProperty('--accent-glow', c.accentGlow);
-  root.style.setProperty('--mesh-1', c.mesh1);
-  root.style.setProperty('--mesh-2', c.mesh2);
-  root.style.setProperty('--mesh-3', c.mesh3);
-  root.style.setProperty('--glass-bg', c.cardBg);
-  root.style.setProperty('--glass-border', c.cardBorder);
-  root.style.setProperty('--glass-bg-hover', c.cardHoverBg);
-  root.style.setProperty('--glass-border-hover', c.cardHoverBorder);
-  root.style.setProperty('--glass-panel', c.panelBg);
-  root.style.setProperty('--text-main', c.textMain);
-  root.style.setProperty('--text-muted', c.textMuted);
 
   if (c.boardLight) root.style.setProperty('--board-light', c.boardLight);
   if (c.boardDark) root.style.setProperty('--board-dark', c.boardDark);

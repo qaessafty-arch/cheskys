@@ -3,6 +3,8 @@ export interface UITheme {
   name: string;
   description: string;
   isCustom?: boolean;
+  /** The theme draws boundaries with thick outlines, so its accent colour need not stand out from the page by itself. */
+  outlined?: boolean;
   category?: 'vibrant' | 'nature' | 'luxury' | 'dark' | 'custom';
   colors: {
     primary: string; // e.g. '#3b82f6'

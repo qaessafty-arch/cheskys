@@ -556,3 +556,15 @@ html[data-ui-style='apple']:not([dir='rtl']) body :is(button, input, select, tex
   }
 }
 
+
+/* ------------------------------------------------------------------ *
+ * Readability guarantees
+ * ------------------------------------------------------------------ */
+
+/* Fading text with an opacity utility drops it below the contrast the
+ * tokens guarantee. Text keeps full strength; the quieter look comes from
+ * the secondary text colour. Icons, images, disabled and purely decorative
+ * elements keep their fade. */
+[data-ui-style='apple'] :is(span, p, div, small, label, li, h1, h2, h3, h4, h5, h6, a, td, th):is(.opacity-50, .opacity-55, .opacity-60, .opacity-65, .opacity-70, .opacity-75, .opacity-80, .opacity-85, .opacity-90):not(:where(:disabled, [aria-disabled='true'], [data-faded], .pointer-events-none, [role='presentation'], [aria-hidden='true'], [class*='cursor-not-allowed'])) {
+  opacity: 1 !important;
+}

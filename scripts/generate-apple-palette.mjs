@@ -1,36 +1,20 @@
 #!/usr/bin/env node
 // Generates src/styles/apple-palette.css.
 //
-// The Midnight (dark) and Daylight (light) themes share the Apple-inspired UI
-// style. Every colour utility used in src/ is remapped: greys onto the Midnight
-// or Daylight surface and text ramp, colours onto the nearest system colour
-// (blue, green, orange, red ...), and the app's gold accent onto the accent blue.
+// Every colour utility used in src/ (text-white, bg-slate-800, border-amber-500/30 ...)
+// is remapped onto the semantic theme tokens (--ds-*) that
+// src/utils/themeTokens.ts derives from the active theme: greys onto the
+// theme's surface and text ramp, coloured utilities onto the theme's accent or
+// the matching category colour, and the app's gold/olive brand accents onto
+// the theme accent. Because the rules reference tokens, not colours, every
+// theme renders through the same rules, and the tokens carry the WCAG
+// guarantees (text, muted text, labels on fills, control outlines).
 // Rules are scoped to [data-ui-style='apple'][data-color-mode='dark'|'light'].
 // Re-run after adding new colour utilities:  npm run theme:apple
 import { join } from 'node:path';
 import { SRC, clamp, makeParseColor, collectTokens, buildPaletteCss, writeCss, TOKEN } from './palette-common.mjs';
 
 const OUT = join(SRC, 'styles', 'apple-palette.css');
-
-// System colours as [r, g, b]. `text` is the variant used for coloured text,
-// which on a light background needs the darker, accessible shade.
-const SYSTEM = {
-  dark: {
-    red: [255, 69, 58], orange: [255, 159, 10], yellow: [255, 214, 10], green: [48, 209, 88],
-    mint: [99, 230, 226], cyan: [100, 210, 255], blue: [10, 132, 255], indigo: [94, 92, 230],
-    purple: [191, 90, 242], pink: [255, 55, 95],
-  },
-  light: {
-    red: [255, 59, 48], orange: [255, 149, 0], yellow: [255, 204, 0], green: [52, 199, 89],
-    mint: [0, 199, 190], cyan: [50, 173, 230], blue: [0, 122, 255], indigo: [88, 86, 214],
-    purple: [175, 82, 222], pink: [255, 45, 85],
-  },
-  lightText: {
-    red: [215, 0, 21], orange: [201, 52, 0], yellow: [160, 90, 0], green: [36, 138, 61],
-    mint: [12, 129, 123], cyan: [0, 113, 164], blue: [0, 64, 221], indigo: [54, 52, 163],
-    purple: [137, 68, 171], pink: [211, 15, 69],
-  },
-};
 
 function systemName(h) {
   if (h < 12 || h >= 345) return 'red';
@@ -45,9 +29,17 @@ function systemName(h) {
   return 'pink';
 }
 
-const rgba = ([r, g, b], a) => (a >= 0.995 ? `rgb(${r} ${g} ${b})` : `rgb(${r} ${g} ${b} / ${Number(a.toFixed(3))})`);
+// A token, optionally at a share of full strength
+const v = name => `var(--ds-${name})`;
+const tint = (name, a) => (a >= 0.995 ? v(name) : `color-mix(in srgb, ${v(name)} ${Math.round(a * 100)}%, transparent)`);
+const black = a => (a >= 0.995 ? 'rgb(0 0 0)' : `rgb(0 0 0 / ${Number(a.toFixed(3))})`);
+// A coloured fill at 70% or more is a solid fill; below that it is a faint tint, never heavier than 30%
+// (a heavier tint of one colour makes text of another colour on it unreadable)
+const asTint = (a, floor = 0) => (a >= 0.7 ? 1 : Math.max(floor, Math.min(a, 0.3)));
+const fill = name => `c-${name}`;
+const label = name => `c-${name}-text`;
 
-// Brand colours: the gold and olive accents become the accent blue, Kurdish red the red
+// Brand colours: the gold and olive accents become the theme accent, Kurdish red the red
 const BRAND = {
   '52673a': { system: 'blue' },
   'f5c453': { system: 'blue' },
@@ -57,66 +49,56 @@ const BRAND = {
 const parseColor = makeParseColor({ brand: BRAND, varAccent: '[#f5c453]' });
 const hueOf = c => (c.brand ? c.brand.system : systemName(c.h));
 
-const DARK = {
-  text: [245, 245, 247], text2: [161, 161, 170], text3: [107, 114, 128], ink: [29, 29, 31],
-  surface: [17, 19, 23], surface2: [25, 28, 33], elevated: [34, 38, 44], raised: [44, 48, 54], mid: [58, 63, 71],
-};
-const LIGHT = {
-  text: [29, 29, 31], text2: [110, 110, 115], text3: [142, 142, 147],
-  surface: [255, 255, 255], inset: [0, 0, 0], fill: [235, 235, 240], mid: [229, 229, 234],
-};
-
 // A gradient that starts on a brand colour is a branded call to action: it
-// becomes a solid accent-blue button
-const brandGradientStart = (mode, background) => c => (c.brand ? rgba(SYSTEM[mode].blue, 1) : background(c));
+// becomes a solid accent button
+const brandGradientStart = (mode, background) => c => (c.brand ? v(fill('blue')) : background(c));
 
 const dark = {
   text(c) {
-    if (!c.neutral) return rgba(SYSTEM.dark[hueOf(c)], Math.max(c.alpha, 0.85));
-    if (c.l < 0.35) return rgba(DARK.ink, 1); // dark ink meant for light chips
-    if (c.l < 0.55) return rgba(DARK.text3, 1);
-    if (c.l < 0.85) return rgba(DARK.text2, 1);
-    if (c.alpha >= 0.85) return rgba(DARK.text, 1);
-    if (c.alpha >= 0.5) return rgba(DARK.text2, 1);
-    return rgba(DARK.text3, 1);
+    if (!c.neutral) return v(label(hueOf(c)));
+    if (c.l < 0.35) return v('ink'); // dark ink meant for light chips
+    if (c.l < 0.55) return v('text-3');
+    if (c.l < 0.85) return v('text-2');
+    if (c.alpha >= 0.85) return v('text');
+    if (c.alpha >= 0.5) return v('text-2');
+    return v('text-3');
   },
   background(c) {
-    if (!c.neutral) return rgba(SYSTEM.dark[hueOf(c)], c.alpha);
-    if (c.l < 0.08) return rgba([0, 0, 0], c.alpha);
-    if (c.l < 0.2) return rgba(DARK.surface, c.alpha);
-    if (c.l < 0.3) return rgba(DARK.surface2, c.alpha);
-    if (c.l < 0.42) return rgba(DARK.elevated, c.alpha);
-    if (c.l < 0.6) return rgba(DARK.mid, c.alpha);
-    // Light greys: translucent white tints stay tints, solid ones become the light chip
-    return c.alpha >= 0.95 ? rgba(DARK.text, 1) : rgba([255, 255, 255], clamp(c.alpha, 0.03, 0.16));
+    if (!c.neutral) return tint(fill(hueOf(c)), asTint(c.alpha));
+    if (c.l < 0.08) return black(c.alpha);
+    if (c.l < 0.2) return tint('surface', c.alpha);
+    if (c.l < 0.3) return tint('surface-2', c.alpha);
+    if (c.l < 0.42) return tint('elevated', c.alpha);
+    if (c.l < 0.6) return tint('mid', c.alpha);
+    // Light greys: translucent tints stay tints, solid ones become the light chip
+    return c.alpha >= 0.95 ? v('text') : tint('text', clamp(c.alpha, 0.03, 0.16));
   },
   border(c) {
-    if (!c.neutral) return rgba(SYSTEM.dark[hueOf(c)], clamp(c.alpha, 0.25, 0.6));
-    return rgba([255, 255, 255], c.alpha >= 0.3 || (c.l > 0.3 && c.l < 0.6) ? 0.14 : 0.08);
+    if (!c.neutral) return tint(fill(hueOf(c)), clamp(c.alpha, 0.25, 0.6));
+    return tint('text', c.alpha >= 0.3 || (c.l > 0.3 && c.l < 0.6) ? 0.16 : 0.1);
   },
 };
 
 const light = {
   text(c) {
-    if (!c.neutral) return rgba(SYSTEM.lightText[hueOf(c)], 1);
-    if (c.l < 0.35) return rgba(LIGHT.text, 1);
-    if (c.l < 0.55) return rgba(LIGHT.text3, 1);
-    if (c.l < 0.85) return rgba(LIGHT.text2, 1);
-    if (c.alpha >= 0.85) return rgba(LIGHT.text, 1);
-    if (c.alpha >= 0.5) return rgba(LIGHT.text2, 1);
-    return rgba(LIGHT.text3, 1);
+    if (!c.neutral) return v(label(hueOf(c)));
+    if (c.l < 0.35) return v('text');
+    if (c.l < 0.55) return v('text-3');
+    if (c.l < 0.85) return v('text-2');
+    if (c.alpha >= 0.85) return v('text');
+    if (c.alpha >= 0.5) return v('text-2');
+    return v('text-3');
   },
   background(c) {
-    if (!c.neutral) return rgba(SYSTEM.light[hueOf(c)], c.alpha >= 0.95 ? 1 : clamp(c.alpha, 0.08, 0.9));
-    // Dark surfaces of the dark-first design become white cards, or a faint
-    // grey inset when they were translucent
-    if (c.l < 0.45) return c.alpha >= 0.7 ? rgba(LIGHT.surface, 1) : rgba(LIGHT.inset, clamp(c.alpha * 0.12, 0.03, 0.06));
-    if (c.l < 0.6) return rgba(LIGHT.mid, 1);
-    return c.alpha >= 0.95 ? rgba(LIGHT.surface, 1) : rgba(LIGHT.inset, clamp(c.alpha * 0.6, 0.03, 0.08));
+    if (!c.neutral) return tint(fill(hueOf(c)), asTint(c.alpha, 0.08));
+    // Dark surfaces of the dark-first design become cards, or a faint inset when they were translucent
+    if (c.l < 0.45) return c.alpha >= 0.7 ? v('surface') : tint('text', clamp(c.alpha * 0.12, 0.03, 0.06));
+    if (c.l < 0.6) return v('mid');
+    return c.alpha >= 0.95 ? v('surface') : tint('text', clamp(c.alpha * 0.6, 0.03, 0.08));
   },
   border(c) {
-    if (!c.neutral) return rgba(SYSTEM.light[hueOf(c)], clamp(c.alpha, 0.3, 0.7));
-    return rgba([0, 0, 0], c.alpha >= 0.3 || (c.l > 0.3 && c.l < 0.6) ? 0.12 : 0.08);
+    if (!c.neutral) return tint(fill(hueOf(c)), clamp(c.alpha, 0.3, 0.7));
+    return tint('text', c.alpha >= 0.3 || (c.l > 0.3 && c.l < 0.6) ? 0.14 : 0.1);
   },
 };
 
@@ -140,32 +122,47 @@ for (const [mode, map] of [['dark', dark], ['light', light]]) {
   skippedCount = skipped;
 }
 
-// Light mode darkens text-white for white cards. On a solid colour fill (a
-// blue button, a green badge, a red banner) that would put dark text on a
-// saturated background, so text-white stays white on and inside those fills.
-const solidFills = [];
+// Light or dark label text on a solid colour fill takes that colour's own label colour
+// (--ds-c-<hue>-on), which the token engine picks to read at 4.5:1 or better.
+const fillsByHue = new Map();
 for (const token of [...tokens].sort()) {
   TOKEN.lastIndex = 0;
   const m = TOKEN.exec(token);
   if (!m || m[1] || !['bg', 'from'].includes(m[2])) continue;
   const c = parseColor(m[3], m[4]);
   if (!c) continue;
-  const solid = (m[2] === 'from' && c.brand) || (!c.neutral && c.alpha >= 0.95 && !['yellow', 'orange'].includes(hueOf(c)));
-  if (solid) solidFills.push(`[class~="${token.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"]`);
+  const solid = (m[2] === 'from' && c.brand) || (!c.neutral && c.alpha >= 0.7);
+  if (!solid) continue;
+  const hue = hueOf(c);
+  if (!fillsByHue.has(hue)) fillsByHue.set(hue, []);
+  fillsByHue.get(hue).push(`[class~="${token.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"]`);
 }
-const WHITE_TEXT = ['text-white', 'text-white/90', 'text-white/85', 'text-white/80'].map(t => `[class~="${t}"]`).join(', ');
-const fills = solidFills.join(',\n  ');
-body += `/* ---- white text on solid fills (light) ---- */
+// Text classes that mean "the label on a coloured button": pure white and the near-white greys, and the near-black inks
+const labelTexts = [];
+for (const token of [...tokens].sort()) {
+  TOKEN.lastIndex = 0;
+  const m = TOKEN.exec(token);
+  if (!m || m[1] || m[2] !== 'text') continue;
+  const c = parseColor(m[3], m[4]);
+  if (!c || !c.neutral || c.alpha < 0.85) continue;
+  if (c.l < 0.35 || c.l >= 0.85) labelTexts.push(`[class~="${token.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"]`);
+}
+const WHITE_TEXT = labelTexts.join(', ');
+body += '/* ---- labels on solid fills ---- */\n\n';
+for (const [hue, list] of [...fillsByHue].sort()) {
+  const fills = list.join(',\n  ');
+  body += `[data-ui-style='apple'][data-color-mode] :is(\n  ${fills}\n):is(${WHITE_TEXT})${NOT_KEPT},
+[data-ui-style='apple'][data-color-mode] :is(\n  ${fills}\n) :is(${WHITE_TEXT})${NOT_KEPT} {
+  color: var(--ds-c-${hue}-on);
+}
 
-[data-ui-style='apple'][data-color-mode='light'] :is(\n  ${fills}\n):is(${WHITE_TEXT})${NOT_KEPT},
-[data-ui-style='apple'][data-color-mode='light'] :is(\n  ${fills}\n) :is(${WHITE_TEXT})${NOT_KEPT} {
-  color: rgb(255 255 255);
-}
 `;
+}
 
 writeCss(OUT, `/* GENERATED by scripts/generate-apple-palette.mjs. Do not edit by hand.
- * Remaps the hard-coded dark-theme colour utilities used in src/ to the
- * Midnight (dark) and Daylight (light) palettes of the Apple-inspired style.
+ * Remaps the hard-coded colour utilities used in src/ onto the theme's semantic
+ * tokens (--ds-*, derived and contrast-checked by src/utils/themeTokens.ts),
+ * so any theme renders through the same rules.
  * ${tokens.size} utilities scanned, ${skippedCount} skipped (unsupported variants).
  */\n\n${body}`);
 console.log(`wrote ${OUT}: ${tokens.size} utilities, ${total} rules, ${skippedCount} skipped`);
