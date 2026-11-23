@@ -805,7 +805,7 @@
   [class~="text-[#EF4444]"],
   [class~="text-[#ef4444]"]
 ):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *)) {
-  color: hsl(0 84% 42%);
+  color: hsl(0 84% 32%);
 }
 
 [data-ui-style='brutalist'] :is(
@@ -813,7 +813,7 @@
   [class~="text-red-300"],
   [class~="text-red-400"]
 ):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *)) {
-  color: hsl(0 90% 42%);
+  color: hsl(0 90% 32%);
 }
 
 [data-ui-style='brutalist'] :is(
@@ -823,13 +823,13 @@
   [class~="text-emerald-200/80"],
   [class~="text-emerald-200/90"]
 ):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *)) {
-  color: hsl(150 78% 28%);
+  color: hsl(150 78% 22%);
 }
 
 [data-ui-style='brutalist'] :is(
   [class~="text-green-400"]
 ):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *)) {
-  color: hsl(150 90% 28%);
+  color: hsl(150 90% 22%);
 }
 
 [data-ui-style='brutalist'] :is(
@@ -837,51 +837,51 @@
   [class~="text-emerald-300/70"],
   [class~="text-emerald-300/80"]
 ):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *)) {
-  color: hsl(160 76% 28%);
+  color: hsl(160 76% 22%);
 }
 
 [data-ui-style='brutalist'] :is(
   [class~="text-[#10B981]"]
 ):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *)) {
-  color: hsl(160 84% 28%);
+  color: hsl(160 84% 22%);
 }
 
 [data-ui-style='brutalist'] :is(
   [class~="text-emerald-400"],
   [class~="text-emerald-500"]
 ):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *)) {
-  color: hsl(160 90% 28%);
+  color: hsl(160 90% 22%);
 }
 
 [data-ui-style='brutalist'] :is(
   [class~="text-teal-300"]
 ):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *)) {
-  color: hsl(170 81% 28%);
+  color: hsl(170 81% 22%);
 }
 
 [data-ui-style='brutalist'] :is(
   [class~="text-cyan-200"],
   [class~="text-cyan-300"]
 ):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *)) {
-  color: hsl(185 90% 28%);
+  color: hsl(185 90% 22%);
 }
 
 [data-ui-style='brutalist'] :is(
   [class~="text-cyan-400"]
 ):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *)) {
-  color: hsl(190 90% 28%);
+  color: hsl(190 90% 22%);
 }
 
 [data-ui-style='brutalist'] :is(
   [class~="text-sky-400"]
 ):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *)) {
-  color: hsl(195 90% 28%);
+  color: hsl(195 90% 22%);
 }
 
 [data-ui-style='brutalist'] :is(
   [class~="text-sky-300"]
 ):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *)) {
-  color: hsl(200 90% 28%);
+  color: hsl(200 90% 22%);
 }
 
 [data-ui-style='brutalist'] :is(
@@ -892,77 +892,77 @@
   [class~="text-sky-200/70"],
   [class~="text-sky-200/80"]
 ):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *)) {
-  color: hsl(200 90% 42%);
+  color: hsl(200 90% 32%);
 }
 
 [data-ui-style='brutalist'] :is(
   [class~="text-[#1DA1F2]"]
 ):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *)) {
-  color: hsl(205 89% 42%);
+  color: hsl(205 89% 32%);
 }
 
 [data-ui-style='brutalist'] :is(
   [class~="text-[#1A3B5C]"]
 ):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *)) {
-  color: hsl(210 65% 42%);
+  color: hsl(210 65% 32%);
 }
 
 [data-ui-style='brutalist'] :is(
   [class~="text-blue-300"],
   [class~="text-blue-400"]
 ):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *)) {
-  color: hsl(210 90% 42%);
+  color: hsl(210 90% 32%);
 }
 
 [data-ui-style='brutalist'] :is(
   [class~="text-[#0f3460]"]
 ):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *)) {
-  color: hsl(215 73% 42%);
+  color: hsl(215 73% 32%);
 }
 
 [data-ui-style='brutalist'] :is(
   [class~="text-blue-200"],
   [class~="text-blue-500"]
 ):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *)) {
-  color: hsl(215 90% 42%);
+  color: hsl(215 90% 32%);
 }
 
 [data-ui-style='brutalist'] :is(
   [class~="text-[#5865F2]"]
 ):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *)) {
-  color: hsl(235 86% 42%);
+  color: hsl(235 86% 32%);
 }
 
 [data-ui-style='brutalist'] :is(
   [class~="text-indigo-400"]
 ):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *)) {
-  color: hsl(235 90% 42%);
+  color: hsl(235 90% 32%);
 }
 
 [data-ui-style='brutalist'] :is(
   [class~="text-[#B5835A]"],
   [class~="text-[#b58863]"]
 ):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *)) {
-  color: hsl(25 65% 32%);
+  color: hsl(25 65% 22%);
 }
 
 [data-ui-style='brutalist'] :is(
   [class~="text-purple-300"],
   [class~="text-purple-400"]
 ):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *)) {
-  color: hsl(270 90% 42%);
+  color: hsl(270 90% 32%);
 }
 
 [data-ui-style='brutalist'] :is(
   [class~="text-fuchsia-400"]
 ):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *)) {
-  color: hsl(295 90% 42%);
+  color: hsl(295 90% 32%);
 }
 
 [data-ui-style='brutalist'] :is(
   [class~="text-[#9c6a38]"]
 ):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *)) {
-  color: hsl(30 65% 32%);
+  color: hsl(30 65% 22%);
 }
 
 [data-ui-style='brutalist'] :is(
@@ -971,40 +971,40 @@
   [class~="text-orange-300"],
   [class~="text-orange-400"]
 ):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *)) {
-  color: hsl(30 90% 32%);
+  color: hsl(30 90% 22%);
 }
 
 [data-ui-style='brutalist'] :is(
   [class~="text-rose-500"]
 ):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *)) {
-  color: hsl(345 90% 42%);
+  color: hsl(345 90% 32%);
 }
 
 [data-ui-style='brutalist'] :is(
   [class~="text-[#d4a359]"],
   [class~="text-[#e2c499]"]
 ):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *)) {
-  color: hsl(35 65% 32%);
+  color: hsl(35 65% 22%);
 }
 
 [data-ui-style='brutalist'] :is(
   [class~="text-amber-500"],
   [class~="text-amber-500/30"]
 ):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *)) {
-  color: hsl(35 90% 32%);
+  color: hsl(35 90% 22%);
 }
 
 [data-ui-style='brutalist'] :is(
   [class~="text-rose-300"],
   [class~="text-rose-400"]
 ):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *)) {
-  color: hsl(350 90% 42%);
+  color: hsl(350 90% 32%);
 }
 
 [data-ui-style='brutalist'] :is(
   [class~="text-red-500"]
 ):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *)) {
-  color: hsl(355 90% 42%);
+  color: hsl(355 90% 32%);
 }
 
 [data-ui-style='brutalist'] :is(
@@ -1017,7 +1017,7 @@
   [class~="text-amber-400/90"],
   [class~="text-yellow-400"]
 ):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *)) {
-  color: hsl(45 90% 32%);
+  color: hsl(45 90% 22%);
 }
 
 [data-ui-style='brutalist'] :is(
@@ -1027,19 +1027,19 @@
   [class~="text-amber-200/60"],
   [class~="text-yellow-300"]
 ):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *)) {
-  color: hsl(50 90% 32%);
+  color: hsl(50 90% 22%);
 }
 
 [data-ui-style='brutalist'] :is(
   [class~="text-yellow-200"]
 ):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *)) {
-  color: hsl(55 90% 32%);
+  color: hsl(55 90% 22%);
 }
 
 [data-ui-style='brutalist'] :is(
   [class~="text-[#769656]"]
 ):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *)) {
-  color: hsl(90 65% 28%);
+  color: hsl(90 65% 22%);
 }
 
 [data-ui-style='brutalist'] :is(
@@ -1057,7 +1057,7 @@
 [data-ui-style='brutalist'] :is(
   [class~="fill-rose-400"]
 ):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *)) {
-  fill: hsl(350 90% 42%);
+  fill: hsl(350 90% 32%);
 }
 
 [data-ui-style='brutalist'] :is(
@@ -1568,31 +1568,31 @@
 [data-ui-style='brutalist'] .group:hover :is(
   [class~="group-hover:text-[#EF4444]"]
 ):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *)) {
-  color: hsl(0 84% 42%);
+  color: hsl(0 84% 32%);
 }
 
 [data-ui-style='brutalist'] .group:hover :is(
   [class~="group-hover:text-[#10B981]"]
 ):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *)) {
-  color: hsl(160 84% 28%);
+  color: hsl(160 84% 22%);
 }
 
 [data-ui-style='brutalist'] .group:hover :is(
   [class~="group-hover:text-amber-500"]
 ):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *)) {
-  color: hsl(35 90% 32%);
+  color: hsl(35 90% 22%);
 }
 
 [data-ui-style='brutalist'] .group:hover :is(
   [class~="group-hover:text-amber-300"]
 ):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *)) {
-  color: hsl(45 90% 32%);
+  color: hsl(45 90% 22%);
 }
 
 [data-ui-style='brutalist'] .group:hover :is(
   [class~="group-hover:text-amber-200"]
 ):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *)) {
-  color: hsl(50 90% 32%);
+  color: hsl(50 90% 22%);
 }
 
 [data-ui-style='brutalist'] :is(
@@ -1637,25 +1637,25 @@
   [class~="hover:text-red-300"],
   [class~="hover:text-red-400"]
 ):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *)):hover {
-  color: hsl(0 90% 42%);
+  color: hsl(0 90% 32%);
 }
 
 [data-ui-style='brutalist'] :is(
   [class~="hover:text-emerald-300"]
 ):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *)):hover {
-  color: hsl(160 76% 28%);
+  color: hsl(160 76% 22%);
 }
 
 [data-ui-style='brutalist'] :is(
   [class~="hover:text-rose-300"]
 ):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *)):hover {
-  color: hsl(350 90% 42%);
+  color: hsl(350 90% 32%);
 }
 
 [data-ui-style='brutalist'] :is(
   [class~="hover:text-amber-200"]
 ):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *)):hover {
-  color: hsl(50 90% 32%);
+  color: hsl(50 90% 22%);
 }
 
 [data-ui-style='brutalist'] .group:hover :is(

@@ -1,6 +1,7 @@
 import { UITheme } from '../types/theme';
 import { CustomBackgroundConfig } from '../types/chess';
 import { applyTokens, deriveTokens } from './themeTokens';
+import { ensureContrast, mix, parseColor, readableOn, toHex } from './colorMath';
 
 export const PRESET_THEMES: UITheme[] = [
   {
@@ -23,7 +24,7 @@ export const PRESET_THEMES: UITheme[] = [
       cardHoverBorder: 'rgba(255, 255, 255, 0.14)',
       panelBg: '#111317',
       textMain: '#F5F5F7',
-      textMuted: '#A6A6AF',
+      textMuted: '#BEBEC5',
       boardLight: '#EDE6D6',
       boardDark: '#8B7B65',
       boardBorder: '#22262C'
@@ -49,7 +50,7 @@ export const PRESET_THEMES: UITheme[] = [
       cardHoverBorder: 'rgba(0, 0, 0, 0.14)',
       panelBg: '#FFFFFF',
       textMain: '#1D1D1F',
-      textMuted: '#5D5D61',
+      textMuted: '#515154',
       boardLight: '#EDE6D6',
       boardDark: '#8B7B65',
       boardBorder: '#D1D1D6'
@@ -62,9 +63,9 @@ export const PRESET_THEMES: UITheme[] = [
     category: 'vibrant',
     outlined: true,
     colors: {
-      primary: '#FFD23F',
+      primary: '#775B00',
       primaryHover: '#FFC21A',
-      secondary: '#2F5BFF',
+      secondary: '#1547FF',
       accentGlow: 'rgba(11, 11, 11, 0)',
       appBg: '#FFF3DC',
       mesh1: 'rgba(0, 0, 0, 0)',
@@ -102,7 +103,7 @@ export const PRESET_THEMES: UITheme[] = [
       cardHoverBorder: 'rgba(0, 191, 255, 0.80)',
       panelBg: 'rgba(255, 255, 255, 0.70)',
       textMain: '#003366',
-      textMuted: '#1F4D77',
+      textMuted: '#1B4367',
       boardLight: '#FFFFFF',
       boardDark: '#00BFFF',
       boardBorder: '#007ACC'
@@ -154,7 +155,7 @@ export const PRESET_THEMES: UITheme[] = [
       cardHoverBorder: 'rgba(168, 85, 247, 0.55)',
       panelBg: 'rgba(5, 12, 24, 0.92)',
       textMain: '#FDFCF7',
-      textMuted: '#C9A874',
+      textMuted: '#DAC4A0',
       boardLight: '#d4a359',
       boardDark: '#0b1d3a',
       boardBorder: '#a855f7'
@@ -181,7 +182,7 @@ export const PRESET_THEMES: UITheme[] = [
       cardHoverBorder: 'rgba(74, 222, 128, 0.55)',
       panelBg: 'rgba(15, 18, 24, 0.92)',
       textMain: '#F8FAFC',
-      textMuted: 'rgba(226, 232, 240, 0.72)',
+      textMuted: '#C1C5C9',
       boardLight: '#5d6f54', // Survey Corps Green
       boardDark: '#1f232b',  // Weathered Dark Stone
       boardBorder: '#3f4a38' // Wall Iron Rim
@@ -207,7 +208,7 @@ export const PRESET_THEMES: UITheme[] = [
       cardHoverBorder: 'rgba(245, 196, 83, 0.48)',
       panelBg: 'rgba(11, 15, 25, 0.85)',
       textMain: '#FDFCF7',
-      textMuted: '#AEA592',
+      textMuted: '#C6C0B2',
       boardLight: '#DFD0B0', // Sandstone Khaki
       boardDark: '#435433',  // Tactical Olive Green
       boardBorder: '#8C2425' // Jamadani Crimson Red
@@ -233,7 +234,7 @@ export const PRESET_THEMES: UITheme[] = [
       cardHoverBorder: 'rgba(229, 169, 59, 0.55)',
       panelBg: 'rgba(11, 23, 38, 0.90)',
       textMain: '#F8FAFC',
-      textMuted: 'rgba(232, 238, 245, 0.75)',
+      textMuted: '#CED3D9',
       boardLight: '#E8EEF5', // UKH Parchment White
       boardDark: '#1A3B5C',  // UKH Navy Blue
       boardBorder: '#D4AF37' // UKH Gold Border
@@ -259,7 +260,7 @@ export const PRESET_THEMES: UITheme[] = [
       cardHoverBorder: 'rgba(96, 165, 250, 0.35)',
       panelBg: 'rgba(15, 18, 28, 0.75)',
       textMain: '#f8fafc',
-      textMuted: '#ADADAE',
+      textMuted: '#C7C7C7',
       boardLight: '#eeeed2',
       boardDark: '#769656',
       boardBorder: '#4a6333'
@@ -285,7 +286,7 @@ export const PRESET_THEMES: UITheme[] = [
       cardHoverBorder: 'rgba(52, 211, 153, 0.38)',
       panelBg: 'rgba(10, 26, 18, 0.8)',
       textMain: '#ecfdf5',
-      textMuted: '#93B3A3',
+      textMuted: '#B4CABF',
       boardLight: '#eeeed2',
       boardDark: '#769656',
       boardBorder: '#365314'
@@ -311,7 +312,7 @@ export const PRESET_THEMES: UITheme[] = [
       cardHoverBorder: 'rgba(251, 191, 36, 0.40)',
       panelBg: 'rgba(9, 9, 11, 0.9)',
       textMain: '#fffbeb',
-      textMuted: '#B1AA8F',
+      textMuted: '#C8C3B0',
       boardLight: '#fef3c7',
       boardDark: '#b45309',
       boardBorder: '#78350f'
@@ -337,7 +338,7 @@ export const PRESET_THEMES: UITheme[] = [
       cardHoverBorder: 'rgba(236, 72, 153, 0.4)',
       panelBg: 'rgba(20, 14, 38, 0.8)',
       textMain: '#faf5ff',
-      textMuted: '#B1AABC',
+      textMuted: '#C9C4D0',
       boardLight: '#f3e8ff',
       boardDark: '#7e22ce',
       boardBorder: '#581c87'
@@ -363,7 +364,7 @@ export const PRESET_THEMES: UITheme[] = [
       cardHoverBorder: 'rgba(244, 63, 94, 0.40)',
       panelBg: 'rgba(28, 12, 18, 0.82)',
       textMain: '#fff1f2',
-      textMuted: '#BAA7AA',
+      textMuted: '#D0C4C6',
       boardLight: '#ffe4e6',
       boardDark: '#be123c',
       boardBorder: '#881337'
@@ -389,7 +390,7 @@ export const PRESET_THEMES: UITheme[] = [
       cardHoverBorder: 'rgba(56, 189, 248, 0.38)',
       panelBg: 'rgba(10, 24, 38, 0.8)',
       textMain: '#ecfeff',
-      textMuted: '#92B2B8',
+      textMuted: '#B4CACE',
       boardLight: '#e0f2fe',
       boardDark: '#0369a1',
       boardBorder: '#075985'
@@ -415,7 +416,7 @@ export const PRESET_THEMES: UITheme[] = [
       cardHoverBorder: 'rgba(234, 179, 8, 0.45)',
       panelBg: 'rgba(8, 18, 12, 0.85)',
       textMain: '#f0fdf4',
-      textMuted: '#98AE9F',
+      textMuted: '#B7C7BC',
       boardLight: '#dcfce7',
       boardDark: '#15803d',
       boardBorder: '#14532d'
@@ -441,7 +442,7 @@ export const PRESET_THEMES: UITheme[] = [
       cardHoverBorder: 'rgba(255, 255, 255, 0.3)',
       panelBg: 'rgba(18, 18, 22, 0.85)',
       textMain: '#f8fafc',
-      textMuted: '#A7A7A7',
+      textMuted: '#C1C1C1',
       boardLight: '#e2e8f0',
       boardDark: '#475569',
       boardBorder: '#1e293b'
@@ -467,7 +468,7 @@ export const PRESET_THEMES: UITheme[] = [
       cardHoverBorder: 'rgba(108, 99, 255, 0.50)',
       panelBg: 'rgba(10, 12, 26, 0.88)',
       textMain: '#f8fafc',
-      textMuted: '#ABADB2',
+      textMuted: '#C6C7CA',
       boardLight: '#d1d5db',
       boardDark: '#1f2937',
       boardBorder: '#6C63FF'
@@ -493,7 +494,7 @@ export const PRESET_THEMES: UITheme[] = [
       cardHoverBorder: 'rgba(78, 205, 196, 0.55)',
       panelBg: 'rgba(5, 20, 28, 0.88)',
       textMain: '#f0fdfa',
-      textMuted: 'rgba(204, 251, 241, 0.70)',
+      textMuted: '#B3CECB',
       boardLight: '#ccfbf1',
       boardDark: '#0f766e',
       boardBorder: '#14b8a6'
@@ -519,7 +520,7 @@ export const PRESET_THEMES: UITheme[] = [
       cardHoverBorder: 'rgba(255, 107, 107, 0.55)',
       panelBg: 'rgba(28, 10, 18, 0.88)',
       textMain: '#fff5f5',
-      textMuted: 'rgba(255, 227, 227, 0.70)',
+      textMuted: '#D1BEBF',
       boardLight: '#fed7aa',
       boardDark: '#c2410c',
       boardBorder: '#ea580c'
@@ -545,7 +546,7 @@ export const PRESET_THEMES: UITheme[] = [
       cardHoverBorder: 'rgba(56, 189, 248, 0.50)',
       panelBg: 'rgba(4, 18, 36, 0.90)',
       textMain: '#f0f9ff',
-      textMuted: 'rgba(224, 242, 254, 0.70)',
+      textMuted: '#BCC7D0',
       boardLight: '#bae6fd',
       boardDark: '#0369a1',
       boardBorder: '#0284c7'
@@ -571,7 +572,7 @@ export const PRESET_THEMES: UITheme[] = [
       cardHoverBorder: 'rgba(34, 197, 94, 0.50)',
       panelBg: 'rgba(7, 24, 14, 0.90)',
       textMain: '#f0fdf4',
-      textMuted: 'rgba(220, 252, 231, 0.70)',
+      textMuted: '#BDCFC3',
       boardLight: '#dcfce7',
       boardDark: '#166534',
       boardBorder: '#15803d'
@@ -616,7 +617,15 @@ export function generateThemePalette(
   boardBorderHex: string = '#4a6333'
 ): UITheme {
   const id = `custom-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`;
-  
+
+  // Text follows the page colour: dark ink on a light page, white on a dark one,
+  // so a custom theme is readable whatever page colour is chosen
+  const page = parseColor(bgHex) ?? parseColor('#0a0a0c')!;
+  const light = readableOn(page, { r: 255, g: 255, b: 255, a: 1 }, { r: 17, g: 17, b: 20, a: 1 });
+  const darkText = light.r < 128;
+  const textMain = toHex(light);
+  const textMuted = toHex(ensureContrast(mix(light, page, 0.28), page, 4.5));
+
   return {
     id,
     name,
@@ -632,13 +641,13 @@ export function generateThemePalette(
       mesh1: hexToRgba(primaryHex, 0.22),
       mesh2: hexToRgba(secondaryHex, 0.18),
       mesh3: hexToRgba(primaryHex, 0.12),
-      cardBg: hexToRgba('#ffffff', 0.05),
-      cardBorder: hexToRgba(primaryHex, 0.18),
-      cardHoverBg: hexToRgba(primaryHex, 0.10),
-      cardHoverBorder: hexToRgba(primaryHex, 0.40),
-      panelBg: hexToRgba(bgHex, 0.85),
-      textMain: '#ffffff',
-      textMuted: 'rgba(255, 255, 255, 0.65)',
+      cardBg: darkText ? hexToRgba('#ffffff', 0.6) : hexToRgba('#ffffff', 0.06),
+      cardBorder: hexToRgba(primaryHex, 0.22),
+      cardHoverBg: hexToRgba(primaryHex, 0.12),
+      cardHoverBorder: hexToRgba(primaryHex, 0.4),
+      panelBg: hexToRgba(bgHex, 0.95),
+      textMain,
+      textMuted,
       boardLight: boardLightHex,
       boardDark: boardDarkHex,
       boardBorder: boardBorderHex
@@ -690,6 +699,10 @@ export function applyThemeToDOM(theme: UITheme) {
     root.style.setProperty('--glass-panel', c.panelBg);
     root.style.setProperty('--text-main', c.textMain);
     root.style.setProperty('--text-muted', c.textMuted);
+    // Components written against the tokens (navigation, switches, the profile) read them here too
+    const tokens = deriveTokens(theme);
+    applyTokens(root, tokens);
+    appliedTokenNames = Object.keys(tokens.vars);
   } else {
     const tokens = deriveTokens(theme);
     root.setAttribute('data-ui-style', 'apple');

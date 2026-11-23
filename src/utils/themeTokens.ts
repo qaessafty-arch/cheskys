@@ -129,10 +129,10 @@ export function deriveTokens(theme: UITheme): ThemeTokens {
   const accentGrounds = [bg, surface];
   // Accent colours are used as text as often as as fills (links, active tabs, numbers),
   // so the accent itself must read as text (4.5:1) on the page and cards
-  const accentMin = theme.outlined ? 0 : MIN_TEXT;
+  const accentMin = MIN_TEXT;
   const asFill = (raw: RGBA, token: string, label: string) => {
     // a fill that reads as text against the page and cards, and under a readable label
-    let fill = theme.outlined ? raw : ensureContrast(raw, grounds, accentMin);
+    let fill = ensureContrast(raw, grounds, accentMin);
     let on = readableOn(fill, WHITE, INK);
     if (contrast(on, fill) < MIN_TEXT) {
       const [h, s, l] = rgbToHsl(fill);
@@ -156,7 +156,11 @@ export function deriveTokens(theme: UITheme): ThemeTokens {
   // Categorical colours. As with the accent, a colour is used as text as often as a
   // fill, so each one reads as text (4.5:1) on the page, cards and on the faint
   // tint of any other category colour, with a readable label colour for use as a fill.
-  const tintGrounds = CATEGORY_NAMES.map(n => mix(surface, parseColor(CATEGORY_BASE[n][mode === 'dark' ? 0 : 1])!, 0.3));
+  const tintGrounds = [
+    ...CATEGORY_NAMES.map(n => mix(surface, parseColor(CATEGORY_BASE[n][mode === 'dark' ? 0 : 1])!, 0.3)),
+    mix(surface, accent.fill, 0.3),
+    mix(surface, accent2.fill, 0.3),
+  ];
   const category: Record<string, { fill: RGBA; text: RGBA; on: RGBA }> = {};
   for (const name of CATEGORY_NAMES) {
     if (name === 'blue') {

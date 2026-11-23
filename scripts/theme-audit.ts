@@ -11,6 +11,7 @@ for (const t of PRESET_THEMES) {
   const d = deriveTokens(t);
   const bad = d.rawChecks.filter(c => !c.pass && c.id !== 'accent-text'); // accent-as-text is derived, not a flaw
   const finalBad = d.checks.filter(c => !c.pass);
+  if (t.outlined) d.adjustments.length = 0; // its accent is drawn with outlines; the token copy is only for token-based components
   if (bad.length || finalBad.length) failing++;
   console.log(`\n${t.id} (${d.mode}) ${bad.length ? 'AS WRITTEN: ' + bad.map(c => `${c.label} ${c.ratio}<${c.min}`).join('; ') : 'ok as written'}${finalBad.length ? '  STILL FAILING: ' + finalBad.map(c => c.label).join(', ') : ''}`);
   for (const a of d.adjustments) console.log(`   moved ${a.token} ${a.from} -> ${a.to}`);

@@ -30,7 +30,7 @@ const parseColor = makeParseColor({ brand: BRAND, varAccent: '[#f5c453]' });
 
 // Dark, readable version of a hue for text on a light background
 function readableHue(h, s) {
-  const l = h >= 75 && h < 200 ? 0.28 : h >= 20 && h < 75 ? 0.32 : 0.42;
+  const l = h >= 20 && h < 200 ? 0.22 : 0.32; // dark enough to read on white and on the faint tints
   return hsl(h, clamp(s, 0.65, 0.9), l);
 }
 
