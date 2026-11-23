@@ -2,7 +2,7 @@
  * Remaps the hard-coded colour utilities used in src/ onto the theme's semantic
  * tokens (--ds-*, derived and contrast-checked by src/utils/themeTokens.ts),
  * so any theme renders through the same rules.
- * 788 utilities scanned, 4 skipped (unsupported variants).
+ * 767 utilities scanned, 4 skipped (unsupported variants).
  */
 
 /* ---- dark ---- */
@@ -66,12 +66,6 @@
 }
 
 [data-ui-style='apple'][data-color-mode='dark'] :is(
-  [class~="from-[#FFD700]/10"]
-):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
-  background-color: color-mix(in srgb, var(--ds-c-yellow) 10%, transparent);
-}
-
-[data-ui-style='apple'][data-color-mode='dark'] :is(
   [class~="from-yellow-300/30"]
 ):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
   background-color: color-mix(in srgb, var(--ds-c-yellow) 30%, transparent);
@@ -84,8 +78,7 @@
 }
 
 [data-ui-style='apple'][data-color-mode='dark'] :is(
-  [class~="from-amber-950/40"],
-  [class~="from-slate-800/40"]
+  [class~="from-amber-950/40"]
 ):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
   background-color: color-mix(in srgb, var(--ds-surface) 40%, transparent);
 }
@@ -169,6 +162,8 @@
   [class~="from-[#F5C453]"],
   [class~="from-[#F5C453]/20"],
   [class~="from-[#F5C453]/40"],
+  [class~="from-[#FFD700]"],
+  [class~="from-[#FFD700]/10"],
   [class~="from-[var(--primary-accent)]"],
   [class~="from-[var(--primary-accent)]/20"],
   [class~="from-blue-500"],
@@ -218,7 +213,6 @@
 }
 
 [data-ui-style='apple'][data-color-mode='dark'] :is(
-  [class~="from-[#FFD700]"],
   [class~="from-amber-400"]
 ):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
   background-color: var(--ds-c-yellow);
@@ -241,6 +235,7 @@
 [data-ui-style='apple'][data-color-mode='dark'] :is(
   [class~="bg-[#F59E0B]/10"],
   [class~="bg-[#F5C453]/10"],
+  [class~="bg-[#FFD700]/10"],
   [class~="bg-blue-500/10"]
 ):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
   background-color: color-mix(in srgb, var(--ds-c-blue) 10%, transparent);
@@ -296,6 +291,7 @@
 
 [data-ui-style='apple'][data-color-mode='dark'] :is(
   [class~="bg-[#F59E0B]/5"],
+  [class~="bg-[#FFD700]/5"],
   [class~="bg-blue-500/5"]
 ):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
   background-color: color-mix(in srgb, var(--ds-c-blue) 5%, transparent);
@@ -492,7 +488,6 @@
 }
 
 [data-ui-style='apple'][data-color-mode='dark'] :is(
-  [class~="bg-[#FFD700]/10"],
   [class~="bg-amber-400/10"],
   [class~="bg-yellow-500/10"]
 ):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
@@ -519,12 +514,6 @@
   [class~="bg-yellow-400/40"]
 ):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
   background-color: color-mix(in srgb, var(--ds-c-yellow) 30%, transparent);
-}
-
-[data-ui-style='apple'][data-color-mode='dark'] :is(
-  [class~="bg-[#FFD700]/5"]
-):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
-  background-color: color-mix(in srgb, var(--ds-c-yellow) 5%, transparent);
 }
 
 [data-ui-style='apple'][data-color-mode='dark'] :is(
@@ -583,7 +572,6 @@
   [class~="bg-amber-950/80"],
   [class~="bg-emerald-950/80"],
   [class~="bg-rose-950/80"],
-  [class~="bg-slate-800/80"],
   [class~="bg-slate-900/80"]
 ):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
   background-color: color-mix(in srgb, var(--ds-surface) 80%, transparent);
@@ -593,22 +581,9 @@
   [class~="bg-[#0F172A]/90"],
   [class~="bg-[#161c12]/90"],
   [class~="bg-emerald-950/90"],
-  [class~="bg-slate-800/90"],
-  [class~="bg-slate-900/90"]
+  [class~="bg-slate-800/90"]
 ):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
   background-color: color-mix(in srgb, var(--ds-surface) 90%, transparent);
-}
-
-[data-ui-style='apple'][data-color-mode='dark'] :is(
-  [class~="bg-slate-900/95"]
-):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
-  background-color: color-mix(in srgb, var(--ds-surface) 95%, transparent);
-}
-
-[data-ui-style='apple'][data-color-mode='dark'] :is(
-  [class~="bg-slate-700/30"]
-):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
-  background-color: color-mix(in srgb, var(--ds-surface-2) 30%, transparent);
 }
 
 [data-ui-style='apple'][data-color-mode='dark'] :is(
@@ -705,8 +680,7 @@
 }
 
 [data-ui-style='apple'][data-color-mode='dark'] :is(
-  [class~="bg-black/60"],
-  [class~="bg-slate-950/60"]
+  [class~="bg-black/60"]
 ):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
   background-color: rgb(0 0 0 / 0.6);
 }
@@ -745,8 +719,7 @@
 }
 
 [data-ui-style='apple'][data-color-mode='dark'] :is(
-  [class~="bg-[#0d1117]/95"],
-  [class~="bg-slate-950/95"]
+  [class~="bg-[#0d1117]/95"]
 ):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
   background-color: rgb(0 0 0 / 0.95);
 }
@@ -772,6 +745,7 @@
   [class~="bg-[#5B8CFF]"],
   [class~="bg-[#F59E0B]"],
   [class~="bg-[#F5C453]"],
+  [class~="bg-[#FFD700]"],
   [class~="bg-blue-400/75"],
   [class~="bg-blue-500"],
   [class~="bg-blue-600"]
@@ -849,7 +823,6 @@
 }
 
 [data-ui-style='apple'][data-color-mode='dark'] :is(
-  [class~="bg-[#FFD700]"],
   [class~="bg-amber-400"],
   [class~="bg-yellow-400"],
   [class~="bg-yellow-500"]
@@ -859,8 +832,7 @@
 
 [data-ui-style='apple'][data-color-mode='dark'] :is(
   [class~="bg-[#4A5D43]"],
-  [class~="bg-[#4E5768]"],
-  [class~="bg-slate-600"]
+  [class~="bg-[#4E5768]"]
 ):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
   background-color: var(--ds-elevated);
 }
@@ -889,7 +861,6 @@
   [class~="bg-[#1e293b]"],
   [class~="bg-[#1f232b]"],
   [class~="bg-[#2a3028]"],
-  [class~="bg-amber-950"],
   [class~="bg-emerald-950"],
   [class~="bg-sky-950"],
   [class~="bg-slate-800"],
@@ -937,6 +908,7 @@
   [class~="text-[#F5C453]/40"],
   [class~="text-[#F5C453]/70"],
   [class~="text-[#F5C453]/90"],
+  [class~="text-[#FFD700]"],
   [class~="text-[var(--primary-accent)]"],
   [class~="text-blue-200"],
   [class~="text-blue-300"],
@@ -1028,7 +1000,6 @@
 
 [data-ui-style='apple'][data-color-mode='dark'] :is(
   [class~="text-[#FACC15]"],
-  [class~="text-[#FFD700]"],
   [class~="text-amber-200"],
   [class~="text-amber-200/60"],
   [class~="text-amber-300"],
@@ -1162,6 +1133,7 @@
   [class~="border-[#F59E0B]/20"],
   [class~="border-[#F5C453]/20"],
   [class~="border-[#F5C453]/25"],
+  [class~="border-[#FFD700]/20"],
   [class~="border-blue-500/20"]
 ):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
   border-color: color-mix(in srgb, var(--ds-c-blue) 25%, transparent);
@@ -1170,6 +1142,7 @@
 [data-ui-style='apple'][data-color-mode='dark'] :is(
   [class~="border-[#F59E0B]/30"],
   [class~="border-[#F5C453]/30"],
+  [class~="border-[#FFD700]/30"],
   [class~="border-[var(--primary-accent)]/30"],
   [class~="border-blue-500/30"]
 ):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
@@ -1203,8 +1176,10 @@
   [class~="border-[#F59E0B]"],
   [class~="border-[#F5C453]"],
   [class~="border-[#F5C453]/60"],
+  [class~="border-[#FFD700]"],
   [class~="border-blue-400"],
   [class~="border-blue-400/75"],
+  [class~="border-l-[#FFD700]"],
   [class~="border-t-[#F59E0B]"]
 ):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
   border-color: color-mix(in srgb, var(--ds-c-blue) 60%, transparent);
@@ -1234,7 +1209,6 @@
 }
 
 [data-ui-style='apple'][data-color-mode='dark'] :is(
-  [class~="border-sky-300"],
   [class~="border-sky-400"]
 ):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
   border-color: color-mix(in srgb, var(--ds-c-cyan) 60%, transparent);
@@ -1416,14 +1390,12 @@
 }
 
 [data-ui-style='apple'][data-color-mode='dark'] :is(
-  [class~="border-[#FFD700]/20"],
   [class~="border-amber-400/20"]
 ):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
   border-color: color-mix(in srgb, var(--ds-c-yellow) 25%, transparent);
 }
 
 [data-ui-style='apple'][data-color-mode='dark'] :is(
-  [class~="border-[#FFD700]/30"],
   [class~="border-amber-400/30"],
   [class~="border-yellow-400/30"],
   [class~="border-yellow-500/30"]
@@ -1449,10 +1421,8 @@
 [data-ui-style='apple'][data-color-mode='dark'] :is(
   [class~="border-[#D4AF37]"],
   [class~="border-[#FACC15]/80"],
-  [class~="border-[#FFD700]"],
   [class~="border-amber-300"],
   [class~="border-amber-400"],
-  [class~="border-l-[#FFD700]"],
   [class~="border-yellow-300"],
   [class~="border-yellow-400"]
 ):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
@@ -1496,14 +1466,9 @@
   [class~="border-slate-300"],
   [class~="border-slate-400/50"],
   [class~="border-slate-500/30"],
-  [class~="border-slate-600/30"],
   [class~="border-slate-600/50"],
   [class~="border-slate-700"],
-  [class~="border-slate-700/60"],
   [class~="border-slate-700/80"],
-  [class~="border-slate-800"],
-  [class~="border-slate-800/80"],
-  [class~="border-slate-900"],
   [class~="border-slate-900/45"],
   [class~="border-white"],
   [class~="border-white/30"],
@@ -1515,12 +1480,6 @@
 }
 
 [data-ui-style='apple'][data-color-mode='dark'] :is(
-  [class~="ring-[#F5C453]/20"]
-):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
-  --tw-ring-color: color-mix(in srgb, var(--ds-c-blue) 25%, transparent);
-}
-
-[data-ui-style='apple'][data-color-mode='dark'] :is(
   [class~="ring-[#F5C453]/40"]
 ):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
   --tw-ring-color: color-mix(in srgb, var(--ds-c-blue) 40%, transparent);
@@ -1528,7 +1487,8 @@
 
 [data-ui-style='apple'][data-color-mode='dark'] :is(
   [class~="ring-[#F59E0B]/50"],
-  [class~="ring-[#F5C453]/50"]
+  [class~="ring-[#F5C453]/50"],
+  [class~="ring-[#FFD700]/50"]
 ):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
   --tw-ring-color: color-mix(in srgb, var(--ds-c-blue) 50%, transparent);
 }
@@ -1562,12 +1522,6 @@
   [class~="ring-amber-400/40"]
 ):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
   --tw-ring-color: color-mix(in srgb, var(--ds-c-yellow) 40%, transparent);
-}
-
-[data-ui-style='apple'][data-color-mode='dark'] :is(
-  [class~="ring-[#FFD700]/50"]
-):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
-  --tw-ring-color: color-mix(in srgb, var(--ds-c-yellow) 50%, transparent);
 }
 
 [data-ui-style='apple'][data-color-mode='dark'] :is(
@@ -1641,12 +1595,6 @@
   [class~="group-hover:bg-amber-500/10"]
 ):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
   background-color: color-mix(in srgb, var(--ds-c-orange) 10%, transparent);
-}
-
-[data-ui-style='apple'][data-color-mode='dark'] :is(
-  [class~="active:bg-slate-700"]
-):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)):active {
-  background-color: var(--ds-surface-2);
 }
 
 [data-ui-style='apple'][data-color-mode='dark'] :is(
@@ -1741,12 +1689,6 @@
   [class~="hover:bg-emerald-950/20"]
 ):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)):hover {
   background-color: color-mix(in srgb, var(--ds-surface) 20%, transparent);
-}
-
-[data-ui-style='apple'][data-color-mode='dark'] :is(
-  [class~="hover:bg-slate-800/60"]
-):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)):hover {
-  background-color: color-mix(in srgb, var(--ds-surface) 60%, transparent);
 }
 
 [data-ui-style='apple'][data-color-mode='dark'] :is(
@@ -1908,8 +1850,7 @@
 
 [data-ui-style='apple'][data-color-mode='dark'] :is(
   [class~="hover:bg-[#2D3748]"],
-  [class~="hover:bg-[#435433]"],
-  [class~="hover:bg-slate-700"]
+  [class~="hover:bg-[#435433]"]
 ):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)):hover {
   background-color: var(--ds-surface-2);
 }
@@ -1965,7 +1906,6 @@
 }
 
 [data-ui-style='apple'][data-color-mode='dark'] :is(
-  [class~="placeholder:text-slate-500"],
   [class~="placeholder:text-white/20"],
   [class~="placeholder:text-white/30"],
   [class~="placeholder:text-white/40"]
@@ -2173,7 +2113,6 @@
 
 [data-ui-style='apple'][data-color-mode='dark'] :is(
   [class~="hover:border-[#1F293D]"],
-  [class~="hover:border-slate-700"],
   [class~="hover:border-white/30"],
   [class~="hover:border-white/40"]
 ):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)):hover {
@@ -2247,12 +2186,6 @@
 }
 
 [data-ui-style='apple'][data-color-mode='light'] :is(
-  [class~="from-[#FFD700]/10"]
-):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
-  background-color: color-mix(in srgb, var(--ds-c-yellow) 10%, transparent);
-}
-
-[data-ui-style='apple'][data-color-mode='light'] :is(
   [class~="from-yellow-300/30"]
 ):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
   background-color: color-mix(in srgb, var(--ds-c-yellow) 30%, transparent);
@@ -2272,8 +2205,7 @@
 }
 
 [data-ui-style='apple'][data-color-mode='light'] :is(
-  [class~="from-amber-950/40"],
-  [class~="from-slate-800/40"]
+  [class~="from-amber-950/40"]
 ):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
   background-color: color-mix(in srgb, var(--ds-text) 5%, transparent);
 }
@@ -2301,6 +2233,8 @@
   [class~="from-[#F5C453]"],
   [class~="from-[#F5C453]/20"],
   [class~="from-[#F5C453]/40"],
+  [class~="from-[#FFD700]"],
+  [class~="from-[#FFD700]/10"],
   [class~="from-[var(--primary-accent)]"],
   [class~="from-[var(--primary-accent)]/20"],
   [class~="from-blue-500"],
@@ -2350,7 +2284,6 @@
 }
 
 [data-ui-style='apple'][data-color-mode='light'] :is(
-  [class~="from-[#FFD700]"],
   [class~="from-amber-400"]
 ):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
   background-color: var(--ds-c-yellow);
@@ -2387,6 +2320,7 @@
 [data-ui-style='apple'][data-color-mode='light'] :is(
   [class~="bg-[#F59E0B]/10"],
   [class~="bg-[#F5C453]/10"],
+  [class~="bg-[#FFD700]/10"],
   [class~="bg-blue-500/10"]
 ):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
   background-color: color-mix(in srgb, var(--ds-c-blue) 10%, transparent);
@@ -2442,6 +2376,7 @@
 
 [data-ui-style='apple'][data-color-mode='light'] :is(
   [class~="bg-[#F59E0B]/5"],
+  [class~="bg-[#FFD700]/5"],
   [class~="bg-blue-500/5"]
 ):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
   background-color: color-mix(in srgb, var(--ds-c-blue) 8%, transparent);
@@ -2633,7 +2568,6 @@
 }
 
 [data-ui-style='apple'][data-color-mode='light'] :is(
-  [class~="bg-[#FFD700]/10"],
   [class~="bg-amber-400/10"],
   [class~="bg-yellow-500/10"]
 ):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
@@ -2663,12 +2597,6 @@
 }
 
 [data-ui-style='apple'][data-color-mode='light'] :is(
-  [class~="bg-[#FFD700]/5"]
-):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
-  background-color: color-mix(in srgb, var(--ds-c-yellow) 8%, transparent);
-}
-
-[data-ui-style='apple'][data-color-mode='light'] :is(
   [class~="bg-[#0B0F19]/20"],
   [class~="bg-[#1D1D1F]/22"],
   [class~="bg-[#1D1D1F]/25"],
@@ -2684,7 +2612,6 @@
 
 [data-ui-style='apple'][data-color-mode='light'] :is(
   [class~="bg-black/30"],
-  [class~="bg-slate-700/30"],
   [class~="bg-slate-900/35"],
   [class~="bg-white/[0.06]"]
 ):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
@@ -2717,7 +2644,6 @@
   [class~="bg-slate-700/50"],
   [class~="bg-slate-800/50"],
   [class~="bg-slate-900/60"],
-  [class~="bg-slate-950/60"],
   [class~="bg-white/10"]
 ):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
   background-color: color-mix(in srgb, var(--ds-text) 6%, transparent);
@@ -2748,6 +2674,7 @@
   [class~="bg-[#5B8CFF]"],
   [class~="bg-[#F59E0B]"],
   [class~="bg-[#F5C453]"],
+  [class~="bg-[#FFD700]"],
   [class~="bg-blue-400/75"],
   [class~="bg-blue-500"],
   [class~="bg-blue-600"]
@@ -2825,7 +2752,6 @@
 }
 
 [data-ui-style='apple'][data-color-mode='light'] :is(
-  [class~="bg-[#FFD700]"],
   [class~="bg-amber-400"],
   [class~="bg-yellow-400"],
   [class~="bg-yellow-500"]
@@ -2888,7 +2814,6 @@
   [class~="bg-[#e8ebf0]"],
   [class~="bg-[#eeeed2]"],
   [class~="bg-[#f0d9b5]"],
-  [class~="bg-amber-950"],
   [class~="bg-amber-950/80"],
   [class~="bg-black"],
   [class~="bg-black/70"],
@@ -2902,18 +2827,13 @@
   [class~="bg-rose-950/80"],
   [class~="bg-sky-950"],
   [class~="bg-slate-300"],
-  [class~="bg-slate-600"],
   [class~="bg-slate-700"],
   [class~="bg-slate-800"],
-  [class~="bg-slate-800/80"],
   [class~="bg-slate-800/90"],
   [class~="bg-slate-900"],
   [class~="bg-slate-900/80"],
-  [class~="bg-slate-900/90"],
-  [class~="bg-slate-900/95"],
   [class~="bg-slate-950"],
   [class~="bg-slate-950/80"],
-  [class~="bg-slate-950/95"],
   [class~="bg-white"]
 ):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
   background-color: var(--ds-surface);
@@ -2928,6 +2848,7 @@
   [class~="text-[#F5C453]/40"],
   [class~="text-[#F5C453]/70"],
   [class~="text-[#F5C453]/90"],
+  [class~="text-[#FFD700]"],
   [class~="text-[var(--primary-accent)]"],
   [class~="text-blue-200"],
   [class~="text-blue-300"],
@@ -3019,7 +2940,6 @@
 
 [data-ui-style='apple'][data-color-mode='light'] :is(
   [class~="text-[#FACC15]"],
-  [class~="text-[#FFD700]"],
   [class~="text-amber-200"],
   [class~="text-amber-200/60"],
   [class~="text-amber-300"],
@@ -3150,6 +3070,8 @@
   [class~="border-[#F5C453]/20"],
   [class~="border-[#F5C453]/25"],
   [class~="border-[#F5C453]/30"],
+  [class~="border-[#FFD700]/20"],
+  [class~="border-[#FFD700]/30"],
   [class~="border-[var(--primary-accent)]/30"],
   [class~="border-blue-500/20"],
   [class~="border-blue-500/30"]
@@ -3189,8 +3111,10 @@
   [class~="border-[#52673A]"],
   [class~="border-[#F59E0B]"],
   [class~="border-[#F5C453]"],
+  [class~="border-[#FFD700]"],
   [class~="border-blue-400"],
   [class~="border-blue-400/75"],
+  [class~="border-l-[#FFD700]"],
   [class~="border-t-[#F59E0B]"]
 ):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
   border-color: color-mix(in srgb, var(--ds-c-blue) 70%, transparent);
@@ -3220,7 +3144,6 @@
 }
 
 [data-ui-style='apple'][data-color-mode='light'] :is(
-  [class~="border-sky-300"],
   [class~="border-sky-400"]
 ):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
   border-color: color-mix(in srgb, var(--ds-c-cyan) 70%, transparent);
@@ -3387,8 +3310,6 @@
 }
 
 [data-ui-style='apple'][data-color-mode='light'] :is(
-  [class~="border-[#FFD700]/20"],
-  [class~="border-[#FFD700]/30"],
   [class~="border-amber-400/20"],
   [class~="border-amber-400/30"],
   [class~="border-yellow-400/30"],
@@ -3415,10 +3336,8 @@
 [data-ui-style='apple'][data-color-mode='light'] :is(
   [class~="border-[#D4AF37]"],
   [class~="border-[#FACC15]/80"],
-  [class~="border-[#FFD700]"],
   [class~="border-amber-300"],
   [class~="border-amber-400"],
-  [class~="border-l-[#FFD700]"],
   [class~="border-yellow-300"],
   [class~="border-yellow-400"]
 ):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
@@ -3462,14 +3381,9 @@
   [class~="border-slate-300"],
   [class~="border-slate-400/50"],
   [class~="border-slate-500/30"],
-  [class~="border-slate-600/30"],
   [class~="border-slate-600/50"],
   [class~="border-slate-700"],
-  [class~="border-slate-700/60"],
   [class~="border-slate-700/80"],
-  [class~="border-slate-800"],
-  [class~="border-slate-800/80"],
-  [class~="border-slate-900"],
   [class~="border-slate-900/45"],
   [class~="border-white"],
   [class~="border-white/30"],
@@ -3481,12 +3395,6 @@
 }
 
 [data-ui-style='apple'][data-color-mode='light'] :is(
-  [class~="ring-[#F5C453]/20"]
-):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
-  --tw-ring-color: color-mix(in srgb, var(--ds-c-blue) 30%, transparent);
-}
-
-[data-ui-style='apple'][data-color-mode='light'] :is(
   [class~="ring-[#F5C453]/40"]
 ):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
   --tw-ring-color: color-mix(in srgb, var(--ds-c-blue) 40%, transparent);
@@ -3494,7 +3402,8 @@
 
 [data-ui-style='apple'][data-color-mode='light'] :is(
   [class~="ring-[#F59E0B]/50"],
-  [class~="ring-[#F5C453]/50"]
+  [class~="ring-[#F5C453]/50"],
+  [class~="ring-[#FFD700]/50"]
 ):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
   --tw-ring-color: color-mix(in srgb, var(--ds-c-blue) 50%, transparent);
 }
@@ -3533,12 +3442,6 @@
   [class~="ring-amber-400/40"]
 ):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
   --tw-ring-color: color-mix(in srgb, var(--ds-c-yellow) 40%, transparent);
-}
-
-[data-ui-style='apple'][data-color-mode='light'] :is(
-  [class~="ring-[#FFD700]/50"]
-):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
-  --tw-ring-color: color-mix(in srgb, var(--ds-c-yellow) 50%, transparent);
 }
 
 [data-ui-style='apple'][data-color-mode='light'] :is(
@@ -3612,12 +3515,6 @@
   [class~="group-hover:bg-amber-500/10"]
 ):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
   background-color: color-mix(in srgb, var(--ds-c-orange) 10%, transparent);
-}
-
-[data-ui-style='apple'][data-color-mode='light'] :is(
-  [class~="active:bg-slate-700"]
-):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)):active {
-  background-color: var(--ds-surface);
 }
 
 [data-ui-style='apple'][data-color-mode='light'] :is(
@@ -3733,7 +3630,6 @@
 
 [data-ui-style='apple'][data-color-mode='light'] :is(
   [class~="hover:bg-black/60"],
-  [class~="hover:bg-slate-800/60"],
   [class~="hover:bg-white/10"]
 ):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)):hover {
   background-color: color-mix(in srgb, var(--ds-text) 6%, transparent);
@@ -3825,7 +3721,6 @@
   [class~="hover:bg-black/70"],
   [class~="hover:bg-emerald-900/80"],
   [class~="hover:bg-slate-100"],
-  [class~="hover:bg-slate-700"],
   [class~="hover:bg-slate-900/80"],
   [class~="hover:bg-white"]
 ):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)):hover {
@@ -3876,7 +3771,6 @@
 }
 
 [data-ui-style='apple'][data-color-mode='light'] :is(
-  [class~="placeholder:text-slate-500"],
   [class~="placeholder:text-white/20"],
   [class~="placeholder:text-white/30"],
   [class~="placeholder:text-white/40"]
@@ -4094,7 +3988,6 @@
 
 [data-ui-style='apple'][data-color-mode='light'] :is(
   [class~="hover:border-[#1F293D]"],
-  [class~="hover:border-slate-700"],
   [class~="hover:border-white/30"],
   [class~="hover:border-white/40"]
 ):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)):hover {
@@ -4117,6 +4010,7 @@
   [class~="bg-[#5B8CFF]"],
   [class~="bg-[#F59E0B]"],
   [class~="bg-[#F5C453]"],
+  [class~="bg-[#FFD700]"],
   [class~="bg-blue-400/75"],
   [class~="bg-blue-500"],
   [class~="bg-blue-600"],
@@ -4127,11 +4021,13 @@
   [class~="from-[#F5C453]"],
   [class~="from-[#F5C453]/20"],
   [class~="from-[#F5C453]/40"],
+  [class~="from-[#FFD700]"],
+  [class~="from-[#FFD700]/10"],
   [class~="from-[var(--primary-accent)]"],
   [class~="from-[var(--primary-accent)]/20"],
   [class~="from-blue-500"],
   [class~="from-blue-600"]
-):is([class~="text-[#05070A]"], [class~="text-[#0B0B0B]"], [class~="text-[#0B0F19]"], [class~="text-[#0D1117]"], [class~="text-[#0b1d3a]"], [class~="text-[#10140e]"], [class~="text-[#161c12]"], [class~="text-[#1C221A]"], [class~="text-[#435433]"], [class~="text-[#4A5D43]"], [class~="text-[#52525b]"], [class~="text-[#E8EEF5]"], [class~="text-[#F0E9DA]"], [class~="text-[#F2F3F5]"], [class~="text-[#FDFCF7]"], [class~="text-[#dee3e6]"], [class~="text-[#e8ebf0]"], [class~="text-[#eeeed2]"], [class~="text-amber-100"], [class~="text-black"], [class~="text-emerald-100"], [class~="text-purple-100"], [class~="text-purple-200"], [class~="text-red-200"], [class~="text-rose-200"], [class~="text-sky-100"], [class~="text-slate-100"], [class~="text-slate-200"], [class~="text-slate-600"], [class~="text-slate-700"], [class~="text-slate-900"], [class~="text-slate-950"], [class~="text-white"], [class~="text-white/85"], [class~="text-white/90"]):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
+):is([class~="text-[#05070A]"], [class~="text-[#0B0B0B]"], [class~="text-[#0B0F19]"], [class~="text-[#0D1117]"], [class~="text-[#0b1d3a]"], [class~="text-[#10140e]"], [class~="text-[#161c12]"], [class~="text-[#1C221A]"], [class~="text-[#435433]"], [class~="text-[#4A5D43]"], [class~="text-[#52525b]"], [class~="text-[#E8EEF5]"], [class~="text-[#F0E9DA]"], [class~="text-[#F2F3F5]"], [class~="text-[#FDFCF7]"], [class~="text-[#dee3e6]"], [class~="text-[#e8ebf0]"], [class~="text-[#eeeed2]"], [class~="text-amber-100"], [class~="text-black"], [class~="text-emerald-100"], [class~="text-purple-100"], [class~="text-purple-200"], [class~="text-red-200"], [class~="text-rose-200"], [class~="text-sky-100"], [class~="text-slate-100"], [class~="text-slate-200"], [class~="text-slate-600"], [class~="text-slate-700"], [class~="text-slate-900"], [class~="text-slate-950"], [class~="text-white"], [class~="text-white/85"], [class~="text-white/90"], [class~="text-[#0f3460]"], [class~="text-[#1A3B5C]"], [class~="text-[#5865F2]"], [class~="text-[#F59E0B]"], [class~="text-[#F5C453]"], [class~="text-[#F5C453]/40"], [class~="text-[#F5C453]/70"], [class~="text-[#F5C453]/90"], [class~="text-[#FFD700]"], [class~="text-[var(--primary-accent)]"], [class~="text-blue-200"], [class~="text-blue-300"], [class~="text-blue-400"], [class~="text-blue-500"], [class~="text-indigo-400"]):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode] :is(
   [class~="bg-[#1A3B5C]"],
   [class~="bg-[#52673A]"],
@@ -4140,6 +4036,7 @@
   [class~="bg-[#5B8CFF]"],
   [class~="bg-[#F59E0B]"],
   [class~="bg-[#F5C453]"],
+  [class~="bg-[#FFD700]"],
   [class~="bg-blue-400/75"],
   [class~="bg-blue-500"],
   [class~="bg-blue-600"],
@@ -4150,11 +4047,13 @@
   [class~="from-[#F5C453]"],
   [class~="from-[#F5C453]/20"],
   [class~="from-[#F5C453]/40"],
+  [class~="from-[#FFD700]"],
+  [class~="from-[#FFD700]/10"],
   [class~="from-[var(--primary-accent)]"],
   [class~="from-[var(--primary-accent)]/20"],
   [class~="from-blue-500"],
   [class~="from-blue-600"]
-) :is([class~="text-[#05070A]"], [class~="text-[#0B0B0B]"], [class~="text-[#0B0F19]"], [class~="text-[#0D1117]"], [class~="text-[#0b1d3a]"], [class~="text-[#10140e]"], [class~="text-[#161c12]"], [class~="text-[#1C221A]"], [class~="text-[#435433]"], [class~="text-[#4A5D43]"], [class~="text-[#52525b]"], [class~="text-[#E8EEF5]"], [class~="text-[#F0E9DA]"], [class~="text-[#F2F3F5]"], [class~="text-[#FDFCF7]"], [class~="text-[#dee3e6]"], [class~="text-[#e8ebf0]"], [class~="text-[#eeeed2]"], [class~="text-amber-100"], [class~="text-black"], [class~="text-emerald-100"], [class~="text-purple-100"], [class~="text-purple-200"], [class~="text-red-200"], [class~="text-rose-200"], [class~="text-sky-100"], [class~="text-slate-100"], [class~="text-slate-200"], [class~="text-slate-600"], [class~="text-slate-700"], [class~="text-slate-900"], [class~="text-slate-950"], [class~="text-white"], [class~="text-white/85"], [class~="text-white/90"]):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
+) :is([class~="text-[#05070A]"], [class~="text-[#0B0B0B]"], [class~="text-[#0B0F19]"], [class~="text-[#0D1117]"], [class~="text-[#0b1d3a]"], [class~="text-[#10140e]"], [class~="text-[#161c12]"], [class~="text-[#1C221A]"], [class~="text-[#435433]"], [class~="text-[#4A5D43]"], [class~="text-[#52525b]"], [class~="text-[#E8EEF5]"], [class~="text-[#F0E9DA]"], [class~="text-[#F2F3F5]"], [class~="text-[#FDFCF7]"], [class~="text-[#dee3e6]"], [class~="text-[#e8ebf0]"], [class~="text-[#eeeed2]"], [class~="text-amber-100"], [class~="text-black"], [class~="text-emerald-100"], [class~="text-purple-100"], [class~="text-purple-200"], [class~="text-red-200"], [class~="text-rose-200"], [class~="text-sky-100"], [class~="text-slate-100"], [class~="text-slate-200"], [class~="text-slate-600"], [class~="text-slate-700"], [class~="text-slate-900"], [class~="text-slate-950"], [class~="text-white"], [class~="text-white/85"], [class~="text-white/90"], [class~="text-[#0f3460]"], [class~="text-[#1A3B5C]"], [class~="text-[#5865F2]"], [class~="text-[#F59E0B]"], [class~="text-[#F5C453]"], [class~="text-[#F5C453]/40"], [class~="text-[#F5C453]/70"], [class~="text-[#F5C453]/90"], [class~="text-[#FFD700]"], [class~="text-[var(--primary-accent)]"], [class~="text-blue-200"], [class~="text-blue-300"], [class~="text-blue-400"], [class~="text-blue-500"], [class~="text-indigo-400"]):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
   color: var(--ds-c-blue-on);
 }
 
@@ -4163,13 +4062,13 @@
   [class~="bg-sky-500"],
   [class~="bg-sky-600"],
   [class~="from-sky-500"]
-):is([class~="text-[#05070A]"], [class~="text-[#0B0B0B]"], [class~="text-[#0B0F19]"], [class~="text-[#0D1117]"], [class~="text-[#0b1d3a]"], [class~="text-[#10140e]"], [class~="text-[#161c12]"], [class~="text-[#1C221A]"], [class~="text-[#435433]"], [class~="text-[#4A5D43]"], [class~="text-[#52525b]"], [class~="text-[#E8EEF5]"], [class~="text-[#F0E9DA]"], [class~="text-[#F2F3F5]"], [class~="text-[#FDFCF7]"], [class~="text-[#dee3e6]"], [class~="text-[#e8ebf0]"], [class~="text-[#eeeed2]"], [class~="text-amber-100"], [class~="text-black"], [class~="text-emerald-100"], [class~="text-purple-100"], [class~="text-purple-200"], [class~="text-red-200"], [class~="text-rose-200"], [class~="text-sky-100"], [class~="text-slate-100"], [class~="text-slate-200"], [class~="text-slate-600"], [class~="text-slate-700"], [class~="text-slate-900"], [class~="text-slate-950"], [class~="text-white"], [class~="text-white/85"], [class~="text-white/90"]):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
+):is([class~="text-[#05070A]"], [class~="text-[#0B0B0B]"], [class~="text-[#0B0F19]"], [class~="text-[#0D1117]"], [class~="text-[#0b1d3a]"], [class~="text-[#10140e]"], [class~="text-[#161c12]"], [class~="text-[#1C221A]"], [class~="text-[#435433]"], [class~="text-[#4A5D43]"], [class~="text-[#52525b]"], [class~="text-[#E8EEF5]"], [class~="text-[#F0E9DA]"], [class~="text-[#F2F3F5]"], [class~="text-[#FDFCF7]"], [class~="text-[#dee3e6]"], [class~="text-[#e8ebf0]"], [class~="text-[#eeeed2]"], [class~="text-amber-100"], [class~="text-black"], [class~="text-emerald-100"], [class~="text-purple-100"], [class~="text-purple-200"], [class~="text-red-200"], [class~="text-rose-200"], [class~="text-sky-100"], [class~="text-slate-100"], [class~="text-slate-200"], [class~="text-slate-600"], [class~="text-slate-700"], [class~="text-slate-900"], [class~="text-slate-950"], [class~="text-white"], [class~="text-white/85"], [class~="text-white/90"], [class~="text-[#0088cc]"], [class~="text-[#1DA1F2]"], [class~="text-cyan-200"], [class~="text-cyan-300"], [class~="text-cyan-400"], [class~="text-sky-200"], [class~="text-sky-200/40"], [class~="text-sky-200/60"], [class~="text-sky-200/70"], [class~="text-sky-200/80"], [class~="text-sky-300"], [class~="text-sky-400"]):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode] :is(
   [class~="bg-cyan-400"],
   [class~="bg-sky-500"],
   [class~="bg-sky-600"],
   [class~="from-sky-500"]
-) :is([class~="text-[#05070A]"], [class~="text-[#0B0B0B]"], [class~="text-[#0B0F19]"], [class~="text-[#0D1117]"], [class~="text-[#0b1d3a]"], [class~="text-[#10140e]"], [class~="text-[#161c12]"], [class~="text-[#1C221A]"], [class~="text-[#435433]"], [class~="text-[#4A5D43]"], [class~="text-[#52525b]"], [class~="text-[#E8EEF5]"], [class~="text-[#F0E9DA]"], [class~="text-[#F2F3F5]"], [class~="text-[#FDFCF7]"], [class~="text-[#dee3e6]"], [class~="text-[#e8ebf0]"], [class~="text-[#eeeed2]"], [class~="text-amber-100"], [class~="text-black"], [class~="text-emerald-100"], [class~="text-purple-100"], [class~="text-purple-200"], [class~="text-red-200"], [class~="text-rose-200"], [class~="text-sky-100"], [class~="text-slate-100"], [class~="text-slate-200"], [class~="text-slate-600"], [class~="text-slate-700"], [class~="text-slate-900"], [class~="text-slate-950"], [class~="text-white"], [class~="text-white/85"], [class~="text-white/90"]):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
+) :is([class~="text-[#05070A]"], [class~="text-[#0B0B0B]"], [class~="text-[#0B0F19]"], [class~="text-[#0D1117]"], [class~="text-[#0b1d3a]"], [class~="text-[#10140e]"], [class~="text-[#161c12]"], [class~="text-[#1C221A]"], [class~="text-[#435433]"], [class~="text-[#4A5D43]"], [class~="text-[#52525b]"], [class~="text-[#E8EEF5]"], [class~="text-[#F0E9DA]"], [class~="text-[#F2F3F5]"], [class~="text-[#FDFCF7]"], [class~="text-[#dee3e6]"], [class~="text-[#e8ebf0]"], [class~="text-[#eeeed2]"], [class~="text-amber-100"], [class~="text-black"], [class~="text-emerald-100"], [class~="text-purple-100"], [class~="text-purple-200"], [class~="text-red-200"], [class~="text-rose-200"], [class~="text-sky-100"], [class~="text-slate-100"], [class~="text-slate-200"], [class~="text-slate-600"], [class~="text-slate-700"], [class~="text-slate-900"], [class~="text-slate-950"], [class~="text-white"], [class~="text-white/85"], [class~="text-white/90"], [class~="text-[#0088cc]"], [class~="text-[#1DA1F2]"], [class~="text-cyan-200"], [class~="text-cyan-300"], [class~="text-cyan-400"], [class~="text-sky-200"], [class~="text-sky-200/40"], [class~="text-sky-200/60"], [class~="text-sky-200/70"], [class~="text-sky-200/80"], [class~="text-sky-300"], [class~="text-sky-400"]):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
   color: var(--ds-c-cyan-on);
 }
 
@@ -4178,13 +4077,13 @@
   [class~="bg-emerald-500"],
   [class~="bg-green-400"],
   [class~="from-emerald-500"]
-):is([class~="text-[#05070A]"], [class~="text-[#0B0B0B]"], [class~="text-[#0B0F19]"], [class~="text-[#0D1117]"], [class~="text-[#0b1d3a]"], [class~="text-[#10140e]"], [class~="text-[#161c12]"], [class~="text-[#1C221A]"], [class~="text-[#435433]"], [class~="text-[#4A5D43]"], [class~="text-[#52525b]"], [class~="text-[#E8EEF5]"], [class~="text-[#F0E9DA]"], [class~="text-[#F2F3F5]"], [class~="text-[#FDFCF7]"], [class~="text-[#dee3e6]"], [class~="text-[#e8ebf0]"], [class~="text-[#eeeed2]"], [class~="text-amber-100"], [class~="text-black"], [class~="text-emerald-100"], [class~="text-purple-100"], [class~="text-purple-200"], [class~="text-red-200"], [class~="text-rose-200"], [class~="text-sky-100"], [class~="text-slate-100"], [class~="text-slate-200"], [class~="text-slate-600"], [class~="text-slate-700"], [class~="text-slate-900"], [class~="text-slate-950"], [class~="text-white"], [class~="text-white/85"], [class~="text-white/90"]):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
+):is([class~="text-[#05070A]"], [class~="text-[#0B0B0B]"], [class~="text-[#0B0F19]"], [class~="text-[#0D1117]"], [class~="text-[#0b1d3a]"], [class~="text-[#10140e]"], [class~="text-[#161c12]"], [class~="text-[#1C221A]"], [class~="text-[#435433]"], [class~="text-[#4A5D43]"], [class~="text-[#52525b]"], [class~="text-[#E8EEF5]"], [class~="text-[#F0E9DA]"], [class~="text-[#F2F3F5]"], [class~="text-[#FDFCF7]"], [class~="text-[#dee3e6]"], [class~="text-[#e8ebf0]"], [class~="text-[#eeeed2]"], [class~="text-amber-100"], [class~="text-black"], [class~="text-emerald-100"], [class~="text-purple-100"], [class~="text-purple-200"], [class~="text-red-200"], [class~="text-rose-200"], [class~="text-sky-100"], [class~="text-slate-100"], [class~="text-slate-200"], [class~="text-slate-600"], [class~="text-slate-700"], [class~="text-slate-900"], [class~="text-slate-950"], [class~="text-white"], [class~="text-white/85"], [class~="text-white/90"], [class~="text-[#769656]"], [class~="text-emerald-200"], [class~="text-emerald-200/60"], [class~="text-emerald-200/70"], [class~="text-emerald-200/80"], [class~="text-emerald-200/90"], [class~="text-emerald-300"], [class~="text-emerald-300/70"], [class~="text-emerald-300/80"], [class~="text-emerald-500"], [class~="text-green-400"]):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode] :is(
   [class~="bg-[#769656]"],
   [class~="bg-emerald-500"],
   [class~="bg-green-400"],
   [class~="from-emerald-500"]
-) :is([class~="text-[#05070A]"], [class~="text-[#0B0B0B]"], [class~="text-[#0B0F19]"], [class~="text-[#0D1117]"], [class~="text-[#0b1d3a]"], [class~="text-[#10140e]"], [class~="text-[#161c12]"], [class~="text-[#1C221A]"], [class~="text-[#435433]"], [class~="text-[#4A5D43]"], [class~="text-[#52525b]"], [class~="text-[#E8EEF5]"], [class~="text-[#F0E9DA]"], [class~="text-[#F2F3F5]"], [class~="text-[#FDFCF7]"], [class~="text-[#dee3e6]"], [class~="text-[#e8ebf0]"], [class~="text-[#eeeed2]"], [class~="text-amber-100"], [class~="text-black"], [class~="text-emerald-100"], [class~="text-purple-100"], [class~="text-purple-200"], [class~="text-red-200"], [class~="text-rose-200"], [class~="text-sky-100"], [class~="text-slate-100"], [class~="text-slate-200"], [class~="text-slate-600"], [class~="text-slate-700"], [class~="text-slate-900"], [class~="text-slate-950"], [class~="text-white"], [class~="text-white/85"], [class~="text-white/90"]):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
+) :is([class~="text-[#05070A]"], [class~="text-[#0B0B0B]"], [class~="text-[#0B0F19]"], [class~="text-[#0D1117]"], [class~="text-[#0b1d3a]"], [class~="text-[#10140e]"], [class~="text-[#161c12]"], [class~="text-[#1C221A]"], [class~="text-[#435433]"], [class~="text-[#4A5D43]"], [class~="text-[#52525b]"], [class~="text-[#E8EEF5]"], [class~="text-[#F0E9DA]"], [class~="text-[#F2F3F5]"], [class~="text-[#FDFCF7]"], [class~="text-[#dee3e6]"], [class~="text-[#e8ebf0]"], [class~="text-[#eeeed2]"], [class~="text-amber-100"], [class~="text-black"], [class~="text-emerald-100"], [class~="text-purple-100"], [class~="text-purple-200"], [class~="text-red-200"], [class~="text-rose-200"], [class~="text-sky-100"], [class~="text-slate-100"], [class~="text-slate-200"], [class~="text-slate-600"], [class~="text-slate-700"], [class~="text-slate-900"], [class~="text-slate-950"], [class~="text-white"], [class~="text-white/85"], [class~="text-white/90"], [class~="text-[#769656]"], [class~="text-emerald-200"], [class~="text-emerald-200/60"], [class~="text-emerald-200/70"], [class~="text-emerald-200/80"], [class~="text-emerald-200/90"], [class~="text-emerald-300"], [class~="text-emerald-300/70"], [class~="text-emerald-300/80"], [class~="text-emerald-500"], [class~="text-green-400"]):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
   color: var(--ds-c-green-on);
 }
 
@@ -4198,7 +4097,7 @@
   [class~="bg-emerald-600/90"],
   [class~="from-emerald-400"],
   [class~="from-emerald-600"]
-):is([class~="text-[#05070A]"], [class~="text-[#0B0B0B]"], [class~="text-[#0B0F19]"], [class~="text-[#0D1117]"], [class~="text-[#0b1d3a]"], [class~="text-[#10140e]"], [class~="text-[#161c12]"], [class~="text-[#1C221A]"], [class~="text-[#435433]"], [class~="text-[#4A5D43]"], [class~="text-[#52525b]"], [class~="text-[#E8EEF5]"], [class~="text-[#F0E9DA]"], [class~="text-[#F2F3F5]"], [class~="text-[#FDFCF7]"], [class~="text-[#dee3e6]"], [class~="text-[#e8ebf0]"], [class~="text-[#eeeed2]"], [class~="text-amber-100"], [class~="text-black"], [class~="text-emerald-100"], [class~="text-purple-100"], [class~="text-purple-200"], [class~="text-red-200"], [class~="text-rose-200"], [class~="text-sky-100"], [class~="text-slate-100"], [class~="text-slate-200"], [class~="text-slate-600"], [class~="text-slate-700"], [class~="text-slate-900"], [class~="text-slate-950"], [class~="text-white"], [class~="text-white/85"], [class~="text-white/90"]):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
+):is([class~="text-[#05070A]"], [class~="text-[#0B0B0B]"], [class~="text-[#0B0F19]"], [class~="text-[#0D1117]"], [class~="text-[#0b1d3a]"], [class~="text-[#10140e]"], [class~="text-[#161c12]"], [class~="text-[#1C221A]"], [class~="text-[#435433]"], [class~="text-[#4A5D43]"], [class~="text-[#52525b]"], [class~="text-[#E8EEF5]"], [class~="text-[#F0E9DA]"], [class~="text-[#F2F3F5]"], [class~="text-[#FDFCF7]"], [class~="text-[#dee3e6]"], [class~="text-[#e8ebf0]"], [class~="text-[#eeeed2]"], [class~="text-amber-100"], [class~="text-black"], [class~="text-emerald-100"], [class~="text-purple-100"], [class~="text-purple-200"], [class~="text-red-200"], [class~="text-rose-200"], [class~="text-sky-100"], [class~="text-slate-100"], [class~="text-slate-200"], [class~="text-slate-600"], [class~="text-slate-700"], [class~="text-slate-900"], [class~="text-slate-950"], [class~="text-white"], [class~="text-white/85"], [class~="text-white/90"], [class~="text-[#10B981]"], [class~="text-emerald-400"], [class~="text-teal-300"]):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode] :is(
   [class~="bg-[#10B981]"],
   [class~="bg-emerald-400"],
@@ -4209,7 +4108,7 @@
   [class~="bg-emerald-600/90"],
   [class~="from-emerald-400"],
   [class~="from-emerald-600"]
-) :is([class~="text-[#05070A]"], [class~="text-[#0B0B0B]"], [class~="text-[#0B0F19]"], [class~="text-[#0D1117]"], [class~="text-[#0b1d3a]"], [class~="text-[#10140e]"], [class~="text-[#161c12]"], [class~="text-[#1C221A]"], [class~="text-[#435433]"], [class~="text-[#4A5D43]"], [class~="text-[#52525b]"], [class~="text-[#E8EEF5]"], [class~="text-[#F0E9DA]"], [class~="text-[#F2F3F5]"], [class~="text-[#FDFCF7]"], [class~="text-[#dee3e6]"], [class~="text-[#e8ebf0]"], [class~="text-[#eeeed2]"], [class~="text-amber-100"], [class~="text-black"], [class~="text-emerald-100"], [class~="text-purple-100"], [class~="text-purple-200"], [class~="text-red-200"], [class~="text-rose-200"], [class~="text-sky-100"], [class~="text-slate-100"], [class~="text-slate-200"], [class~="text-slate-600"], [class~="text-slate-700"], [class~="text-slate-900"], [class~="text-slate-950"], [class~="text-white"], [class~="text-white/85"], [class~="text-white/90"]):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
+) :is([class~="text-[#05070A]"], [class~="text-[#0B0B0B]"], [class~="text-[#0B0F19]"], [class~="text-[#0D1117]"], [class~="text-[#0b1d3a]"], [class~="text-[#10140e]"], [class~="text-[#161c12]"], [class~="text-[#1C221A]"], [class~="text-[#435433]"], [class~="text-[#4A5D43]"], [class~="text-[#52525b]"], [class~="text-[#E8EEF5]"], [class~="text-[#F0E9DA]"], [class~="text-[#F2F3F5]"], [class~="text-[#FDFCF7]"], [class~="text-[#dee3e6]"], [class~="text-[#e8ebf0]"], [class~="text-[#eeeed2]"], [class~="text-amber-100"], [class~="text-black"], [class~="text-emerald-100"], [class~="text-purple-100"], [class~="text-purple-200"], [class~="text-red-200"], [class~="text-rose-200"], [class~="text-sky-100"], [class~="text-slate-100"], [class~="text-slate-200"], [class~="text-slate-600"], [class~="text-slate-700"], [class~="text-slate-900"], [class~="text-slate-950"], [class~="text-white"], [class~="text-white/85"], [class~="text-white/90"], [class~="text-[#10B981]"], [class~="text-emerald-400"], [class~="text-teal-300"]):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
   color: var(--ds-c-mint-on);
 }
 
@@ -4227,7 +4126,7 @@
   [class~="from-amber-600"],
   [class~="from-orange-500"],
   [class~="from-orange-600/80"]
-):is([class~="text-[#05070A]"], [class~="text-[#0B0B0B]"], [class~="text-[#0B0F19]"], [class~="text-[#0D1117]"], [class~="text-[#0b1d3a]"], [class~="text-[#10140e]"], [class~="text-[#161c12]"], [class~="text-[#1C221A]"], [class~="text-[#435433]"], [class~="text-[#4A5D43]"], [class~="text-[#52525b]"], [class~="text-[#E8EEF5]"], [class~="text-[#F0E9DA]"], [class~="text-[#F2F3F5]"], [class~="text-[#FDFCF7]"], [class~="text-[#dee3e6]"], [class~="text-[#e8ebf0]"], [class~="text-[#eeeed2]"], [class~="text-amber-100"], [class~="text-black"], [class~="text-emerald-100"], [class~="text-purple-100"], [class~="text-purple-200"], [class~="text-red-200"], [class~="text-rose-200"], [class~="text-sky-100"], [class~="text-slate-100"], [class~="text-slate-200"], [class~="text-slate-600"], [class~="text-slate-700"], [class~="text-slate-900"], [class~="text-slate-950"], [class~="text-white"], [class~="text-white/85"], [class~="text-white/90"]):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
+):is([class~="text-[#05070A]"], [class~="text-[#0B0B0B]"], [class~="text-[#0B0F19]"], [class~="text-[#0D1117]"], [class~="text-[#0b1d3a]"], [class~="text-[#10140e]"], [class~="text-[#161c12]"], [class~="text-[#1C221A]"], [class~="text-[#435433]"], [class~="text-[#4A5D43]"], [class~="text-[#52525b]"], [class~="text-[#E8EEF5]"], [class~="text-[#F0E9DA]"], [class~="text-[#F2F3F5]"], [class~="text-[#FDFCF7]"], [class~="text-[#dee3e6]"], [class~="text-[#e8ebf0]"], [class~="text-[#eeeed2]"], [class~="text-amber-100"], [class~="text-black"], [class~="text-emerald-100"], [class~="text-purple-100"], [class~="text-purple-200"], [class~="text-red-200"], [class~="text-rose-200"], [class~="text-sky-100"], [class~="text-slate-100"], [class~="text-slate-200"], [class~="text-slate-600"], [class~="text-slate-700"], [class~="text-slate-900"], [class~="text-slate-950"], [class~="text-white"], [class~="text-white/85"], [class~="text-white/90"], [class~="text-[#9c6a38]"], [class~="text-[#B5835A]"], [class~="text-[#b58863]"], [class~="text-[#d4a359]"], [class~="text-[#e2c499]"], [class~="text-amber-500"], [class~="text-amber-500/30"], [class~="text-amber-600"], [class~="text-orange-200"], [class~="text-orange-300"], [class~="text-orange-400"]):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode] :is(
   [class~="bg-[#9c6a38]"],
   [class~="bg-[#B5835A]"],
@@ -4242,7 +4141,7 @@
   [class~="from-amber-600"],
   [class~="from-orange-500"],
   [class~="from-orange-600/80"]
-) :is([class~="text-[#05070A]"], [class~="text-[#0B0B0B]"], [class~="text-[#0B0F19]"], [class~="text-[#0D1117]"], [class~="text-[#0b1d3a]"], [class~="text-[#10140e]"], [class~="text-[#161c12]"], [class~="text-[#1C221A]"], [class~="text-[#435433]"], [class~="text-[#4A5D43]"], [class~="text-[#52525b]"], [class~="text-[#E8EEF5]"], [class~="text-[#F0E9DA]"], [class~="text-[#F2F3F5]"], [class~="text-[#FDFCF7]"], [class~="text-[#dee3e6]"], [class~="text-[#e8ebf0]"], [class~="text-[#eeeed2]"], [class~="text-amber-100"], [class~="text-black"], [class~="text-emerald-100"], [class~="text-purple-100"], [class~="text-purple-200"], [class~="text-red-200"], [class~="text-rose-200"], [class~="text-sky-100"], [class~="text-slate-100"], [class~="text-slate-200"], [class~="text-slate-600"], [class~="text-slate-700"], [class~="text-slate-900"], [class~="text-slate-950"], [class~="text-white"], [class~="text-white/85"], [class~="text-white/90"]):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
+) :is([class~="text-[#05070A]"], [class~="text-[#0B0B0B]"], [class~="text-[#0B0F19]"], [class~="text-[#0D1117]"], [class~="text-[#0b1d3a]"], [class~="text-[#10140e]"], [class~="text-[#161c12]"], [class~="text-[#1C221A]"], [class~="text-[#435433]"], [class~="text-[#4A5D43]"], [class~="text-[#52525b]"], [class~="text-[#E8EEF5]"], [class~="text-[#F0E9DA]"], [class~="text-[#F2F3F5]"], [class~="text-[#FDFCF7]"], [class~="text-[#dee3e6]"], [class~="text-[#e8ebf0]"], [class~="text-[#eeeed2]"], [class~="text-amber-100"], [class~="text-black"], [class~="text-emerald-100"], [class~="text-purple-100"], [class~="text-purple-200"], [class~="text-red-200"], [class~="text-rose-200"], [class~="text-sky-100"], [class~="text-slate-100"], [class~="text-slate-200"], [class~="text-slate-600"], [class~="text-slate-700"], [class~="text-slate-900"], [class~="text-slate-950"], [class~="text-white"], [class~="text-white/85"], [class~="text-white/90"], [class~="text-[#9c6a38]"], [class~="text-[#B5835A]"], [class~="text-[#b58863]"], [class~="text-[#d4a359]"], [class~="text-[#e2c499]"], [class~="text-amber-500"], [class~="text-amber-500/30"], [class~="text-amber-600"], [class~="text-orange-200"], [class~="text-orange-300"], [class~="text-orange-400"]):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
   color: var(--ds-c-orange-on);
 }
 
@@ -4260,11 +4159,11 @@
 [data-ui-style='apple'][data-color-mode] :is(
   [class~="bg-purple-500"],
   [class~="from-purple-500"]
-):is([class~="text-[#05070A]"], [class~="text-[#0B0B0B]"], [class~="text-[#0B0F19]"], [class~="text-[#0D1117]"], [class~="text-[#0b1d3a]"], [class~="text-[#10140e]"], [class~="text-[#161c12]"], [class~="text-[#1C221A]"], [class~="text-[#435433]"], [class~="text-[#4A5D43]"], [class~="text-[#52525b]"], [class~="text-[#E8EEF5]"], [class~="text-[#F0E9DA]"], [class~="text-[#F2F3F5]"], [class~="text-[#FDFCF7]"], [class~="text-[#dee3e6]"], [class~="text-[#e8ebf0]"], [class~="text-[#eeeed2]"], [class~="text-amber-100"], [class~="text-black"], [class~="text-emerald-100"], [class~="text-purple-100"], [class~="text-purple-200"], [class~="text-red-200"], [class~="text-rose-200"], [class~="text-sky-100"], [class~="text-slate-100"], [class~="text-slate-200"], [class~="text-slate-600"], [class~="text-slate-700"], [class~="text-slate-900"], [class~="text-slate-950"], [class~="text-white"], [class~="text-white/85"], [class~="text-white/90"]):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
+):is([class~="text-[#05070A]"], [class~="text-[#0B0B0B]"], [class~="text-[#0B0F19]"], [class~="text-[#0D1117]"], [class~="text-[#0b1d3a]"], [class~="text-[#10140e]"], [class~="text-[#161c12]"], [class~="text-[#1C221A]"], [class~="text-[#435433]"], [class~="text-[#4A5D43]"], [class~="text-[#52525b]"], [class~="text-[#E8EEF5]"], [class~="text-[#F0E9DA]"], [class~="text-[#F2F3F5]"], [class~="text-[#FDFCF7]"], [class~="text-[#dee3e6]"], [class~="text-[#e8ebf0]"], [class~="text-[#eeeed2]"], [class~="text-amber-100"], [class~="text-black"], [class~="text-emerald-100"], [class~="text-purple-100"], [class~="text-purple-200"], [class~="text-red-200"], [class~="text-rose-200"], [class~="text-sky-100"], [class~="text-slate-100"], [class~="text-slate-200"], [class~="text-slate-600"], [class~="text-slate-700"], [class~="text-slate-900"], [class~="text-slate-950"], [class~="text-white"], [class~="text-white/85"], [class~="text-white/90"], [class~="text-fuchsia-400"], [class~="text-purple-300"], [class~="text-purple-400"]):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode] :is(
   [class~="bg-purple-500"],
   [class~="from-purple-500"]
-) :is([class~="text-[#05070A]"], [class~="text-[#0B0B0B]"], [class~="text-[#0B0F19]"], [class~="text-[#0D1117]"], [class~="text-[#0b1d3a]"], [class~="text-[#10140e]"], [class~="text-[#161c12]"], [class~="text-[#1C221A]"], [class~="text-[#435433]"], [class~="text-[#4A5D43]"], [class~="text-[#52525b]"], [class~="text-[#E8EEF5]"], [class~="text-[#F0E9DA]"], [class~="text-[#F2F3F5]"], [class~="text-[#FDFCF7]"], [class~="text-[#dee3e6]"], [class~="text-[#e8ebf0]"], [class~="text-[#eeeed2]"], [class~="text-amber-100"], [class~="text-black"], [class~="text-emerald-100"], [class~="text-purple-100"], [class~="text-purple-200"], [class~="text-red-200"], [class~="text-rose-200"], [class~="text-sky-100"], [class~="text-slate-100"], [class~="text-slate-200"], [class~="text-slate-600"], [class~="text-slate-700"], [class~="text-slate-900"], [class~="text-slate-950"], [class~="text-white"], [class~="text-white/85"], [class~="text-white/90"]):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
+) :is([class~="text-[#05070A]"], [class~="text-[#0B0B0B]"], [class~="text-[#0B0F19]"], [class~="text-[#0D1117]"], [class~="text-[#0b1d3a]"], [class~="text-[#10140e]"], [class~="text-[#161c12]"], [class~="text-[#1C221A]"], [class~="text-[#435433]"], [class~="text-[#4A5D43]"], [class~="text-[#52525b]"], [class~="text-[#E8EEF5]"], [class~="text-[#F0E9DA]"], [class~="text-[#F2F3F5]"], [class~="text-[#FDFCF7]"], [class~="text-[#dee3e6]"], [class~="text-[#e8ebf0]"], [class~="text-[#eeeed2]"], [class~="text-amber-100"], [class~="text-black"], [class~="text-emerald-100"], [class~="text-purple-100"], [class~="text-purple-200"], [class~="text-red-200"], [class~="text-rose-200"], [class~="text-sky-100"], [class~="text-slate-100"], [class~="text-slate-200"], [class~="text-slate-600"], [class~="text-slate-700"], [class~="text-slate-900"], [class~="text-slate-950"], [class~="text-white"], [class~="text-white/85"], [class~="text-white/90"], [class~="text-fuchsia-400"], [class~="text-purple-300"], [class~="text-purple-400"]):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
   color: var(--ds-c-purple-on);
 }
 
@@ -4281,7 +4180,7 @@
   [class~="from-[#8C2425]"],
   [class~="from-[#8C2425]/40"],
   [class~="from-red-800/80"]
-):is([class~="text-[#05070A]"], [class~="text-[#0B0B0B]"], [class~="text-[#0B0F19]"], [class~="text-[#0D1117]"], [class~="text-[#0b1d3a]"], [class~="text-[#10140e]"], [class~="text-[#161c12]"], [class~="text-[#1C221A]"], [class~="text-[#435433]"], [class~="text-[#4A5D43]"], [class~="text-[#52525b]"], [class~="text-[#E8EEF5]"], [class~="text-[#F0E9DA]"], [class~="text-[#F2F3F5]"], [class~="text-[#FDFCF7]"], [class~="text-[#dee3e6]"], [class~="text-[#e8ebf0]"], [class~="text-[#eeeed2]"], [class~="text-amber-100"], [class~="text-black"], [class~="text-emerald-100"], [class~="text-purple-100"], [class~="text-purple-200"], [class~="text-red-200"], [class~="text-rose-200"], [class~="text-sky-100"], [class~="text-slate-100"], [class~="text-slate-200"], [class~="text-slate-600"], [class~="text-slate-700"], [class~="text-slate-900"], [class~="text-slate-950"], [class~="text-white"], [class~="text-white/85"], [class~="text-white/90"]):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
+):is([class~="text-[#05070A]"], [class~="text-[#0B0B0B]"], [class~="text-[#0B0F19]"], [class~="text-[#0D1117]"], [class~="text-[#0b1d3a]"], [class~="text-[#10140e]"], [class~="text-[#161c12]"], [class~="text-[#1C221A]"], [class~="text-[#435433]"], [class~="text-[#4A5D43]"], [class~="text-[#52525b]"], [class~="text-[#E8EEF5]"], [class~="text-[#F0E9DA]"], [class~="text-[#F2F3F5]"], [class~="text-[#FDFCF7]"], [class~="text-[#dee3e6]"], [class~="text-[#e8ebf0]"], [class~="text-[#eeeed2]"], [class~="text-amber-100"], [class~="text-black"], [class~="text-emerald-100"], [class~="text-purple-100"], [class~="text-purple-200"], [class~="text-red-200"], [class~="text-rose-200"], [class~="text-sky-100"], [class~="text-slate-100"], [class~="text-slate-200"], [class~="text-slate-600"], [class~="text-slate-700"], [class~="text-slate-900"], [class~="text-slate-950"], [class~="text-white"], [class~="text-white/85"], [class~="text-white/90"], [class~="text-[#EF4444]"], [class~="text-[#FF0000]"], [class~="text-[#ef4444]"], [class~="text-red-300"], [class~="text-red-400"], [class~="text-red-500"], [class~="text-rose-300"], [class~="text-rose-400"], [class~="text-rose-500"]):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode] :is(
   [class~="bg-[#8C2425]"],
   [class~="bg-[#EF4444]"],
@@ -4295,25 +4194,21 @@
   [class~="from-[#8C2425]"],
   [class~="from-[#8C2425]/40"],
   [class~="from-red-800/80"]
-) :is([class~="text-[#05070A]"], [class~="text-[#0B0B0B]"], [class~="text-[#0B0F19]"], [class~="text-[#0D1117]"], [class~="text-[#0b1d3a]"], [class~="text-[#10140e]"], [class~="text-[#161c12]"], [class~="text-[#1C221A]"], [class~="text-[#435433]"], [class~="text-[#4A5D43]"], [class~="text-[#52525b]"], [class~="text-[#E8EEF5]"], [class~="text-[#F0E9DA]"], [class~="text-[#F2F3F5]"], [class~="text-[#FDFCF7]"], [class~="text-[#dee3e6]"], [class~="text-[#e8ebf0]"], [class~="text-[#eeeed2]"], [class~="text-amber-100"], [class~="text-black"], [class~="text-emerald-100"], [class~="text-purple-100"], [class~="text-purple-200"], [class~="text-red-200"], [class~="text-rose-200"], [class~="text-sky-100"], [class~="text-slate-100"], [class~="text-slate-200"], [class~="text-slate-600"], [class~="text-slate-700"], [class~="text-slate-900"], [class~="text-slate-950"], [class~="text-white"], [class~="text-white/85"], [class~="text-white/90"]):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
+) :is([class~="text-[#05070A]"], [class~="text-[#0B0B0B]"], [class~="text-[#0B0F19]"], [class~="text-[#0D1117]"], [class~="text-[#0b1d3a]"], [class~="text-[#10140e]"], [class~="text-[#161c12]"], [class~="text-[#1C221A]"], [class~="text-[#435433]"], [class~="text-[#4A5D43]"], [class~="text-[#52525b]"], [class~="text-[#E8EEF5]"], [class~="text-[#F0E9DA]"], [class~="text-[#F2F3F5]"], [class~="text-[#FDFCF7]"], [class~="text-[#dee3e6]"], [class~="text-[#e8ebf0]"], [class~="text-[#eeeed2]"], [class~="text-amber-100"], [class~="text-black"], [class~="text-emerald-100"], [class~="text-purple-100"], [class~="text-purple-200"], [class~="text-red-200"], [class~="text-rose-200"], [class~="text-sky-100"], [class~="text-slate-100"], [class~="text-slate-200"], [class~="text-slate-600"], [class~="text-slate-700"], [class~="text-slate-900"], [class~="text-slate-950"], [class~="text-white"], [class~="text-white/85"], [class~="text-white/90"], [class~="text-[#EF4444]"], [class~="text-[#FF0000]"], [class~="text-[#ef4444]"], [class~="text-red-300"], [class~="text-red-400"], [class~="text-red-500"], [class~="text-rose-300"], [class~="text-rose-400"], [class~="text-rose-500"]):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
   color: var(--ds-c-red-on);
 }
 
 [data-ui-style='apple'][data-color-mode] :is(
-  [class~="bg-[#FFD700]"],
   [class~="bg-amber-400"],
   [class~="bg-yellow-400"],
   [class~="bg-yellow-500"],
-  [class~="from-[#FFD700]"],
   [class~="from-amber-400"]
-):is([class~="text-[#05070A]"], [class~="text-[#0B0B0B]"], [class~="text-[#0B0F19]"], [class~="text-[#0D1117]"], [class~="text-[#0b1d3a]"], [class~="text-[#10140e]"], [class~="text-[#161c12]"], [class~="text-[#1C221A]"], [class~="text-[#435433]"], [class~="text-[#4A5D43]"], [class~="text-[#52525b]"], [class~="text-[#E8EEF5]"], [class~="text-[#F0E9DA]"], [class~="text-[#F2F3F5]"], [class~="text-[#FDFCF7]"], [class~="text-[#dee3e6]"], [class~="text-[#e8ebf0]"], [class~="text-[#eeeed2]"], [class~="text-amber-100"], [class~="text-black"], [class~="text-emerald-100"], [class~="text-purple-100"], [class~="text-purple-200"], [class~="text-red-200"], [class~="text-rose-200"], [class~="text-sky-100"], [class~="text-slate-100"], [class~="text-slate-200"], [class~="text-slate-600"], [class~="text-slate-700"], [class~="text-slate-900"], [class~="text-slate-950"], [class~="text-white"], [class~="text-white/85"], [class~="text-white/90"]):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
+):is([class~="text-[#05070A]"], [class~="text-[#0B0B0B]"], [class~="text-[#0B0F19]"], [class~="text-[#0D1117]"], [class~="text-[#0b1d3a]"], [class~="text-[#10140e]"], [class~="text-[#161c12]"], [class~="text-[#1C221A]"], [class~="text-[#435433]"], [class~="text-[#4A5D43]"], [class~="text-[#52525b]"], [class~="text-[#E8EEF5]"], [class~="text-[#F0E9DA]"], [class~="text-[#F2F3F5]"], [class~="text-[#FDFCF7]"], [class~="text-[#dee3e6]"], [class~="text-[#e8ebf0]"], [class~="text-[#eeeed2]"], [class~="text-amber-100"], [class~="text-black"], [class~="text-emerald-100"], [class~="text-purple-100"], [class~="text-purple-200"], [class~="text-red-200"], [class~="text-rose-200"], [class~="text-sky-100"], [class~="text-slate-100"], [class~="text-slate-200"], [class~="text-slate-600"], [class~="text-slate-700"], [class~="text-slate-900"], [class~="text-slate-950"], [class~="text-white"], [class~="text-white/85"], [class~="text-white/90"], [class~="text-[#FACC15]"], [class~="text-amber-200"], [class~="text-amber-200/60"], [class~="text-amber-300"], [class~="text-amber-300/70"], [class~="text-amber-300/80"], [class~="text-amber-300/90"], [class~="text-amber-400"], [class~="text-amber-400/70"], [class~="text-amber-400/90"], [class~="text-yellow-200"], [class~="text-yellow-300"], [class~="text-yellow-400"]):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode] :is(
-  [class~="bg-[#FFD700]"],
   [class~="bg-amber-400"],
   [class~="bg-yellow-400"],
   [class~="bg-yellow-500"],
-  [class~="from-[#FFD700]"],
   [class~="from-amber-400"]
-) :is([class~="text-[#05070A]"], [class~="text-[#0B0B0B]"], [class~="text-[#0B0F19]"], [class~="text-[#0D1117]"], [class~="text-[#0b1d3a]"], [class~="text-[#10140e]"], [class~="text-[#161c12]"], [class~="text-[#1C221A]"], [class~="text-[#435433]"], [class~="text-[#4A5D43]"], [class~="text-[#52525b]"], [class~="text-[#E8EEF5]"], [class~="text-[#F0E9DA]"], [class~="text-[#F2F3F5]"], [class~="text-[#FDFCF7]"], [class~="text-[#dee3e6]"], [class~="text-[#e8ebf0]"], [class~="text-[#eeeed2]"], [class~="text-amber-100"], [class~="text-black"], [class~="text-emerald-100"], [class~="text-purple-100"], [class~="text-purple-200"], [class~="text-red-200"], [class~="text-rose-200"], [class~="text-sky-100"], [class~="text-slate-100"], [class~="text-slate-200"], [class~="text-slate-600"], [class~="text-slate-700"], [class~="text-slate-900"], [class~="text-slate-950"], [class~="text-white"], [class~="text-white/85"], [class~="text-white/90"]):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
+) :is([class~="text-[#05070A]"], [class~="text-[#0B0B0B]"], [class~="text-[#0B0F19]"], [class~="text-[#0D1117]"], [class~="text-[#0b1d3a]"], [class~="text-[#10140e]"], [class~="text-[#161c12]"], [class~="text-[#1C221A]"], [class~="text-[#435433]"], [class~="text-[#4A5D43]"], [class~="text-[#52525b]"], [class~="text-[#E8EEF5]"], [class~="text-[#F0E9DA]"], [class~="text-[#F2F3F5]"], [class~="text-[#FDFCF7]"], [class~="text-[#dee3e6]"], [class~="text-[#e8ebf0]"], [class~="text-[#eeeed2]"], [class~="text-amber-100"], [class~="text-black"], [class~="text-emerald-100"], [class~="text-purple-100"], [class~="text-purple-200"], [class~="text-red-200"], [class~="text-rose-200"], [class~="text-sky-100"], [class~="text-slate-100"], [class~="text-slate-200"], [class~="text-slate-600"], [class~="text-slate-700"], [class~="text-slate-900"], [class~="text-slate-950"], [class~="text-white"], [class~="text-white/85"], [class~="text-white/90"], [class~="text-[#FACC15]"], [class~="text-amber-200"], [class~="text-amber-200/60"], [class~="text-amber-300"], [class~="text-amber-300/70"], [class~="text-amber-300/80"], [class~="text-amber-300/90"], [class~="text-amber-400"], [class~="text-amber-400/70"], [class~="text-amber-400/90"], [class~="text-yellow-200"], [class~="text-yellow-300"], [class~="text-yellow-400"]):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
   color: var(--ds-c-yellow-on);
 }

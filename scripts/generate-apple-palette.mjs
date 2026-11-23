@@ -45,6 +45,8 @@ const BRAND = {
   'f5c453': { system: 'blue' },
   'f59e0b': { system: 'blue' },
   '8c2425': { system: 'red' },
+  // the gold of the Settings tabs and Save button
+  'ffd700': { system: 'blue' },
 };
 const parseColor = makeParseColor({ brand: BRAND, varAccent: '[#f5c453]' });
 const hueOf = c => (c.brand ? c.brand.system : systemName(c.h));
@@ -147,10 +149,23 @@ for (const token of [...tokens].sort()) {
   if (!c || !c.neutral || c.alpha < 0.85) continue;
   if (c.l < 0.35 || c.l >= 0.85) labelTexts.push(`[class~="${token.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"]`);
 }
-const WHITE_TEXT = labelTexts.join(', ');
+const LABEL_TEXT = labelTexts.join(', ');
+// Text (and icons) in the same colour as the fill they sit on would vanish, so they take the label colour too
+const sameHueTexts = new Map();
+for (const token of [...tokens].sort()) {
+  TOKEN.lastIndex = 0;
+  const m = TOKEN.exec(token);
+  if (!m || m[1] || m[2] !== 'text') continue;
+  const c = parseColor(m[3], m[4]);
+  if (!c || c.neutral) continue;
+  const hue = hueOf(c);
+  if (!sameHueTexts.has(hue)) sameHueTexts.set(hue, []);
+  sameHueTexts.get(hue).push(`[class~="${token.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"]`);
+}
 body += '/* ---- labels on solid fills ---- */\n\n';
 for (const [hue, list] of [...fillsByHue].sort()) {
   const fills = list.join(',\n  ');
+  const WHITE_TEXT = [LABEL_TEXT, ...(sameHueTexts.get(hue) ?? [])].join(', ');
   body += `[data-ui-style='apple'][data-color-mode] :is(\n  ${fills}\n):is(${WHITE_TEXT})${NOT_KEPT},
 [data-ui-style='apple'][data-color-mode] :is(\n  ${fills}\n) :is(${WHITE_TEXT})${NOT_KEPT} {
   color: var(--ds-c-${hue}-on);

@@ -167,6 +167,15 @@ html[data-ui-style='apple'] body {
   background-image: none !important;
 }
 
+/* A faint wash of the theme's accent at the page corners. Its strength is the
+ * effects setting (--fx-mesh): none at Subtle, which is the default. */
+html[data-ui-style='apple'] body {
+  background-image:
+    radial-gradient(70% 45% at 0% 0%, color-mix(in srgb, var(--ds-accent) calc(var(--fx-mesh) * 100%), transparent), transparent 70%),
+    radial-gradient(60% 40% at 100% 100%, color-mix(in srgb, var(--ds-accent-2, var(--ds-accent)) calc(var(--fx-mesh) * 60%), transparent), transparent 70%) !important;
+  background-attachment: fixed !important;
+}
+
 [data-ui-style='apple'] body {
   color: var(--ds-text);
   -webkit-font-smoothing: antialiased;
@@ -567,4 +576,84 @@ html[data-ui-style='apple']:not([dir='rtl']) body :is(button, input, select, tex
  * elements keep their fade. */
 [data-ui-style='apple'] :is(span, p, div, small, label, li, h1, h2, h3, h4, h5, h6, a, td, th):is(.opacity-50, .opacity-55, .opacity-60, .opacity-65, .opacity-70, .opacity-75, .opacity-80, .opacity-85, .opacity-90):not(:where(:disabled, [aria-disabled='true'], [data-faded], .pointer-events-none, [role='presentation'], [aria-hidden='true'], [class*='cursor-not-allowed'])) {
   opacity: 1 !important;
+}
+
+
+/* ------------------------------------------------------------------ *
+ * Visual effects intensity: Subtle (default), Balanced, Expressive
+ * ------------------------------------------------------------------ *
+ * One setting scales every decorative layer: the page wash, blur behind
+ * overlays and bars, board watermarks and textures, and the theme's
+ * wallpaper inside panels. Text always sits on solid surfaces, so none of
+ * these can reduce the contrast the tokens guarantee. */
+
+:root {
+  --fx-mesh: 0;
+  --fx-blur: 0px;
+  --fx-overlay-blur: 2px;
+  --fx-mark: 0.12;
+  --fx-image: 0;
+}
+:root[data-fx='balanced'] {
+  --fx-mesh: 0.07;
+  --fx-blur: 10px;
+  --fx-overlay-blur: 5px;
+  --fx-mark: 0.22;
+  --fx-image: 0.08;
+}
+:root[data-fx='expressive'] {
+  --fx-mesh: 0.14;
+  --fx-blur: 16px;
+  --fx-overlay-blur: 10px;
+  --fx-mark: 0.36;
+  --fx-image: 0.2;
+}
+
+/* Dialog and menu backdrops: a plain scrim with a light blur, never a heavy frosted pane */
+[data-ui-style='apple'] .fixed.inset-0[class*='backdrop-blur'] {
+  background: var(--ds-overlay) !important;
+  -webkit-backdrop-filter: blur(var(--fx-overlay-blur)) !important;
+  backdrop-filter: blur(var(--fx-overlay-blur)) !important;
+}
+
+/* Other blurred bars and panels follow the setting too (none at Subtle) */
+[data-ui-style='apple'] [class*='backdrop-blur']:not(.fixed.inset-0) {
+  -webkit-backdrop-filter: blur(var(--fx-blur)) !important;
+  backdrop-filter: blur(var(--fx-blur)) !important;
+}
+
+/* Board textures are for the Expressive and Balanced looks; Subtle keeps flat squares */
+:root[data-fx='subtle'] :is(.obsidian-texture-dark, .obsidian-texture-light, .wall-maria-stone-dark, .wall-maria-stone-light) {
+  background-image: none !important;
+}
+:root:not([data-fx]) :is(.obsidian-texture-dark, .obsidian-texture-light, .wall-maria-stone-dark, .wall-maria-stone-light) {
+  background-image: none !important;
+}
+
+/* ------------------------------------------------------------------ *
+ * Custom backgrounds (Settings > Background)
+ * ------------------------------------------------------------------ *
+ * A colour or gradient also re-derives the theme tokens (see
+ * themePresets.ts), so text and surfaces adapt and keep their contrast.
+ * A picture sits behind a scrim of the page colour, never fully opaque. */
+
+html[data-ui-style='apple'][data-bg-mode='gradient'] body {
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--ds-bg) 55%, transparent), color-mix(in srgb, var(--ds-bg) 55%, transparent)),
+    var(--custom-bg-gradient) !important;
+  background-attachment: fixed !important;
+}
+
+html[data-ui-style='apple'][data-bg-mode='image'] body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: var(--custom-bg-image);
+  background-size: cover;
+  background-position: center;
+  opacity: min(var(--custom-bg-opacity, 0.65), 0.85);
+  filter: blur(var(--custom-bg-blur, 0px));
+  transform: scale(1.05);
 }

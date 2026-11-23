@@ -10,7 +10,9 @@ import {
   Upload,
   Palette,
   Layers,
-  Wand2
+  Wand2,
+  ShieldCheck,
+  AlertTriangle
 } from 'lucide-react';
 import { UITheme } from '../types/theme';
 import { 
@@ -19,9 +21,13 @@ import {
   generateRandomHarmoniousPalette, 
   applyThemeToDOM,
   hexToRgba,
-  isProtectedTheme
+  isProtectedTheme,
+  PRESET_THEMES
 } from '../utils/themePresets';
 import { ChessPiece } from './ChessPiece';
+import { ThemePreview } from './ThemePreview';
+import { deriveTokens } from '../utils/themeTokens';
+import { useTranslation } from 'react-i18next';
 
 interface CustomThemeModalProps {
   isOpen: boolean;
@@ -69,6 +75,7 @@ export const CustomThemeModal: React.FC<CustomThemeModalProps> = ({
   onThemeCreated,
   initialTheme
 }) => {
+  const { t } = useTranslation();
   const [themeName, setThemeName] = useState('My Custom Theme');
   const [primaryColor, setPrimaryColor] = useState('#3b82f6');
   const [secondaryColor, setSecondaryColor] = useState('#a855f7');
@@ -108,6 +115,30 @@ export const CustomThemeModal: React.FC<CustomThemeModalProps> = ({
     }
   }, [initialTheme, isOpen]);
 
+  // The theme these colours make, and what the engine says about it (readability panel and preview)
+  const draftTheme = React.useMemo(
+    () => generateThemePalette(themeName || 'Custom Theme', primaryColor, secondaryColor, bgColor, boardLight, boardDark, boardBorder),
+    [themeName, primaryColor, secondaryColor, bgColor, boardLight, boardDark, boardBorder]
+  );
+  const previewTokens = React.useMemo(() => deriveTokens(draftTheme), [draftTheme]);
+  // Essential combinations block saving; the accent used as text is adjusted openly, never silently
+  const ESSENTIAL = ['text-bg', 'text-surface', 'text2-surface', 'accent-label'];
+  const shownChecks = previewTokens.rawChecks.filter(c => c.id !== 'accent-graphic' || !c.pass);
+  const blocked = previewTokens.rawChecks.some(c => ESSENTIAL.includes(c.id) && !c.pass);
+  const allPass = previewTokens.rawChecks.every(c => c.pass);
+  // Only a moved accent is offered as a suggestion; the rest of the engine's checks are shown as they are
+  const adjusted = previewTokens.adjustments.some(a => a.token === '--ds-accent' || a.token === '--ds-accent-2');
+  const useSuggested = () => {
+    if (previewTokens.vars['--ds-accent']) setPrimaryColor(previewTokens.vars['--ds-accent']);
+    if (previewTokens.vars['--ds-accent-2']) setSecondaryColor(previewTokens.vars['--ds-accent-2']);
+  };
+  const restoreDefaults = () => {
+    const base = PRESET_THEMES.find(t => t.id === 'midnight')!.colors;
+    setPrimaryColor(base.primary);
+    setSecondaryColor(base.secondary);
+    setBgColor(base.appBg);
+  };
+
   if (!isOpen) return null;
 
   const handleRandomize = () => {
@@ -122,6 +153,7 @@ export const CustomThemeModal: React.FC<CustomThemeModalProps> = ({
   };
 
   const handleSaveAndApply = () => {
+    if (blocked) return;
     const newTheme = generateThemePalette(
       themeName.trim() || 'Custom Theme',
       primaryColor,
@@ -230,114 +262,56 @@ export const CustomThemeModal: React.FC<CustomThemeModalProps> = ({
           </div>
         )}
 
-        {/* Live Interactive Preview Box */}
-        <div 
-          className="mb-6 p-4 rounded-2xl border transition-all duration-300 relative overflow-hidden"
-          style={{
-            backgroundColor: bgColor,
-            borderColor: hexToRgba(primaryColor, 0.4),
-            boxShadow: `0 8px 32px ${hexToRgba(primaryColor, 0.2)}`
-          }}
-        >
-          {/* Ambient Glows inside preview */}
-          <div 
-            className="absolute top-0 right-0 w-32 h-32 rounded-full pointer-events-none filter blur-2xl opacity-40"
-            style={{ backgroundColor: secondaryColor }}
-          />
-          <div 
-            className="absolute bottom-0 left-0 w-32 h-32 rounded-full pointer-events-none filter blur-2xl opacity-40"
-            style={{ backgroundColor: primaryColor }}
-          />
-
-          <div className="relative z-10 flex flex-col sm:flex-row items-center justify-between gap-4">
-            {/* Live Board Preview (4x4 Mini Board) */}
-            <div 
-              className="w-28 h-28 rounded-xl overflow-hidden shadow-lg border-2 grid grid-cols-4 grid-rows-4 shrink-0"
-              style={{ borderColor: boardBorder }}
-            >
-              {[0, 1, 2, 3].map(row =>
-                [0, 1, 2, 3].map(col => {
-                  const isLight = (row + col) % 2 === 0;
-                  const isPieceSquare = (row === 0 && col === 1) || (row === 3 && col === 2);
-                  return (
-                    <div
-                      key={`${row}-${col}`}
-                      style={{ backgroundColor: isLight ? boardLight : boardDark }}
-                      className="flex items-center justify-center relative"
-                    >
-                      {row === 0 && col === 1 && (
-                        <div className="w-5 h-5">
-                          <ChessPiece type="n" color="b" theme="classic" />
-                        </div>
-                      )}
-                      {row === 3 && col === 2 && (
-                        <div className="w-5 h-5">
-                          <ChessPiece type="q" color="w" theme="classic" />
-                        </div>
-                      )}
-                    </div>
-                  );
-                })
-              )}
-            </div>
-
-            {/* Live UI Components Demonstration */}
-            <div className="flex-1 w-full flex flex-col gap-2.5">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-white tracking-wide">
-                  {themeName || 'Theme Preview'}
-                </span>
-                <span 
-                  className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full border"
-                  style={{
-                    backgroundColor: hexToRgba(primaryColor, 0.2),
-                    borderColor: hexToRgba(primaryColor, 0.5),
-                    color: primaryColor
-                  }}
-                >
-                  +1.20 Eval
-                </span>
+        {/* Live preview, rendered with the same tokens the app will use, and the readability check */}
+        <div className="mb-6 space-y-3">
+          <ThemePreview theme={draftTheme} />
+          <div
+            className="rounded-2xl p-3.5"
+            role="status"
+            aria-live="polite"
+            style={{ background: 'var(--ds-surface)', border: `1px solid ${blocked ? 'var(--ds-danger)' : 'var(--ds-border-strong)'}`, color: 'var(--ds-text)' }}
+          >
+            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2.5 mb-2.5">
+              <div className="min-w-0">
+                <h3 className="text-sm font-semibold m-0 flex items-center gap-1.5">
+                  {allPass ? <ShieldCheck className="w-4 h-4" style={{ color: 'var(--ds-success)' }} aria-hidden /> : <AlertTriangle className="w-4 h-4" style={{ color: blocked ? 'var(--ds-danger)' : 'var(--ds-warning)' }} aria-hidden />}
+                  {t('settingsModal.contrastTitle', 'Readability')}
+                </h3>
+                <p className="text-xs m-0 mt-0.5" style={{ color: 'var(--ds-text-2)' }}>
+                  {allPass ? t('settingsModal.contrastOk', 'Every combination is readable (WCAG AA).') : t('settingsModal.contrastIssues', 'Some combinations are hard to read.')}
+                </p>
               </div>
-
-              {/* Sample Action Buttons & Clock */}
-              <div className="flex items-center gap-2">
-                <button
-                  style={{
-                    background: `linear-gradient(135deg, ${primaryColor}, ${secondaryColor})`,
-                    boxShadow: `0 4px 14px ${hexToRgba(primaryColor, 0.4)}`
-                  }}
-                  className="flex-1 py-1.5 px-3 rounded-xl text-white text-xs font-bold text-center border border-white/20"
-                >
-                  Action Button
+              <div className="flex flex-wrap gap-2 sm:justify-end">
+                {adjusted && (
+                  <button type="button" onClick={useSuggested} className="min-h-[36px] px-3 rounded-lg text-xs font-medium cursor-pointer" style={{ background: 'var(--ds-accent)', color: 'var(--ds-on-accent)' }}>
+                    {t('settingsModal.contrastUseSuggested', 'Use suggested colours')}
+                  </button>
+                )}
+                <button type="button" onClick={restoreDefaults} className="min-h-[36px] px-3 rounded-lg text-xs font-medium cursor-pointer" style={{ background: 'var(--ds-fill)', color: 'var(--ds-text)', border: '1px solid var(--ds-control-border)' }}>
+                  {t('settingsModal.contrastRestore', 'Restore accessible defaults')}
                 </button>
-                <div 
-                  className="px-3 py-1.5 rounded-xl border text-xs font-mono font-bold text-white/90"
-                  style={{
-                    backgroundColor: hexToRgba('#ffffff', 0.08),
-                    borderColor: hexToRgba(secondaryColor, 0.3)
-                  }}
-                >
-                  10:00
-                </div>
-              </div>
-
-              {/* Sample Move Notation Badge */}
-              <div className="flex items-center gap-1.5 text-[11px]">
-                <span className="text-white/50 font-mono">1.</span>
-                <span 
-                  className="px-1.5 py-0.5 rounded border text-white font-mono font-semibold"
-                  style={{
-                    backgroundColor: hexToRgba(primaryColor, 0.15),
-                    borderColor: hexToRgba(primaryColor, 0.3)
-                  }}
-                >
-                  e4
-                </span>
-                <span className="text-white/80 font-mono">e5</span>
-                <span className="text-white/50 font-mono">2.</span>
-                <span className="text-white/80 font-mono">Nf3</span>
               </div>
             </div>
+            <ul className="list-none p-0 m-0 space-y-1.5">
+              {shownChecks.map(c => (
+                <li key={c.id} className="flex items-center justify-between gap-3 text-xs">
+                  <span className="flex items-center gap-2 min-w-0">
+                    {c.pass ? <Check className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--ds-success)' }} aria-label="Pass" /> : <X className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--ds-danger)' }} aria-label="Fail" />}
+                    <span className="min-w-0 break-words" style={{ color: 'var(--ds-text)' }}>{t(`settingsModal.contrast_${c.id}`, c.label)}</span>
+                  </span>
+                  <span className="flex items-center gap-2 shrink-0">
+                    <span className="px-1.5 rounded font-semibold" style={{ background: c.bg, color: c.fg, border: '1px solid var(--ds-control-border)' }} aria-hidden>Aa</span>
+                    <span style={{ color: c.pass ? 'var(--ds-text-2)' : 'var(--ds-danger)', fontVariantNumeric: 'tabular-nums' }}>{c.ratio}:1 · {c.min}:1</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+            {adjusted && !blocked && (
+              <p className="text-xs m-0 mt-2" style={{ color: 'var(--ds-text-2)' }}>
+                {t('settingsModal.contrastShownAs', { color: previewTokens.vars['--ds-accent'], defaultValue: 'Will be shown as {{color}}' })} ({t('settingsModal.contrast_accent-text', 'Accent-coloured text on cards')})
+              </p>
+            )}
+            {blocked && <p className="text-xs m-0 mt-2 font-medium" style={{ color: 'var(--ds-danger)' }}>{t('settingsModal.contrastBlocked', 'Fix the marked combinations to save.')}</p>}
           </div>
         </div>
 
@@ -628,7 +602,11 @@ export const CustomThemeModal: React.FC<CustomThemeModalProps> = ({
             </button>
             <button
               onClick={handleSaveAndApply}
+              disabled={blocked}
+              aria-disabled={blocked}
               style={{
+                opacity: blocked ? 0.5 : 1,
+                cursor: blocked ? 'not-allowed' : 'pointer',
                 background: `linear-gradient(135deg, ${primaryColor}, ${secondaryColor})`,
                 boxShadow: `0 4px 18px ${hexToRgba(primaryColor, 0.4)}`
               }}

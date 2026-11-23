@@ -82,7 +82,33 @@ function opaque(input: string, over: RGBA, fallback: RGBA): RGBA {
 
 const labelOf = (id: string) => id;
 
-export function deriveTokens(theme: UITheme): ThemeTokens {
+export interface DeriveOptions {
+  /** A page colour that replaces the theme's own (a custom background); text and surfaces adapt to it. */
+  background?: string;
+  /** Further colours the page text must also read on (the far end of a gradient). */
+  extraBackgrounds?: string[];
+}
+
+export function deriveTokens(base: UITheme, options: DeriveOptions = {}): ThemeTokens {
+  // A custom page colour replaces the theme's page, cards and text together: its cards and text
+  // were chosen for the theme's own page and would not read on the new one
+  let theme: UITheme = base;
+  if (options.background) {
+    const page = parseColor(options.background) ?? BLACK;
+    const pageText = readableOn(page, WHITE, INK);
+    theme = {
+      ...base,
+      colors: {
+        ...base.colors,
+        appBg: options.background,
+        cardBg: 'rgba(0, 0, 0, 0)',
+        panelBg: 'rgba(0, 0, 0, 0)',
+        textMain: toHex(pageText),
+        textMuted: toHex(ensureContrast(mix(pageText, page, 0.28), page, MIN_TEXT)),
+        cardBorder: rgbaStr(pageText, 0.16),
+      },
+    };
+  }
   const c = theme.colors;
   const adjustments: Adjustment[] = [];
   const checks: ContrastCheck[] = [];
@@ -109,8 +135,9 @@ export function deriveTokens(theme: UITheme): ThemeTokens {
   const mid = mix(surface, toward, 0.22);
   const panel = opaque(c.panelBg, bg, surface);
   // Everything text can sit on: the page, cards, raised cards and the darker pills and hover fills
-  const grounds = [bg, surface, surface2, elevated, raised];
-  const strongGrounds = [...grounds, mix(surface, toward, 0.26)];
+  const extra = (options.extraBackgrounds ?? []).map(b => opaque(b, BLACK, bg));
+  const grounds = [bg, surface, surface2, elevated, raised, ...extra];
+  const strongGrounds = [...grounds, ...extra, mix(surface, toward, 0.26)];
 
   // Text
   const adjust = (token: string, label: string, raw: RGBA, fixedColor: RGBA, reason: string) => {
@@ -292,7 +319,9 @@ export function deriveTokens(theme: UITheme): ThemeTokens {
   pushCheck(rawChecks, 'text-bg', 'Main text on the page', rawText, bg, MIN_TEXT);
   pushCheck(rawChecks, 'text-surface', 'Main text on cards', rawText, surface, MIN_TEXT);
   pushCheck(rawChecks, 'text2-surface', 'Secondary text on cards', mutedRaw, surface, MIN_TEXT);
-  pushCheck(rawChecks, 'accent-text', 'Accent-coloured text on cards', rawAccentFill, surface, MIN_TEXT);
+  // The accent as text must read on the page and every card tone, so check against the weakest of them
+  const weakest = grounds.reduce((w, g) => (contrast(rawAccentFill, g) < contrast(rawAccentFill, w) ? g : w), grounds[0]);
+  pushCheck(rawChecks, 'accent-text', 'Accent-coloured text on cards', rawAccentFill, weakest, MIN_TEXT);
   pushCheck(rawChecks, 'accent-label', 'Button label on the accent', readableOn(rawAccentFill, WHITE, INK), rawAccentFill, MIN_TEXT);
   if (!theme.outlined) pushCheck(rawChecks, 'accent-graphic', 'Accent against the page', rawAccentFill, bg, MIN_GRAPHIC);
   void labelOf;

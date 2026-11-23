@@ -60,6 +60,11 @@ export const SettingsProvider: React.FC<{ children: ReactNode }> = ({ children }
     return DEFAULT_SETTINGS;
   });
 
+  // Visual effects intensity: a page-level switch the stylesheets read (data-fx)
+  useEffect(() => {
+    document.documentElement.setAttribute('data-fx', settings.fxIntensity ?? 'subtle');
+  }, [settings.fxIntensity]);
+
   // Initialize custom background
   const [customBackground, setCustomBgState] = useState<CustomBackgroundConfig>(() => {
     return getSavedCustomBackground();

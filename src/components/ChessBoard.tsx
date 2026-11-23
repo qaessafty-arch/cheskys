@@ -284,7 +284,7 @@ const PeshmergaBoardWatermark: React.FC = () => {
 
   return (
     <div className="absolute inset-0 pointer-events-none flex items-center justify-center z-[8] select-none overflow-hidden p-6">
-      <div className="w-[85%] h-[85%] opacity-35 transition-opacity duration-500 drop-shadow-[0_0_35px_rgba(245,196,83,0.45)] flex items-center justify-center relative">
+      <div className="w-[85%] h-[85%] transition-opacity duration-500 flex items-center justify-center relative" style={{ opacity: 'var(--fx-mark, 0.3)' }}>
         {!imgFailed ? (
           <img
             src="https://i.pinimg.com/originals/57/08/bb/5708bbf5c87fcc41897a809d11e96064.jpg"
@@ -304,7 +304,7 @@ const BatmanBoardWatermark: React.FC = () => {
 
   return (
     <div className="absolute inset-0 pointer-events-none flex items-center justify-center z-[8] select-none overflow-hidden p-6">
-      <div className="w-[85%] h-[85%] opacity-35 transition-opacity duration-500 drop-shadow-[0_0_35px_rgba(234,179,8,0.45)] flex items-center justify-center relative">
+      <div className="w-[85%] h-[85%] transition-opacity duration-500 flex items-center justify-center relative" style={{ opacity: 'var(--fx-mark, 0.3)' }}>
         {!imgFailed ? (
           <img
             src="https://www.highreshdwallpapers.com/wp-content/uploads/2015/02/Awesome-Batman-Bat-Symbol.jpg"
@@ -351,7 +351,8 @@ const UkhBoardWatermark: React.FC = () => (
       draggable={false}
       // Difference blending lightens the logo on navy squares and darkens it on parchment ones,
       // so it reads on both colours of the board.
-      className="w-[78%] opacity-45 mix-blend-difference transition-opacity duration-300"
+      className="w-[78%] mix-blend-difference transition-opacity duration-300"
+      style={{ opacity: 'var(--fx-mark, 0.3)' }}
     />
   </div>
 );
@@ -361,7 +362,7 @@ const AotBoardWatermark: React.FC = () => {
 
   return (
     <div className="absolute inset-0 pointer-events-none flex items-center justify-center z-[8] select-none overflow-hidden p-6">
-      <div className="w-[82%] h-[82%] opacity-30 transition-opacity duration-500 drop-shadow-[0_0_30px_rgba(34,197,94,0.4)] flex items-center justify-center relative">
+      <div className="w-[82%] h-[82%] transition-opacity duration-500 flex items-center justify-center relative" style={{ opacity: 'var(--fx-mark, 0.3)' }}>
         {!imgFailed ? (
           <img
             src="https://wallpaperaccess.com/full/279002.jpg"

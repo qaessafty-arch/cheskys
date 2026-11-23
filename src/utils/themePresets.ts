@@ -655,6 +655,22 @@ export function generateThemePalette(
   };
 }
 
+/** The page colour a custom background asks for, if it is a plain colour or a gradient. */
+function backgroundOverride(bg: CustomBackgroundConfig): { background?: string; extraBackgrounds?: string[] } {
+  if (bg.mode === 'color' && bg.color) return { background: bg.color };
+  if (bg.mode === 'gradient') {
+    // The page tokens follow the gradient's average, and the gradient sits behind a 55% scrim of it
+    // (see apple.css), so the colours text actually meets are the ends pulled 55% toward the average
+    const a = parseColor(bg.gradientStart || '#0f172a')!;
+    const z = parseColor(bg.gradientEnd || '#1e1b4b')!;
+    const avg = mix(a, z, 0.5);
+    return { background: toHex(avg), extraBackgrounds: [toHex(mix(avg, a, 0.45)), toHex(mix(avg, z, 0.45))] };
+  }
+  if (bg.mode === 'dark') return { background: '#05070a' };
+  if (bg.mode === 'high_contrast') return { background: '#080C14' };
+  return {};
+}
+
 // The custom properties the token engine set last time, so a change of theme leaves none behind
 let appliedTokenNames: string[] = [];
 // Variables apple.css derives from the tokens; an inline value from an earlier theme must not shadow them
@@ -662,7 +678,7 @@ const LEGACY_VARS = ['--app-bg', '--primary-accent', '--primary-accent-hover', '
   '--glass-bg', '--glass-border', '--glass-bg-hover', '--glass-border-hover', '--glass-panel', '--text-main', '--text-muted'];
 
 // Apply theme to document element :root
-export function applyThemeToDOM(theme: UITheme) {
+export function applyThemeToDOM(theme: UITheme, background: CustomBackgroundConfig = getSavedCustomBackground()) {
   if (typeof document === 'undefined') return;
   const root = document.documentElement;
   const c = theme.colors;
@@ -704,7 +720,8 @@ export function applyThemeToDOM(theme: UITheme) {
     applyTokens(root, tokens);
     appliedTokenNames = Object.keys(tokens.vars);
   } else {
-    const tokens = deriveTokens(theme);
+    // A colour or gradient background replaces the page colour; text and surfaces adapt so they still read
+    const tokens = deriveTokens(theme, backgroundOverride(background));
     root.setAttribute('data-ui-style', 'apple');
     root.setAttribute('data-color-mode', tokens.mode);
     applyTokens(root, tokens);
@@ -785,6 +802,8 @@ export function applyCustomBackgroundToDOM(config: CustomBackgroundConfig) {
     const active = getActiveTheme();
     root.style.setProperty('--app-bg', active.colors.appBg);
   }
+  // Re-derive the theme tokens for the new page colour so text and surfaces keep their contrast
+  applyThemeToDOM(getActiveTheme(), config);
 }
 
 export function getSavedCustomBackground(): CustomBackgroundConfig {
