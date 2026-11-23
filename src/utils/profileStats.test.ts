@@ -39,5 +39,25 @@ check('earned only with the facts', byId.first_win.earned && !byId.games_10.earn
 check('progress shows how far along', byId.games_10.progress === '4 / 10' && byId.streak_5.progress === '2 / 5');
 check('puzzle wins do not count as beating a player', computeProfileStats([log(0, 'win', 0, { mode: 'daily_puzzle', opponentElo: 1950 })], 1200, TIME_CONTROLS, () => '').bestWinAgainst === null);
 
+
+// Colour, form, activity, length, accuracy: all from the games, none invented
+const mixed = [
+  log(0, 'win', 10, { playerColor: 'w', movesCount: 30 }),
+  log(1, 'loss', -8, { playerColor: 'b', movesCount: 50, accuracy: 80 }),
+  log(2, 'win', 9, { playerColor: 'b', movesCount: 40, accuracy: 90 }),
+  log(3, 'win', 0, { mode: 'daily_puzzle', playerColor: 'w' }),
+];
+const now = new Date(Date.UTC(2026, 0, 3, 12)).getTime();
+const m = computeProfileStats(mixed, 1211, TIME_CONTROLS, () => '', now);
+check('puzzles are not counted as games', m.total.games === 3);
+check('records by colour', m.byColor.w.games === 1 && m.byColor.w.wins === 1 && m.byColor.b.games === 2 && m.byColor.b.winRate === 50);
+check('form lists the results, oldest first', JSON.stringify(m.form) === JSON.stringify(['win', 'loss', 'win']));
+check('average game length', m.avgMoves === 40);
+check('accuracy averages only analysed games', m.accuracy.games === 2 && m.accuracy.average === 85);
+check('activity covers 14 days ending today', m.activity.length === 14 && m.activity[13].date.length === 10);
+check('a day with a game is counted', m.activity.reduce((n, d) => n + d.games, 0) === 3);
+check('no analysed games means no accuracy figure', computeProfileStats([log(0, 'win', 5)], 1205, TIME_CONTROLS, () => '').accuracy.average === null);
+check('an empty account has empty colour records', empty.byColor.w.games === 0 && empty.byColor.b.winRate === null && empty.form.length === 0 && empty.avgMoves === null);
+
 console.log(`\nResults: ${passed} passed, ${failed} failed.`);
 process.exit(failed ? 1 : 0);

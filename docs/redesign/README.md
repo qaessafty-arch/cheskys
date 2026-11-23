@@ -35,6 +35,57 @@ Also fixed along the way: the header's "Private Room" button opened the login
 page; emotes in online games were shown twice; the signature badge read
 backwards in right-to-left languages.
 
+## Themes and readability
+
+Every theme except the outlined Brutalist one is rendered through one pipeline,
+so no theme can break the interface's readability.
+
+- **Tokens.** `src/utils/themeTokens.ts` turns a theme's few colours (page,
+  card, text, accent) into the full semantic token set (`--ds-*`, with
+  `--color-*` aliases): surfaces, three text levels, accent as fill and as text,
+  a label colour for every coloured fill, control outlines, focus ring, status
+  colours, overlay and board highlights. Main text, muted text, accent text,
+  button labels, control outlines and the focus ring each meet WCAG 2.2 AA
+  (4.5:1, or 3:1 for outlines and the ring) on every surface they can sit on,
+  including the faint tint of other colours. A colour that has to move moves
+  the least along lightness, keeps its hue, and is reported.
+- **One set of rules.** `scripts/generate-apple-palette.mjs` maps every colour
+  utility in the code onto those tokens, so all 22 presets share the same
+  styling. Labels on solid fills take that colour's label colour; tints are
+  capped at 30%; opacity utilities no longer fade text.
+- **Presets** are readable as written (nothing moves): `npm run test:themes`
+  checks every preset and every board theme; `npx tsx scripts/theme-audit.ts`
+  and `scripts/board-audit.ts` print the details. Fixed along the way: a
+  duplicate `midnight` id, accents equal to their own page colour (One Piece,
+  UKH), cyan on sky blue (BlueSky), faint secondary text, board coordinates at
+  2-3:1, and near-identical squares (Midnight 1.07:1, Premium 1.22:1).
+- **Custom themes** get their text from the page colour, so any page colour
+  reads. The editor shows a live readability panel with the actual ratios,
+  blocks saving when essential text cannot be read, offers "Use suggested
+  colours" and "Restore accessible defaults", and says what colour the accent
+  will be shown as. Nothing is changed silently. The previews in the picker and
+  the editor are rendered with the same tokens the app applies.
+- **Settings > Background** (colour, gradient, picture) works under every theme
+  and keeps text readable: surfaces and text are re-derived from the chosen
+  colour; gradients and pictures sit behind a scrim of the page colour.
+- **Visual effects** (Settings > Themes): Subtle (default), Balanced,
+  Expressive. One setting scales the page wash, blur behind overlays and bars,
+  board watermarks and textures, and the theme's wallpaper. Text always sits on
+  solid surfaces, so none of it affects contrast.
+- **Accessibility layer** (`src/styles/a11y.css`): 44 px touch targets on phones,
+  tablets and touch screens, a 3 px focus ring from the token, reduced motion
+  in every theme (and for the animation library).
+
+## Profile
+
+The profile is a dashboard: header (identity, real connection status, rating,
+peak, games, actions), then Overview, Games, Statistics, Achievements and
+Friends. Every figure is computed from the player's own games on this device
+(`src/utils/profileStats.ts`): record, by time control, by colour, openings,
+recent form, 14-day activity, average length, accuracy of analysed games. With
+no games a section says so instead of showing numbers. Earlier versions showed
+fixed openings, accuracy and colour records to every account; those are gone.
+
 ## Regenerating the palette
 
 The palette file is generated from the colour utilities used in `src/`. After
@@ -62,8 +113,12 @@ Both generators share `scripts/palette-common.mjs`.
   existing online-match chat channel, so they need the Firestore rules deployed.
 - **Spatial Chess Mode** hides the side evaluation bar and the square-control
   and weather overlays, which exist only on the 2D board.
-- **Profiles, puzzles, analysis and tournaments** use the new style but kept
-  their layouts. Peak rating, favourite openings and a performance chart were
-  not added to the profile.
+- **Puzzles, analysis and tournaments** use the new style but kept their layouts.
 - **Chess960** does not exist in this app, so there was nothing to preserve.
 - Tournaments are a tab of the Play lobby; the Tournaments link opens that tab.
+- **Profile statistics are kept on the device.** Games played on another device
+  are not in this device's log. The rating shown is the account's single rating.
+- **The theme tokens were verified in a browser** (text contrast of every
+  visible text node, horizontal overflow, control names and sizes) for the main
+  screens, the profile, the Settings tabs and the theme editor. The 3D scene
+  keeps its own materials; themes do not recolour it.

@@ -258,6 +258,7 @@ export const Header: React.FC<HeaderProps> = ({
         <button
           id="header-user-avatar-btn"
           type="button"
+          aria-label={user ? `${userDisplayName}: ${t('header.viewProfile', 'View profile')}` : t('header.signIn', 'Sign in')}
           onClick={user ? onOpenProfile : (onOpenLogin || onOpenProfile)}
           className="max-sm:!hidden flex items-center gap-3 p-1.5 pr-4 rounded-2xl bg-[var(--glass-bg)] border border-[var(--glass-border)] interactive-btn hover:border-[var(--secondary-accent)]/40 group"
         >

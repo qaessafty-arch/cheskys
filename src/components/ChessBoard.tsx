@@ -9,6 +9,7 @@ import { ComponentErrorBoundary } from "./ComponentErrorBoundary";
 import { toast } from 'sonner';
 import { useSettings } from '../context/SettingsContext';
 import { BoardViewToggle, preloadSpatialBoard } from './BoardViewToggle';
+import { coordinateColors } from '../utils/boardPalette';
 
 // three.js loads only when someone picks the 3D view
 const SpatialBoard = React.lazy(() => preloadSpatialBoard().then(m => ({ default: m.SpatialBoard })));
@@ -239,7 +240,7 @@ const THEME_STYLES: Record<
     glow: 'shadow-[0_0_30px_rgba(103,130,146,0.3)]'
   },
   midnight: {
-    light: 'bg-[#16213e]',
+    light: 'bg-[#3b4a7a]',
     dark: 'bg-[#1a1a2e]',
     lightText: 'text-[#0f3460]',
     darkText: 'text-[#4e5d7a]',
@@ -249,7 +250,7 @@ const THEME_STYLES: Record<
     captureRing: 'border-blue-400/75'
   },
   premium: {
-    light: 'bg-[#1e293b]', // Slate 800ish
+    light: 'bg-[#334155]', // Slate 700
     dark: 'bg-[#0f172a]',  // Slate 900ish
     lightText: 'text-slate-500',
     darkText: 'text-slate-400',
@@ -284,7 +285,7 @@ const PeshmergaBoardWatermark: React.FC = () => {
 
   return (
     <div className="absolute inset-0 pointer-events-none flex items-center justify-center z-[8] select-none overflow-hidden p-6">
-      <div className="w-[85%] h-[85%] opacity-35 transition-opacity duration-500 drop-shadow-[0_0_35px_rgba(245,196,83,0.45)] flex items-center justify-center relative">
+      <div className="w-[85%] h-[85%] transition-opacity duration-500 flex items-center justify-center relative" style={{ opacity: 'var(--fx-mark, 0.3)' }}>
         {!imgFailed ? (
           <img
             src="https://i.pinimg.com/originals/57/08/bb/5708bbf5c87fcc41897a809d11e96064.jpg"
@@ -304,7 +305,7 @@ const BatmanBoardWatermark: React.FC = () => {
 
   return (
     <div className="absolute inset-0 pointer-events-none flex items-center justify-center z-[8] select-none overflow-hidden p-6">
-      <div className="w-[85%] h-[85%] opacity-35 transition-opacity duration-500 drop-shadow-[0_0_35px_rgba(234,179,8,0.45)] flex items-center justify-center relative">
+      <div className="w-[85%] h-[85%] transition-opacity duration-500 flex items-center justify-center relative" style={{ opacity: 'var(--fx-mark, 0.3)' }}>
         {!imgFailed ? (
           <img
             src="https://www.highreshdwallpapers.com/wp-content/uploads/2015/02/Awesome-Batman-Bat-Symbol.jpg"
@@ -351,7 +352,8 @@ const UkhBoardWatermark: React.FC = () => (
       draggable={false}
       // Difference blending lightens the logo on navy squares and darkens it on parchment ones,
       // so it reads on both colours of the board.
-      className="w-[78%] opacity-45 mix-blend-difference transition-opacity duration-300"
+      className="w-[78%] mix-blend-difference transition-opacity duration-300"
+      style={{ opacity: 'var(--fx-mark, 0.3)' }}
     />
   </div>
 );
@@ -361,7 +363,7 @@ const AotBoardWatermark: React.FC = () => {
 
   return (
     <div className="absolute inset-0 pointer-events-none flex items-center justify-center z-[8] select-none overflow-hidden p-6">
-      <div className="w-[82%] h-[82%] opacity-30 transition-opacity duration-500 drop-shadow-[0_0_30px_rgba(34,197,94,0.4)] flex items-center justify-center relative">
+      <div className="w-[82%] h-[82%] transition-opacity duration-500 flex items-center justify-center relative" style={{ opacity: 'var(--fx-mark, 0.3)' }}>
         {!imgFailed ? (
           <img
             src="https://wallpaperaccess.com/full/279002.jpg"
@@ -688,6 +690,8 @@ const ChessBoardInner: React.FC<ChessBoardProps> = React.memo(({
   }, [fen, lastMove]);
 
   const theme = THEME_STYLES[boardTheme] || THEME_STYLES.emerald;
+  // Coordinate labels: the engraved look, moved only as far as needed to read at 4.5:1 on their square
+  const coordColors = useMemo(() => coordinateColors(boardTheme), [boardTheme]);
   const isAotBoard = boardTheme === 'aot' || boardTheme === 'wall-maria';
   const isBatmanBoard = boardTheme === 'batman' || boardTheme === 'gotham-city';
   const isOnePieceBoard = boardTheme === 'one-piece';
@@ -1168,9 +1172,8 @@ const ChessBoardInner: React.FC<ChessBoardProps> = React.memo(({
                     {/* Rank label on left column */}
                     {fileIdx === 0 && (
                       <span
-                        className={`absolute top-1.5 left-1.5 text-[10px] font-black select-none leading-none z-15 pointer-events-none opacity-80 uppercase tracking-tighter ${
-                          isLight ? theme.lightText : theme.darkText
-                        }`}
+                        className="absolute top-1.5 left-1.5 text-[11px] font-bold select-none leading-none z-15 pointer-events-none uppercase"
+                        style={{ color: isLight ? coordColors.onLight : coordColors.onDark }}
                       >
                         {rank}
                       </span>
@@ -1178,9 +1181,8 @@ const ChessBoardInner: React.FC<ChessBoardProps> = React.memo(({
                     {/* File label on bottom row */}
                     {rankIdx === 7 && (
                       <span
-                        className={`absolute bottom-1.5 right-1.5 text-[10px] font-black select-none leading-none z-15 pointer-events-none opacity-80 uppercase tracking-tighter ${
-                          isLight ? theme.lightText : theme.darkText
-                        }`}
+                        className="absolute bottom-1.5 right-1.5 text-[11px] font-bold select-none leading-none z-15 pointer-events-none uppercase"
+                        style={{ color: isLight ? coordColors.onLight : coordColors.onDark }}
                       >
                         {file}
                       </span>

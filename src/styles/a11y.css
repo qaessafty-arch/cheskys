@@ -1,0 +1,41 @@
+/*
+ * Accessibility basics that apply under every theme: comfortable touch
+ * targets, a visible focus ring, and reduced motion.
+ */
+
+/* Touch targets: on phones, tablets and any touch screen, controls are at least 44 x 44 px.
+ * The board squares, and anything marked data-compact, keep their own size. */
+@media (pointer: coarse), (max-width: 1023px) {
+  :is(button, [role='button'], [role='tab'], [role='radio'], [role='switch'], select, summary):not(:where(#chess-board-container *, [data-compact], [data-compact] *, [aria-hidden='true'], .sr-only)) {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  input:not([type='checkbox'], [type='radio'], [type='range'], [type='hidden'], [type='file'], [type='color']),
+  textarea {
+    min-height: 44px;
+  }
+}
+
+/* A focus ring that reads against both the page and cards (the token guarantees 3:1) */
+:where(a, button, input, select, textarea, summary, [role='button'], [role='tab'], [role='radio'], [role='switch'], [tabindex]):focus-visible {
+  outline: 3px solid var(--ds-focus, #0a84ff);
+  outline-offset: 2px;
+}
+
+[data-ui-style='brutalist'] :where(a, button, input, select, textarea, summary, [role='button'], [role='tab'], [role='radio'], [role='switch'], [tabindex]):focus-visible {
+  outline: 3px solid #0b0b0b;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 6px #ffd23f;
+}
+
+/* Reduced motion, in every theme */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
+}

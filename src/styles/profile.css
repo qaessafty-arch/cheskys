@@ -1,0 +1,274 @@
+/*
+ * Profile dashboard. Everything here reads the semantic theme tokens
+ * (--ds-*, set by src/utils/themeTokens.ts), so it follows every theme and
+ * keeps the contrast the tokens guarantee. The fallbacks only matter before
+ * the first theme is applied.
+ */
+
+.pf-card {
+  background: var(--ds-surface, #111317);
+  border: 1px solid var(--ds-border, rgba(255, 255, 255, 0.1));
+  border-radius: var(--ds-radius-lg, 16px);
+  padding: 16px;
+  color: var(--ds-text, #f5f5f7);
+  min-width: 0;
+}
+
+@media (min-width: 640px) {
+  .pf-card { padding: 20px; }
+}
+
+.pf-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--ds-text, #f5f5f7);
+}
+
+.pf-title svg { color: var(--ds-accent, #0a84ff); flex-shrink: 0; }
+
+.pf-sub { color: var(--ds-text-2, #a1a1aa); font-size: 0.8125rem; line-height: 1.4; }
+.pf-muted { color: var(--ds-text-3, #8a8a93); font-size: 0.75rem; }
+
+/* Numbers line up; the monospace face is for clocks and code, not statistics */
+.pf-num { font-variant-numeric: tabular-nums; font-weight: 600; letter-spacing: 0; }
+
+.pf-tile {
+  background: var(--ds-surface-2, #191c21);
+  border: 1px solid var(--ds-border, rgba(255, 255, 255, 0.08));
+  border-radius: var(--ds-radius-md, 12px);
+  padding: 12px;
+  min-width: 0;
+}
+
+.pf-tile-label { color: var(--ds-text-2, #a1a1aa); font-size: 0.75rem; line-height: 1.3; }
+.pf-tile-value { color: var(--ds-text, #f5f5f7); font-size: 1.375rem; line-height: 1.2; margin-top: 2px; }
+
+/* Buttons */
+.pf-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: var(--ds-radius-md, 12px);
+  border: 1px solid var(--ds-control-border, rgba(255, 255, 255, 0.3));
+  background: transparent;
+  color: var(--ds-text, #f5f5f7);
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+.pf-btn:hover { background: var(--ds-fill-hover, rgba(255, 255, 255, 0.1)); }
+.pf-btn--primary {
+  background: var(--ds-accent, #0a84ff);
+  border-color: transparent;
+  color: var(--ds-on-accent, #fff);
+}
+.pf-btn--primary:hover { background: var(--ds-accent-hover, #409cff); }
+.pf-btn--quiet { border-color: transparent; background: var(--ds-fill, rgba(255, 255, 255, 0.07)); }
+.pf-btn[disabled] { color: var(--ds-text-disabled, rgba(255, 255, 255, 0.4)); border-color: var(--ds-border, rgba(255, 255, 255, 0.1)); cursor: not-allowed; background: var(--ds-disabled-bg, rgba(255, 255, 255, 0.05)); }
+
+.pf-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0 4px;
+  color: var(--ds-accent-text, var(--ds-accent, #0a84ff));
+  font-size: 0.875rem;
+  font-weight: 500;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.pf-link:hover { text-decoration: underline; }
+
+/* Tabs: a scrolling row, edge-faded when it overflows, with a clear active state */
+.pf-tabs-wrap { position: relative; }
+.pf-tabs {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  padding: 2px;
+  mask-image: linear-gradient(to right, transparent 0, #000 12px, #000 calc(100% - 12px), transparent 100%);
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 12px, #000 calc(100% - 12px), transparent 100%);
+}
+.pf-tabs::-webkit-scrollbar { display: none; }
+.pf-tab {
+  flex: 0 0 auto;
+  scroll-snap-align: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: var(--ds-fill, rgba(255, 255, 255, 0.07));
+  color: var(--ds-text-2, #a1a1aa);
+  font-size: 0.875rem;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+.pf-tab:hover { color: var(--ds-text, #f5f5f7); }
+.pf-tab[aria-selected='true'] {
+  background: var(--ds-accent, #0a84ff);
+  color: var(--ds-on-accent, #fff);
+  font-weight: 600;
+}
+.pf-tab-count {
+  min-width: 22px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--ds-surface, rgba(0, 0, 0, 0.2));
+  color: var(--ds-text, #f5f5f7);
+  font-size: 0.75rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.pf-tab[aria-selected='true'] .pf-tab-count { background: var(--ds-on-accent, #fff); color: var(--ds-accent, #0a84ff); }
+
+/* On a phone only the open tab keeps its label; the others are icons (still named for screen readers),
+ * so all five fit without a clipped label */
+@media (max-width: 479px) {
+  .pf-tab:not([aria-selected='true']) .pf-tab-label,
+  .pf-tab:not([aria-selected='true']) .pf-tab-count { display: none; }
+  .pf-tab:not([aria-selected='true']) { padding: 0; min-width: 44px; justify-content: center; }
+  .pf-tabs { mask-image: none; -webkit-mask-image: none; }
+}
+
+/* Segmented filters */
+.pf-seg {
+  display: inline-flex;
+  padding: 3px;
+  gap: 2px;
+  border-radius: var(--ds-radius-md, 12px);
+  background: var(--ds-fill, rgba(255, 255, 255, 0.07));
+}
+.pf-seg button {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 9px;
+  border: 0;
+  background: transparent;
+  color: var(--ds-text-2, #a1a1aa);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+.pf-seg button[aria-checked='true'] {
+  background: var(--ds-elevated, #22262c);
+  color: var(--ds-text, #f5f5f7);
+  font-weight: 600;
+  box-shadow: var(--ds-shadow-sm, 0 1px 2px rgba(0, 0, 0, 0.3));
+}
+
+/* Result bars: the segments also carry labels and numbers, so colour is never the only signal */
+.pf-bar { display: flex; height: 10px; border-radius: 999px; overflow: hidden; background: var(--ds-fill, rgba(255, 255, 255, 0.07)); }
+.pf-bar > span { display: block; height: 100%; min-width: 0; }
+.pf-bar .w { background: var(--ds-c-green, #30d158); }
+.pf-bar .d { background: var(--ds-text-3, #8a8a93); }
+.pf-bar .l { background: var(--ds-c-red, #ff453a); }
+.pf-bar .a { background: var(--ds-accent, #0a84ff); }
+
+.pf-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+.pf-dot.w { background: var(--ds-c-green, #30d158); }
+.pf-dot.d { background: var(--ds-text-3, #8a8a93); }
+.pf-dot.l { background: var(--ds-c-red, #ff453a); }
+
+/* A result chip: letter plus word, with a tinted fill */
+.pf-result {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 52px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.pf-result.w { background: color-mix(in srgb, var(--ds-c-green, #30d158) 14%, transparent); color: var(--ds-c-green-text, #30d158); }
+.pf-result.l { background: color-mix(in srgb, var(--ds-c-red, #ff453a) 14%, transparent); color: var(--ds-c-red-text, #ff453a); }
+.pf-result.d { background: var(--ds-fill-hover, rgba(255, 255, 255, 0.12)); color: var(--ds-text-2, #a1a1aa); }
+
+.pf-form-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+.pf-form-chip.w { background: var(--ds-c-green, #30d158); color: var(--ds-c-green-on, #000); }
+.pf-form-chip.l { background: var(--ds-c-red, #ff453a); color: var(--ds-c-red-on, #000); }
+.pf-form-chip.d { background: var(--ds-mid, #3a3f47); color: var(--ds-text, #fff); }
+
+.pf-progress { height: 8px; border-radius: 999px; background: var(--ds-fill, rgba(255, 255, 255, 0.07)); overflow: hidden; }
+.pf-progress > span { display: block; height: 100%; background: var(--ds-accent, #0a84ff); border-radius: 999px; }
+
+.pf-input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px 0 38px;
+  border-radius: var(--ds-radius-md, 12px);
+  border: 1px solid var(--ds-control-border, rgba(255, 255, 255, 0.3));
+  background: var(--ds-surface, #111317);
+  color: var(--ds-text, #f5f5f7);
+  font-size: 0.9375rem;
+}
+.pf-input::placeholder { color: var(--ds-text-3, #8a8a93); }
+
+.pf-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--ds-fill, rgba(255, 255, 255, 0.07));
+  color: var(--ds-text, #f5f5f7);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.pf-empty {
+  text-align: center;
+  padding: 28px 16px;
+  color: var(--ds-text-2, #a1a1aa);
+}
+.pf-empty strong { display: block; color: var(--ds-text, #f5f5f7); font-size: 1rem; margin-bottom: 4px; }
+
+.pf-card :is(button, a, [role='tab'], [role='radio'], input):focus-visible,
+.pf-tab:focus-visible,
+.pf-btn:focus-visible,
+.pf-link:focus-visible {
+  outline: 3px solid var(--ds-focus, #0a84ff);
+  outline-offset: 2px;
+}
+
+/* Outlined (Brutalist) look */
+[data-ui-style='brutalist'] .pf-card { border: 3px solid #0b0b0b; border-radius: 8px; box-shadow: 4px 4px 0 #0b0b0b; background: #fff; }
+[data-ui-style='brutalist'] .pf-tile { border: 2px solid #0b0b0b; border-radius: 6px; background: #fbf4e6; }
+[data-ui-style='brutalist'] .pf-btn { border: 2px solid #0b0b0b; border-radius: 6px; }
+[data-ui-style='brutalist'] .pf-btn--primary { background: #ffd23f; color: #0b0b0b; }
+[data-ui-style='brutalist'] .pf-tab { border: 2px solid #0b0b0b; border-radius: 6px; background: #fff; color: #0b0b0b; }
+[data-ui-style='brutalist'] .pf-tab[aria-selected='true'] { background: #ffd23f; color: #0b0b0b; }
+[data-ui-style='brutalist'] .pf-tab-count { background: #fbf4e6; color: #0b0b0b; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pf-btn, .pf-tab { transition: none; }
+}

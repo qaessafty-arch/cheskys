@@ -376,6 +376,8 @@ export interface AppSettings {
   pieceTheme: PieceThemeId;
   /** '3d' shows the Spatial Chess board in local games; '2d' (the default) is the competitive board. */
   boardView?: '2d' | '3d';
+  /** How much decoration the interface adds: background wash, blur, board watermarks and textures. Default 'subtle'. */
+  fxIntensity?: 'subtle' | 'balanced' | 'expressive';
   /** The room around the 3D board. */
   spatialRoom?: 'library' | 'hall' | 'terrace' | 'studio';
   /** Light in the 3D room: follows the app's light or dark mode, or is fixed. */

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
 import { AppSettings, BoardThemeId, PieceThemeId, AuthoredPuzzle } from '../types/chess';
+import { ThemeCard } from './ThemeCard';
 import { UITheme } from '../types/theme';
 import { 
   Volume2, 
@@ -325,104 +326,52 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   </button>
                 </div>
 
-                {/* Pre-made themes grid */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {PRESET_THEMES.map(theme => {
-                    const isSelected = activeThemeId === theme.id;
-                    const c = theme.colors;
-                    const isPeshmerga = theme.id === 'peshmerga';
-
-                    return (
-                      <div
-                        key={theme.id}
-                        onClick={() => handleSelectTheme(theme)}
-                        className={`group relative p-3.5 rounded-2xl border transition-all cursor-pointer backdrop-blur-md overflow-hidden ${
-                          isSelected
-                            ? 'bg-[#52673A]/30 border-[#F5C453] shadow-lg shadow-[#F5C453]/15 ring-1 ring-[#F5C453]'
-                            : 'bg-white/[0.04] border-white/10 hover:bg-white/[0.08] hover:border-white/20'
-                        }`}
-                      >
-                        {/* Theme Ambient Glow */}
-                        <div 
-                          className="absolute -top-10 -right-10 w-24 h-24 rounded-full pointer-events-none filter blur-xl opacity-30 group-hover:opacity-60 transition-opacity"
-                          style={{ backgroundColor: c.secondary || c.primary }}
-                        />
-
-                        <div className="flex items-start justify-between gap-2 mb-2 relative z-10">
-                          <div className="flex items-center gap-2">
-                            {/* Color Palette Swatches */}
-                            <div className="flex items-center -space-x-1.5">
-                              <span 
-                                className="w-4 h-4 rounded-full border border-black/40 shadow-sm"
-                                style={{ backgroundColor: c.primary }}
-                              />
-                              <span 
-                                className="w-4 h-4 rounded-full border border-black/40 shadow-sm"
-                                style={{ backgroundColor: c.secondary }}
-                              />
-                              <span 
-                                className="w-4 h-4 rounded-full border border-white/30 shadow-sm"
-                                style={{ backgroundColor: c.appBg }}
-                              />
-                            </div>
-                            <span className="text-xs font-black text-white group-hover:text-[#F5C453] transition-colors">
-                              {theme.name}
-                            </span>
-                          </div>
-
-                          {isSelected && (
-                            <div className="w-5 h-5 rounded-full bg-[#F5C453] flex items-center justify-center text-[#10140e] shadow-sm shrink-0">
-                              <Check className="w-3 h-3 stroke-[3]" />
-                            </div>
-                          )}
-                        </div>
-
-                        <p className="text-[11px] text-[#DFD0B0]/80 line-clamp-2 mb-3 relative z-10 leading-relaxed">
-                          {theme.description}
-                        </p>
-
-                        {/* Mini Preview Bar */}
-                        <div className="flex items-center justify-between pt-2 border-t border-white/10 relative z-10">
-                          <div className="flex items-center gap-1.5">
-                            {isPeshmerga ? (
-                              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap bg-[#F5C453]/20 text-[#F5C453] border border-[#F5C453]/30 flex items-center gap-1">
-                                <span>🔒 {t('settingsModal.protectedOriginal')}</span>
-                              </span>
-                            ) : (
-                              <span 
-                                className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold text-white"
-                                style={{ backgroundColor: hexToRgba(c.primary, 0.35), color: c.secondary || c.primary }}
-                              >
-                                {t('settingsModal.preset')}
-                              </span>
-                            )}
-                            <div 
-                              className="w-4 h-4 rounded border grid grid-cols-2 grid-rows-2"
-                              style={{ borderColor: c.boardBorder || c.primary }}
-                            >
-                              <div style={{ backgroundColor: c.boardLight || '#DFD0B0' }} />
-                              <div style={{ backgroundColor: c.boardDark || '#435433' }} />
-                              <div style={{ backgroundColor: c.boardDark || '#435433' }} />
-                              <div style={{ backgroundColor: c.boardLight || '#DFD0B0' }} />
-                            </div>
-                          </div>
-
+                {/* Visual effects: how much decoration the interface adds */}
+                <div className="rounded-2xl p-3" style={{ background: 'var(--ds-surface)', border: '1px solid var(--ds-border-strong)' }}>
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                    <div className="min-w-0">
+                      <h3 className="text-sm font-semibold m-0" style={{ color: 'var(--ds-text)' }}>{t('settingsModal.effects', 'Visual effects')}</h3>
+                      <p className="text-xs m-0 mt-0.5" style={{ color: 'var(--ds-text-2)' }}>
+                        {t('settingsModal.effectsDesc', 'Background wash, blur, board watermarks and textures. Subtle keeps everything clear.')}
+                      </p>
+                    </div>
+                    <div role="radiogroup" aria-label={t('settingsModal.effects', 'Visual effects')} className="inline-flex p-0.5 rounded-xl self-start sm:self-auto" style={{ background: 'var(--ds-fill)' }}>
+                      {(['subtle', 'balanced', 'expressive'] as const).map(level => {
+                        const on = (settings.fxIntensity ?? 'subtle') === level;
+                        return (
                           <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setEditingTheme(theme);
-                              setIsCustomModalOpen(true);
-                            }}
-                            className="shrink-0 whitespace-nowrap px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-xs text-[#DFD0B0] hover:text-white font-medium flex items-center gap-1.5 transition-all border border-white/10 hover:border-[#F5C453]/40 cursor-pointer"
-                            title={t('settingsModal.copyCustomizeHint')}
+                            key={level}
+                            type="button"
+                            role="radio"
+                            aria-checked={on}
+                            onClick={() => onUpdateSettings({ fxIntensity: level })}
+                            className="min-h-[40px] px-3 rounded-[10px] text-xs font-medium cursor-pointer"
+                            style={on ? { background: 'var(--ds-accent)', color: 'var(--ds-on-accent)' } : { color: 'var(--ds-text-2)' }}
                           >
-                            <Copy className="w-3 h-3 text-[#F5C453]" />
-                            <span>{t('settingsModal.copyCustomize')}</span>
+                            {t(`settingsModal.effects_${level}`, level.charAt(0).toUpperCase() + level.slice(1))}
                           </button>
-                        </div>
-                      </div>
-                    );
-                  })}
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Pre-made themes grid */}
+                <div role="radiogroup" aria-label={t('settingsModal.curatedThemes')} className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {PRESET_THEMES.map(theme => (
+                    <ThemeCard
+                      key={theme.id}
+                      theme={theme}
+                      selected={activeThemeId === theme.id}
+                      onSelect={() => handleSelectTheme(theme)}
+                      onCopy={() => { setEditingTheme(theme); setIsCustomModalOpen(true); }}
+                      protectedLabel={theme.id === 'peshmerga' ? t('settingsModal.protectedOriginal') : undefined}
+                      presetLabel={t('settingsModal.preset')}
+                      copyLabel={t('settingsModal.copyCustomize')}
+                      copyHint={t('settingsModal.copyCustomizeHint')}
+                      selectedLabel={t('settingsModal.selected', 'Selected')}
+                    />
+                  ))}
                 </div>
 
                 {/* User Custom Themes Section */}

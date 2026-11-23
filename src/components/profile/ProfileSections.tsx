@@ -1,0 +1,517 @@
+import React, { useMemo, useState } from 'react';
+import { Activity, Award, BarChart3, Check, ChevronRight, Clock, Flame, Layers, Lock, Search, Sparkles, Swords, TrendingUp, Trophy, Users, Zap } from 'lucide-react';
+import type { Achievement, ProfileStats, Category, Record3 } from '../../utils/profileStats';
+import { ChartPoint, FriendRow, MatchItem, RESULT_CLASS, RESULT_LABEL, TabId } from './types';
+
+const pct = (r: Record3) => (r.winRate === null ? '—' : `${r.winRate}%`);
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
+/* ------------------------------------------------------------------ *
+ * Small shared pieces
+ * ------------------------------------------------------------------ */
+
+const Section: React.FC<{ icon: React.ReactNode; title: string; action?: React.ReactNode; children: React.ReactNode; className?: string }> = ({ icon, title, action, children, className = '' }) => (
+  <section className={`pf-card ${className}`}>
+    <div className="flex items-center justify-between gap-2 mb-3">
+      <h2 className="pf-title">{icon}<span>{title}</span></h2>
+      {action}
+    </div>
+    {children}
+  </section>
+);
+
+const Empty: React.FC<{ title: string; text: string; action?: React.ReactNode }> = ({ title, text, action }) => (
+  <div className="pf-empty">
+    <strong>{title}</strong>
+    <p className="m-0 mb-3 mx-auto max-w-sm text-sm">{text}</p>
+    {action}
+  </div>
+);
+
+/** Win / draw / loss as one bar, with the numbers written out beside it. */
+const ResultBar: React.FC<{ record: Record3; label: string }> = ({ record, label }) => {
+  const total = record.games || 1;
+  return (
+    <div>
+      <div className="pf-bar" role="img" aria-label={`${label}: ${plural(record.wins, 'win')}, ${plural(record.draws, 'draw')}, ${plural(record.losses, 'loss', 'losses')}`}>
+        {record.games > 0 && (
+          <>
+            <span className="w" style={{ width: `${(record.wins / total) * 100}%` }} />
+            <span className="d" style={{ width: `${(record.draws / total) * 100}%` }} />
+            <span className="l" style={{ width: `${(record.losses / total) * 100}%` }} />
+          </>
+        )}
+      </div>
+      <div className="flex flex-wrap gap-x-4 gap-y-1 mt-2 text-sm" style={{ color: 'var(--ds-text-2)' }}>
+        <span className="inline-flex items-center gap-1.5"><span className="pf-dot w" aria-hidden />Wins <b className="pf-num" style={{ color: 'var(--ds-text)' }}>{record.wins}</b></span>
+        <span className="inline-flex items-center gap-1.5"><span className="pf-dot d" aria-hidden />Draws <b className="pf-num" style={{ color: 'var(--ds-text)' }}>{record.draws}</b></span>
+        <span className="inline-flex items-center gap-1.5"><span className="pf-dot l" aria-hidden />Losses <b className="pf-num" style={{ color: 'var(--ds-text)' }}>{record.losses}</b></span>
+      </div>
+    </div>
+  );
+};
+
+/* ------------------------------------------------------------------ *
+ * Rating chart
+ * ------------------------------------------------------------------ */
+
+export const RatingChart: React.FC<{ data: ChartPoint[]; compact?: boolean }> = ({ data, compact = false }) => {
+  const [sel, setSel] = useState<number | null>(null);
+  const W = 640;
+  const H = compact ? 140 : 220;
+  const padX = 10;
+  const padY = 14;
+  const ratings = data.map(d => d.rating);
+  const lo = Math.min(...ratings) - 20;
+  const hi = Math.max(...ratings) + 20;
+  const pts = data.map((d, i) => ({
+    x: padX + (data.length === 1 ? 0.5 : i / (data.length - 1)) * (W - padX * 2),
+    y: H - padY - ((d.rating - lo) / (hi - lo || 1)) * (H - padY * 2),
+  }));
+  const line = pts.map((p, i) => `${i ? 'L' : 'M'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
+  const area = `${line} L ${pts[pts.length - 1].x} ${H - padY} L ${pts[0].x} ${H - padY} Z`;
+  const shown = sel === null ? data.length - 1 : sel;
+  const d = data[shown];
+
+  const pick = (clientX: number, el: SVGSVGElement) => {
+    const rect = el.getBoundingClientRect();
+    const x = ((clientX - rect.left) / rect.width) * W;
+    let best = 0;
+    pts.forEach((p, i) => { if (Math.abs(p.x - x) < Math.abs(pts[best].x - x)) best = i; });
+    setSel(best);
+  };
+
+  return (
+    <div>
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        className="w-full block touch-pan-y"
+        style={{ height: compact ? 120 : 200 }}
+        role="img"
+        tabIndex={0}
+        aria-label={`Rating over time, from ${data[0].rating} to ${data[data.length - 1].rating}. Use the arrow keys to move between games.`}
+        onPointerMove={e => pick(e.clientX, e.currentTarget)}
+        onPointerDown={e => pick(e.clientX, e.currentTarget)}
+        onPointerLeave={() => setSel(null)}
+        onKeyDown={e => {
+          if (e.key === 'ArrowRight') { e.preventDefault(); setSel(Math.min(data.length - 1, shown + 1)); }
+          if (e.key === 'ArrowLeft') { e.preventDefault(); setSel(Math.max(0, shown - 1)); }
+        }}
+        onBlur={() => setSel(null)}
+      >
+        <defs>
+          <linearGradient id={`pf-area-${compact ? 'c' : 'f'}`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" style={{ stopColor: 'var(--ds-accent)', stopOpacity: 0.28 }} />
+            <stop offset="100%" style={{ stopColor: 'var(--ds-accent)', stopOpacity: 0 }} />
+          </linearGradient>
+        </defs>
+        {[0.25, 0.5, 0.75].map(f => (
+          <line key={f} x1={padX} x2={W - padX} y1={padY + f * (H - padY * 2)} y2={padY + f * (H - padY * 2)} style={{ stroke: 'var(--ds-border)' }} strokeWidth="1" />
+        ))}
+        <path d={area} fill={`url(#pf-area-${compact ? 'c' : 'f'})`} />
+        <path d={line} fill="none" style={{ stroke: 'var(--ds-accent)' }} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+        <line x1={pts[shown].x} x2={pts[shown].x} y1={padY} y2={H - padY} style={{ stroke: 'var(--ds-border-strong)' }} strokeWidth="1" strokeDasharray="4 4" />
+        <circle cx={pts[shown].x} cy={pts[shown].y} r="7" style={{ fill: 'var(--ds-accent)', stroke: 'var(--ds-surface)' }} strokeWidth="3" />
+      </svg>
+      <div className="flex justify-between pf-muted mt-1" aria-hidden>
+        <span>{data[0].date}</span>
+        <span>{data[data.length - 1].date}</span>
+      </div>
+      <p className="pf-sub mt-2 mb-0" aria-live="polite">
+        <b className="pf-num" style={{ color: 'var(--ds-text)' }}>{d.rating}</b>
+        {d.change && <span className="pf-num"> ({d.change})</span>} · {d.fullDate} · vs {d.opponent}
+      </p>
+    </div>
+  );
+};
+
+/* ------------------------------------------------------------------ *
+ * Overview
+ * ------------------------------------------------------------------ */
+
+const CATEGORY_CARDS: { id: Category; title: string; time: string; icon: React.ReactNode }[] = [
+  { id: 'bullet', title: 'Bullet', time: '1–2 min', icon: <Zap className="w-4 h-4" aria-hidden /> },
+  { id: 'blitz', title: 'Blitz', time: '3–5 min', icon: <Flame className="w-4 h-4" aria-hidden /> },
+  { id: 'rapid', title: 'Rapid', time: '10–15 min', icon: <Clock className="w-4 h-4" aria-hidden /> },
+  { id: 'classical', title: 'Classical', time: '30+ min', icon: <Layers className="w-4 h-4" aria-hidden /> },
+];
+
+interface OverviewProps {
+  stats: ProfileStats;
+  rating: number;
+  matches: MatchItem[];
+  chartData: ChartPoint[];
+  earned: number;
+  totalAchievements: number;
+  onTab: (t: TabId) => void;
+  onNewGame?: () => void;
+}
+
+export const OverviewTab: React.FC<OverviewProps> = ({ stats, rating, matches, chartData, earned, totalAchievements, onTab, onNewGame }) => {
+  const none = stats.total.games === 0;
+  return (
+    <div className="space-y-4">
+      {none && (
+        <section className="pf-card">
+          <Empty
+            title="Your statistics will appear here"
+            text="Play a game and your record, rating history and favourite openings are kept on this device and shown here."
+            action={onNewGame && <button type="button" className="pf-btn pf-btn--primary" onClick={onNewGame}><Swords className="w-4 h-4" aria-hidden />Play a game</button>}
+          />
+        </section>
+      )}
+
+      <div className="grid gap-4 lg:grid-cols-5">
+        <Section icon={<Trophy className="w-5 h-5" aria-hidden />} title="Overall performance" className="lg:col-span-3">
+          <div className="flex items-end justify-between gap-3 mb-3">
+            <div>
+              <div className="pf-tile-label">Win rate</div>
+              <div className="pf-num" style={{ fontSize: '2rem', lineHeight: 1.1 }}>{pct(stats.total)}</div>
+            </div>
+            <div className="text-right pf-sub">
+              <div><b className="pf-num" style={{ color: 'var(--ds-text)' }}>{stats.total.games}</b> {stats.total.games === 1 ? 'game' : 'games'}</div>
+              <div>Rating <b className="pf-num" style={{ color: 'var(--ds-text)' }}>{rating}</b> · Peak <b className="pf-num" style={{ color: 'var(--ds-text)' }}>{stats.peak}</b></div>
+            </div>
+          </div>
+          <ResultBar record={stats.total} label="All games" />
+        </Section>
+
+        <div className="grid grid-cols-3 gap-3 lg:col-span-2 lg:grid-cols-1">
+          <div className="pf-tile"><div className="pf-tile-label">Longest win streak</div><div className="pf-tile-value pf-num">{stats.longestWinStreak}</div></div>
+          <div className="pf-tile"><div className="pf-tile-label">Best win against</div><div className="pf-tile-value pf-num">{stats.bestWinAgainst ?? '—'}</div></div>
+          <div className="pf-tile"><div className="pf-tile-label">Average game</div><div className="pf-tile-value pf-num">{stats.avgMoves === null ? '—' : `${stats.avgMoves} moves`}</div></div>
+        </div>
+      </div>
+
+      <Section icon={<Clock className="w-5 h-5" aria-hidden />} title="By time control">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          {CATEGORY_CARDS.map(c => {
+            const r = stats.byCategory[c.id];
+            return (
+              <div key={c.id} className="pf-tile">
+                <div className="flex items-center justify-between gap-2 pf-tile-label">
+                  <span className="inline-flex items-center gap-1.5" style={{ color: 'var(--ds-text)', fontWeight: 600 }}>{c.icon}{c.title}</span>
+                  <span>{c.time}</span>
+                </div>
+                <div className="pf-tile-value pf-num">{r.games ? pct(r) : '—'}</div>
+                <div className="pf-muted mt-1">
+                  {r.games ? `${r.wins}W ${r.draws}D ${r.losses}L · ${plural(r.games, 'game')}` : 'No games yet'}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </Section>
+
+      {!none && <div className="grid gap-4 lg:grid-cols-2">
+        <Section
+          icon={<TrendingUp className="w-5 h-5" aria-hidden />}
+          title="Rating progress"
+          action={chartData.length > 1 ? <button type="button" className="pf-link" onClick={() => onTab('statistics')}>Details<ChevronRight className="w-4 h-4" aria-hidden /></button> : undefined}
+        >
+          {chartData.length > 1 ? <RatingChart data={chartData} compact /> : <Empty title="No rating history yet" text="Your rating graph appears after your first rated games." />}
+        </Section>
+
+        <Section
+          icon={<Activity className="w-5 h-5" aria-hidden />}
+          title="Recent games"
+          action={matches.length > 3 ? <button type="button" className="pf-link" onClick={() => onTab('games')}>All {matches.length}<ChevronRight className="w-4 h-4" aria-hidden /></button> : undefined}
+        >
+          {stats.form.length > 0 && (
+            <div className="flex flex-wrap gap-1.5 mb-3" role="img" aria-label={`Last ${stats.form.length} results, oldest first: ${stats.form.map(f => RESULT_LABEL[f]).join(', ')}`}>
+              {stats.form.map((f, i) => <span key={i} className={`pf-form-chip ${RESULT_CLASS[f]}`} aria-hidden>{RESULT_LABEL[f][0]}</span>)}
+            </div>
+          )}
+          {matches.length === 0 ? (
+            <Empty title="No games yet" text="Your last games will be listed here." />
+          ) : (
+            <ul className="list-none p-0 m-0 space-y-2">
+              {matches.slice(0, 3).map(m => (
+                <li key={m.id} className="pf-tile flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span className={`pf-result ${RESULT_CLASS[m.result]}`}>{RESULT_LABEL[m.result]}</span>
+                    <div className="min-w-0">
+                      <div className="truncate font-medium" style={{ color: 'var(--ds-text)' }}>{m.opponentName}</div>
+                      <div className="pf-muted truncate">{m.timeControl} · {m.date}</div>
+                    </div>
+                  </div>
+                  <span className="pf-num shrink-0" style={{ color: m.ratingChange > 0 ? 'var(--ds-c-green-text)' : m.ratingChange < 0 ? 'var(--ds-c-red-text)' : 'var(--ds-text-2)' }}>
+                    {m.ratingChange > 0 ? `+${m.ratingChange}` : m.ratingChange}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Section>
+      </div>}
+
+      <Section
+        icon={<Award className="w-5 h-5" aria-hidden />}
+        title="Achievements"
+        action={<button type="button" className="pf-link" onClick={() => onTab('achievements')}>{earned} of {totalAchievements} earned<ChevronRight className="w-4 h-4" aria-hidden /></button>}
+      >
+        <div className="pf-progress" role="progressbar" aria-valuemin={0} aria-valuemax={totalAchievements} aria-valuenow={earned} aria-label="Achievements earned"><span style={{ width: `${(earned / (totalAchievements || 1)) * 100}%` }} /></div>
+      </Section>
+    </div>
+  );
+};
+
+/* ------------------------------------------------------------------ *
+ * Games
+ * ------------------------------------------------------------------ */
+
+type Filter = 'all' | 'win' | 'loss' | 'draw';
+
+export const GamesTab: React.FC<{ matches: MatchItem[]; onAnalyze?: (pgn?: string, fen?: string) => void; onNewGame?: () => void }> = ({ matches, onAnalyze, onNewGame }) => {
+  const [filter, setFilter] = useState<Filter>('all');
+  const [query, setQuery] = useState('');
+  const shown = useMemo(() => matches.filter(m => {
+    if (filter !== 'all' && m.result !== filter) return false;
+    const q = query.trim().toLowerCase();
+    return !q || m.opponentName.toLowerCase().includes(q) || m.openingName.toLowerCase().includes(q);
+  }), [matches, filter, query]);
+
+  if (matches.length === 0) {
+    return (
+      <section className="pf-card">
+        <Empty title="No games yet" text="Finished games are listed here with the opponent, result and opening, ready to analyse." action={onNewGame && <button type="button" className="pf-btn pf-btn--primary" onClick={onNewGame}><Swords className="w-4 h-4" aria-hidden />Play a game</button>} />
+      </section>
+    );
+  }
+
+  return (
+    <div className="space-y-3">
+      <div className="pf-card flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="pf-seg self-start" role="radiogroup" aria-label="Filter by result">
+          {([['all', 'All'], ['win', 'Wins'], ['loss', 'Losses'], ['draw', 'Draws']] as [Filter, string][]).map(([id, label]) => (
+            <button key={id} type="button" role="radio" aria-checked={filter === id} onClick={() => setFilter(id)}>{label}</button>
+          ))}
+        </div>
+        <div className="relative sm:w-72">
+          <input className="pf-input" type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Search opponent or opening" aria-label="Search games" />
+          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: 'var(--ds-text-3)' }} aria-hidden />
+        </div>
+      </div>
+
+      {shown.length === 0 ? (
+        <section className="pf-card"><Empty title="No games match" text="Try a different filter or search." /></section>
+      ) : (
+        <ul className="list-none p-0 m-0 space-y-2">
+          {shown.map(m => (
+            <li key={m.id} className="pf-card !p-3 sm:!p-4">
+              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+                <div className="flex items-center gap-3 min-w-0 basis-full sm:basis-0 sm:flex-1">
+                  <span className={`pf-result ${RESULT_CLASS[m.result]}`}>{RESULT_LABEL[m.result]}</span>
+                  <div className="min-w-0">
+                    <div className="truncate font-medium">{m.opponentName}{m.opponentRating ? <span className="pf-sub pf-num"> · {m.opponentRating}</span> : null}</div>
+                    <div className="pf-muted">{m.timeControl} · {m.playerColor === 'w' ? 'White' : 'Black'} · {m.date}</div>
+                    <div className="pf-muted truncate">{m.openingName}{m.moves ? ` · ${m.moves} moves` : ''}</div>
+                  </div>
+                </div>
+                <div className="flex items-center justify-between sm:justify-end gap-3 w-full sm:w-auto">
+                  <div className="sm:text-right">
+                    <div className="pf-num" style={{ color: m.ratingChange > 0 ? 'var(--ds-c-green-text)' : m.ratingChange < 0 ? 'var(--ds-c-red-text)' : 'var(--ds-text-2)' }}>
+                      {m.ratingChange > 0 ? `+${m.ratingChange}` : m.ratingChange}
+                    </div>
+                    <div className="pf-muted">{m.accuracy === null ? 'Not analysed' : `${m.accuracy}% accuracy`}</div>
+                  </div>
+                  {onAnalyze && m.pgn && (
+                    <button type="button" className="pf-btn pf-btn--quiet" onClick={() => onAnalyze(m.pgn, m.fen)}>
+                      <BarChart3 className="w-4 h-4" aria-hidden />Analyse
+                    </button>
+                  )}
+                </div>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+};
+
+/* ------------------------------------------------------------------ *
+ * Statistics
+ * ------------------------------------------------------------------ */
+
+type Range = '1W' | '1M' | '1Y' | 'ALL';
+
+export const StatisticsTab: React.FC<{
+  stats: ProfileStats;
+  rating: number;
+  chartFor: (range: Range) => ChartPoint[];
+}> = ({ stats, rating, chartFor }) => {
+  const [range, setRange] = useState<Range>('ALL');
+  const data = chartFor(range);
+  const trend = data.length > 1 ? data[data.length - 1].rating - data[0].rating : 0;
+  const maxDay = Math.max(1, ...stats.activity.map(a => a.games));
+  const activeDays = stats.activity.filter(a => a.games > 0).length;
+  const gamesLast14 = stats.activity.reduce((n, a) => n + a.games, 0);
+
+  return (
+    <div className="space-y-4">
+      <Section
+        icon={<TrendingUp className="w-5 h-5" aria-hidden />}
+        title="Rating progression"
+        action={
+          <div className="pf-seg" role="radiogroup" aria-label="Time range">
+            {(['1W', '1M', '1Y', 'ALL'] as Range[]).map(r => <button key={r} type="button" role="radio" aria-checked={range === r} onClick={() => setRange(r)}>{r === 'ALL' ? 'All' : r}</button>)}
+          </div>
+        }
+      >
+        {data.length > 1 ? (
+          <>
+            <RatingChart data={data} />
+            <p className="pf-sub mt-2 mb-0">
+              Current <b className="pf-num" style={{ color: 'var(--ds-text)' }}>{rating}</b> · Peak <b className="pf-num" style={{ color: 'var(--ds-text)' }}>{stats.peak}</b> ·{' '}
+              <span style={{ color: trend >= 0 ? 'var(--ds-c-green-text)' : 'var(--ds-c-red-text)' }} className="pf-num">{trend >= 0 ? '+' : ''}{trend}</span> in this range
+            </p>
+          </>
+        ) : (
+          <Empty title="Not enough rated games" text={stats.total.games === 0 ? 'Your rating graph appears after your first rated games.' : 'Play more rated games in this range to draw the graph.'} />
+        )}
+      </Section>
+
+      <div className="grid gap-4 md:grid-cols-2">
+        <Section icon={<Trophy className="w-5 h-5" aria-hidden />} title="Results">
+          {stats.total.games ? <ResultBar record={stats.total} label="All games" /> : <Empty title="No games yet" text="Wins, draws and losses are counted from your games." />}
+        </Section>
+
+        <Section icon={<Swords className="w-5 h-5" aria-hidden />} title="By colour">
+          {stats.total.games ? (
+            <div className="space-y-4">
+              {([['w', 'As White'], ['b', 'As Black']] as const).map(([c, label]) => (
+                <div key={c}>
+                  <div className="flex items-center justify-between mb-1.5 text-sm">
+                    <span className="font-medium">{label}</span>
+                    <span className="pf-sub pf-num">{stats.byColor[c].games ? `${pct(stats.byColor[c])} wins · ${plural(stats.byColor[c].games, 'game')}` : 'No games'}</span>
+                  </div>
+                  <ResultBar record={stats.byColor[c]} label={label} />
+                </div>
+              ))}
+            </div>
+          ) : <Empty title="No games yet" text="Your results as White and as Black are shown here." />}
+        </Section>
+      </div>
+
+      <div className="grid gap-4 md:grid-cols-2">
+        <Section icon={<Layers className="w-5 h-5" aria-hidden />} title="Openings you play">
+          {stats.openings.length ? (
+            <ul className="list-none p-0 m-0 space-y-3">
+              {stats.openings.map(o => {
+                const rate = Math.round((o.wins / o.games) * 100);
+                return (
+                  <li key={o.name}>
+                    <div className="flex items-center justify-between gap-3 text-sm mb-1.5">
+                      <span className="font-medium truncate">{o.name}</span>
+                      <span className="pf-sub pf-num shrink-0">{rate}% wins · {plural(o.games, 'game')}</span>
+                    </div>
+                    <div className="pf-progress" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={rate} aria-label={`${o.name} win rate`}><span style={{ width: `${rate}%` }} /></div>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : <Empty title="No openings yet" text="Openings are named from the moves you play." />}
+        </Section>
+
+        <Section icon={<Sparkles className="w-5 h-5" aria-hidden />} title="Accuracy">
+          {stats.accuracy.average !== null ? (
+            <div className="grid grid-cols-2 gap-3">
+              <div className="pf-tile"><div className="pf-tile-label">Average accuracy</div><div className="pf-tile-value pf-num">{stats.accuracy.average}%</div></div>
+              <div className="pf-tile"><div className="pf-tile-label">Games analysed</div><div className="pf-tile-value pf-num">{stats.accuracy.games}</div></div>
+            </div>
+          ) : <Empty title="No analysed games" text="Accuracy is measured when you review a game in Analysis, so nothing is shown until you do." />}
+        </Section>
+      </div>
+
+      <Section icon={<Activity className="w-5 h-5" aria-hidden />} title="Activity, last 14 days">
+        <div className="flex items-end gap-1.5 h-24" role="img" aria-label={`${plural(gamesLast14, 'game')} on ${plural(activeDays, 'day')} in the last 14 days`}>
+          {stats.activity.map(a => (
+            <div key={a.date} className="flex-1 flex flex-col justify-end h-full" title={`${a.date}: ${plural(a.games, 'game')}`}>
+              <div style={{ height: a.games ? `${Math.max(12, (a.games / maxDay) * 100)}%` : 3, background: a.games ? 'var(--ds-accent)' : 'var(--ds-fill-hover)', borderRadius: 4 }} />
+            </div>
+          ))}
+        </div>
+        <div className="flex gap-1.5 mt-1.5" aria-hidden>
+          {stats.activity.map(a => <span key={a.date} className="flex-1 text-center pf-muted" style={{ fontSize: 11 }}>{Number(a.date.slice(8))}</span>)}
+        </div>
+        <p className="pf-sub mt-2 mb-0">{gamesLast14 ? `${plural(gamesLast14, 'game')} on ${plural(activeDays, 'day')}.` : 'No games in the last 14 days.'}</p>
+      </Section>
+    </div>
+  );
+};
+
+/* ------------------------------------------------------------------ *
+ * Achievements
+ * ------------------------------------------------------------------ */
+
+export const AchievementsTab: React.FC<{ achievements: Achievement[] }> = ({ achievements }) => (
+  <ul className="list-none p-0 m-0 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+    {achievements.map(a => {
+      const have = a.current ?? 0;
+      const need = a.target ?? 1;
+      return (
+        <li key={a.id} className="pf-card !p-4">
+          <div className="flex items-start gap-3">
+            <span aria-hidden style={{ fontSize: '1.75rem', lineHeight: 1, filter: a.earned ? 'none' : 'grayscale(1)', opacity: a.earned ? 1 : 0.7 }}>{a.icon}</span>
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="m-0 text-base font-semibold" style={{ color: 'var(--ds-text)' }}>{a.name}</h3>
+                {a.earned
+                  ? <span className="pf-result w inline-flex gap-1"><Check className="w-3.5 h-3.5" aria-hidden />Earned</span>
+                  : <span className="pf-result d inline-flex gap-1"><Lock className="w-3.5 h-3.5" aria-hidden />Locked</span>}
+              </div>
+              <p className="pf-sub mt-0.5 mb-2">{a.desc}</p>
+              {!a.earned && a.target !== undefined && (
+                <>
+                  <div className="pf-progress" role="progressbar" aria-valuemin={0} aria-valuemax={need} aria-valuenow={have} aria-label={`${a.name} progress`}><span style={{ width: `${Math.min(100, (have / need) * 100)}%` }} /></div>
+                  <div className="pf-muted mt-1 pf-num">{a.progress}</div>
+                </>
+              )}
+            </div>
+          </div>
+        </li>
+      );
+    })}
+  </ul>
+);
+
+/* ------------------------------------------------------------------ *
+ * Friends
+ * ------------------------------------------------------------------ */
+
+export const FriendsTab: React.FC<{ friends: FriendRow[]; signedIn: boolean; onOpenFriends?: () => void }> = ({ friends, signedIn, onOpenFriends }) => (
+  <Section
+    icon={<Users className="w-5 h-5" aria-hidden />}
+    title={`Friends (${friends.length})`}
+    action={onOpenFriends && <button type="button" className="pf-link" onClick={onOpenFriends}>Find players</button>}
+  >
+    {friends.length === 0 ? (
+      <Empty
+        title={signedIn ? 'No friends yet' : 'Sign in to add friends'}
+        text={signedIn ? 'Open Friends to find players and send requests.' : 'Friends, chat and the leaderboard are for signed-in players.'}
+        action={onOpenFriends && <button type="button" className="pf-btn pf-btn--primary" onClick={onOpenFriends}><Users className="w-4 h-4" aria-hidden />Open Friends</button>}
+      />
+    ) : (
+      <ul className="list-none p-0 m-0 space-y-2">
+        {friends.map(f => (
+          <li key={f.id} className="pf-tile flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              {f.avatar
+                ? <img src={f.avatar} alt="" className="w-10 h-10 rounded-xl object-cover shrink-0" referrerPolicy="no-referrer" />
+                : <span aria-hidden className="w-10 h-10 rounded-xl shrink-0 inline-flex items-center justify-center font-semibold" style={{ background: 'var(--ds-fill-hover)', color: 'var(--ds-text)' }}>{f.name.trim().charAt(0).toUpperCase() || '♚'}</span>}
+              <div className="min-w-0">
+                <div className="truncate font-medium">{f.name} {f.badge}</div>
+                <div className="pf-muted pf-num">{f.rating} Elo</div>
+              </div>
+            </div>
+            <span className="pf-status shrink-0">
+              <span className="pf-dot" style={{ background: f.online ? 'var(--ds-c-green)' : 'var(--ds-text-3)' }} aria-hidden />
+              {f.online ? 'Online' : 'Offline'}
+            </span>
+          </li>
+        ))}
+      </ul>
+    )}
+  </Section>
+);

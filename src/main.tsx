@@ -11,6 +11,7 @@ import i18n from './i18n';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { Toaster } from './components/ui/sonner';
 import { Analytics } from '@vercel/analytics/react';
+import { MotionConfig } from 'motion/react';
 
 // Suppress benign Vite dev server HMR websocket connection errors in the sandbox environment
 if (typeof window !== 'undefined') {
@@ -51,7 +52,10 @@ createRoot(document.getElementById('root')!).render(
           <RoomProvider>
             <SettingsProvider>
               <I18nextProvider i18n={i18n}>
-                <App />
+                {/* Animations stand down for people who ask their device for reduced motion */}
+                <MotionConfig reducedMotion="user">
+                  <App />
+                </MotionConfig>
                 <Toaster richColors position="top-center" expand={true} />
                 <Analytics />
               </I18nextProvider>
