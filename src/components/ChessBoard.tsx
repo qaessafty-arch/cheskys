@@ -9,6 +9,7 @@ import { ComponentErrorBoundary } from "./ComponentErrorBoundary";
 import { toast } from 'sonner';
 import { useSettings } from '../context/SettingsContext';
 import { BoardViewToggle, preloadSpatialBoard } from './BoardViewToggle';
+import { coordinateColors } from '../utils/boardPalette';
 
 // three.js loads only when someone picks the 3D view
 const SpatialBoard = React.lazy(() => preloadSpatialBoard().then(m => ({ default: m.SpatialBoard })));
@@ -239,7 +240,7 @@ const THEME_STYLES: Record<
     glow: 'shadow-[0_0_30px_rgba(103,130,146,0.3)]'
   },
   midnight: {
-    light: 'bg-[#16213e]',
+    light: 'bg-[#3b4a7a]',
     dark: 'bg-[#1a1a2e]',
     lightText: 'text-[#0f3460]',
     darkText: 'text-[#4e5d7a]',
@@ -249,7 +250,7 @@ const THEME_STYLES: Record<
     captureRing: 'border-blue-400/75'
   },
   premium: {
-    light: 'bg-[#1e293b]', // Slate 800ish
+    light: 'bg-[#334155]', // Slate 700
     dark: 'bg-[#0f172a]',  // Slate 900ish
     lightText: 'text-slate-500',
     darkText: 'text-slate-400',
@@ -689,6 +690,8 @@ const ChessBoardInner: React.FC<ChessBoardProps> = React.memo(({
   }, [fen, lastMove]);
 
   const theme = THEME_STYLES[boardTheme] || THEME_STYLES.emerald;
+  // Coordinate labels: the engraved look, moved only as far as needed to read at 4.5:1 on their square
+  const coordColors = useMemo(() => coordinateColors(boardTheme), [boardTheme]);
   const isAotBoard = boardTheme === 'aot' || boardTheme === 'wall-maria';
   const isBatmanBoard = boardTheme === 'batman' || boardTheme === 'gotham-city';
   const isOnePieceBoard = boardTheme === 'one-piece';
@@ -1169,9 +1172,8 @@ const ChessBoardInner: React.FC<ChessBoardProps> = React.memo(({
                     {/* Rank label on left column */}
                     {fileIdx === 0 && (
                       <span
-                        className={`absolute top-1.5 left-1.5 text-[10px] font-black select-none leading-none z-15 pointer-events-none opacity-80 uppercase tracking-tighter ${
-                          isLight ? theme.lightText : theme.darkText
-                        }`}
+                        className="absolute top-1.5 left-1.5 text-[11px] font-bold select-none leading-none z-15 pointer-events-none uppercase"
+                        style={{ color: isLight ? coordColors.onLight : coordColors.onDark }}
                       >
                         {rank}
                       </span>
@@ -1179,9 +1181,8 @@ const ChessBoardInner: React.FC<ChessBoardProps> = React.memo(({
                     {/* File label on bottom row */}
                     {rankIdx === 7 && (
                       <span
-                        className={`absolute bottom-1.5 right-1.5 text-[10px] font-black select-none leading-none z-15 pointer-events-none opacity-80 uppercase tracking-tighter ${
-                          isLight ? theme.lightText : theme.darkText
-                        }`}
+                        className="absolute bottom-1.5 right-1.5 text-[11px] font-bold select-none leading-none z-15 pointer-events-none uppercase"
+                        style={{ color: isLight ? coordColors.onLight : coordColors.onDark }}
                       >
                         {file}
                       </span>

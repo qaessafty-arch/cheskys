@@ -366,8 +366,8 @@ html[data-ui-style='apple']:not([dir='rtl']) body :is(button, input, select, tex
   cursor: default;
 }
 
-[data-ui-style='apple'] :is(button, a, input, select, textarea, [role='button'], [tabindex]):focus-visible {
-  outline: 2px solid var(--ds-accent) !important;
+[data-ui-style='apple'] :is(button, a, input, select, textarea, [role='button'], [role='tab'], [role='radio'], [role='switch'], [tabindex]):focus-visible {
+  outline: 3px solid var(--ds-focus, var(--ds-accent)) !important;
   outline-offset: 2px;
 }
 

@@ -5,6 +5,7 @@
  * the player picked.
  */
 import { BoardThemeId } from '../types/chess';
+import { ensureContrast, parseColor, toHex } from './colorMath';
 
 export type Grain = 'wood' | 'marble' | 'stone' | 'none';
 
@@ -48,8 +49,8 @@ const LOOKS: Record<Exclude<BoardThemeId, 'custom'>, BoardLook> = {
   emerald: look('#eeeed2', '#769656', '#2f3b25', '#c8cba0', 'none', { clearcoat: 0.3 }),
   wood: look('#e2c499', '#9c6a38', '#4a3018', '#cfa66a', 'wood', { clearcoat: 0.45 }),
   ocean: look('#dee3e6', '#678292', '#2b3d4a', '#a9bcc7', 'marble', { clearcoat: 0.5 }),
-  midnight: look('#16213e', '#1a1a2e', '#0b0d17', '#2d3a64', 'none', { roughness: 0.4, clearcoat: 0.5 }),
-  premium: look('#1e293b', '#0f172a', '#070b14', '#475569', 'marble', { roughness: 0.3, clearcoat: 0.7 }),
+  midnight: look('#3b4a7a', '#1a1a2e', '#0b0d17', '#4d5f96', 'none', { roughness: 0.4, clearcoat: 0.5 }),
+  premium: look('#334155', '#0f172a', '#070b14', '#64748b', 'marble', { roughness: 0.3, clearcoat: 0.7 }),
   marble: look('#e8ebf0', '#8ca2b0', '#3b4650', '#c6d0d8', 'marble', { roughness: 0.25, clearcoat: 0.75 }),
 };
 
@@ -80,4 +81,19 @@ export function boardLook(theme: BoardThemeId): BoardLook {
     return look(light, dark, mixHex(dark, '#000000', 0.6), mixHex(light, dark, 0.3), 'none');
   }
   return LOOKS[theme] ?? LOOKS.ivory;
+}
+
+/**
+ * Colours for the rank and file labels on each kind of square. They start from the
+ * other square's colour (the engraved look) and move only as far along lightness as
+ * needed to read at 4.5:1 on the square they sit on.
+ */
+export function coordinateColors(theme: BoardThemeId): { onLight: string; onDark: string } {
+  const look = boardLook(theme);
+  const light = parseColor(look.light)!;
+  const dark = parseColor(look.dark)!;
+  return {
+    onLight: toHex(ensureContrast(dark, light, 4.5)),
+    onDark: toHex(ensureContrast(light, dark, 4.5)),
+  };
 }

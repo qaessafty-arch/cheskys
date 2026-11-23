@@ -300,7 +300,7 @@ export const CustomThemeModal: React.FC<CustomThemeModalProps> = ({
                     <span className="min-w-0 break-words" style={{ color: 'var(--ds-text)' }}>{t(`settingsModal.contrast_${c.id}`, c.label)}</span>
                   </span>
                   <span className="flex items-center gap-2 shrink-0">
-                    <span className="px-1.5 rounded font-semibold" style={{ background: c.bg, color: c.fg, border: '1px solid var(--ds-control-border)' }} aria-hidden>Aa</span>
+                    <span data-ds-keep className="px-1.5 rounded font-semibold" style={{ background: c.bg, color: c.fg, border: '1px solid var(--ds-control-border)' }} aria-hidden>Aa</span>
                     <span style={{ color: c.pass ? 'var(--ds-text-2)' : 'var(--ds-danger)', fontVariantNumeric: 'tabular-nums' }}>{c.ratio}:1 · {c.min}:1</span>
                   </span>
                 </li>
