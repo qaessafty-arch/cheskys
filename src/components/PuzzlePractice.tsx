@@ -287,7 +287,9 @@ export const PuzzlePractice: React.FC<PuzzlePracticeProps> = ({ settings, onNavi
           >
             Your Turn ({currentPuzzle.playerColor === 'w' ? 'White' : 'Black'})
           </div>
-          <div className="w-full aspect-square shadow-2xl relative rounded-xl overflow-hidden ring-1 ring-white/10">
+          {/* No fixed aspect ratio here: ChessBoard renders the 2D/3D toggle above the square board,
+              and a square wrapper with overflow-hidden clipped the bottom rank. */}
+          <div className="w-full shadow-2xl relative rounded-xl overflow-hidden ring-1 ring-white/10">
             <ChessBoard 
               game={game}
               isFlipped={currentPuzzle.playerColor === 'b'}
