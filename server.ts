@@ -5,6 +5,7 @@ import path from 'path';
 import cookieParser from 'cookie-parser';
 import { createServer as createViteServer } from 'vite';
 import { Chess } from 'chess.js';
+import { grantDeveloperClaim } from './server/security/developerClaim';
 
 import fsSync from 'fs';
 import Redis from 'ioredis-mock';
@@ -325,6 +326,22 @@ app.post('/api/auth/session-login', authRateLimit, async (req, res) => {
     res.json({ success: true, session: sessionPayload });
   } catch (e: any) {
     res.status(500).json({ error: e.message || 'Session creation failed' });
+  }
+});
+
+// Grants the developer custom claim after the passphrase check (see server/security/developerClaim.ts).
+// The client must refresh its ID token afterwards to see the new claim.
+app.post('/api/auth/developer-unlock', authRateLimit, async (req, res) => {
+  const authHeader = req.headers.authorization || '';
+  const idToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : '';
+  if (!idToken) return res.status(401).json({ error: 'Sign in to unlock developer mode.' });
+  try {
+    const result = await grantDeveloperClaim(idToken, req.body?.passphrase);
+    if (!result.ok) return res.status(result.status).json({ error: result.error });
+    return res.json({ ok: true });
+  } catch (err) {
+    console.error('developer-unlock failed', err instanceof Error ? err.message : 'unknown error');
+    return res.status(500).json({ error: 'Developer unlock failed.' });
   }
 });
 

@@ -41,7 +41,8 @@ service cloud.firestore {
     function isDeveloper() {
       return isSignedIn() && (
         request.auth.token.get('role', '') == 'admin' ||
-        request.auth.token.get('custom_role', '') == 'developer'
+        request.auth.token.get('custom_role', '') == 'developer' ||
+        request.auth.token.get('developer', false) == true
       );
     }
 
