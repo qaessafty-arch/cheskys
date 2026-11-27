@@ -1034,7 +1034,7 @@ export default function App() {
             </motion.div>
           ) : activeMode === 'profile_page' ? (
             <motion.div key="profile" className="w-full">
-              <UserProfilePage onChallenge={() => { setActiveMode('ai'); setIsNewGameModalOpen(true); }} onAnalyzeGame={(pgn, fen) => { try { const g = fen ? new Chess(fen) : new Chess(); setGame(g); setActiveMode('analysis'); } catch { setActiveMode('analysis'); } }} onNavigateHome={() => setActiveMode('ai')} onOpenFriends={() => setIsFriendsModalOpen(true)} />
+              <UserProfilePage onChallenge={() => { setActiveMode('ai'); setIsNewGameModalOpen(true); }} onAnalyzeGame={(pgn, fen) => { try { const g = fen ? new Chess(fen) : new Chess(); setGame(g); setActiveMode('analysis'); } catch { setActiveMode('analysis'); } }} onNavigateHome={() => setActiveMode('ai')} onOpenFriends={() => setIsFriendsModalOpen(true)} onOpenSettings={() => setIsProfileModalOpen(true)} onOpenLogin={() => setActiveMode('login')} />
             </motion.div>
           ) : activeMode === 'online_match' && activeOnlineMatchId ? (
             <motion.div key="online-match-view" className="w-full h-full">

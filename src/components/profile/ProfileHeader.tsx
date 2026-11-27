@@ -1,5 +1,5 @@
 import React from 'react';
-import { Camera, Check, Share2, Settings, Swords, Users } from 'lucide-react';
+import { Camera, Check, LogIn, LogOut, Share2, Settings, Swords, Users } from 'lucide-react';
 
 interface ProfileHeaderProps {
   displayName: string;
@@ -22,6 +22,11 @@ interface ProfileHeaderProps {
   onFriends?: () => void;
   onShare: () => void;
   onSettings?: () => void;
+  /** Signed-in, non-guest accounts see Sign out. */
+  signedIn?: boolean;
+  onSignOut?: () => void;
+  /** Guests see Sign in instead. */
+  onSignIn?: () => void;
 }
 
 /**
@@ -31,7 +36,7 @@ interface ProfileHeaderProps {
  */
 export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
   displayName, username, avatar, onEditAvatar, flag, country, memberSince, online, badges, respect, bio,
-  rating, peak, games, copied, onNewGame, onFriends, onShare, onSettings,
+  rating, peak, games, copied, onNewGame, onFriends, onShare, onSettings, signedIn, onSignOut, onSignIn,
 }) => (
   <header className="pf-card" aria-label="Player profile">
     <div className="flex items-start gap-4">
@@ -108,6 +113,16 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
       {onSettings && (
         <button type="button" className="pf-btn" onClick={onSettings}>
           <Settings className="w-4 h-4" aria-hidden /> Settings
+        </button>
+      )}
+      {signedIn && onSignOut && (
+        <button type="button" className="pf-btn" onClick={onSignOut}>
+          <LogOut className="w-4 h-4" aria-hidden /> Sign out
+        </button>
+      )}
+      {!signedIn && onSignIn && (
+        <button type="button" className="pf-btn pf-btn--primary" onClick={onSignIn}>
+          <LogIn className="w-4 h-4" aria-hidden /> Sign in
         </button>
       )}
     </div>

@@ -27,6 +27,10 @@ interface UserProfilePageProps {
   /** Opens the Friends panel, where requests are really sent. */
   onOpenFriends?: () => void;
   onOpenAbout?: () => void;
+  /** Opens the edit-profile settings (name, avatar, sign out, delete account). */
+  onOpenSettings?: () => void;
+  /** Opens the login screen for guests. */
+  onOpenLogin?: () => void;
 }
 
 // Names the opening from the moves actually played, instead of a fixed label.
@@ -57,8 +61,8 @@ const joinDate = (value: unknown): string | undefined => {
 
 const chip = 'inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold';
 
-export const UserProfilePage: React.FC<UserProfilePageProps> = ({ onChallenge, onAnalyzeGame, onEditProfileModal, onOpenFriends }) => {
-  const { user, profile, isSkyAccount, isOwner } = useAuth();
+export const UserProfilePage: React.FC<UserProfilePageProps> = ({ onChallenge, onAnalyzeGame, onEditProfileModal, onOpenFriends, onNavigateHome, onOpenSettings, onOpenLogin }) => {
+  const { user, profile, isSkyAccount, isOwner, isGuest, signOut } = useAuth();
   const [activeTab, setActiveTab] = useState<TabId>('overview');
   const [copied, setCopied] = useState(false);
   const [avatarOpen, setAvatarOpen] = useState(false);
@@ -158,6 +162,16 @@ export const UserProfilePage: React.FC<UserProfilePageProps> = ({ onChallenge, o
     setTimeout(() => setCopied(false), 3000);
   };
 
+  const handleSignOut = async () => {
+    if (!window.confirm('Sign out of Chesskys on this device?')) return;
+    try {
+      await signOut();
+      onNavigateHome?.();
+    } catch {
+      window.alert('Could not sign out. Please try again.');
+    }
+  };
+
   if (profile && profile.isPublic === false && !isOwner) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[400px] text-center px-4" style={{ color: 'var(--ds-text)' }}>
@@ -213,7 +227,10 @@ export const UserProfilePage: React.FC<UserProfilePageProps> = ({ onChallenge, o
         onNewGame={onChallenge}
         onFriends={onOpenFriends}
         onShare={handleShare}
-        onSettings={onEditProfileModal}
+        onSettings={onOpenSettings ?? onEditProfileModal}
+        signedIn={!!user && !isGuest}
+        onSignOut={handleSignOut}
+        onSignIn={onOpenLogin}
       />
 
       <ProfileTabs tabs={tabs} active={activeTab} onChange={setActiveTab} />

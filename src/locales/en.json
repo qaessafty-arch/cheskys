@@ -106,6 +106,7 @@
     "niceMove": "Nice move!"
   },
   "profile": {
+    "accountProfile": "Account & Profile",
     "gameStats": "Game Stats",
     "matchHistory": "Match History",
     "peakRating": "Peak Rating"
