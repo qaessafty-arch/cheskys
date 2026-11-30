@@ -104,6 +104,32 @@ export const DEVELOPER_EMAILS = [
   'qaessafty@gmail.com'
 ];
 
+// Admin accounts: admin role in the app (no founder badge). Their elo, respect and
+// other stats are shown as infinite in memory only; nothing is written to Firestore.
+export const ADMIN_EMAILS = [
+  'stargirlllhelin@gmail.com'
+];
+
+export const ADMIN_INFINITE_STATS = {
+  elo: 999999,
+  respectPoints: 999999,
+  executions: 999999,
+  merciesGranted: 999999,
+  gamesPlayed: 999999,
+  wins: 999999
+};
+
+export function isAdminEmail(email?: string | null): boolean {
+  if (!email) return false;
+  const lower = email.toLowerCase().trim();
+  return ADMIN_EMAILS.some(e => e.toLowerCase() === lower);
+}
+
+function applyAdminAccount(profile: UserProfileData, email?: string | null): UserProfileData {
+  if (!isAdminEmail(email)) return profile;
+  return { ...profile, ...ADMIN_INFINITE_STATS, role: 'admin', isAdmin: true };
+}
+
 export const SPECIAL_DEV_SKY_PASSWORD = '[q.brz]+[BLUEBERRY]';
 
 export function isSpecialDevSkyPassword(input?: string): boolean {
@@ -517,7 +543,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
               localStorage.setItem('chess_user_avatar_' + currentUser.uid, effectivePhoto);
             }
 
-            setProfile(updatedProfile);
+            setProfile(applyAdminAccount(updatedProfile, currentUser.email));
           } else {
             // New user registration - calculate badge number
             const isDev = isEmailDeveloper(currentUser.email);
@@ -570,7 +596,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             };
 
             await safeSetDoc(userDocRef, newProfile);
-            setProfile(newProfile);
+            setProfile(applyAdminAccount(newProfile, currentUser.email));
           }
         } catch (err: any) {
           handleFirestoreError(err, OperationType.GET, 'users');
@@ -603,7 +629,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             isAdmin: isDev,
             isDeveloper: isDev
           };
-          setProfile(fallbackProfile);
+          setProfile(applyAdminAccount(fallbackProfile, currentUser.email));
         }
       } else {
         const storedAct = localStorage.getItem('chess_active_account');
@@ -923,7 +949,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     gamesPlayed?: number;
   }) => {
     if (!profile) return;
-    if (isSkyAccount) return; // Celestial stats remain infinite
+    if (isSkyAccount || isAdminEmail(profile.email)) return; // Celestial and admin stats remain infinite
 
     const targetUid = profile.uid;
     const currentRespect = typeof profile.respectPoints === 'number' ? profile.respectPoints : 100;
