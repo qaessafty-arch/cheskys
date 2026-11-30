@@ -935,7 +935,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } catch (err) {
       console.warn('Session logout failed', err);
     }
+    // Guest, dev and Sky sessions live in localStorage; clear them first so the
+    // auth listener does not restore them once Firebase reports no user.
+    localStorage.removeItem('chess_active_account');
+    localStorage.removeItem('chess_guest_profile');
+    setIsGuest(false);
+    setIsSkyAccount(false);
     await firebaseSignOut(auth);
+    // A guest has no Firebase user, so the listener may not fire; reset directly.
+    setUser(null);
+    setProfile(null);
   };
 
   const updateRespectMetrics = async (delta: {
