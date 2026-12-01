@@ -32,6 +32,33 @@ function oklchToRgb(l, c, h) {
   });
 }
 
+/**
+ * The class selector for a utility token, escaped like CSS.escape().
+ * `.x` matches exactly the elements `[class~="x"]` does (HTML in standards mode),
+ * with the same specificity, but browsers index rules by class name, so a class
+ * selector is only tested against elements that carry the class. Attribute
+ * selectors are tested against every element on every style recalculation,
+ * which made these generated palettes the main cost of style recalc.
+ */
+export function classSelector(token) {
+  let out = '';
+  for (let i = 0; i < token.length; i++) {
+    const code = token.charCodeAt(i);
+    const ch = token[i];
+    if (code === 0) { out += '\uFFFD'; continue; }
+    if ((code >= 0x01 && code <= 0x1f) || code === 0x7f
+      || (i === 0 && code >= 0x30 && code <= 0x39)
+      || (i === 1 && code >= 0x30 && code <= 0x39 && token.charCodeAt(0) === 0x2d)) {
+      out += `\\${code.toString(16)} `;
+      continue;
+    }
+    if (i === 0 && token.length === 1 && code === 0x2d) { out += '\\-'; continue; }
+    if (code >= 0x80 || code === 0x2d || code === 0x5f || /[0-9A-Za-z]/.test(ch)) { out += ch; continue; }
+    out += `\\${ch}`;
+  }
+  return `.${out}`;
+}
+
 export const PALETTE = {};
 const themeCss = readFileSync(join(ROOT, 'node_modules', 'tailwindcss', 'theme.css'), 'utf8');
 for (const m of themeCss.matchAll(/--color-([a-z]+)-(\d+):\s*oklch\(([\d.]+)%\s+([\d.]+)\s+([\d.]+)\)/g)) {
@@ -184,20 +211,21 @@ export function buildPaletteCss({ tokens, parseColor, map, scope, notKept }) {
       case 'outline': decl = `outline-color: ${map.border(color)}`; break;
     }
 
-    const escaped = token.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
     // Variant rules come after base rules so they win on equal specificity
     const order = PROP_ORDER.indexOf(base) + (pseudo || ancestor ? 100 : 0);
     const key = [media, String(order).padStart(3, '0'), ancestor, pseudo, base === 'divide' ? ' > :not(:last-child)' : '', decl].join('|');
     if (!rules.has(key)) rules.set(key, []);
-    rules.get(key).push(`[class~="${escaped}"]`);
+    rules.get(key).push(classSelector(token));
   }
 
   const byMedia = new Map();
   for (const key of [...rules.keys()].sort()) {
     const [media, , ancestor, pseudo, child, decl] = key.split('|');
     if (!byMedia.has(media)) byMedia.set(media, []);
-    const list = rules.get(key).join(',\n  ');
-    byMedia.get(media).push(`${scope} ${ancestor}:is(\n  ${list}\n)${notKept}${pseudo}${child} {\n  ${decl};\n}`);
+    // One selector per class instead of :is(.a, .b): same matches and specificity,
+    // but each rule can be indexed by its class (see classSelector).
+    const list = rules.get(key).map(cls => `${scope} ${ancestor}${cls}${notKept}${pseudo}${child}`).join(',\n');
+    byMedia.get(media).push(`${list} {\n  ${decl};\n}`);
   }
 
   let css = '';
@@ -208,6 +236,20 @@ export function buildPaletteCss({ tokens, parseColor, map, scope, notKept }) {
   return { css, ruleCount: rules.size, skipped };
 }
 
+// With PALETTE_CHECK=1 nothing is written: the run fails if the committed file
+// differs from what the generator produces now (stale palette after a UI change).
 export function writeCss(path, css) {
-  writeFileSync(path, css.trimEnd() + '\n');
+  const next = css.trimEnd() + '\n';
+  if (process.env.PALETTE_CHECK === '1') {
+    let current = '';
+    try { current = readFileSync(path, 'utf8'); } catch { /* missing counts as stale */ }
+    if (current !== next) {
+      console.error(`STALE: ${path} is out of date. Run: npm run theme:apple && npm run theme:brutalist`);
+      process.exitCode = 1;
+    } else {
+      console.log(`up to date: ${path}`);
+    }
+    return;
+  }
+  writeFileSync(path, next);
 }

@@ -10,7 +10,7 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "test": "npm run test:engine && npm run test:themes && npm run test:multiplayer && npm run test:multiplayer-platform && npm run test:phase1 && npm run test:coach && npm run test:rules && npm run test:fairplay && npm run test:pro",
+    "test": "npm run test:engine && npm run test:themes && npm run test:multiplayer && npm run test:multiplayer-platform && npm run test:phase1 && npm run test:coach && npm run test:rules && npm run test:fairplay && npm run test:pro && npm run theme:check",
     "test:fairplay": "tsx server/security/fairPlay.test.ts",
     "test:rules": "tsx src/utils/gameRules.test.ts && tsx src/utils/openings.test.ts && tsx src/utils/lichessPuzzle.test.ts",
     "test:firestore": "tsx tests/firestore.rules.test.ts",
@@ -24,7 +24,8 @@
     "theme:brutalist": "node scripts/generate-brutalist-palette.mjs",
     "theme:apple": "node scripts/generate-apple-palette.mjs",
     "deploy:rules": "firebase deploy --only firestore --non-interactive",
-    "test:pro": "tsx src/config/pro.test.ts"
+    "test:pro": "tsx src/config/pro.test.ts",
+    "theme:check": "PALETTE_CHECK=1 node scripts/generate-apple-palette.mjs && PALETTE_CHECK=1 node scripts/generate-brutalist-palette.mjs"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",

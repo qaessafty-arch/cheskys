@@ -12,7 +12,7 @@
 // Rules are scoped to [data-ui-style='apple'][data-color-mode='dark'|'light'].
 // Re-run after adding new colour utilities:  npm run theme:apple
 import { join } from 'node:path';
-import { SRC, clamp, makeParseColor, collectTokens, buildPaletteCss, writeCss, TOKEN } from './palette-common.mjs';
+import { SRC, clamp, makeParseColor, collectTokens, buildPaletteCss, writeCss, TOKEN, classSelector } from './palette-common.mjs';
 
 const OUT = join(SRC, 'styles', 'apple-palette.css');
 
@@ -137,7 +137,7 @@ for (const token of [...tokens].sort()) {
   if (!solid) continue;
   const hue = hueOf(c);
   if (!fillsByHue.has(hue)) fillsByHue.set(hue, []);
-  fillsByHue.get(hue).push(`[class~="${token.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"]`);
+  fillsByHue.get(hue).push(classSelector(token));
 }
 // Text classes that mean "the label on a coloured button": pure white and the near-white greys, and the near-black inks
 const labelTexts = [];
@@ -147,7 +147,7 @@ for (const token of [...tokens].sort()) {
   if (!m || m[1] || m[2] !== 'text') continue;
   const c = parseColor(m[3], m[4]);
   if (!c || !c.neutral || c.alpha < 0.85) continue;
-  if (c.l < 0.35 || c.l >= 0.85) labelTexts.push(`[class~="${token.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"]`);
+  if (c.l < 0.35 || c.l >= 0.85) labelTexts.push(classSelector(token));
 }
 const LABEL_TEXT = labelTexts.join(', ');
 // Text (and icons) in the same colour as the fill they sit on would vanish, so they take the label colour too
@@ -160,7 +160,7 @@ for (const token of [...tokens].sort()) {
   if (!c || c.neutral) continue;
   const hue = hueOf(c);
   if (!sameHueTexts.has(hue)) sameHueTexts.set(hue, []);
-  sameHueTexts.get(hue).push(`[class~="${token.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"]`);
+  sameHueTexts.get(hue).push(classSelector(token));
 }
 body += '/* ---- labels on solid fills ---- */\n\n';
 for (const [hue, list] of [...fillsByHue].sort()) {
