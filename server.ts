@@ -1,8 +1,9 @@
-import { AiAnalysisService } from './src/services/aiAnalysisService';
-import { GoogleGenAI } from '@google/genai';
+import { AiAnalysisService, getAiClient } from './src/services/aiAnalysisService';
 import express from 'express';
 import path from 'path';
 import cookieParser from 'cookie-parser';
+import crypto from 'node:crypto';
+import { createRateLimiter, sweepRateLimits, trustProxySetting } from './server/security/httpRateLimit';
 import { createServer as createViteServer } from 'vite';
 import { Chess } from 'chess.js';
 
@@ -126,48 +127,18 @@ async function getCachedLeaderboard(mode: string, period: string = 'all', userId
 const app = express();
 const PORT = 3000;
 
+// Client addresses: X-Forwarded-For is honoured only from loopback/private peers
+// (the nginx container) unless TRUST_PROXY says otherwise.
+app.set('trust proxy', trustProxySetting(process.env.TRUST_PROXY));
 app.use(express.json({ limit: '1mb' }));
-app.use(cookieParser(process.env.SESSION_SECRET || 'chesskys-pro-secret-key-9f82'));
-
-// In-Memory Token Bucket / Sliding Window Rate Limiter
-interface RateLimitBucket {
-  count: number;
-  resetTime: number;
-}
-
-const rateLimitStores: Record<string, Map<string, RateLimitBucket>> = {
-  auth: new Map(),
-  chat: new Map(),
-  friend: new Map(),
-  move: new Map(),
-  telemetry: new Map(),
-};
-
-function createRateLimiter(category: 'auth' | 'chat' | 'friend' | 'move' | 'telemetry', maxRequests: number, windowMs: number) {
-  return (req: express.Request, res: express.Response, next: express.NextFunction) => {
-    const ip = req.headers['x-forwarded-for']?.toString() || req.socket.remoteAddress || '127.0.0.1';
-    const store = rateLimitStores[category];
-    const now = Date.now();
-
-    const record = store.get(ip);
-    if (!record || now > record.resetTime) {
-      store.set(ip, { count: 1, resetTime: now + windowMs });
-      return next();
-    }
-
-    if (record.count >= maxRequests) {
-      const retryAfter = Math.ceil((record.resetTime - now) / 1000);
-      res.setHeader('Retry-After', retryAfter.toString());
-      return res.status(429).json({
-        error: `Rate limit exceeded for ${category}. Please retry in ${retryAfter} seconds.`,
-        retryAfter,
-      });
-    }
-
-    record.count += 1;
-    next();
-  };
-}
+// Signs the session cookie. A secret written in the source would let anyone forge a
+// session (it authorises the fair-play reviewer endpoints), so without SESSION_SECRET
+// each run gets a random one: sessions keep working until the server restarts.
+const SESSION_SECRET = process.env.SESSION_SECRET || (() => {
+  console.warn('[security] SESSION_SECRET is not set; using a random secret for this run. Set SESSION_SECRET so sessions survive restarts.');
+  return crypto.randomBytes(32).toString('hex');
+})();
+app.use(cookieParser(SESSION_SECRET));
 
 // Rate Limiter instances
 const authRateLimit = createRateLimiter('auth', 5, 60 * 1000); // 5 auth requests / min
@@ -175,6 +146,10 @@ const chatRateLimit = createRateLimiter('chat', 1, 1000); // 1 req / sec
 const friendRateLimit = createRateLimiter('friend', 10, 60 * 1000); // 10 friend requests / min
 const moveRateLimit = createRateLimiter('move', 180, 60 * 1000); // 180 moves / min
 const telemetryRateLimit = createRateLimiter('telemetry', 20, 60 * 1000); // 20 client signals / min
+const aiRateLimit = createRateLimiter('ai', 10, 10 * 60 * 1000); // 10 AI requests / 10 min (each costs tokens)
+// A 300-move game is about 4k characters of PGN; anything far larger is not a real game.
+const MAX_AI_PGN_CHARS = 20_000;
+setInterval(() => sweepRateLimits(), 60 * 1000).unref();
 
 // Server-side robust string sanitization for XSS prevention
 function sanitizeString(input: string): string {
@@ -764,11 +739,15 @@ async function startServer() {
   });
 
   // AI Live Coach Endpoint
-  app.post('/api/ai/coach', async (req, res) => {
+  app.post('/api/ai/coach', aiRateLimit, async (req, res) => {
     try {
-      const { fen, pgn } = req.body;
-      if (!fen) return res.status(400).json({ error: 'FEN required' });
-      
+      const { fen, pgn } = req.body ?? {};
+      if (typeof fen !== 'string' || !fen) return res.status(400).json({ error: 'FEN required' });
+      // Reject bad input before it costs tokens.
+      try { new Chess(fen); } catch { return res.status(400).json({ error: 'Invalid FEN' }); }
+      if (pgn !== undefined && typeof pgn !== 'string') return res.status(400).json({ error: 'PGN must be text' });
+      if (typeof pgn === 'string' && pgn.length > MAX_AI_PGN_CHARS) return res.status(413).json({ error: 'PGN too long' });
+
       const analysis = await AiAnalysisService.analyzePosition(fen, pgn || "");
       res.json({ success: true, analysis });
     } catch (error: any) {
@@ -777,25 +756,20 @@ async function startServer() {
   });
 
   // AI Game Recap Endpoint
-  app.post('/api/gemini/recap', async (req, res) => {
+  app.post('/api/gemini/recap', aiRateLimit, async (req, res) => {
     try {
-      const { pgn } = req.body;
-      if (!pgn) {
+      const { pgn } = req.body ?? {};
+      if (typeof pgn !== 'string' || !pgn.trim()) {
         return res.status(400).json({ error: 'PGN required' });
       }
-
-      if (!process.env.GEMINI_API_KEY) {
-        return res.status(503).json({ error: 'GEMINI_API_KEY is not configured on the server.' });
+      if (pgn.length > MAX_AI_PGN_CHARS) {
+        return res.status(413).json({ error: 'PGN too long' });
       }
 
-      const ai = new GoogleGenAI({
-        apiKey: process.env.GEMINI_API_KEY,
-        httpOptions: {
-          headers: {
-            'User-Agent': 'aistudio-build',
-          },
-        },
-      });
+      const ai = getAiClient();
+      if (!ai) {
+        return res.status(503).json({ error: 'GEMINI_API_KEY is not configured on the server.' });
+      }
 
       const response = await ai.models.generateContent({
         model: 'gemini-3.8-flash',
