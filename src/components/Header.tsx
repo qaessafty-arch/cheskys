@@ -14,6 +14,8 @@ interface HeaderProps {
   isSidebarOpen?: boolean;
   onOpenProfile: () => void;
   onOpenLogin?: () => void;
+  /** Opens the Chesskys PRO supporter plans. */
+  onOpenPro?: () => void;
   respectProfile?: RespectProfile;
   /** Evaluation of the game on the board in pawns, White's point of view; hidden when null. */
   evaluation?: number | null;
@@ -66,6 +68,7 @@ export const Header: React.FC<HeaderProps> = ({
   isSidebarOpen = false,
   onOpenProfile,
   onOpenLogin,
+  onOpenPro,
   respectProfile,
   evaluation = null,
   nav,
@@ -140,9 +143,14 @@ export const Header: React.FC<HeaderProps> = ({
             <span className="font-display font-black text-xl tracking-tight text-white drop-shadow-md">
               Chesskys
             </span>
-            <span className="hidden sm:inline text-[10px] font-black px-2 py-0.5 rounded-md bg-[var(--secondary-accent)] text-[var(--app-bg)] shadow-lg uppercase tracking-tighter font-mono">
+            <button
+              type="button"
+              onClick={onOpenPro}
+              aria-label={t('header.proPlans', 'Chesskys PRO plans')}
+              className="hidden sm:inline text-[10px] font-black px-2 py-0.5 rounded-md bg-[var(--secondary-accent)] text-[var(--app-bg)] shadow-lg uppercase tracking-tighter font-mono hover:brightness-110 transition cursor-pointer"
+            >
               PRO
-            </span>
+            </button>
           </div>
         </div>
       </div>
