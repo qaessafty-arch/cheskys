@@ -370,40 +370,58 @@ export default function App() {
     return null;
   }, []);
 
+  // Clock time still owed by the side that just moved: the time since the last tick.
+  const pendingClockChargeRef = useRef<{ side: 'w' | 'b'; seconds: number; plies: number } | null>(null);
+
   useEffect(() => {
+    // The clock is charged by real elapsed time (performance.now), not by counting
+    // one-second ticks: this effect restarts on every move, so tick counting never
+    // charged a move made in under a second, and background tabs slow intervals down.
+    const flagFall = (side: 'w' | 'b') => {
+      if (side === 'w') {
+        setGameResult(canStillMate(game, 'b')
+          ? { winner: 'b', reason: 'White ran out of time' }
+          : { winner: 'draw', reason: 'White ran out of time, but Black has no mating material' });
+        soundManager.playDefeat();
+      } else {
+        setGameResult(canStillMate(game, 'w')
+          ? { winner: 'w', reason: 'Black ran out of time' }
+          : { winner: 'draw', reason: 'Black ran out of time, but White has no mating material' });
+        soundManager.playVictory();
+      }
+    };
+    let flagged = false;
+    const charge = (side: 'w' | 'b', seconds: number) => {
+      if (flagged || seconds <= 0) return;
+      (side === 'w' ? setWhiteTime : setBlackTime)(prev => {
+        const next = prev - seconds;
+        if (next > 0) return next;
+        if (!flagged) { flagged = true; queueMicrotask(() => flagFall(side)); }
+        return 0;
+      });
+    };
+
+    // Settle the previous turn only when exactly one move was made since (not after
+    // a new game, an undo or a mode switch).
+    const pending = pendingClockChargeRef.current;
+    pendingClockChargeRef.current = null;
+    if (pending && !gameResult && moveLogs.length === pending.plies + 1) charge(pending.side, pending.seconds);
+
     if (activeMode !== 'ai' && activeMode !== 'pass_and_play') return;
     if (!isClockRunning || gameResult || timeControl.category === 'unlimited') return;
     if (moveLogs.length === 0) return;
 
+    const side = game.turn();
+    let last = performance.now();
     const timer = setInterval(() => {
-      const turn = game.turn();
-      if (turn === 'w') {
-        setWhiteTime(prev => {
-          if (prev <= 1) {
-            clearInterval(timer);
-            setGameResult(canStillMate(game, 'b')
-              ? { winner: 'b', reason: 'White ran out of time' }
-              : { winner: 'draw', reason: 'White ran out of time, but Black has no mating material' });
-            soundManager.playDefeat();
-            return 0;
-          }
-          return prev - 1;
-        });
-      } else {
-        setBlackTime(prev => {
-          if (prev <= 1) {
-            clearInterval(timer);
-            setGameResult(canStillMate(game, 'w')
-              ? { winner: 'w', reason: 'Black ran out of time' }
-              : { winner: 'draw', reason: 'Black ran out of time, but White has no mating material' });
-            soundManager.playVictory();
-            return 0;
-          }
-          return prev - 1;
-        });
-      }
-    }, 1000);
-    return () => clearInterval(timer);
+      const now = performance.now();
+      charge(side, (now - last) / 1000);
+      last = now;
+    }, 100);
+    return () => {
+      clearInterval(timer);
+      if (!flagged) pendingClockChargeRef.current = { side, seconds: (performance.now() - last) / 1000, plies: moveLogs.length };
+    };
   }, [isClockRunning, game, gameResult, timeControl, activeMode, moveLogs.length]);
 
   const executeMove = useCallback(
@@ -472,20 +490,26 @@ export default function App() {
     // The bot gets the whole game, not just the current position, so it can see repetitions.
     const startFen = game.getHeaders().FEN || new Chess().fen();
     const playedUci = game.history({ verbose: true }).map(m => m.from + m.to + (m.promotion ?? ''));
+    // The search runs in a worker and cannot be interrupted, so a reply that arrives
+    // after this position is gone (new game, resignation, bot change) is discarded
+    // instead of being played onto the old game.
+    let cancelled = false;
     const timeoutId = setTimeout(async () => {
       try {
         const res = await engine.botMove({ fen: startFen, moves: playedUci }, currentBot.id);
+        if (cancelled) return;
         if (res.bestMove && res.bestMove.length >= 4) {
           executeMove(res.bestMove.slice(0, 2) as Square, res.bestMove.slice(2, 4) as Square, res.bestMove[4] as PieceType | undefined);
         }
       } catch {
+        if (cancelled) return;
         const botMove = getBotMove(game, currentBot);
         if (botMove) executeMove(botMove.from as Square, botMove.to as Square, botMove.promotion as PieceType | undefined);
       } finally {
-        setIsAiThinking(false);
+        if (!cancelled) setIsAiThinking(false);
       }
     }, delay);
-    return () => clearTimeout(timeoutId);
+    return () => { cancelled = true; clearTimeout(timeoutId); setIsAiThinking(false); };
   }, [activeMode, game, playerColor, gameResult, currentBot, executeMove, isJudgmentModalOpen]);
 
   const pendingPremoveRef = useRef<{ from: Square; to: Square } | null>(null);
