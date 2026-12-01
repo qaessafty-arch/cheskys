@@ -481,6 +481,8 @@ export default function App() {
     },
     [game, evalScore, timeControl, isClockRunning, checkGameOver, activeMode, playerColor]
   );
+  const executeMoveRef = useRef(executeMove);
+  executeMoveRef.current = executeMove;
 
   useEffect(() => {
     if (activeMode !== 'ai' || gameResult || isJudgmentModalOpen) return;
@@ -500,18 +502,20 @@ export default function App() {
         const res = await engine.botMove({ fen: startFen, moves: playedUci }, currentBot.id);
         if (cancelled) return;
         if (res.bestMove && res.bestMove.length >= 4) {
-          executeMove(res.bestMove.slice(0, 2) as Square, res.bestMove.slice(2, 4) as Square, res.bestMove[4] as PieceType | undefined);
+          executeMoveRef.current(res.bestMove.slice(0, 2) as Square, res.bestMove.slice(2, 4) as Square, res.bestMove[4] as PieceType | undefined);
         }
       } catch {
         if (cancelled) return;
         const botMove = getBotMove(game, currentBot);
-        if (botMove) executeMove(botMove.from as Square, botMove.to as Square, botMove.promotion as PieceType | undefined);
+        if (botMove) executeMoveRef.current(botMove.from as Square, botMove.to as Square, botMove.promotion as PieceType | undefined);
       } finally {
         if (!cancelled) setIsAiThinking(false);
       }
     }, delay);
     return () => { cancelled = true; clearTimeout(timeoutId); setIsAiThinking(false); };
-  }, [activeMode, game, playerColor, gameResult, currentBot, executeMove, isJudgmentModalOpen]);
+    // executeMove is read through a ref: it changes when the background evaluation
+    // updates, which must not restart or cancel the bot's search for the same position.
+  }, [activeMode, game, playerColor, gameResult, currentBot, isJudgmentModalOpen]);
 
   const pendingPremoveRef = useRef<{ from: Square; to: Square } | null>(null);
 
