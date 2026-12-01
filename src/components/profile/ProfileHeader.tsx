@@ -1,5 +1,5 @@
 import React from 'react';
-import { Camera, Check, Share2, Settings, Swords, Users } from 'lucide-react';
+import { Camera, Check, LogOut, Share2, Settings, Swords, Users } from 'lucide-react';
 
 interface ProfileHeaderProps {
   displayName: string;
@@ -22,6 +22,7 @@ interface ProfileHeaderProps {
   onFriends?: () => void;
   onShare: () => void;
   onSettings?: () => void;
+  onSignOut?: () => void;
 }
 
 /**
@@ -31,7 +32,7 @@ interface ProfileHeaderProps {
  */
 export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
   displayName, username, avatar, onEditAvatar, flag, country, memberSince, online, badges, respect, bio,
-  rating, peak, games, copied, onNewGame, onFriends, onShare, onSettings,
+  rating, peak, games, copied, onNewGame, onFriends, onShare, onSettings, onSignOut,
 }) => (
   <header className="pf-card" aria-label="Player profile">
     <div className="flex items-start gap-4">
@@ -108,6 +109,11 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
       {onSettings && (
         <button type="button" className="pf-btn" onClick={onSettings}>
           <Settings className="w-4 h-4" aria-hidden /> Settings
+        </button>
+      )}
+      {onSignOut && (
+        <button type="button" className="pf-btn" onClick={onSignOut}>
+          <LogOut className="w-4 h-4" aria-hidden /> Sign out
         </button>
       )}
     </div>

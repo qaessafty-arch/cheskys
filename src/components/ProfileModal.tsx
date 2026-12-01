@@ -416,6 +416,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, onO
         {/* Close Button */}
         <button
           onClick={onClose}
+          aria-label="Close"
           className="absolute top-5 right-5 text-[#94A3B8] hover:text-white p-1.5 rounded-xl hover:bg-[#1F293D] transition-colors z-20 cursor-pointer"
         >
           <X className="w-5 h-5" />
@@ -429,7 +430,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, onO
           <div>
             <div className="flex items-center gap-2">
               <h2 className="text-xl font-black text-white tracking-tight uppercase">
-                {t('profile.accountProfile')}
+                {t('profile.accountProfile', 'Account profile')}
               </h2>
               {isOwner && (
                 <span className="px-2 py-0.5 rounded-lg bg-[#F59E0B] text-[#0B0F19] text-[10px] font-black uppercase tracking-tighter shadow-lg shadow-[#F59E0B]/20">
@@ -884,7 +885,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, onO
                 <button
                   type="button"
                   onClick={() => setIsAvatarStudioOpen(true)}
-                  className="p-2 px-2.5 rounded-xl bg-gradient-to-r from-amber-600/30 to-amber-500/20 hover:from-amber-600/50 hover:to-amber-500/40 text-amber-300 hover:text-amber-200 border border-amber-400/40 text-xs font-bold flex items-center gap-1.5 transition-all shadow-sm cursor-pointer"
+                  className="p-2 px-2.5 rounded-xl bg-white/[0.08] hover:bg-white/[0.14] text-white/90 border border-white/20 text-xs font-bold flex items-center gap-1.5 transition-all shadow-sm cursor-pointer"
                   title="Make an AI avatar for your rank"
                 >
                   <Wand2 className="w-3.5 h-3.5 text-[#F5C453]" />
@@ -894,7 +895,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, onO
                 {!isEditing ? (
                   <button
                     onClick={handleStartEdit}
-                    className="p-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] text-white/80 hover:text-white border border-white/10 text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer"
+                    className="p-2 rounded-xl bg-white/[0.08] hover:bg-white/[0.14] text-white/90 border border-white/20 text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer"
                   >
                     <Edit2 className="w-3.5 h-3.5 text-[#F5C453]" />
                     <span>Edit</span>
@@ -902,17 +903,17 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, onO
                 ) : null}
 
                 <button
-                  onClick={signOut}
-                  className="p-2 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-400 hover:text-red-300 border border-red-500/20 text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer"
+                  onClick={async () => { await signOut(); onClose(); }}
+                  className="p-2 rounded-xl bg-white/[0.08] hover:bg-white/[0.14] text-white/90 border border-white/20 text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer"
                 >
-                  <LogOut className="w-3.5 h-3.5" />
+                  <LogOut className="w-3.5 h-3.5 text-red-400" />
                   <span>Sign Out</span>
                 </button>
               </div>
             </div>
 
-            {/* Developer Control Center Entry (Super-Admin Locked) */}
-            {isDeveloper && (
+            {/* Developer Control Center Entry (developers and admins) */}
+            {(isDeveloper || isAdmin) && (
               <div className="p-4 rounded-2xl bg-gradient-to-r from-amber-500/10 to-red-500/10 border border-amber-500/30 flex items-center justify-between shadow-xl animate-in zoom-in-95 duration-200">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-xl bg-[#0B0F19] border border-amber-500 flex items-center justify-center text-amber-500 shadow-inner">

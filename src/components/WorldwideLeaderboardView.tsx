@@ -345,12 +345,16 @@ export const WorldwideLeaderboardView: React.FC<{ onOpenChat?: (friend: FriendUs
           {/* Scope Filters */}
           <div className="flex items-center gap-1 p-1 rounded-xl bg-black/40 border border-white/5">
             {[
-              { id: 'global', icon: <Globe className="w-4 h-4" /> },
-              { id: 'country', icon: <span className="text-sm">🏳️</span> },
-              { id: 'friends', icon: <Users className="w-4 h-4" /> }
+              { id: 'global', label: 'Worldwide', icon: <Globe className="w-4 h-4" /> },
+              { id: 'country', label: 'My country', icon: <span className="text-sm" aria-hidden>🏳️</span> },
+              { id: 'friends', label: 'Friends', icon: <Users className="w-4 h-4" /> }
             ].map(s => (
               <button
                 key={s.id}
+                type="button"
+                aria-label={s.label}
+                title={s.label}
+                aria-pressed={scope === s.id}
                 onClick={() => setScope(s.id as any)}
                 className={`p-2 rounded-lg transition-all ${
                   scope === s.id ? 'bg-white/10 text-[#F5C453]' : 'text-white/40 hover:text-white/80'
@@ -588,6 +592,8 @@ export const WorldwideLeaderboardView: React.FC<{ onOpenChat?: (friend: FriendUs
               </span>
               <div className="flex items-center gap-2">
                 <button
+                  type="button"
+                  aria-label="Previous page"
                   disabled={page === 1}
                   onClick={() => setPage(p => Math.max(1, p - 1))}
                   className="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-white transition-colors disabled:opacity-30 border border-white/10"
@@ -595,6 +601,8 @@ export const WorldwideLeaderboardView: React.FC<{ onOpenChat?: (friend: FriendUs
                   <ChevronLeft className="w-4 h-4" />
                 </button>
                 <button
+                  type="button"
+                  aria-label="Next page"
                   disabled={page === totalPages}
                   onClick={() => setPage(p => Math.min(totalPages, p + 1))}
                   className="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-white transition-colors disabled:opacity-30 border border-white/10"

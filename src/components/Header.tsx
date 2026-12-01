@@ -14,6 +14,8 @@ interface HeaderProps {
   isSidebarOpen?: boolean;
   onOpenProfile: () => void;
   onOpenLogin?: () => void;
+  /** Opens the Chesskys PRO supporter plans. */
+  onOpenPro?: () => void;
   respectProfile?: RespectProfile;
   /** Evaluation of the game on the board in pawns, White's point of view; hidden when null. */
   evaluation?: number | null;
@@ -66,6 +68,7 @@ export const Header: React.FC<HeaderProps> = ({
   isSidebarOpen = false,
   onOpenProfile,
   onOpenLogin,
+  onOpenPro,
   respectProfile,
   evaluation = null,
   nav,
@@ -140,9 +143,14 @@ export const Header: React.FC<HeaderProps> = ({
             <span className="font-display font-black text-xl tracking-tight text-white drop-shadow-md">
               Chesskys
             </span>
-            <span className="hidden sm:inline text-[10px] font-black px-2 py-0.5 rounded-md bg-[var(--secondary-accent)] text-[var(--app-bg)] shadow-lg uppercase tracking-tighter font-mono">
+            <button
+              type="button"
+              onClick={onOpenPro}
+              aria-label={t('header.proPlans', 'Chesskys PRO plans')}
+              className="hidden sm:inline text-[10px] font-black px-2 py-0.5 rounded-md bg-[var(--secondary-accent)] text-[var(--app-bg)] shadow-lg uppercase tracking-tighter font-mono hover:brightness-110 transition cursor-pointer"
+            >
               PRO
-            </span>
+            </button>
           </div>
         </div>
       </div>
@@ -195,7 +203,7 @@ export const Header: React.FC<HeaderProps> = ({
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: 8, scale: 0.96 }}
                   transition={{ duration: 0.18, ease: 'easeOut' }}
-                  className="absolute right-0 mt-3 w-[min(320px,calc(100vw-2rem))] sm:w-[380px] bg-[var(--app-bg)] [background-image:linear-gradient(var(--glass-panel),var(--glass-panel))] border border-[var(--glass-border)] rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.5)] z-50 overflow-hidden"
+                  className="max-sm:fixed max-sm:inset-x-4 max-sm:top-16 sm:absolute sm:right-0 sm:mt-3 sm:w-[380px] bg-[var(--app-bg)] [background-image:linear-gradient(var(--glass-panel),var(--glass-panel))] border border-[var(--glass-border)] rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.5)] z-50 overflow-hidden"
                 >
                   {/* Header */}
                   <div className="p-4 border-b border-[var(--glass-border)] flex items-center justify-between bg-[var(--app-bg)]/50">

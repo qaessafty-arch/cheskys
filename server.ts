@@ -441,6 +441,12 @@ import { fairPlay, isFairPlayReviewer } from './server/security/fairPlayService'
 // ----------------------------------------------------
 // 7. LEADERBOARD API
 // ----------------------------------------------------
+// Firestore refuses unauthenticated leaderboard reads by design; that is a 403, not a server fault.
+function sendLeaderboardError(res: express.Response, e: any) {
+  const denied = e?.code === 'permission-denied' || /insufficient permissions/i.test(e?.message || '');
+  res.status(denied ? 403 : 500).json({ error: denied ? 'Sign in to see the leaderboard.' : (e?.message || 'Leaderboard unavailable') });
+}
+
 app.get('/api/leaderboard', async (req, res) => {
   try {
     const mode = (req.query.mode as string) || 'blitz';
@@ -474,7 +480,7 @@ app.get('/api/leaderboard', async (req, res) => {
       totalPages: Math.ceil(leaderboard.length / limit)
     });
   } catch (e) {
-    res.status(500).json({ error: e.message });
+    sendLeaderboardError(res, e);
   }
 });
 
@@ -499,7 +505,7 @@ app.get('/api/leaderboard/rank/:userId', async (req, res) => {
       neighbors
     });
   } catch (e) {
-    res.status(500).json({ error: e.message });
+    sendLeaderboardError(res, e);
   }
 });
 
@@ -526,7 +532,7 @@ app.get('/api/leaderboard/distribution', async (req, res) => {
       
     res.json(sorted);
   } catch (e) {
-    res.status(500).json({ error: e.message });
+    sendLeaderboardError(res, e);
   }
 });
 

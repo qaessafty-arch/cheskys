@@ -57,8 +57,12 @@ const joinDate = (value: unknown): string | undefined => {
 
 const chip = 'inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold';
 
-export const UserProfilePage: React.FC<UserProfilePageProps> = ({ onChallenge, onAnalyzeGame, onEditProfileModal, onOpenFriends }) => {
-  const { user, profile, isSkyAccount, isOwner } = useAuth();
+export const UserProfilePage: React.FC<UserProfilePageProps> = ({ onChallenge, onAnalyzeGame, onEditProfileModal, onNavigateHome, onOpenFriends }) => {
+  const { user, profile, isSkyAccount, isOwner, signOut } = useAuth();
+  const handleSignOut = async () => {
+    await signOut();
+    onNavigateHome?.();
+  };
   const [activeTab, setActiveTab] = useState<TabId>('overview');
   const [copied, setCopied] = useState(false);
   const [avatarOpen, setAvatarOpen] = useState(false);
@@ -181,6 +185,10 @@ export const UserProfilePage: React.FC<UserProfilePageProps> = ({ onChallenge, o
       {titleBadge && <span className={chip} style={{ background: 'var(--ds-fill-hover)', color: 'var(--ds-text)' }}>{titleBadge}</span>}
       {isOwner && <span className={chip} style={{ background: 'var(--ds-accent-soft)', color: 'var(--ds-accent-text)' }}>Founder</span>}
       {isSkyAccount && <span className={chip} style={{ background: 'var(--ds-accent-soft)', color: 'var(--ds-accent-text)' }}>Celestial</span>}
+      {/* Special badges such as 💎 PRO (set by staff); the default "#12" numbering stays in the account panel. */}
+      {profile?.customBadge && !/^#\d+$/.test(profile.customBadge.trim()) && !isOwner && (
+        <span className={chip} style={{ background: 'var(--ds-accent-soft)', color: 'var(--ds-accent-text)' }}>{profile.customBadge}</span>
+      )}
     </>
   );
 
@@ -214,6 +222,7 @@ export const UserProfilePage: React.FC<UserProfilePageProps> = ({ onChallenge, o
         onFriends={onOpenFriends}
         onShare={handleShare}
         onSettings={onEditProfileModal}
+        onSignOut={profile ? handleSignOut : undefined}
       />
 
       <ProfileTabs tabs={tabs} active={activeTab} onChange={setActiveTab} />

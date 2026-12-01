@@ -61,6 +61,7 @@ const lazyPreload = <P extends object>(load: () => Promise<{ default: React.Comp
 };
 
 const AboutUsModal = lazyPreload(() => import('./components/AboutUsModal').then(m => ({ default: m.AboutUsModal })));
+const ProModal = lazyPreload(() => import('./components/ProModal').then(m => ({ default: m.ProModal })));
 const KeyboardShortcutsModal = lazyPreload(() => import('./components/KeyboardShortcutsModal').then(m => ({ default: m.KeyboardShortcutsModal })));
 const ThemeSelectorModal = lazyPreload(() => import('./components/ThemeSelectorModal').then(m => ({ default: m.ThemeSelectorModal })));
 const GameOverModal = lazyPreload(() => import('./components/GameOverModal').then(m => ({ default: m.GameOverModal })));
@@ -269,6 +270,7 @@ export default function App() {
   const [isWorldwideMatchModalOpen, setIsWorldwideMatchModalOpen] = useState(false);
   const [isShortcutsModalOpen, setIsShortcutsModalOpen] = useState(false);
   const [isAboutUsModalOpen, setIsAboutUsModalOpen] = useState(false);
+  const [isProModalOpen, setIsProModalOpen] = useState(false);
   const [activeChatFriend, setActiveChatFriend] = useState<FriendUser | null>(null);
   const [isJudgmentModalOpen, setIsJudgmentModalOpen] = useState(false);
   const [pendingCheckmateResult, setPendingCheckmateResult] = useState<GameResult | null>(null);
@@ -1014,12 +1016,13 @@ export default function App() {
         onOpenThemes={() => setIsThemeModalOpen(true)}
         onOpenSettings={() => { setSettingsTab('themes'); setIsSettingsModalOpen(true); }}
         onOpenAbout={() => setIsAboutUsModalOpen(true)}
+        onOpenPro={() => setIsProModalOpen(true)}
         onOpenProfile={() => setActiveMode('profile_page')}
         currentThemeName={settings.pieceTheme}
       />
 
       <AmbientBackground />
-      <Header onToggleSidebar={() => setIsSidebarOpen(prev => !prev)} isSidebarOpen={isSidebarOpen} onOpenProfile={() => setActiveMode('profile_page')} onOpenLogin={() => setActiveMode('login')} respectProfile={respectProfile}
+      <Header onToggleSidebar={() => setIsSidebarOpen(prev => !prev)} isSidebarOpen={isSidebarOpen} onOpenProfile={() => setActiveMode('profile_page')} onOpenLogin={() => setActiveMode('login')} onOpenPro={() => setIsProModalOpen(true)} respectProfile={respectProfile}
         evaluation={activeMode === 'ai' || activeMode === 'pass_and_play' ? evalScore : null}
         mateIn={activeMode === 'ai' || activeMode === 'pass_and_play' ? evalMate : null}
         resultLabel={(activeMode === 'ai' || activeMode === 'pass_and_play') && gameResult ? (gameResult.winner === 'w' ? '1-0' : gameResult.winner === 'b' ? '0-1' : '½-½') : null}
@@ -1034,7 +1037,7 @@ export default function App() {
             </motion.div>
           ) : activeMode === 'profile_page' ? (
             <motion.div key="profile" className="w-full">
-              <UserProfilePage onChallenge={() => { setActiveMode('ai'); setIsNewGameModalOpen(true); }} onAnalyzeGame={(pgn, fen) => { try { const g = fen ? new Chess(fen) : new Chess(); setGame(g); setActiveMode('analysis'); } catch { setActiveMode('analysis'); } }} onNavigateHome={() => setActiveMode('ai')} onOpenFriends={() => setIsFriendsModalOpen(true)} />
+              <UserProfilePage onChallenge={() => { setActiveMode('ai'); setIsNewGameModalOpen(true); }} onAnalyzeGame={(pgn, fen) => { try { const g = fen ? new Chess(fen) : new Chess(); setGame(g); setActiveMode('analysis'); } catch { setActiveMode('analysis'); } }} onNavigateHome={() => setActiveMode('ai')} onOpenFriends={() => setIsFriendsModalOpen(true)} onEditProfileModal={() => setIsProfileModalOpen(true)} />
             </motion.div>
           ) : activeMode === 'online_match' && activeOnlineMatchId ? (
             <motion.div key="online-match-view" className="w-full h-full">
@@ -1218,6 +1221,7 @@ export default function App() {
       <AppTabBar active={activeNavId} onSelect={handleNavSelect} />
 
       <AboutUsModal isOpen={isAboutUsModalOpen} onClose={() => setIsAboutUsModalOpen(false)} />
+      {isProModalOpen && <ProModal isOpen={isProModalOpen} onClose={() => setIsProModalOpen(false)} onSignIn={() => setActiveMode('login')} />}
       {pendingPromotion && (
         <PromotionModal color={game.turn() as PieceColor} pieceTheme={settings.pieceTheme} onSelect={handlePromotionSelect} />
       )}

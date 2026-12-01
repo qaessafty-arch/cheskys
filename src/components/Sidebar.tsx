@@ -42,6 +42,7 @@ interface SidebarProps {
   onOpenThemes: () => void;
   onOpenSettings: () => void;
   onOpenAbout: () => void;
+  onOpenPro?: () => void;
   onOpenProfile: () => void;
   currentThemeName?: string;
 }
@@ -57,6 +58,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onOpenThemes,
   onOpenSettings,
   onOpenAbout,
+  onOpenPro,
   onOpenProfile,
   currentThemeName = 'Peshmerga'
 }) => {
@@ -233,6 +235,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
         onClose();
       }
     },
+    ...(onOpenPro ? [{
+      id: 'pro',
+      label: t('sidebar.goPro', 'Go PRO'),
+      icon: <Crown className="w-5 h-5 text-amber-400" />,
+      action: () => {
+        onOpenPro();
+        onClose();
+      }
+    }] : []),
     {
       id: 'about',
       label: t('sidebar.about'),
@@ -297,9 +308,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     <span className="font-display font-black text-lg text-white tracking-tight">
                       Chesskys
                     </span>
-                    <span className="text-[10px] font-black px-1.5 py-0.5 rounded-md bg-[var(--secondary-accent)] text-[var(--app-bg)] shadow-md uppercase tracking-tighter font-mono">
+                    <button
+                      type="button"
+                      onClick={() => { onOpenPro?.(); onClose(); }}
+                      aria-label={t('sidebar.proPlans', 'Chesskys PRO plans')}
+                      className="text-[10px] font-black px-1.5 py-0.5 rounded-md bg-[var(--secondary-accent)] text-[var(--app-bg)] shadow-md uppercase tracking-tighter font-mono hover:brightness-110 transition cursor-pointer"
+                    >
                       PRO
-                    </span>
+                    </button>
                   </div>
                   <p className="text-[10px] text-[var(--text-muted)] font-mono mt-1 uppercase tracking-widest opacity-60">{t('sidebar.celestialMatrix')}</p>
                 </div>

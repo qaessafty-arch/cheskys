@@ -95,6 +95,18 @@ async function main() {
   await check('cannot re-add without new request', () => assertFails(setDoc(doc(bob, 'users/bob/friends/alice'), { friendUid: 'alice' })));
   await check('chat closed after unfriend', () => assertFails(setDoc(doc(alice, `direct_messages/${chat}/messages/m8`), { senderId: 'alice', text: 'still there?' })));
 
+  // Admin accounts (ADMIN_EMAILS): admin rights only with a verified email.
+  const adminToken = (verified: boolean): any => ({ firebase: { sign_in_provider: 'google.com' }, email: 'stargirlllhelin@gmail.com', email_verified: verified });
+  const admin = env.authenticatedContext('helin', adminToken(true)).firestore();
+  const unverifiedAdmin = env.authenticatedContext('fake', adminToken(false)).firestore();
+  await check('anyone can send feedback', () => assertSucceeds(setDoc(doc(alice, 'feedbacks/f1'), { userId: 'alice', message: 'bug' })));
+  await check('admin reads any feedback', () => assertSucceeds(getDoc(doc(admin, 'feedbacks/f1'))));
+  await check('admin resolves feedback', () => assertSucceeds(updateDoc(doc(admin, 'feedbacks/f1'), { status: 'resolved' })));
+  await check('player cannot read others\' feedback', () => assertFails(getDoc(doc(bob, 'feedbacks/f1'))));
+  await check('player cannot resolve feedback', () => assertFails(updateDoc(doc(bob, 'feedbacks/f1'), { status: 'resolved' })));
+  await check('unverified admin email gets no rights', () => assertFails(updateDoc(doc(unverifiedAdmin, 'feedbacks/f1'), { status: 'reviewed' })));
+  await check('admin deletes feedback', () => assertSucceeds(deleteDoc(doc(admin, 'feedbacks/f1'))));
+
   await env.cleanup();
   console.log(`\nResults: ${passed} passed, ${failed} failed.`);
   if (failed) process.exit(1);
