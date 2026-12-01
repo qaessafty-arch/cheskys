@@ -198,7 +198,7 @@ export const WorldwideMatchModal: React.FC<WorldwideMatchModalProps> = ({
         initial={{ scale: 0.9, opacity: 0, y: 20 }}
         animate={{ scale: 1, opacity: 1, y: 0 }}
         transition={{ type: 'spring', stiffness: 350, damping: 25 }}
-        className="relative obsidian-panel rounded-3xl p-5 sm:p-7 max-w-xl w-full border border-[#1F293D] shadow-2xl overflow-hidden"
+        className="relative obsidian-panel rounded-3xl p-5 sm:p-7 max-w-xl w-full max-h-[calc(100dvh-2rem)] overflow-y-auto border border-[#1F293D] shadow-2xl"
       >
         {/* Close Button */}
         <button
@@ -206,6 +206,7 @@ export const WorldwideMatchModal: React.FC<WorldwideMatchModalProps> = ({
             if (isSearching) handleCancelSearch();
             onClose();
           }}
+          aria-label="Close"
           className="absolute top-4 right-4 text-[#94A3B8] hover:text-white p-2 rounded-xl hover:bg-[#1F293D] transition-colors z-20 cursor-pointer"
         >
           <X className="w-5 h-5" />

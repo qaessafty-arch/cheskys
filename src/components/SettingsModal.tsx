@@ -154,7 +154,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 }) => {
   const { isDeveloper, isOwner, isAdmin, devModeUnlocked } = useAuth();
   const { t } = useTranslation();
-  const [activeTab, setActiveTab] = useState<SettingsTab>(initialTab);
+  const canUseDatabase = isDeveloper || isAdmin;
+  const [activeTab, setActiveTab] = useState<SettingsTab>(initialTab === 'database' && !canUseDatabase ? 'themes' : initialTab);
   const [customThemes, setCustomThemes] = useState<UITheme[]>([]);
   const [activeThemeId, setActiveTheme] = useState<string>('peshmerga');
   const [isCustomModalOpen, setIsCustomModalOpen] = useState(false);
@@ -230,7 +231,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     { id: 'background', label: t('settingsModal.tabBackground'), icon: <ImageIcon className="w-3.5 h-3.5" /> },
     { id: 'board', label: t('settingsModal.tabPieceBoard'), icon: <Layers className="w-3.5 h-3.5" /> },
     { id: 'gameplay', label: t('settingsModal.tabGameplay'), icon: <Sliders className="w-3.5 h-3.5" /> },
-    { id: 'database', label: t('settingsModal.tabDatabase'), icon: <Database className="w-3.5 h-3.5" /> },
+    // The raw Firestore explorer is a staff tool; players never see it.
+    ...(canUseDatabase ? [{ id: 'database' as SettingsTab, label: t('settingsModal.tabDatabase'), icon: <Database className="w-3.5 h-3.5" /> }] : []),
     { id: 'logs', label: t('settingsModal.tabBattleLogs'), icon: <History className="w-3.5 h-3.5" /> },
     { id: 'authoring', label: t('settingsModal.tabCreatorStudio'), icon: <PenTool className="w-3.5 h-3.5" /> },
   ];
@@ -279,7 +281,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           <div className="flex-1 overflow-y-auto pr-1 custom-scrollbar">
 
             {/* Tab Navigation: one consistent style for every tab, wraps instead of overflowing */}
-            <div className="mb-5 p-1.5 rounded-2xl bg-white/[0.03] border border-white/5 grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+            <div className="mb-5 p-1.5 rounded-2xl bg-white/[0.03] border border-white/5 flex overflow-x-auto no-scrollbar sm:grid sm:grid-cols-4 gap-1.5">
               {settingsTabs.map(tab => {
                 const isActive = activeTab === tab.id;
                 return (
@@ -288,7 +290,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     type="button"
                     onClick={() => setActiveTab(tab.id)}
                     aria-pressed={isActive}
-                    className={`min-h-[44px] flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl text-[11px] uppercase tracking-wider font-black transition-all cursor-pointer text-center leading-tight ${
+                    className={`shrink-0 min-h-[44px] flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl text-[11px] uppercase tracking-wider font-black transition-all cursor-pointer text-center leading-tight ${
                       isActive
                         ? 'bg-[#FFD700] text-black shadow-lg shadow-[#FFD700]/20'
                         : 'text-white/60 hover:text-white hover:bg-white/5'
@@ -582,6 +584,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   </div>
                   <button
                     onClick={() => onUpdateSettings({ sound: !settings.sound })}
+                    type="button"
+                    role="switch"
+                    aria-checked={!!settings.sound}
+                    aria-label="Sound Effects"
                     className={`w-11 h-6 rounded-full transition-colors relative border border-white/10 cursor-pointer ${
                       settings.sound ? 'bg-[#52673A]' : 'bg-white/10'
                     }`}
@@ -601,6 +607,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   </div>
                   <button
                     onClick={() => onUpdateSettings({ showLegalMoves: !settings.showLegalMoves })}
+                    type="button"
+                    role="switch"
+                    aria-checked={!!settings.showLegalMoves}
+                    aria-label="Legal Move Highlights"
                     className={`w-11 h-6 rounded-full transition-colors relative border border-white/10 cursor-pointer ${
                       settings.showLegalMoves ? 'bg-[#52673A]' : 'bg-white/10'
                     }`}
@@ -620,6 +630,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   </div>
                   <button
                     onClick={() => onUpdateSettings({ whiteBottom: !settings.whiteBottom })}
+                    type="button"
+                    role="switch"
+                    aria-checked={!!settings.whiteBottom}
+                    aria-label="Always Play White at Bottom"
                     className={`w-11 h-6 rounded-full transition-colors relative border border-white/10 cursor-pointer ${
                       settings.whiteBottom ? 'bg-[#52673A]' : 'bg-white/10'
                     }`}
@@ -639,6 +653,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   </div>
                   <button
                     onClick={() => onUpdateSettings({ premoveEnabled: !settings.premoveEnabled })}
+                    type="button"
+                    role="switch"
+                    aria-checked={!!settings.premoveEnabled}
+                    aria-label="Premove"
                     className={`w-11 h-6 rounded-full transition-colors relative border border-white/10 cursor-pointer ${
                       settings.premoveEnabled !== false ? 'bg-[#52673A]' : 'bg-white/10'
                     }`}
@@ -658,6 +676,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   </div>
                   <button
                     onClick={() => onUpdateSettings({ showEvalBar: !settings.showEvalBar })}
+                    type="button"
+                    role="switch"
+                    aria-checked={!!settings.showEvalBar}
+                    aria-label="Eval Bar"
                     className={`w-11 h-6 rounded-full transition-colors relative border border-white/10 cursor-pointer ${
                       settings.showEvalBar ? 'bg-[#52673A]' : 'bg-white/10'
                     }`}
@@ -677,6 +699,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   </div>
                   <button
                     onClick={() => onUpdateSettings({ showCoordinates: !settings.showCoordinates })}
+                    type="button"
+                    role="switch"
+                    aria-checked={!!settings.showCoordinates}
+                    aria-label="Board Coordinates"
                     className={`w-11 h-6 rounded-full transition-colors relative border border-white/10 cursor-pointer ${
                       settings.showCoordinates ? 'bg-[#52673A]' : 'bg-white/10'
                     }`}
@@ -696,6 +722,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   </div>
                   <button
                     onClick={() => onUpdateSettings({ highlightLastMove: !settings.highlightLastMove })}
+                    type="button"
+                    role="switch"
+                    aria-checked={!!settings.highlightLastMove}
+                    aria-label="Highlight Last Move"
                     className={`w-11 h-6 rounded-full transition-colors relative border border-white/10 cursor-pointer ${
                       settings.highlightLastMove ? 'bg-[#52673A]' : 'bg-white/10'
                     }`}
@@ -711,7 +741,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             )}
 
             {/* TAB 4: DATABASE EXPLORER */}
-            {activeTab === 'database' && (
+            {activeTab === 'database' && canUseDatabase && (
               <div className="animate-in fade-in duration-150">
                 <DatabaseView />
               </div>

@@ -101,6 +101,7 @@ export const AboutUsModal: React.FC<AboutUsModalProps> = ({ isOpen, onClose }) =
 
             <button 
               onClick={onClose}
+              aria-label="Close"
               className="absolute top-4 right-4 p-2 bg-black/40 hover:bg-black/60 rounded-full text-slate-400 hover:text-white transition-colors"
             >
               <X size={20} />
