@@ -18,7 +18,6 @@ import {
 } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType, safeAddDoc, safeSetDoc, safeUpdateDoc, safeDeleteDoc } from '../utils/firebase';
 import { soundManager } from '../utils/audio';
-import { socketService } from '../utils/socket';
 import { toast } from 'sonner';
 import { createOnlineMatch, verifyOnlineMatchExists } from '../services/matchService';
 import { joinOnlineMatch, recordLocalUserCreatedRoom } from '../services/onlineMatchService';
@@ -403,7 +402,10 @@ export const RoomProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const sendChatMessage = async (roomCode: string, message: string) => {
-    socketService.getSocket()?.emit('room_message', { roomCode, message, senderId: user?.uid });
+    // Loaded on demand so socket.io stays out of the startup bundle; a socket only
+    // exists after an online screen has loaded this module.
+    const senderId = user?.uid;
+    void import('../utils/socket').then(({ socketService }) => socketService.getSocket()?.emit('room_message', { roomCode, message, senderId }));
   };
 
   const markRoomExpiredIfDue = () => {

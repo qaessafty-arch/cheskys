@@ -1,7 +1,6 @@
 import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Chess, Square, Move } from 'chess.js';
-import confetti from 'canvas-confetti';
 import { ChessPiece } from './ChessPiece';
 import { PieceThemeId, BoardThemeId, PieceColor, PieceType } from '../types/chess';
 import ukhLogo from '../assets/themes/ukh-logo.webp';
@@ -454,14 +453,13 @@ const ChessBoardInner: React.FC<ChessBoardProps> = React.memo(({
   // Checkmate celebration confetti (only if moves were actually played in this game)
   useEffect(() => {
     if (showGameOverOverlay && game.isCheckmate() && game.history().length > 0) {
-      try {
-        confetti({
-          particleCount: 75,
-          spread: 80,
-          origin: { y: 0.5 },
-          colors: ['#F5C453', '#6C63FF', '#4ECDC4', '#FF6B6B']
-        });
-      } catch {}
+      // Loaded on demand: it is only needed at checkmate, not for the first paint.
+      import('canvas-confetti').then(({ default: confetti }) => confetti({
+        particleCount: 75,
+        spread: 80,
+        origin: { y: 0.5 },
+        colors: ['#F5C453', '#6C63FF', '#4ECDC4', '#FF6B6B']
+      })).catch(() => {});
     }
   }, [game.isGameOver(), showGameOverOverlay]);
 

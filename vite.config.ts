@@ -14,7 +14,8 @@ export default defineConfig(({ mode }) => ({
       output: {
         manualChunks: {
           react: ['react', 'react-dom'],
-          firebase: ['firebase/app', 'firebase/auth', 'firebase/firestore', 'firebase/database', 'firebase/storage'],
+          // Storage is loaded on first avatar upload, so it stays out of this startup chunk.
+          firebase: ['firebase/app', 'firebase/auth', 'firebase/firestore'],
           motion: ['motion/react'],
           chess: ['chess.js'],
           icons: ['lucide-react'],

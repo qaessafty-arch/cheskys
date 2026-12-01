@@ -16,7 +16,6 @@ import { BOT_PROFILES, TIME_CONTROLS, getBotMove, evaluateBoard, getCapturedMate
 import { detectOpening } from './utils/openings';
 import { soundManager } from './utils/audio';
 import { AntiCheatEngine } from "./utils/security";
-import { socketService } from './utils/socket';
 import { getActiveTheme, applyThemeToDOM } from './utils/themePresets';
 import { getRespectProfile, recordVictory, recordMercy } from './utils/respectSystem';
 import { useAuth } from './context/AuthContext';
@@ -302,7 +301,9 @@ export default function App() {
   useEffect(() => {
     const handleVisibilityChange = () => {
       if (document.hidden && activeMode === 'online_match' && activeOnlineMatchId && user) {
-        socketService.emitTabBlur(activeOnlineMatchId, user.uid);
+        // Loaded on demand: socket.io is only needed once an online match has opened it.
+        const matchId = activeOnlineMatchId, uid = user.uid;
+        void import('./utils/socket').then(({ socketService }) => socketService.emitTabBlur(matchId, uid));
       }
     };
     document.addEventListener('visibilitychange', handleVisibilityChange);

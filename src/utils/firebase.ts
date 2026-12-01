@@ -16,7 +16,6 @@ import {
   SetOptions,
   UpdateData
 } from 'firebase/firestore';
-import { getStorage } from 'firebase/storage';
 import firebaseConfig from '../../firebase-applet-config.json';
 
 export const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
@@ -46,9 +45,13 @@ if (import.meta.env.DEV && import.meta.env.VITE_USE_FIREBASE_EMULATORS === 'true
   (window as any).__emulatorGoogleSignIn = (uid: string, name: string) =>
     signInWithCredential(auth, GoogleAuthProvider.credential(JSON.stringify({ sub: uid, email: `${uid}@example.com`, name, email_verified: true })));
 }
-export const storage = getStorage(app);
+/** Firebase Storage, loaded on first use (avatar uploads) so it is not part of startup. */
+export async function getAppStorage() {
+  const { getStorage } = await import('firebase/storage');
+  return getStorage(app);
+}
 
-export default { app, auth, db, storage, googleProvider };
+export default { app, auth, db, googleProvider };
 
 /**
  * Validates the connection to Firestore by attempting to fetch a document directly from the server.

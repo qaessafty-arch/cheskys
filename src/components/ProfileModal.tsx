@@ -43,8 +43,7 @@ import { DeveloperSettingsModal } from './DeveloperSettingsModal';
 import { ChessAvatarModal } from './ChessAvatarModal';
 import { AVATAR_PRESETS, compressAndResizeImage } from '../utils/imageUtils';
 import { collection, doc, onSnapshot } from 'firebase/firestore';
-import { db, storage, safeDeleteDoc } from '../utils/firebase';
-import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
+import { db, safeDeleteDoc, getAppStorage } from '../utils/firebase';
 import { sanitizeChatText } from '../utils/security';
 
 interface ProfileModalProps {
@@ -255,6 +254,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, onO
 
     setIsUploadingPhoto(true);
     try {
+      const [{ ref, uploadBytes, getDownloadURL }, storage] = await Promise.all([import('firebase/storage'), getAppStorage()]);
       const storageRef = ref(storage, `avatars/${user?.uid}/${Date.now()}_${file.name}`);
       await uploadBytes(storageRef, file);
       const downloadUrl = await getDownloadURL(storageRef);
