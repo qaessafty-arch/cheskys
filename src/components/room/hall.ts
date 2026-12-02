@@ -107,6 +107,7 @@ export function buildHall(mood: RoomMood): Room {
 
   // Chandelier: a chain, two rings, candles with flames
   const cy = FLOOR_Y + 12.6;
+  const chandStart = k.group.children.length;
   k.cyl(0.05, 0.05, topY - cy, gold, 0, (topY + cy) / 2, 0, 8);
   const flameMat = k.basic(new THREE.Color(p.candle).multiplyScalar(2));
   const waxMat = k.std('#f6efe0', { roughness: 0.6 });
@@ -123,6 +124,7 @@ export function buildHall(mood: RoomMood): Room {
   chand(2.6, 12, cy);
   chand(1.4, 6, cy - 0.5);
   k.add(turned([[0, 0], [0.3, 0.1], [0.12, 0.6], [0.2, 1.0], [0, 1.2]], 24), gold, 0, cy - 1.9, 0);
+  const chandelier = k.group.children.slice(chandStart);
   const chandLight = k.light(new THREE.PointLight(p.candle, night ? 40 : 6, 40, 1.6));
   chandLight.position.set(0, cy - 0.3, 0);
 
@@ -142,6 +144,8 @@ export function buildHall(mood: RoomMood): Room {
     fog: new THREE.Fog(p.fog, 40, 90),
     background: new THREE.Color(p.fog),
     lighting: night ? { exposure: 0.95, key: '#ffd9a8', keyIntensity: 1.5, env: 0.45 } : { exposure: 0.8, key: '#fff4e2', keyIntensity: 1.4, env: 0.5 },
+    // the chandelier's lowest point; its rings reach 2.8 from the centre and the board 4 more
+    overhead: [{ objects: chandelier, y: cy - 1.9, radius: 6.8 }],
     dispose: k.dispose,
   };
 }

@@ -34,6 +34,13 @@ export interface Room {
   fog: THREE.Fog;
   background: THREE.Color;
   lighting: RoomLighting;
+  /**
+   * Parts hung above the table (ceiling beams, a chandelier). The camera can orbit high above
+   * the board, and from there they would hang between it and the board, so they hide while they
+   * are in the way: as soon as the camera is above `y`, or, with `radius`, only while the line
+   * from the camera to the board passes within `radius` of the room's centre at height `y`.
+   */
+  overhead?: { objects: THREE.Object3D[]; y: number; radius?: number }[];
   dispose: () => void;
 }
 
