@@ -93,22 +93,22 @@ function Defs({ ids }: { ids: SceneIds }) {
   return (
     <defs>
       <linearGradient id={ids.dark} x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stopColor="#3a4150" />
-        <stop offset="0.55" stopColor="#1a1e27" />
-        <stop offset="1" stopColor="#0b0d12" />
+        <stop offset="0" stopColor="#33465f" />
+        <stop offset="0.55" stopColor="#141e30" />
+        <stop offset="1" stopColor="#05070d" />
       </linearGradient>
       <linearGradient id={ids.light} x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stopColor="#f6efdf" />
-        <stop offset="0.6" stopColor="#d9ccb0" />
-        <stop offset="1" stopColor="#a8987a" />
+        <stop offset="0" stopColor="#ffffff" />
+        <stop offset="0.6" stopColor="#dde5f0" />
+        <stop offset="1" stopColor="#8796aa" />
       </linearGradient>
       <linearGradient id={ids.boardA} x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stopColor="#2b303a" />
-        <stop offset="1" stopColor="#1a1d24" />
+        <stop offset="0" stopColor="#26354a" />
+        <stop offset="1" stopColor="#101b30" />
       </linearGradient>
       <linearGradient id={ids.boardB} x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stopColor="#5b5f68" />
-        <stop offset="1" stopColor="#3c4048" />
+        <stop offset="0" stopColor="#4a6b96" />
+        <stop offset="1" stopColor="#2c4363" />
       </linearGradient>
       <linearGradient id={ids.fade} x1="0" y1="0" x2="0" y2="1">
         <stop offset="0" stopColor="var(--sys-bg)" stopOpacity="0.95" />

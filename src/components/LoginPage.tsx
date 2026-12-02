@@ -174,7 +174,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onCancel, onNav
           <h1 className="text-2xl font-black text-white tracking-tight flex items-center gap-2">
             <Wordmark /> <span className="text-transparent bg-clip-text bg-gradient-to-r from-violet-300 to-violet-500">PRO</span>
           </h1>
-          <p className="text-xs text-slate-400 mt-1 tracking-[0.18em] uppercase">Play · Challenge · Improve</p>
+          <p className="text-xs text-slate-400 mt-1 tracking-[0.18em] uppercase">Play · Compete · Strategize</p>
         </div>
 
         

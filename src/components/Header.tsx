@@ -7,7 +7,7 @@ import { useAuth } from '../context/AuthContext';
 import { useNotification } from '../context/NotificationContext';
 import { motion, AnimatePresence } from 'motion/react';
 import { formatDistanceToNow } from 'date-fns';
-import { BrandLogo, Wordmark } from '../brand/Brand';
+import { BrandEmblem, Wordmark } from '../brand/Brand';
 
 interface HeaderProps {
   onToggleSidebar: () => void;
@@ -43,7 +43,8 @@ const ColorModeToggle: React.FC = () => {
   }, []);
 
   if (!mode) return null;
-  const next = mode === 'dark' ? 'daylight' : 'midnight';
+  // Dark mode is the Cheskys identity (Obsidian Blue); light mode is Daylight
+  const next = mode === 'dark' ? 'daylight' : 'obsidian-blue';
   const label = mode === 'dark' ? t('nav.lightMode', 'Light mode') : t('nav.darkMode', 'Dark mode');
   return (
     <button
@@ -136,9 +137,9 @@ export const Header: React.FC<HeaderProps> = ({
 
         {/* 2. Brand Logo */}
         <div className="flex items-center gap-3 group cursor-pointer">
-          <BrandLogo size={38} decorative className="rounded-[10px] shadow-xl group-hover:scale-105 transition-transform duration-300" />
+          <BrandEmblem size={38} decorative className="group-hover:scale-105 transition-transform duration-300" />
           <div className="flex items-center gap-2">
-            <Wordmark className="text-[22px] drop-shadow-md" />
+            <Wordmark className="max-[359px]:hidden text-[16px] sm:text-[21px] !tracking-[0.04em] sm:!tracking-[0.06em] truncate" />
             <button
               type="button"
               onClick={onOpenPro}

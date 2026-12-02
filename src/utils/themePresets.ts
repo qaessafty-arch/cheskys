@@ -5,6 +5,42 @@ import { ensureContrast, mix, parseColor, readableOn, toHex } from './colorMath'
 
 export const PRESET_THEMES: UITheme[] = [
   {
+    id: 'obsidian-blue',
+    name: 'Obsidian Blue',
+    description: 'The Cheskys identity: volcanic obsidian, electric blue energy and chrome silver.',
+    category: 'dark',
+    colors: {
+      // Electric Blue (#087CFF) lifted to the lightest step that reads as text on obsidian (WCAG AA)
+      primary: '#4A9FFF',
+      primaryHover: '#72B5FF',
+      secondary: '#00C8FF', // Neon Cyan
+      accentGlow: 'rgba(8, 124, 255, 0.32)',
+      appBg: '#05070D', // Obsidian Black
+      mesh1: 'rgba(8, 124, 255, 0.10)',
+      mesh2: 'rgba(0, 200, 255, 0.05)',
+      mesh3: 'rgba(23, 75, 255, 0.08)',
+      cardBg: '#0B1426', // Midnight Blue
+      cardBorder: 'rgba(114, 213, 255, 0.12)', // Ice Blue, faint
+      cardHoverBg: '#101B30', // Elevated Surface
+      cardHoverBorder: 'rgba(114, 213, 255, 0.24)',
+      panelBg: '#090E19', // Deep Obsidian
+      textMain: '#F5F8FF', // Pure White
+      textMuted: '#B8C3D2', // Muted Silver lifted to read on every surface
+      boardLight: '#DDE5F0', // Chrome Silver
+      boardDark: '#4A6B96', // Steel blue
+      boardBorder: '#26354A' // Dark Steel
+    },
+    // Purple and indigo utilities become the brand blues; functional colours from the brand system
+    categoryColors: {
+      purple: ['#72D5FF', '#0A6C9C'],
+      indigo: ['#4A9FFF', '#0060DF'],
+      cyan: ['#00C8FF', '#0A6C9C'],
+      green: ['#22C98B', '#1A8A43'],
+      orange: ['#FFB547', '#C2570C'],
+      red: ['#FF4D65', '#D92D20'],
+    }
+  },
+  {
     id: 'midnight',
     name: 'Midnight',
     description: 'Quiet near-black surfaces, one blue accent and the board as the focus. Apple-inspired.',
@@ -54,6 +90,11 @@ export const PRESET_THEMES: UITheme[] = [
       boardLight: '#EDE6D6',
       boardDark: '#8B7B65',
       boardBorder: '#D1D1D6'
+    },
+    // The light mode of the Cheskys identity: purple and indigo utilities become blue here too
+    categoryColors: {
+      purple: ['#72D5FF', '#0A6C9C'],
+      indigo: ['#4A9FFF', '#0060DF'],
     }
   },
   {
@@ -581,11 +622,13 @@ export const PRESET_THEMES: UITheme[] = [
 ];
 
 const LOCAL_STORAGE_KEY_THEME = 'chesskys_active_theme_id';
-// New visitors start on Midnight; a theme they pick is remembered instead.
-export const DEFAULT_THEME_ID = 'midnight';
+// Obsidian Blue is the Cheskys identity: new visitors start on it; a theme they pick is remembered instead.
+export const DEFAULT_THEME_ID = 'obsidian-blue';
+/** Set once a browser has been moved onto the Obsidian Blue identity. */
+const BRAND_MIGRATION_KEY = 'cheskys_brand_obsidian_blue_v1';
 
 /** The Apple-inspired presets and the colour mode each one uses. */
-export const APPLE_THEME_MODES: Record<string, 'dark' | 'light'> = { midnight: 'dark', daylight: 'light' };
+export const APPLE_THEME_MODES: Record<string, 'dark' | 'light'> = { 'obsidian-blue': 'dark', midnight: 'dark', daylight: 'light' };
 const LOCAL_STORAGE_KEY_CUSTOM_THEMES = 'chesskys_custom_themes_list';
 
 // Helper: Convert HEX to RGBA string
@@ -600,7 +643,7 @@ export function hexToRgba(hex: string, alpha: number): string {
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
 
-export const PROTECTED_PRESET_IDS = ['peshmerga', 'ukh', 'midnight', 'daylight'];
+export const PROTECTED_PRESET_IDS = ['obsidian-blue', 'peshmerga', 'ukh', 'midnight', 'daylight'];
 
 export function isProtectedTheme(themeId: string): boolean {
   return PROTECTED_PRESET_IDS.includes(themeId) || PRESET_THEMES.some(t => t.id === themeId);
@@ -688,6 +731,9 @@ export function applyThemeToDOM(theme: UITheme, background: CustomBackgroundConf
   } else {
     root.removeAttribute('data-theme');
   }
+  // The brand's materials (obsidian surfaces, chrome edges, blue light) layer on top of the tokens
+  if (theme.id === 'obsidian-blue') root.setAttribute('data-brand', 'obsidian-blue');
+  else root.removeAttribute('data-brand');
 
   // Every theme except Brutalist is rendered through the semantic token engine:
   // one set of rules (src/styles/apple.css, apple-palette.css), tokens derived
@@ -891,7 +937,14 @@ export function deleteCustomTheme(themeId: string): UITheme[] {
 export function getActiveThemeId(): string {
   if (typeof window === 'undefined') return DEFAULT_THEME_ID;
   try {
-    return localStorage.getItem(LOCAL_STORAGE_KEY_THEME) || DEFAULT_THEME_ID;
+    let saved = localStorage.getItem(LOCAL_STORAGE_KEY_THEME);
+    // One move onto the new identity: browsers still on the previous default (Midnight) switch to
+    // Obsidian Blue once. Any other theme someone picked is kept, and Midnight can be picked again.
+    if (!localStorage.getItem(BRAND_MIGRATION_KEY)) {
+      localStorage.setItem(BRAND_MIGRATION_KEY, '1');
+      if (saved === 'midnight') { saved = DEFAULT_THEME_ID; localStorage.setItem(LOCAL_STORAGE_KEY_THEME, saved); }
+    }
+    return saved || DEFAULT_THEME_ID;
   } catch (e) {
     return DEFAULT_THEME_ID;
   }

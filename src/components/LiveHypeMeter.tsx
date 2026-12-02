@@ -33,7 +33,7 @@ export const LiveHypeMeter: React.FC<LiveHypeMeterProps> = ({ matchId }) => {
       particleCount: 100,
       spread: 90,
       origin: { y: 0.5 },
-      colors: ['#F5C453', '#A855F7', '#EF4444']
+      colors: ['#087CFF', '#00C8FF', '#DDE5F0']
     });
   };
 

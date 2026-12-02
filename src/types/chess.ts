@@ -1,8 +1,8 @@
 export type PieceType = 'p' | 'n' | 'b' | 'r' | 'q' | 'k';
 export type PieceColor = 'w' | 'b';
 
-export type BoardThemeId = 'obsidian' | 'one-piece' | 'aot' | 'wall-maria' | 'batman' | 'gotham-city' | 'classic' | 'peshmerga' | 'ukh' | 'emerald' | 'wood' | 'ocean' | 'midnight' | 'marble' | 'custom' | 'premium' | 'brutalist' | 'ivory' | 'apple-midnight' | 'titanium' | 'natural-wood' | 'silver';
-export type PieceThemeId = 'one-piece' | 'aot' | 'batman' | 'classic' | 'peshmerga' | 'ukh' | 'crystal_neon' | 'fide_3d' | 'neo' | 'alpha' | 'vintage';
+export type BoardThemeId = 'obsidian-blue' | 'obsidian' | 'one-piece' | 'aot' | 'wall-maria' | 'batman' | 'gotham-city' | 'classic' | 'peshmerga' | 'ukh' | 'emerald' | 'wood' | 'ocean' | 'midnight' | 'marble' | 'custom' | 'premium' | 'brutalist' | 'ivory' | 'apple-midnight' | 'titanium' | 'natural-wood' | 'silver';
+export type PieceThemeId = 'obsidian' | 'one-piece' | 'aot' | 'batman' | 'classic' | 'peshmerga' | 'ukh' | 'crystal_neon' | 'fide_3d' | 'neo' | 'alpha' | 'vintage';
 
 export type GameMode = 'puzzle_practice' | 'ai' | 'pass_and_play' | 'daily_puzzle' | 'puzzle' | 'analysis' | 'online_match' | 'multiplayer' | 'authoring' | 'logging' | 'database' | 'dev_panel' | 'login' | 'profile_page' | 'leaderboard' | 'tournament' | 'private_room' | 'coach';
 
@@ -371,6 +371,8 @@ export interface AppSettings {
   whiteBottom?: boolean;
   premoveEnabled?: boolean;
   boardTheme: BoardThemeId;
+  /** Set once these settings have moved onto the Obsidian Blue board and pieces. */
+  brandMigrated?: number;
   uiThemeId?: string;
   customBackground?: CustomBackgroundConfig;
   pieceTheme: PieceThemeId;

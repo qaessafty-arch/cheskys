@@ -1,20 +1,20 @@
 """
-Builds the Cheskys logo, banner, share image and icons from the concept artwork
-(scripts/brand/source/cheskys-concept.jpeg) at higher quality, with the flag of
+Builds the Cheskys OBSIDIAN BLUE brand images from the official artwork
+(scripts/brand/source/cheskys-obsidian-blue.jpg) at higher quality, with the flag of
 Kurdistan corrected to the official design.
 
   pip install spandrel opencv-python-headless scipy pillow   (spandrel brings PyTorch)
-  python3 scripts/brand/photo_brand.py
+  python3 scripts/brand/photo_brand.py            (npm run brand:photo)
 
 Steps:
-  1. Cut the logo tile and the banner out of the concept image.
-  2. Upscale both 4x with Real-ESRGAN (x4plus weights, downloaded once into the work folder).
-  3. Correct every flag: the drawn suns had the wrong number of rays and spilled out of the
-     white stripe. Each is replaced by the official sun (21 rays, inside the white stripe,
-     #FFD700) and the pedestal flags by the exact flag in perspective. The cloth keeps its
-     original light and folds; the rays that stuck out are refilled from the stripe around them.
-  4. Replace the banner's garbled floor reflection with a mirror image of the pedestal flag.
-  5. Export the web sizes into public/brand and record where each sun is
+  1. Upscale the artwork 4x with Real-ESRGAN (x4plus weights, downloaded once into the work folder).
+  2. Correct both flags. The drawn suns' rays spilled out of the white stripe and did not have
+     the official count: the waving flag gets the official sun (21 rays, #FFD700, inside the white
+     stripe) under the cloth's own light, and the pedestal flag becomes the exact flag in perspective.
+  3. Cut the brand family out of the corrected artwork: the logo (crowned knight before the flag,
+     on an obsidian tile), the compact emblem (crowned C with the knight), the banner, the social
+     header and the link-preview image.
+  4. Export the web sizes into public/brand and record where each sun is
      (scripts/brand/photo-flags.json) for src/brand/brand.test.ts to check.
 """
 import json, math, os, sys, urllib.request
@@ -25,7 +25,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 OUT = os.path.join(ROOT, 'public', 'brand')
 WORK = os.environ.get('BRAND_WORK', os.path.join(ROOT, 'node_modules', '.cache', 'brand-photo'))
-SOURCE = os.path.join(HERE, 'source', 'cheskys-concept.jpeg')
+SOURCE = os.path.join(HERE, 'source', 'cheskys-obsidian-blue.jpg')
 WEIGHTS_URL = 'https://github.com/xinntao/Real-ESRGAN/releases/download/v0.1.0/RealESRGAN_x4plus.pth'
 
 # Must match src/brand/kurdistanFlag.ts
@@ -96,7 +96,7 @@ def left_of_polyline(shape, pts):
     H,W=shape; pts=sorted(pts,key=lambda p:p[1]); ys=np.arange(H)
     xs=np.interp(ys,[p[1] for p in pts],[p[0] for p in pts],left=-1e9,right=-1e9)
     return np.arange(W)[None,:] < xs[:,None]
-def repaint_waving_sun(img, region, horse_line, sun_x, edge_top, edge_bot, remove_line=None, extra_horse=None, sun_scale=1.0, dbg=None, cloth_right=False):
+def repaint_waving_sun(img, region, horse_line, sun_x, edge_top, edge_bot, remove_line=None, extra_horse=None, sun_scale=1.0, dbg=None, cloth_right=False, sun_at=None):
     """Remove the drawn sun from a waving flag and paint the official 21-ray sun inside the white stripe."""
     A=np.asarray(img).astype(np.float32)/255; H,W,_=A.shape
     x0,y0,x1,y1=region
@@ -123,6 +123,37 @@ def repaint_waving_sun(img, region, horse_line, sun_x, edge_top, edge_bot, remov
     _,(iy,ix)=distance_transform_edt(~known,return_indices=True)
     near=lab[iy,ix]
     stripe=np.where(old&(near>=0),near,stripe)
+    if sun_at:
+        # Around a hand-placed sun the white band is known: label by distance across the band
+        scy, sst, srot = sun_at
+        across=(yy-scy)*math.cos(srot)-(xs-sun_x)*math.sin(srot)
+        local=np.where(across< -sst/2,0,np.where(across> sst/2,2,1))
+        # The cloth waves, so trace its real edges column by column where they are visible
+        # and interpolate across the columns the old rays cover.
+        cls=np.full((H,W),-1,np.int8)
+        cls[((h<20)|(h>330))&(s>.3)]=0; cls[(v>.42)&(s<.38)]=1; cls[(h>90)&(h<180)&(s>.22)]=2
+        cls[old]=-1
+        def trace(a_,b_):
+            X=[];Y=[]
+            x0_=max(int(sun_x-sst),0); x1_=min(int(sun_x+sst),W)
+            for x in range(x0_,x1_):
+                c=cls[max(int(scy-sst),0):min(int(scy+sst),H),x]
+                idx=np.where((c[:-6]==a_)&(c[6:]==b_))[0]
+                if len(idx): X.append(x); Y.append(int(idx[0])+3+max(int(scy-sst),0))
+            if len(X)<8: return None
+            X=np.array(X);Y=np.array(Y,float)
+            k=7; Ys=np.array([np.median(Y[max(0,i-k):i+k+1]) for i in range(len(Y))])
+            return np.interp(np.arange(W),X,Ys)
+        top_c=trace(0,1); bot_c=trace(1,2)
+        if top_c is not None and bot_c is not None:
+            local=np.where(yy<top_c[None,:],0,np.where(yy>bot_c[None,:],2,1))
+        stripe=np.where(old,local,stripe)
+        # Sources: real cloth near the sun, by the same geometry and a loose colour check (folds included)
+        loose=[((h<20)|(h>330))&(s>.3), (v>.42)&(s<.38), (h>90)&(h<180)&(s>.22)]
+        near_sun=(np.abs(xs-sun_x)<sst*1.6)&(np.abs(yy-scy)<sst*1.6)
+        for k in range(3):
+            red_white_green=[red,white,green][k]
+            [red,white,green][k][:]=red_white_green|(near_sun&(local==k)&loose[k]&~old)
     # Cloth colour per stripe, from that stripe's own pixels (keeps folds and light), used to fill the old rays.
     fill=A.copy()
     for k,m in enumerate([red,white,green]):
@@ -133,6 +164,8 @@ def repaint_waving_sun(img, region, horse_line, sun_x, edge_top, edge_bot, remov
     # Official sun: centred on the white stripe at sun_x, sized from the stripe height there.
     t=np.polyval(pt,sun_x); b=np.polyval(pb,sun_x); cy=(t+b)/2; st=(b-t)*sun_scale
     slope=(np.polyval(pt,sun_x+20)+np.polyval(pb,sun_x+20)-t-b)/2/20
+    if sun_at:  # measured by hand where the cloth's folds mislead the edge fit: (centre y, stripe height, tilt)
+        cy, st, rot_ = sun_at; slope = math.tan(rot_)
     polys=sun_polys(sun_x,cy,st,rot=float(np.arctan(slope)))
     sm=np.asarray(sun_mask((W,H),polys)).astype(np.float32)/255
     # Light on the sun follows the white cloth under it.
@@ -208,69 +241,90 @@ def upscale(src_png, dst_png):
     Image.fromarray((out * 255 + .5).astype(np.uint8)).save(dst_png)
 
 # ---------------------------------------------------------------- pipeline
+def obsidian_tile(art, size):
+    """The artwork on a rounded obsidian tile with a machined chrome edge and an ice-blue hairline."""
+    S = size * 2
+    art = art.resize((S, S), Image.LANCZOS).convert('RGBA')
+    r = int(S * 0.2)
+    mask = Image.new('L', (S, S), 0); ImageDraw.Draw(mask).rounded_rectangle([0, 0, S - 1, S - 1], radius=r, fill=255)
+    tile = Image.new('RGBA', (S, S), (0, 0, 0, 0)); tile.paste(art, (0, 0), mask)
+    edge = Image.new('RGBA', (S, S), (0, 0, 0, 0)); d = ImageDraw.Draw(edge)
+    w = max(2, S // 110)
+    d.rounded_rectangle([w // 2, w // 2, S - 1 - w // 2, S - 1 - w // 2], radius=r, outline=(221, 229, 240, 150), width=w)
+    d.rounded_rectangle([w * 2, w * 2, S - 1 - w * 2, S - 1 - w * 2], radius=r - w * 2, outline=(114, 213, 255, 110), width=max(1, w // 2))
+    tile.alpha_composite(edge)
+    return tile.resize((size, size), Image.LANCZOS)
+
 def main():
     os.makedirs(WORK, exist_ok=True); os.makedirs(OUT, exist_ok=True)
-    src = Image.open(SOURCE).convert('RGB')
-    src.crop((362, 24, 914, 576)).save(os.path.join(WORK, 'logo_src.png'))
-    src.crop((10, 604, 1266, 1194)).save(os.path.join(WORK, 'banner_src.png'))
-    upscale(os.path.join(WORK, 'logo_src.png'), os.path.join(WORK, 'logo_x4.png'))
-    upscale(os.path.join(WORK, 'banner_src.png'), os.path.join(WORK, 'banner_x4.png'))
+    Image.open(SOURCE).convert('RGB').save(os.path.join(WORK, 'ob_src.png'))
+    upscale(os.path.join(WORK, 'ob_src.png'), os.path.join(WORK, 'ob_x4.png'))
+    art = Image.open(os.path.join(WORK, 'ob_x4.png')).convert('RGB')   # 6688 x 3764
     suns = {}
 
-    # Logo (2208 x 2208 after upscaling). Coordinates were measured on the upscaled image.
-    logo = Image.open(os.path.join(WORK, 'logo_x4.png')).convert('RGB')
-    logo = place_flat_flag(logo, [(940, 1772), (1312, 1772), (1360, 2012), (882, 2012)], shade_strength=.8)
-    horse = [(826, 424), (774, 570), (714, 720), (660, 860), (610, 980), (570, 1070), (560, 1200)]
+    # Flags. Coordinates were measured on the upscaled artwork.
+    # Each correction runs on the area around its flag (with margin) and is pasted back.
+    px, py = 2500, 2300
+    part = place_flat_flag(art.crop((px, py, 3800, 3100)), [(2785 - px, 2535 - py), (3425 - px, 2535 - py), (3550 - px, 2895 - py), (2690 - px, 2895 - py)], shade_strength=.8)
+    art.paste(part, (px, py))
+    sx, sy0 = 1000, 100
     d = {}
-    logo = repaint_waving_sun(logo, (60, 300, 860, 1250), horse, 531, (380, 620), (820, 1120),
-                              remove_line=[(x + 40, y) for x, y in horse], dbg=d)
-    logo_sun = {k: d[k] for k in ('cx', 'cy', 'stripe', 'rot')}
-    N = logo.width
-    mask = Image.new('L', (N * 2, N * 2), 0)
-    ImageDraw.Draw(mask).rounded_rectangle([44, 44, (N - 22) * 2, (N - 50) * 2], radius=940, fill=255)
-    logo = logo.convert('RGBA'); logo.putalpha(mask.resize((N, N), Image.LANCZOS))
+    part = repaint_waving_sun(art.crop((sx, sy0, 2500, 1900)), (1250 - sx, 300 - sy0, 2300 - sx, 1700 - sy0),
+                              [(2190 - sx, 0), (2190 - sx, 1800)], 1940 - sx, (420 - sy0, 900 - sy0), (1000 - sy0, 1420 - sy0), dbg=d,
+                              remove_line=[(2300 - sx, 0), (2300 - sx, 1800)], sun_at=(925 - sy0, 520, 0.17))
+    art.paste(part, (sx, sy0))
+    sun = {'cx': d['cx'] + sx, 'cy': d['cy'] + sy0, 'stripe': d['stripe'], 'rot': d['rot']}
+    W, H = art.size
 
-    def save_logo(name, size, bg=None):
-        im = logo.resize((size, size), Image.LANCZOS)
-        if bg: base = Image.new('RGBA', im.size, bg); base.alpha_composite(im); im = base.convert('RGB')
-        if name.endswith('.webp'): im.save(os.path.join(OUT, name), quality=90, method=6)
-        else: im.save(os.path.join(OUT, name), optimize=True)
-        f = size / N
-        suns[name] = [{'cx': logo_sun['cx'] * f, 'cy': logo_sun['cy'] * f, 'stripe': logo_sun['stripe'] * f, 'rot': logo_sun['rot']}]
-    for name, size, bg in [('logo-512.png', 512, None), ('logo-512.webp', 512, None), ('logo-256.webp', 256, None),
-                           ('logo-128.webp', 128, None), ('icon-192.png', 192, None),
-                           ('apple-touch-icon.png', 180, '#07040F'), ('favicon-48.png', 48, None), ('favicon-32.png', 32, None)]:
-        save_logo(name, size, bg)
-    for small in ('favicon-48.png', 'favicon-32.png'): suns.pop(small)  # too small to count rays
-
-    # Banner (5024 x 2360 after upscaling).
-    ban = Image.open(os.path.join(WORK, 'banner_x4.png')).convert('RGB')
-    ban = place_flat_flag(ban, [(1625, 1653), (1922, 1653), (1946, 1848), (1596, 1848)], shade_strength=.8)
-    d = {}
-    ban = repaint_waving_sun(ban, (2160, 400, 2720, 1150), [(2150, 300), (2150, 1200)], 2445, (500, 760), (850, 1100),
-                             dbg=d, cloth_right=True)
-    ban_sun = {k: d[k] for k in ('cx', 'cy', 'stripe', 'rot')}
-    ban = mirror_reflection(ban, (1590, 1640, 1955, 1860), 2150, (1585, 2140, 1960, 2330))
-    BW, BH = ban.size
-
-    def save_crop(name, box, size, quality=88):
-        im = ban.crop(box).resize(size, Image.LANCZOS)
-        if name.endswith('.webp'): im.save(os.path.join(OUT, name), quality=quality, method=6)
-        elif name.endswith('.jpg'): im.save(os.path.join(OUT, name), quality=quality, optimize=True, progressive=True)
-        else: im.save(os.path.join(OUT, name), optimize=True)
+    def record(name, box, size):
         f = size[0] / (box[2] - box[0])
-        suns[name] = [{'cx': (ban_sun['cx'] - box[0]) * f, 'cy': (ban_sun['cy'] - box[1]) * f, 'stripe': ban_sun['stripe'] * f, 'rot': ban_sun['rot']}]
-    full = (0, 0, BW, BH)
-    save_crop('banner-2400.webp', full, (2400, round(2400 * BH / BW)))
-    save_crop('banner-1200.webp', full, (1200, round(1200 * BH / BW)))
-    ow = round(BH * 1200 / 630); ox = BW - ow - 60  # keep the whole wordmark; trim the scenery on the left
-    save_crop('og-1200x630.jpg', (ox, 0, ox + ow, BH), (1200, 630))
-    sh = round(BW / 3); sy = 168  # whole pedestal flag in view; only the crown's tips are trimmed
-    save_crop('banner-1500x500.png', (0, sy, BW, sy + sh), (1500, 500))
+        suns[name] = [{'cx': (sun['cx'] - box[0]) * f, 'cy': (sun['cy'] - box[1]) * f, 'stripe': sun['stripe'] * f, 'rot': sun['rot']}]
+
+    def save(im, name, quality=88):
+        path = os.path.join(OUT, name)
+        if name.endswith('.webp'): im.save(path, quality=quality, method=6)
+        elif name.endswith('.jpg'): im.convert('RGB').save(path, quality=quality, optimize=True, progressive=True)
+        else: im.save(path, optimize=True)
+
+    # Logo: the crowned knight before the flag, on an obsidian tile.
+    lbox = (960, 140, 4120, 3300)
+    logo_art = art.crop(lbox)
+    for name, size, bg in [('logo-512.png', 512, None), ('logo-512.webp', 512, None), ('logo-256.webp', 256, None),
+                           ('logo-128.webp', 128, None), ('icon-192.png', 192, None), ('apple-touch-icon.png', 180, '#05070D'),
+                           ]:
+        im = obsidian_tile(logo_art, size)
+        if bg: base = Image.new('RGBA', im.size, bg); base.alpha_composite(im); im = base.convert('RGB')
+        save(im, name, quality=90)
+        record(name, lbox, (size, size))
+
+    # Compact emblem: the crowned C with the knight, cut out of the black (light becomes opacity).
+    e = np.asarray(art.crop((145, 3230, 525, 3610))).astype(np.float32) / 255
+    alpha = np.clip((e.max(-1) - 0.07) / 0.33, 0, 1)
+    rgb = np.clip(e / np.maximum(alpha[..., None], 1e-3), 0, 1)
+    emb = Image.fromarray(np.dstack([rgb, alpha]).__mul__(255).astype(np.uint8), 'RGBA')
+    for name, size in [('emblem-256.webp', 256), ('emblem-128.webp', 128), ('emblem-512.png', 512)]:
+        save(emb.resize((size, size), Image.LANCZOS), name, quality=92)
+    # Browser-tab icons: the emblem on a small obsidian tile, readable on light and dark tab bars
+    for name, size in [('favicon-48.png', 48), ('favicon-32.png', 32), ('favicon-16.png', 16)]:
+        S = size * 8
+        tile = Image.new('RGBA', (S, S), (0, 0, 0, 0))
+        ImageDraw.Draw(tile).rounded_rectangle([0, 0, S - 1, S - 1], radius=int(S * 0.22), fill=(5, 7, 13, 255), outline=(8, 124, 255, 255), width=max(2, S // 24))
+        pad = int(S * 0.1); m = emb.resize((S - 2 * pad, S - 2 * pad), Image.LANCZOS)
+        tile.alpha_composite(m, (pad, pad))
+        save(tile.resize((size, size), Image.LANCZOS), name)
+
+    # Banner (16:9, the whole artwork), social header (3:1), link preview (1200 x 630).
+    for name, w in [('banner-2400.webp', 2400), ('banner-1200.webp', 1200)]:
+        save(art.resize((w, round(w * H / W)), Image.LANCZOS), name); record(name, (0, 0, W, H), (w, 0))
+    oh = round(W * 630 / 1200); oy = (H - oh) // 2 + 40
+    save(art.crop((0, oy, W, oy + oh)).resize((1200, 630), Image.LANCZOS), 'og-1200x630.jpg'); record('og-1200x630.jpg', (0, oy, W, oy + oh), (1200, 630))
+    sh = round(W / 3); sy = 100
+    save(art.crop((0, sy, W, sy + sh)).resize((1500, 500), Image.LANCZOS), 'banner-1500x500.png'); record('banner-1500x500.png', (0, sy, W, sy + sh), (1500, 500))
 
     with open(os.path.join(HERE, 'photo-flags.json'), 'w') as f:
         json.dump({k: [{a: round(b, 3) for a, b in s.items()} for s in v] for k, v in suns.items()}, f, indent=2)
-    print('wrote', ', '.join(sorted(suns)), 'and favicon-32/48 into public/brand')
+    print('sun', {k: round(v, 3) for k, v in sun.items()})
+    print('wrote', ', '.join(sorted(suns)), 'favicons and emblems into public/brand')
 
 if __name__ == '__main__':
     main()

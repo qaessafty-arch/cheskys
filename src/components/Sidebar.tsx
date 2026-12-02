@@ -5,6 +5,7 @@ import { useNotification } from '../context/NotificationContext';
 import { listenToFriendsList } from '../services/friendService';
 import { useTranslation } from 'react-i18next';
 import { LanguageSelector } from './LanguageSelector';
+import { BrandEmblem, Wordmark } from '../brand/Brand';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   Bot,
@@ -300,14 +301,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
             {/* Sidebar Header & Brand */}
             <div className="p-5 border-b border-[var(--glass-border)] flex items-center justify-between bg-[var(--app-bg)]">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-[var(--glass-bg)] border border-[var(--secondary-accent)]/50 flex items-center justify-center text-xl shadow-inner">
-                  <span>☀️</span>
-                </div>
+                <BrandEmblem size={40} decorative />
                 <div>
                   <div className="flex items-center gap-1.5 leading-none">
-                    <span className="font-display font-black text-lg text-white tracking-tight">
-                      Cheskys
-                    </span>
+                    <Wordmark className="text-lg" />
                     <button
                       type="button"
                       onClick={() => { onOpenPro?.(); onClose(); }}

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { BrandLogo } from '../brand/Brand';
+import { brandUrl } from '../brand/Brand';
 import { KurdishFlag } from './KurdishFlag';
 import { PanelContainer } from './PanelContainer';
 import { 
@@ -1449,14 +1449,18 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
       {/* TAB 5: TOURNAMENTS */}
       {activeTab === 'tournaments' && (
         <div className="space-y-6">
-          {/* Arena header: the whole flag, never cropped, beside the knight mark. */}
-          <div className="relative flex items-center gap-4 p-3 sm:p-4 rounded-2xl overflow-hidden border border-violet-500/30 shadow-lg bg-[radial-gradient(ellipse_at_left,#3b1d72_0%,#120a24_55%,#07040f_100%)]" data-ds-keep>
-            <KurdishFlag className="h-14 sm:h-20 aspect-[3/2] w-auto shrink-0 rounded-md shadow-xl" title="Flag of Kurdistan" />
-            <BrandLogo size={64} decorative className="hidden sm:block rounded-xl -ml-8 mt-6 drop-shadow-[0_8px_18px_rgba(0,0,0,0.55)]" />
-            <div className="min-w-0">
-              <div className="text-[10px] sm:text-[11px] tracking-[0.25em] uppercase text-violet-200/90">Cheskys</div>
-              <div className="text-xl sm:text-2xl font-black italic text-white leading-tight">Tournament Arena</div>
-              <div className="text-[11px] tracking-[0.18em] uppercase text-slate-300/80 mt-0.5">Play · Challenge · Improve</div>
+          {/* Arena header: the obsidian arena artwork, the whole flag (never cropped) and the brand lettering. */}
+          <div className="cks-arena relative overflow-hidden rounded-2xl border border-[rgba(114,213,255,0.18)] shadow-lg min-h-[132px] sm:min-h-[168px] flex items-center" data-ds-keep>
+            <img src={brandUrl('banner-1200.webp')} alt="" aria-hidden="true" loading="lazy" decoding="async"
+              className="absolute inset-0 w-full h-full object-cover object-[38%_30%] select-none" draggable={false} />
+            <div className="absolute inset-0 bg-[linear-gradient(90deg,#05070D_0%,rgba(5,7,13,0.92)_38%,rgba(5,7,13,0.35)_75%,rgba(5,7,13,0.1)_100%)]" />
+            <div className="relative flex items-center gap-4 p-4 sm:p-6 min-w-0">
+              <KurdishFlag className="h-12 sm:h-16 aspect-[3/2] w-auto shrink-0 rounded-[4px] shadow-xl ring-1 ring-white/20" title="Flag of Kurdistan" />
+              <div className="min-w-0">
+                <div className="brand-wordmark text-[11px] sm:text-xs">Cheskys</div>
+                <div className="cks-display text-2xl sm:text-3xl font-bold text-[#F5F8FF] leading-tight">Tournament Arena</div>
+                <div className="text-[11px] tracking-[0.22em] uppercase text-[#B8C3D2] mt-1">Play · Compete · Strategize</div>
+              </div>
             </div>
           </div>
           <div className="flex items-center justify-between">

@@ -1,6 +1,5 @@
 /**
- * The small Cheskys mark for browser tabs at 16 px, where the full logo
- * (public/brand/logo-*.png, built by photo_brand.py) is too detailed to read:
+ * The vector Cheskys mark (public/favicon.svg) in Obsidian Blue:
  * a silver knight silhouette and the exact flag of Kurdistan from
  * src/brand/kurdistanFlag.ts.
  */
@@ -17,17 +16,17 @@ export function faviconSvg(): string {
   const fw = 38;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Cheskys">
 <defs>
-  <linearGradient id="${p}bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#25104D"/><stop offset="1" stop-color="#0A0616"/></linearGradient>
+  <linearGradient id="${p}bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0B1426"/><stop offset="1" stop-color="#05070D"/></linearGradient>
   <linearGradient id="${p}k" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".6" stop-color="#D6D5E3"/><stop offset="1" stop-color="#8E8CA6"/></linearGradient>
 </defs>
 <rect width="64" height="64" rx="14" fill="url(#${p}bg)"/>
 <g transform="translate(23 6)">${flagSvg(fw)}</g>
 <g transform="translate(5 9) scale(0.122)">
-  <path d="${KNIGHT_HEAD}" fill="url(#${p}k)" stroke="#120A24" stroke-width="14"/>
-  <path d="M40 372C40 356 60 340 90 340H260C290 340 310 356 310 372Z" fill="url(#${p}k)" stroke="#120A24" stroke-width="10"/>
-  <rect x="24" y="372" width="302" height="30" rx="8" fill="url(#${p}k)" stroke="#120A24" stroke-width="10"/>
-  <ellipse cx="92" cy="118" rx="13" ry="8" fill="#8B5CF6"/>
+  <path d="${KNIGHT_HEAD}" fill="url(#${p}k)" stroke="#05070D" stroke-width="14"/>
+  <path d="M40 372C40 356 60 340 90 340H260C290 340 310 356 310 372Z" fill="url(#${p}k)" stroke="#05070D" stroke-width="10"/>
+  <rect x="24" y="372" width="302" height="30" rx="8" fill="url(#${p}k)" stroke="#05070D" stroke-width="10"/>
+  <ellipse cx="92" cy="118" rx="13" ry="8" fill="#00C8FF"/>
 </g>
-<rect x="1" y="1" width="62" height="62" rx="13" fill="none" stroke="#8B5CF6" stroke-width="2"/>
+<rect x="1" y="1" width="62" height="62" rx="13" fill="none" stroke="#087CFF" stroke-width="2"/>
 </svg>`;
 }

@@ -10,7 +10,7 @@ const check = (name: string, ok: boolean) => {
   if (ok) { passed++; console.log(`PASS: ${name}`); } else { failed++; console.log(`FAIL: ${name}`); }
 };
 
-const THEMES: BoardThemeId[] = ['obsidian', 'one-piece', 'aot', 'wall-maria', 'batman', 'gotham-city', 'classic', 'peshmerga', 'ukh', 'emerald', 'wood', 'ocean', 'midnight', 'marble', 'premium', 'brutalist', 'ivory', 'apple-midnight', 'titanium', 'natural-wood', 'silver'];
+const THEMES: BoardThemeId[] = ['obsidian-blue', 'obsidian', 'one-piece', 'aot', 'wall-maria', 'batman', 'gotham-city', 'classic', 'peshmerga', 'ukh', 'emerald', 'wood', 'ocean', 'midnight', 'marble', 'premium', 'brutalist', 'ivory', 'apple-midnight', 'titanium', 'natural-wood', 'silver'];
 
 for (const id of THEMES) {
   const look = boardLook(id);
