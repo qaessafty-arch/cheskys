@@ -2,7 +2,7 @@
  * Remaps the hard-coded colour utilities used in src/ onto the theme's semantic
  * tokens (--ds-*, derived and contrast-checked by src/utils/themeTokens.ts),
  * so any theme renders through the same rules.
- * 783 utilities scanned, 4 skipped (unsupported variants).
+ * 785 utilities scanned, 4 skipped (unsupported variants).
  */
 
 /* ---- dark ---- */
@@ -1248,6 +1248,10 @@
   background-color: color-mix(in srgb, var(--ds-c-blue) 30%, transparent);
 }
 
+[data-ui-style='apple'][data-color-mode='dark'] .hover\:bg-sky-500\/10:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)):hover {
+  background-color: color-mix(in srgb, var(--ds-c-cyan) 10%, transparent);
+}
+
 [data-ui-style='apple'][data-color-mode='dark'] .hover\:bg-sky-500\/30:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)):hover {
   background-color: color-mix(in srgb, var(--ds-c-cyan) 30%, transparent);
 }
@@ -1520,7 +1524,8 @@
 }
 
 [data-ui-style='apple'][data-color-mode='dark'] .focus\:border-sky-300:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)):focus,
-[data-ui-style='apple'][data-color-mode='dark'] .focus\:border-sky-400:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)):focus {
+[data-ui-style='apple'][data-color-mode='dark'] .focus\:border-sky-400:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)):focus,
+[data-ui-style='apple'][data-color-mode='dark'] .focus\:border-sky-500\/60:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)):focus {
   border-color: color-mix(in srgb, var(--ds-c-cyan) 60%, transparent);
 }
 
@@ -2731,6 +2736,10 @@
   background-color: color-mix(in srgb, var(--ds-c-blue) 30%, transparent);
 }
 
+[data-ui-style='apple'][data-color-mode='light'] .hover\:bg-sky-500\/10:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)):hover {
+  background-color: color-mix(in srgb, var(--ds-c-cyan) 10%, transparent);
+}
+
 [data-ui-style='apple'][data-color-mode='light'] .hover\:bg-sky-500\/30:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)):hover {
   background-color: color-mix(in srgb, var(--ds-c-cyan) 30%, transparent);
 }
@@ -2964,6 +2973,10 @@
 [data-ui-style='apple'][data-color-mode='light'] .focus\:border-\[\#F5C453\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)):focus,
 [data-ui-style='apple'][data-color-mode='light'] .focus\:border-blue-400:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)):focus {
   border-color: color-mix(in srgb, var(--ds-c-blue) 70%, transparent);
+}
+
+[data-ui-style='apple'][data-color-mode='light'] .focus\:border-sky-500\/60:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)):focus {
+  border-color: color-mix(in srgb, var(--ds-c-cyan) 60%, transparent);
 }
 
 [data-ui-style='apple'][data-color-mode='light'] .focus\:border-sky-300:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)):focus,
