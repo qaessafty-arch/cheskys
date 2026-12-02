@@ -2,12 +2,26 @@
 // Content-Security-Policy does not allow inline scripts.
 
 // Single Page Apps for GitHub Pages: restore the URL that 404.html encoded.
+// The page's asset URLs are relative (./assets/...), and the browser resolves them
+// against the address as each tag is read. Restoring a deeper path such as
+// /a/b right away would send the app to /a/assets/..., so for those the address
+// is restored once the page is parsed and the app reads the path from
+// window.__chesskysRequestedPath meanwhile.
 (function (l) {
   if (l.search && l.search[1] === '/') {
     var decoded = l.search.slice(1).split('&').map(function (s) {
       return s.replace(/~and~/g, '&');
     }).join('?');
-    window.history.replaceState(null, null, l.pathname.slice(0, -1) + decoded + l.hash);
+    var target = l.pathname.slice(0, -1) + decoded + l.hash;
+    var path = decoded.split('?')[0];
+    if (path.slice(1).indexOf('/') === -1) {
+      window.history.replaceState(null, null, target);
+    } else {
+      window.__chesskysRequestedPath = l.pathname.slice(0, -1) + path;
+      document.addEventListener('DOMContentLoaded', function () {
+        window.history.replaceState(null, null, target);
+      });
+    }
   }
 }(window.location));
 

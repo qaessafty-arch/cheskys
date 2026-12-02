@@ -66,7 +66,9 @@ if (typeof window !== 'undefined') {
 // The app lives at one URL; dedicated system pages (/404, /403, /500, /503,
 // /maintenance) and unknown paths render on their own, without the app.
 const APP_BASE = appBase();
-const route = resolveRoute(window.location.pathname, APP_BASE);
+// boot.js holds back deeper paths restored from 404.html until the page is parsed.
+const requestedPath = (window as Window & { __chesskysRequestedPath?: string }).__chesskysRequestedPath;
+const route = resolveRoute(requestedPath || window.location.pathname, APP_BASE);
 
 const root = createRoot(document.getElementById('root')!);
 if (import.meta.env.DEV && window.location.pathname.endsWith('/__states')) {
