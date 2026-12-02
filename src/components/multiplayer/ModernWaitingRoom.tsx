@@ -73,7 +73,7 @@ export const ModernWaitingRoom: React.FC<ModernWaitingRoomProps> = ({
 
   const shareUrl = typeof window !== 'undefined' 
     ? `${window.location.origin}?join=${gameCode}` 
-    : `https://chesskys.pro?join=${gameCode}`;
+    : `https://cheskys.vercel.app?join=${gameCode}`;
 
   const handleCopyCode = () => {
     void copyText(gameCode);

@@ -51,7 +51,7 @@ const AuditLogs: React.FC = () => {
         <div><h2 tabIndex={-1}>Audit logs</h2><p>Every privileged action, written in the same transaction as the action itself. Entries cannot be edited or deleted through Cheskys (the rules refuse it for every role).{!all && ' Your role shows your own entries only.'}</p></div>
         <button type="button" className="cc-btn" disabled={!shown.length} onClick={() => {
           const rows = shown.map(e => redact({ at: e.at?.toISOString() ?? null, actorEmail: e.actorEmail, actorUid: e.actorUid, actorRole: e.actorRole, action: e.action, category: e.category, target: e.target, targetLabel: e.targetLabel, reason: e.reason, result: e.result, correlationId: e.correlationId, before: e.before, after: e.after }) as Record<string, unknown>);
-          downloadFile(`chesskys-audit-report-${new Date().toISOString().slice(0, 10)}.csv`, toCSV(rows), 'text/csv');
+          downloadFile(`cheskys-audit-report-${new Date().toISOString().slice(0, 10)}.csv`, toCSV(rows), 'text/csv');
         }}>Download report (CSV)</button>
       </div>
       <section className="cc-panel" aria-label="Filters">

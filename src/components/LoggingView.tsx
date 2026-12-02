@@ -110,7 +110,7 @@ export const LoggingView: React.FC<LoggingViewProps> = ({
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `chesskys_match_history_${new Date().toISOString().split('T')[0]}.pgn`;
+    a.download = `cheskys_match_history_${new Date().toISOString().split('T')[0]}.pgn`;
     a.click();
     URL.revokeObjectURL(url);
     soundManager.playCapture();
@@ -122,7 +122,7 @@ export const LoggingView: React.FC<LoggingViewProps> = ({
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `chesskys_battle_logs_${new Date().toISOString().split('T')[0]}.json`;
+    a.download = `cheskys_battle_logs_${new Date().toISOString().split('T')[0]}.json`;
     a.click();
     URL.revokeObjectURL(url);
     soundManager.playCapture();

@@ -268,5 +268,5 @@ export const generateDailyShareText = (puzzle: DailyPuzzleData, streak: number):
 📅 ${puzzle.dateKey} — "${puzzle.title}"
 🎯 Solved Cleanly! (${puzzle.difficulty} • ${puzzle.rating} Elo)
 🔥 Daily Tactical Streak: ${streak} Days
-♟️ Play Daily Challenge: https://chesskys.pro`;
+♟️ Play Daily Challenge: https://cheskys.vercel.app`;
 };

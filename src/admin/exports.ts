@@ -166,7 +166,7 @@ export async function runExport(
   const sha256 = await sha256Hex(content);
   const bytes = new TextEncoder().encode(content).length;
   const jobId = 'x' + sha256.slice(0, 20) + Date.now().toString(36);
-  const fileName = `chesskys-${def.id}-${new Date().toISOString().slice(0, 10)}.${opts.format}`;
+  const fileName = `cheskys-${def.id}-${new Date().toISOString().slice(0, 10)}.${opts.format}`;
   await auditedBatch(actor, {
     action: 'export.create', category: def.id === 'config' ? 'backup' : 'export', target: `export_jobs/${jobId}`, targetLabel: def.label,
     reason: opts.reason, details: { category: def.id, format: opts.format, rows: rows.length, scanned, bytes, sha256, truncated: scanned >= EXPORT_READ_CAP },

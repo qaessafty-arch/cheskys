@@ -153,7 +153,7 @@ const toBlob = (canvas: HTMLCanvasElement) =>
 export async function shareGameCard(pgn: string, winner: 'w' | 'b' | 'draw' | null, playerColor: 'w' | 'b' | null): Promise<'shared' | 'downloaded' | 'cancelled'> {
   const canvas = await drawGameCard(buildGameCard(pgn, winner, playerColor));
   const blob = await toBlob(canvas);
-  const file = new File([blob], 'chesskys-game.png', { type: 'image/png' });
+  const file = new File([blob], 'cheskys-game.png', { type: 'image/png' });
   const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
   if (nav.share && nav.canShare?.({ files: [file] })) {
     try {
@@ -167,7 +167,7 @@ export async function shareGameCard(pgn: string, winner: 'w' | 'b' | 'draw' | nu
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = 'chesskys-game.png';
+  a.download = 'cheskys-game.png';
   document.body.appendChild(a);
   a.click();
   a.remove();

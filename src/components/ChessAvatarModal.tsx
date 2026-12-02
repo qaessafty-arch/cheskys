@@ -370,7 +370,7 @@ export const ChessAvatarModal: React.FC<ChessAvatarModalProps> = ({
     if (!generatedAvatarUrl) return;
     const a = document.createElement('a');
     a.href = generatedAvatarUrl;
-    a.download = `chesskys_${selectedArchetype.id}_avatar.png`;
+    a.download = `cheskys_${selectedArchetype.id}_avatar.png`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
