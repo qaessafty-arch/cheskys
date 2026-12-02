@@ -104,7 +104,7 @@ const CommandCenter: React.FC<{ role: StaffRole; base: string }> = ({ role, base
           <div className="cc">
             <aside className="cc-side" aria-label="Command center">
               <div className="cc-brand">
-                <img src={brandUrl('logo.svg')} width={32} height={32} alt="" style={{ borderRadius: 8 }} />
+                <img src={brandUrl('logo-128.webp')} width={32} height={32} alt="" style={{ borderRadius: 8 }} />
                 <div><b>Command Center</b><span>Cheskys</span></div>
               </div>
               <nav className="cc-nav" aria-label="Sections">

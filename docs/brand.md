@@ -17,41 +17,45 @@ One definition, `src/brand/kurdistanFlag.ts`, draws the flag everywhere:
 
 Rules:
 
-- Never recolour, tint, blur, crop or simplify the flag, and never replace it with a generic sun.
-- Lighting on top of the flag is limited to a very soft shading: rendered colours stay within 7/255 of the official values (measured).
+- Never recolour, crop or simplify the flag, and never replace it with a generic sun.
+- On the artwork the flag is cloth: it keeps its folds and light, but the stripes, the sun's 21 rays, its gold colour and its place inside the white stripe are exact.
 - Themes do not restyle it (`data-ds-keep`).
-- When space is tight, use the simplified mark (`favicon.svg`), whose flag is drawn larger. Do not crop the full banner.
 
-`src/brand/brand.test.ts` (part of `npm test`) checks every published asset for:
+## Logo and banner
 
-- the three stripe colours in order;
-- 2:3 proportions and equal stripes;
-- a golden sun with 21 rays, centred and inside the white stripe;
-- no filter or opacity on the flag.
+They are made from the Cheskys concept artwork (`scripts/brand/source/cheskys-concept.jpeg`): the crowned silver knight before the waving flag, with the violet ribbon. `scripts/brand/photo_brand.py` (`npm run brand:photo`):
 
-It also confirms that the logo and the banner both contain the flag.
+1. cuts the logo tile and the banner out of the concept image;
+2. upscales both 4x with Real-ESRGAN, which removes the blur and JPEG blocks;
+3. corrects every flag. The drawn suns had the wrong number of rays and spilled out of the white stripe, so each is replaced by the official sun (21 rays, `#FFD700`, inside the white stripe), drawn under the original light. The small flags on the pedestal become the exact flag in perspective;
+4. replaces the banner's garbled floor reflection with a true mirror image of the pedestal flag;
+5. exports the web sizes and records where each sun is (`scripts/brand/photo-flags.json`).
 
-## Assets (`public/brand`)
+It needs `pip install spandrel opencv-python-headless scipy pillow` (spandrel installs PyTorch) and downloads the model weights once. A full run takes about 8 minutes on 4 CPU cores.
+
+`src/brand/brand.test.ts` (part of `npm test`) reads the exported PNGs and checks at each recorded sun:
+
+- a golden centre;
+- exactly 21 rays (logo and banner);
+- nothing golden beyond the ray tips;
+- red above, green below.
+
+It also checks the vector flag file and the 16 px mark (stripes, 2:3, colours, 21 rays). On the original, uncorrected artwork the check fails: its sun is orange and its rays leave the white stripe.
+
+## Files (`public/brand`)
 
 | File | Use |
 |---|---|
-| `logo.svg`, `logo-512.png` | Official logo / app icon: crowned silver knight, violet energy ribbon, flag of Kurdistan |
-| `favicon.svg` (also `public/favicon.svg`), `favicon-32.png`, `favicon-16.png` | Browser tab; any logo shown below 56 px |
-| `apple-touch-icon.png`, `icon-192.png` | Home-screen icons (also in `public/manifest.webmanifest`) |
-| `banner.svg`, `banner-1500x500.png` | Official banner / social header: the knight before the flag, wordmark, "Play · Challenge · Improve" |
-| `og.svg`, `og-1200x630.png` | Link previews (Open Graph / Twitter) |
+| `logo-128.webp`, `logo-256.webp`, `logo-512.webp` | The logo in the app (header, loading screen, victory, tournaments, command center) |
+| `logo-512.png`, `icon-192.png`, `apple-touch-icon.png` | App and home-screen icons (`public/manifest.webmanifest`) |
+| `favicon-48.png`, `favicon-32.png` | Browser tab (the logo) |
+| `favicon-16.png`, `favicon.svg` | Browser tab at 16 px, where the full logo is too detailed: knight and flag mark |
+| `banner-1200.webp`, `banner-2400.webp` | The banner in the app (sign-in) |
+| `banner-1500x500.png` | Social header (X/Twitter size) |
+| `og-1200x630.jpg` | Link previews (Open Graph / Twitter card) |
 | `flag-kurdistan.svg` | The flag on its own |
 
-All artwork is original vector art. The wordmark is Inter Display Black Italic (SIL Open Font License), converted to outlines so it looks identical everywhere.
-
-To change the artwork, edit `scripts/brand/art.ts`, then run:
-
-```
-npx tsx scripts/brand/build-brand.ts   # writes the SVGs and renders the PNGs
-npx tsx src/brand/brand.test.ts        # verifies the flag in every asset
-```
-
-`scripts/brand/outline_text.py` re-creates the wordmark outlines; it needs `fonttools` and Inter Display installed.
+`npm run brand:build` regenerates the vector files (`favicon.svg`, `favicon-16.png`, `flag-kurdistan.svg`).
 
 ## In the app
 

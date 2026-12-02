@@ -32,6 +32,7 @@
     "test:admin": "tsx src/admin/admin.test.ts",
     "test:brand": "tsx src/brand/brand.test.ts",
     "brand:build": "tsx scripts/brand/build-brand.ts",
+    "brand:photo": "python3 scripts/brand/photo_brand.py",
     "test:server": "tsx server/security/httpRateLimit.test.ts && tsx src/services/aiAnalysisService.test.ts"
   },
   "dependencies": {
