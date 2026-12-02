@@ -325,6 +325,54 @@ async function tryWrite(page, kind) {
     await shot(phone.page, 'cc-phone-' + l.toLowerCase().replace(/[^a-z]+/g, '-'));
   }
 
+  /* ---------- readable in every app theme ---------- */
+  // The console must ignore the player's app theme (light and Brutalist themes once
+  // made headings and the top bar unreadable). WCAG AA: 4.5:1, 3:1 for large text.
+  const lowContrast = p => p.evaluate(() => {
+    const parse = c => (c.match(/[\d.]+/g) || []).map(Number);
+    const lum = ([r, g, b]) => { const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+    const bgOf = el => {
+      const layers = [];
+      for (let e = el; e; e = e.parentElement) { const c = parse(getComputedStyle(e).backgroundColor); if (c.length >= 3 && (c.length < 4 || c[3] > 0)) { layers.push(c); if (c.length < 4 || c[3] >= 1) break; } }
+      let base = [7, 9, 13];
+      for (const c of layers.reverse()) { const a = c.length < 4 ? 1 : c[3]; base = base.map((v, i) => v * (1 - a) + c[i] * a); }
+      return base;
+    };
+    const out = [];
+    for (const el of document.querySelectorAll('.cc *, .cc-overlay *')) {
+      if (![...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) continue;
+      const r = el.getBoundingClientRect(); if (!r.width || !r.height) continue;
+      if (el.closest('button:disabled, [aria-disabled="true"], .cc-sk')) continue;
+      const cs = getComputedStyle(el); const fgc = parse(cs.color); const bg = bgOf(el);
+      const a = fgc.length > 3 ? fgc[3] : 1; const fg = fgc.slice(0, 3).map((v, i) => v * a + bg[i] * (1 - a));
+      const ratio = (Math.max(lum(fg), lum(bg)) + 0.05) / (Math.min(lum(fg), lum(bg)) + 0.05);
+      const large = parseFloat(cs.fontSize) >= 18.66 || (parseFloat(cs.fontSize) >= 14 && Number(cs.fontWeight) >= 700);
+      if (ratio < (large ? 3 : 4.5)) out.push(`${ratio.toFixed(2)} "${el.textContent.trim().slice(0, 30)}"`);
+    }
+    return out;
+  });
+  for (const theme of ['daylight', 'bluesky', 'brutalist', 'midnight']) {
+    const t = await session(browser);
+    await t.page.goto(APP + '/', { waitUntil: 'load' });
+    await t.page.evaluate(id => localStorage.setItem('chesskys_active_theme_id', id), theme);
+    await t.page.goto(CC, { waitUntil: 'load' });
+    await signIn(t.page, 'ccfounder', 'CC Founder', FOUNDER);
+    await t.page.waitForSelector('.cc-nav', { timeout: 20000 }).catch(() => {});
+    await t.page.waitForTimeout(2000);
+    const found = new Set();
+    for (const l of ['Overview', 'Global Controls', 'Users', 'Emergency Response', 'Audit Logs']) {
+      await openSection(t.page, l); await t.page.waitForTimeout(700);
+      (await lowContrast(t.page)).forEach(x => found.add(`${l}: ${x}`));
+    }
+    await openSection(t.page, 'Global Controls');
+    await t.page.getByRole('switch').first().click(); await t.page.waitForTimeout(400);
+    (await lowContrast(t.page)).forEach(x => found.add(`dialog: ${x}`));
+    const dialogInput = await t.page.evaluate(() => { const i = document.querySelector('.cc-dialog input'); return i ? getComputedStyle(i).borderTopWidth !== '0px' && getComputedStyle(i).borderTopStyle !== 'none' : false; });
+    check(`theme ${theme}: all console text readable (WCAG AA)`, found.size === 0, [...found].slice(0, 4).join(' | '));
+    check(`theme ${theme}: dialog inputs have visible borders`, dialogInput);
+    await t.ctx.close();
+  }
+
   /* ---------- reduced motion ---------- */
   const rm = await browser.newContext({ reducedMotion: 'reduce', bypassCSP: true });
   await rm.route(FIREBASE_REAL, r => r.abort());

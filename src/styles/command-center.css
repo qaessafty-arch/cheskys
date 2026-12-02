@@ -1,13 +1,14 @@
 /* Developer command center. Scoped under .cc so nothing leaks into the app. */
-.cc {
+/* Palette, shared by the console and the dialogs, palette and toasts it draws on top. */
+.cc, .cc-overlay, .cc-toasts, .cc-gate {
   --cc-bg: #07090d;
   --cc-panel: #0d1117;
   --cc-panel-2: #121823;
   --cc-line: #1c2431;
   --cc-line-2: #263042;
   --cc-text: #e7eaf0;
-  --cc-text-2: #a1aabb;
-  --cc-text-3: #6f7a8d;
+  --cc-text-2: #b3bbca;
+  --cc-text-3: #8d97a9;
   --cc-blue: #4d8dff;
   --cc-blue-2: #2f6fe8;
   --cc-blue-soft: rgba(77, 141, 255, 0.14);
@@ -19,6 +20,15 @@
   --cc-green-soft: rgba(47, 207, 122, 0.12);
   --cc-radius: 12px;
   --cc-mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+}
+.cc-overlay, .cc-toasts { color: var(--cc-text); font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif; font-size: 14px; line-height: 1.5; }
+.cc-overlay *, .cc-overlay *::before, .cc-overlay *::after { box-sizing: border-box; }
+.cc-overlay button, .cc-overlay input, .cc-overlay select, .cc-overlay textarea { font: inherit; color: inherit; }
+.cc-overlay .mono { font-family: var(--cc-mono); font-size: 12px; }
+.cc-overlay .muted { color: var(--cc-text-2); }
+.cc-overlay h2 { color: var(--cc-text); }
+.cc-overlay :focus-visible { outline: 2px solid var(--cc-blue); outline-offset: 2px; border-radius: 6px; }
+.cc {
   min-height: 100vh;
   background: var(--cc-bg);
   color: var(--cc-text);
@@ -30,6 +40,14 @@
   -webkit-font-smoothing: antialiased;
 }
 .cc *, .cc *::before, .cc *::after { box-sizing: border-box; }
+/* Defence in depth against global app styles: the console's own colours always win. */
+.cc h1, .cc h2, .cc h3, .cc h4, .cc b, .cc strong, .cc p, .cc li, .cc td, .cc label, .cc summary, .cc legend { color: inherit; }
+.cc .cc-head h2, .cc .cc-top h1, .cc .cc-panel > h3, .cc .cc-dialog h2 { color: var(--cc-text); }
+.cc .cc-top { background: rgba(7, 9, 13, 0.92) !important; color: var(--cc-text); }
+.cc .cc-who, .cc .cc-who-email { color: var(--cc-text-2); }
+.cc button.cc-btn:not([data-v]) { background: var(--cc-panel-2); color: var(--cc-text); }
+.cc .cc-input, .cc .cc-select, .cc .cc-textarea { background: var(--cc-bg); color: var(--cc-text); }
+.cc .cc-select option { background: #0d1117; color: var(--cc-text); }
 .cc button, .cc input, .cc select, .cc textarea { font: inherit; color: inherit; }
 .cc :focus-visible { outline: 2px solid var(--cc-blue); outline-offset: 2px; border-radius: 6px; }
 .cc a { color: var(--cc-blue); }

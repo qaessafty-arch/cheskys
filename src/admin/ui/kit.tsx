@@ -156,7 +156,7 @@ export const ConfirmProvider: React.FC<{ children: React.ReactNode }> = ({ child
             </label>
           )}
           {spec.typeToConfirm && (
-            <label className="cc-label">Type <b className="mono">{spec.typeToConfirm}</b> to confirm
+            <label className="cc-label"><span>Type <b className="mono" style={{ color: 'var(--cc-text)' }}>{spec.typeToConfirm}</b> to confirm</span>
               <input className="cc-input mono" value={typed} onChange={e => setTyped(e.target.value)} autoComplete="off" spellCheck={false} />
             </label>
           )}

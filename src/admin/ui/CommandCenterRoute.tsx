@@ -6,7 +6,6 @@ import { getStaffDocRole } from '../staff';
 import { reportSecurityEvent } from '../securityEvents';
 import { SystemPage } from '../../system/SystemPage';
 import { homeHref } from '../../system/routes';
-import { applyThemeToDOM, getActiveTheme } from '../../utils/themePresets';
 
 const CommandCenter = lazy(() => import('./CommandCenter'));
 
@@ -20,7 +19,24 @@ export const CommandCenterRoute: React.FC<{ base: string }> = ({ base }) => {
   const [role, setRole] = useState<StaffRole | null | 'checking'>('checking');
   const [signInError, setSignInError] = useState('');
 
-  useEffect(() => { try { applyThemeToDOM(getActiveTheme()); } catch { /* own colours anyway */ } }, []);
+  // The console has its own dark palette. The player's app theme (light themes,
+  // Brutalist…) styles headings, headers and buttons globally, which made text
+  // unreadable here, so it is switched off while the console is open.
+  useEffect(() => {
+    const root = document.documentElement;
+    const attrs = ['data-ui-style', 'data-color-mode', 'data-theme'];
+    const saved = attrs.map(a => [a, root.getAttribute(a)] as const);
+    attrs.forEach(a => root.removeAttribute(a));
+    const prevScheme = root.style.colorScheme;
+    const prevBg = document.body.style.background;
+    root.style.colorScheme = 'dark';
+    document.body.style.background = '#07090d';
+    return () => {
+      saved.forEach(([a, v]) => { if (v !== null) root.setAttribute(a, v); });
+      root.style.colorScheme = prevScheme;
+      document.body.style.background = prevBg;
+    };
+  }, []);
   useEffect(() => { document.title = 'Command Center · Chesskys'; }, []);
 
   useEffect(() => {
