@@ -37,7 +37,7 @@ export const CommandCenterRoute: React.FC<{ base: string }> = ({ base }) => {
       document.body.style.background = prevBg;
     };
   }, []);
-  useEffect(() => { document.title = 'Command Center · Chesskys'; }, []);
+  useEffect(() => { document.title = 'Command Center · Cheskys'; }, []);
 
   useEffect(() => {
     if (loading) return;
@@ -61,14 +61,14 @@ export const CommandCenterRoute: React.FC<{ base: string }> = ({ base }) => {
     return (
       <div className="cc-gate">
         <div className="cc-dialog" role="region" aria-labelledby="cc-signin-title" style={{ maxWidth: 440 }}>
-          <h1 id="cc-signin-title" style={{ fontSize: 20, margin: 0 }}>Chesskys Command Center</h1>
+          <h1 id="cc-signin-title" style={{ fontSize: 20, margin: 0 }}>Cheskys Command Center</h1>
           <p className="muted" style={{ margin: 0, color: '#a1aabb' }}>Staff only. Sign in with the Google account that has a staff role.</p>
           {signInError && <div className="cc-note" data-tone="danger" role="alert">{signInError}</div>}
           <button type="button" className="cc-btn" data-v="primary" onClick={async () => {
             setSignInError('');
             try { await signInWithGoogle(); } catch (e: any) { setSignInError(e?.message || 'Sign-in failed.'); }
           }}>Sign in with Google</button>
-          <a href={homeHref(base)} style={{ color: '#4d8dff', fontSize: 13 }}>Back to Chesskys</a>
+          <a href={homeHref(base)} style={{ color: '#4d8dff', fontSize: 13 }}>Back to Cheskys</a>
         </div>
       </div>
     );
@@ -77,7 +77,7 @@ export const CommandCenterRoute: React.FC<{ base: string }> = ({ base }) => {
   if (!role || role === 'checking') {
     return (
       <SystemPage state="forbidden" title="Staff only"
-        description="This area is for the Chesskys team. Your account does not have a staff role. The attempt has been recorded."
+        description="This area is for the Cheskys team. Your account does not have a staff role. The attempt has been recorded."
         actions={{ home: () => window.location.assign(homeHref(base)), 'sign-out': () => { void signOut(); } }}
         actionOrder={['home', 'sign-out']} />
     );

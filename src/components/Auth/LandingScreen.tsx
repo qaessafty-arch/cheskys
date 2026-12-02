@@ -42,7 +42,7 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({ onOpenAuth, onSucc
         </div>
         
         <h1 className="text-3xl font-black text-white mb-2 tracking-tight text-center">
-          Chesskys <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-sky-400">PRO</span>
+          Cheskys <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-sky-400">PRO</span>
         </h1>
         <p className="text-slate-400 text-sm mb-8 text-center">
           Enter the battlefield. Play anonymously or create an account to track your progress and Elo rating.

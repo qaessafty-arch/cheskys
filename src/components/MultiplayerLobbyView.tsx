@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { BrandLogo } from '../brand/Brand';
+import { KurdishFlag } from './KurdishFlag';
 import { PanelContainer } from './PanelContainer';
 import { 
   AppSettings, 
@@ -1447,6 +1449,16 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
       {/* TAB 5: TOURNAMENTS */}
       {activeTab === 'tournaments' && (
         <div className="space-y-6">
+          {/* Arena header: the whole flag, never cropped, beside the knight mark. */}
+          <div className="relative flex items-center gap-4 p-3 sm:p-4 rounded-2xl overflow-hidden border border-violet-500/30 shadow-lg bg-[radial-gradient(ellipse_at_left,#3b1d72_0%,#120a24_55%,#07040f_100%)]" data-ds-keep>
+            <KurdishFlag className="h-14 sm:h-20 aspect-[3/2] w-auto shrink-0 rounded-md shadow-xl" title="Flag of Kurdistan" />
+            <BrandLogo size={64} decorative className="hidden sm:block rounded-xl -ml-8 mt-6 drop-shadow-[0_8px_18px_rgba(0,0,0,0.55)]" />
+            <div className="min-w-0">
+              <div className="text-[10px] sm:text-[11px] tracking-[0.25em] uppercase text-violet-200/90">Cheskys</div>
+              <div className="text-xl sm:text-2xl font-black italic text-white leading-tight">Tournament Arena</div>
+              <div className="text-[11px] tracking-[0.18em] uppercase text-slate-300/80 mt-0.5">Play · Challenge · Improve</div>
+            </div>
+          </div>
           <div className="flex items-center justify-between">
             <div>
               <h3 className="text-base font-black text-white flex items-center gap-2">

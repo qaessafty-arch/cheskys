@@ -12,7 +12,7 @@ interface ProModalProps {
   onSignIn?: () => void;
 }
 
-/** Chesskys PRO supporter plans, paid through Stripe Payment Links. */
+/** Cheskys PRO supporter plans, paid through Stripe Payment Links. */
 export const ProModal: React.FC<ProModalProps> = ({ isOpen, onClose, onSignIn }) => {
   const { t } = useTranslation();
   const { user, profile } = useAuth();
@@ -64,10 +64,10 @@ export const ProModal: React.FC<ProModalProps> = ({ isOpen, onClose, onSignIn })
               <Crown className="w-6 h-6 text-amber-400" />
             </div>
             <h2 id="pro-modal-title" className="text-3xl font-black text-white tracking-tighter">
-              {t('pro.title', 'Chesskys PRO')}
+              {t('pro.title', 'Cheskys PRO')}
             </h2>
             <p className="mt-1 text-slate-400 text-sm max-w-md mx-auto">
-              {t('pro.subtitle', 'Chesskys is free and made in Kurdistan. PRO supporters keep it that way.')}
+              {t('pro.subtitle', 'Cheskys is free and made in Kurdistan. PRO supporters keep it that way.')}
             </p>
           </div>
 

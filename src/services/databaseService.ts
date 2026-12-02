@@ -150,7 +150,7 @@ export const seedSampleDatabaseData = async (): Promise<{ seeded: number; errors
   try {
     await safeSetDoc(doc(db, 'announcements', 'welcome_v2'), {
       id: 'welcome_v2',
-      title: '☀️ Welcome to Chesskys PRO',
+      title: '☀️ Welcome to Cheskys PRO',
       content: 'Online play, the leaderboard, puzzles and game history are now live.',
       author: 'q.brz 👑',
       type: 'update',

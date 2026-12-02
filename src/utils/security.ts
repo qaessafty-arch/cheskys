@@ -1,7 +1,7 @@
 import DOMPurify from 'dompurify';
 
 /**
- * Client & Server Security Utilities for Chesskys PRO
+ * Client & Server Security Utilities for Cheskys PRO
  */
 
 // 1. XSS Prevention: Strict DOMPurify Sanitizer for text & chat

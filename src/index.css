@@ -16,6 +16,7 @@
 @import "./styles/apple.css";
 @import "./styles/rtl-script.css";
 @import "./styles/a11y.css";
+@import "./styles/brand.css";
 
 :root {
   --app-bg: #0A0B1E;

@@ -9,7 +9,7 @@ export const HONOR_RANKS = [
   { minRespect: 150, title: 'Peshmerga Guardian', badge: '🌿', description: 'Plays fair and shows good sportsmanship' },
   { minRespect: 300, title: 'Eagle of Kurdistan', badge: '🦅', description: 'Strong player with good planning' },
   { minRespect: 500, title: 'Lion of Kurdistan', badge: '🦁', description: 'Top player, respected by everyone' },
-  { minRespect: 1000, title: 'Supreme Peshmerga Grandmaster', badge: '☀️', description: 'The highest rank on Chesskys' }
+  { minRespect: 1000, title: 'Supreme Peshmerga Grandmaster', badge: '☀️', description: 'The highest rank on Cheskys' }
 ];
 
 export function getHonorRank(respectPoints: number | string): { title: string; badge: string; nextRank?: { title: string; pointsNeeded: number } } {

@@ -1,3 +1,4 @@
+import { flagGeometry, KURDISTAN_COLORS } from '../brand/kurdistanFlag';
 /**
  * Draws the shareable game card (1080 x 1350, the 4:5 size social feeds show
  * in full) and shares it through the device's share sheet, or downloads it
@@ -50,9 +51,11 @@ export async function drawGameCard(data: GameCardData): Promise<HTMLCanvasElemen
   ctx.font = `700 46px ${FONT_TEXT}`;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'alphabetic';
-  ctx.fillText('CHESSKYS', 80, 110);
+  ctx.fillText('CHESKYS', 80, 110);
   ctx.fillStyle = RED;
   ctx.fillRect(80, 132, 120, 8);
+  // The flag of Kurdistan, top right (official proportions and colours).
+  drawKurdistanFlag(ctx, W - 80 - 150, 64, 150);
 
   // Outcome
   ctx.fillStyle = OUTCOME_COLOUR[data.outcome];
@@ -109,7 +112,7 @@ export async function drawGameCard(data: GameCardData): Promise<HTMLCanvasElemen
   ctx.textBaseline = 'alphabetic';
   ctx.fillStyle = '#e8e6e3';
   ctx.font = `600 40px ${FONT_TEXT}`;
-  const opening = data.opening || 'Game played on Chesskys';
+  const opening = data.opening || 'Game played on Cheskys';
   ctx.fillText(truncate(ctx, opening, W - 160), 80, 1262);
   ctx.fillStyle = '#9aa0a6';
   ctx.font = `500 34px ${FONT_TEXT}`;
@@ -117,9 +120,23 @@ export async function drawGameCard(data: GameCardData): Promise<HTMLCanvasElemen
   ctx.textAlign = 'right';
   ctx.fillStyle = GOLD;
   ctx.font = `600 34px ${FONT_TEXT}`;
-  ctx.fillText('chesskys.vercel.app', W - 80, 1312);
+  ctx.fillText('cheskys.vercel.app', W - 80, 1312);
 
   return canvas;
+}
+
+/** The flag from the brand geometry (2:3, red/white/green, golden 21-ray sun). */
+function drawKurdistanFlag(ctx: CanvasRenderingContext2D, x: number, y: number, width: number) {
+  const g = flagGeometry(width);
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.fillStyle = KURDISTAN_COLORS.red; ctx.fillRect(0, 0, g.width, g.stripe);
+  ctx.fillStyle = KURDISTAN_COLORS.white; ctx.fillRect(0, g.stripe, g.width, g.stripe);
+  ctx.fillStyle = KURDISTAN_COLORS.green; ctx.fillRect(0, g.stripe * 2, g.width, g.height - g.stripe * 2);
+  ctx.fillStyle = KURDISTAN_COLORS.sun;
+  ctx.beginPath(); ctx.arc(g.sun.cx, g.sun.cy, g.sun.disc, 0, Math.PI * 2); ctx.fill();
+  ctx.fill(new Path2D(g.sun.rays.join('')));
+  ctx.restore();
 }
 
 function truncate(ctx: CanvasRenderingContext2D, text: string, max: number): string {
@@ -140,7 +157,7 @@ export async function shareGameCard(pgn: string, winner: 'w' | 'b' | 'draw' | nu
   const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
   if (nav.share && nav.canShare?.({ files: [file] })) {
     try {
-      await nav.share({ files: [file], title: 'Chesskys', text: 'My game on Chesskys' });
+      await nav.share({ files: [file], title: 'Cheskys', text: 'My game on Cheskys' });
       return 'shared';
     } catch (e) {
       if ((e as Error).name === 'AbortError') return 'cancelled';

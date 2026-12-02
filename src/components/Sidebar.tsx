@@ -306,12 +306,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 <div>
                   <div className="flex items-center gap-1.5 leading-none">
                     <span className="font-display font-black text-lg text-white tracking-tight">
-                      Chesskys
+                      Cheskys
                     </span>
                     <button
                       type="button"
                       onClick={() => { onOpenPro?.(); onClose(); }}
-                      aria-label={t('sidebar.proPlans', 'Chesskys PRO plans')}
+                      aria-label={t('sidebar.proPlans', 'Cheskys PRO plans')}
                       className="text-[10px] font-black px-1.5 py-0.5 rounded-md bg-[var(--secondary-accent)] text-[var(--app-bg)] shadow-md uppercase tracking-tighter font-mono hover:brightness-110 transition cursor-pointer"
                     >
                       PRO

@@ -154,7 +154,7 @@ export const AVATAR_ARCHETYPES: AvatarArchetype[] = [
     badge: '👑',
     title: 'Supreme Founder & Architect',
     subtitle: 'Owner #0 • q.brz',
-    description: 'The master architect and sovereign ruler of Chesskys Peshmerga Edition, draped in midnight obsidian and 24k gold regalia.',
+    description: 'The master architect and sovereign ruler of Cheskys Peshmerga Edition, draped in midnight obsidian and 24k gold regalia.',
     defaultPiece: 'King',
     primaryColor: '#161c12',
     accentColor: '#F5C453',

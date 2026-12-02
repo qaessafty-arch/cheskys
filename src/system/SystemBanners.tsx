@@ -67,7 +67,7 @@ export const UpdateAvailable: React.FC = () => {
   }, []);
   if (!stale) return null;
   return (
-    <SystemBanner tone="info" title="A new version of Chesskys is ready" top id="sys-update"
+    <SystemBanner tone="info" title="A new version of Cheskys is ready" top id="sys-update"
       actions={<button type="button" onClick={() => window.location.reload()}>Reload</button>}>
       Reload to get it. Your settings are kept.
     </SystemBanner>
@@ -112,7 +112,7 @@ export const AnnouncementBanner: React.FC = () => {
   if (!announcement.active || closed) return null;
   const tone = announcement.tone === 'critical' ? 'danger' : announcement.tone === 'warning' ? 'warning' : 'info';
   return (
-    <SystemBanner tone={tone} title="From the Chesskys team" top id="sys-announcement"
+    <SystemBanner tone={tone} title="From the Cheskys team" top id="sys-announcement"
       actions={announcement.tone === 'critical' ? undefined : <button type="button" onClick={() => { remember(key); setClosed(true); }}>Close</button>}>
       {announcement.text}
     </SystemBanner>

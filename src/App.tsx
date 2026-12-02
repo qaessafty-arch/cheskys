@@ -1084,8 +1084,8 @@ export default function App() {
           {modeOff ? (
             <motion.div key="feature-off" className="w-full flex-1 flex items-center justify-center p-6" data-feature-off={activeMode}>
               <div role="status" className="max-w-md text-center p-6 rounded-2xl border border-[var(--ds-border,rgba(255,255,255,0.1))] bg-[var(--ds-elevated,rgba(255,255,255,0.03))]">
-                <h2 className="text-lg font-semibold mb-2">This part of Chesskys is switched off for now</h2>
-                <p className="text-sm text-[var(--ds-text-2,rgba(255,255,255,0.7))] mb-4">The team has paused it. Your progress and data are kept. Other parts of Chesskys work as usual.</p>
+                <h2 className="text-lg font-semibold mb-2">This part of Cheskys is switched off for now</h2>
+                <p className="text-sm text-[var(--ds-text-2,rgba(255,255,255,0.7))] mb-4">The team has paused it. Your progress and data are kept. Other parts of Cheskys work as usual.</p>
                 {activeMode !== 'profile_page' && <button type="button" className="px-4 py-2 rounded-xl bg-[var(--ds-accent,#0a84ff)] text-white text-sm font-semibold" onClick={() => setActiveMode('profile_page')}>Go to your profile</button>}
               </div>
             </motion.div>

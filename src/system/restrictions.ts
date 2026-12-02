@@ -18,7 +18,7 @@ export interface AccountRestriction {
   issuedAt: string;
   expiresAt: string | null;
   appeal?: { status: AppealStatus; submittedAt?: string; decidedAt?: string; note?: string };
-  /** For 'limit': the parts of Chesskys this account cannot use. */
+  /** For 'limit': the parts of Cheskys this account cannot use. */
   scopes?: LimitScope[];
 }
 

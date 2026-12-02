@@ -88,17 +88,17 @@ export const ModernWaitingRoom: React.FC<ModernWaitingRoomProps> = ({
   };
 
   const handleShareTwitter = () => {
-    const text = encodeURIComponent(`Play chess with me on Chesskys PRO! Join my game with room code: ${gameCode}\n${shareUrl}`);
+    const text = encodeURIComponent(`Play chess with me on Cheskys PRO! Join my game with room code: ${gameCode}\n${shareUrl}`);
     window.open(`https://twitter.com/intent/tweet?text=${text}`, '_blank');
   };
 
   const handleShareWhatsApp = () => {
-    const text = encodeURIComponent(`Play chess with me on Chesskys PRO! Join room code: ${gameCode} - ${shareUrl}`);
+    const text = encodeURIComponent(`Play chess with me on Cheskys PRO! Join room code: ${gameCode} - ${shareUrl}`);
     window.open(`https://api.whatsapp.com/send?text=${text}`, '_blank');
   };
 
   const handleShareDiscord = () => {
-    void copyText(`⚔️ Challenge: Play chess on Chesskys PRO! Room Code: **${gameCode}** -> ${shareUrl}`);
+    void copyText(`⚔️ Challenge: Play chess on Cheskys PRO! Room Code: **${gameCode}** -> ${shareUrl}`);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };

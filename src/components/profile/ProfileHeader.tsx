@@ -1,3 +1,4 @@
+import { KurdishFlag } from '../KurdishFlag';
 import React from 'react';
 import { Camera, Check, LogOut, Share2, Settings, Swords, Users } from 'lucide-react';
 
@@ -59,7 +60,9 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
           {(flag || country) && (
             <span className="inline-flex items-center gap-1">
               <span aria-hidden>·</span>
-              {flag && <span aria-hidden>{flag}</span>}
+              {/kurd/i.test(country || '') || flag === '☀️'
+                ? <KurdishFlag className="inline-block w-[21px] h-[14px] rounded-[2px] shadow-sm align-[-2px]" title="Flag of Kurdistan" />
+                : flag && <span aria-hidden>{flag}</span>}
               {country && <span>{country}</span>}
             </span>
           )}

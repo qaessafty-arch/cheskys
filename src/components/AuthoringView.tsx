@@ -360,7 +360,7 @@ export const AuthoringView: React.FC<AuthoringViewProps> = ({
           <div>
             <div className="flex items-center gap-2">
               <h2 className="text-xl sm:text-2xl font-black font-heading text-white tracking-tight">
-                Chesskys Theme Editor
+                Cheskys Theme Editor
               </h2>
               <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-[#8C2425] text-white border border-[#F5C453]/40 uppercase tracking-wider">
                 Authoring Hub

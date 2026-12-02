@@ -7,14 +7,14 @@ import { useAuth } from '../context/AuthContext';
 import { useNotification } from '../context/NotificationContext';
 import { motion, AnimatePresence } from 'motion/react';
 import { formatDistanceToNow } from 'date-fns';
-import { KurdishFlag } from './KurdishFlag';
+import { BrandLogo, Wordmark } from '../brand/Brand';
 
 interface HeaderProps {
   onToggleSidebar: () => void;
   isSidebarOpen?: boolean;
   onOpenProfile: () => void;
   onOpenLogin?: () => void;
-  /** Opens the Chesskys PRO supporter plans. */
+  /** Opens the Cheskys PRO supporter plans. */
   onOpenPro?: () => void;
   respectProfile?: RespectProfile;
   /** Evaluation of the game on the board in pawns, White's point of view; hidden when null. */
@@ -136,17 +136,13 @@ export const Header: React.FC<HeaderProps> = ({
 
         {/* 2. Brand Logo */}
         <div className="flex items-center gap-3 group cursor-pointer">
-          <div className="w-10 h-7 rounded shadow-xl overflow-hidden group-hover:scale-110 transition-transform duration-300">
-            <KurdishFlag />
-          </div>
+          <BrandLogo size={38} decorative className="rounded-[10px] shadow-xl group-hover:scale-105 transition-transform duration-300" />
           <div className="flex items-center gap-2">
-            <span className="font-display font-black text-xl tracking-tight text-white drop-shadow-md">
-              Chesskys
-            </span>
+            <Wordmark className="text-[22px] drop-shadow-md" />
             <button
               type="button"
               onClick={onOpenPro}
-              aria-label={t('header.proPlans', 'Chesskys PRO plans')}
+              aria-label={t('header.proPlans', 'Cheskys PRO plans')}
               className="hidden sm:inline text-[10px] font-black px-2 py-0.5 rounded-md bg-[var(--secondary-accent)] text-[var(--app-bg)] shadow-lg uppercase tracking-tighter font-mono hover:brightness-110 transition cursor-pointer"
             >
               PRO

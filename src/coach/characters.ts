@@ -1,7 +1,7 @@
 /**
  * The coaches the player can train with. Two are inspired by historical world-class
  * players (their biographies use documented facts only; their lines are written for
- * the app, not quotations), and one is an original Chesskys character.
+ * the app, not quotations), and one is an original Cheskys character.
  */
 import { MistakeMotif } from './mistakes';
 import { Severity } from './review';
@@ -176,7 +176,7 @@ export const COACHES: CoachCharacter[] = [
     id: 'mamosta',
     name: 'Mamosta Zagros',
     shortName: 'Mamosta',
-    tagline: 'Chesskys original — mamosta means teacher in Kurdish',
+    tagline: 'Cheskys original — mamosta means teacher in Kurdish',
     bio: 'A patient teacher from the Zagros mountains who has taught chess to three generations of players. He believes every mistake is a lesson, and that a calm mind finds the best move.',
     specialty: 'Patient teaching for every level',
     style: 'patient',

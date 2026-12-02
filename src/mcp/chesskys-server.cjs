@@ -4,7 +4,7 @@ const { NodeStreamableHTTPServerTransport, localhostOriginValidation } = require
 const z = require('zod/v4');
 
 // ---------------------------------------------------------------------------
-// Chesskys PRO MCP server
+// Cheskys PRO MCP server
 // Wraps the existing Express backend (port from env or 3000) with typed tools.
 // ---------------------------------------------------------------------------
 
@@ -54,7 +54,7 @@ async function backendFetch(path, opts = {}) {
 server.registerTool(
   'chesskys_health',
   {
-    description: 'Return the Chesskys PRO backend health and security posture (status, edition, security features, timestamp).',
+    description: 'Return the Cheskys PRO backend health and security posture (status, edition, security features, timestamp).',
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     inputSchema: z.object({}),
   },
@@ -62,7 +62,7 @@ server.registerTool(
     const { json } = await backendFetch('/api/health');
     return {
       content: [
-        { type: 'text', text: `Chesskys PRO health check:\n${JSON.stringify(json, null, 2)}` },
+        { type: 'text', text: `Cheskys PRO health check:\n${JSON.stringify(json, null, 2)}` },
       ],
       structuredContent: json,
     };
@@ -631,7 +631,7 @@ function mountMcp(app, options = {}) {
       serverInstance.connect(transport).then(() => {
         started = true;
       }).catch((err) => {
-        console.error('[MCP] Failed to start Chesskys MCP server:', err);
+        console.error('[MCP] Failed to start Cheskys MCP server:', err);
         if (!res.headersSent) res.status(500).json({ error: 'MCP server failed to start' });
       });
     }

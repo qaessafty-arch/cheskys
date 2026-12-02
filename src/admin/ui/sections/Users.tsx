@@ -39,7 +39,7 @@ const UsersSection: React.FC = () => {
       <div className="cc-head">
         <div>
           <h2 tabIndex={-1}>Users</h2>
-          <p>Search by display name (starts with, case-sensitive), exact email, or user id. Passwords and sign-in tokens are never stored in Chesskys and are not shown.</p>
+          <p>Search by display name (starts with, case-sensitive), exact email, or user id. Passwords and sign-in tokens are never stored in Cheskys and are not shown.</p>
         </div>
       </div>
       <form className="cc-row" onSubmit={e => { e.preventDefault(); void run(); }} role="search">

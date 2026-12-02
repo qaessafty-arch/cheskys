@@ -36,7 +36,7 @@ export const SystemRoute: React.FC<{ state: SystemStateId; base: string }> = ({ 
   if (state === 'maintenance') {
     description = (
       <>
-        {maintenance.message ?? "Chesskys is down for planned maintenance. We'll be back shortly."}
+        {maintenance.message ?? "Cheskys is down for planned maintenance. We'll be back shortly."}
         {maintenance.endsAt && <> Expected back in about <strong>{formatRemaining(maintenance.endsAt - Date.now())}</strong>.</>}
         {!maintenance.enabled && <> Maintenance isn't running right now, so you can head back in.</>}
       </>

@@ -46,7 +46,7 @@
     title.textContent = 'This browser is too old';
     var text = document.createElement('p');
     text.style.cssText = 'color:#b6bcc8;font-size:15px;line-height:1.5;margin:0;';
-    text.textContent = 'Chesskys needs a recent version of Chrome, Edge, Firefox or Safari. Please update your browser and open Chesskys again.';
+    text.textContent = 'Cheskys needs a recent version of Chrome, Edge, Firefox or Safari. Please update your browser and open Cheskys again.';
     box.appendChild(title); box.appendChild(text);
     while (fallback.firstChild) fallback.removeChild(fallback.firstChild);
     fallback.appendChild(box);

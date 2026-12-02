@@ -11,7 +11,7 @@ const MaintenanceScreen: React.FC<{ info: MaintenanceInfo }> = ({ info }) => {
     <SystemPage
       state="maintenance"
       description={<>
-        {info.message ?? "Chesskys is down for planned maintenance. We'll be back shortly."}
+        {info.message ?? "Cheskys is down for planned maintenance. We'll be back shortly."}
         {info.endsAt && <> Expected back in about <strong>{formatRemaining(info.endsAt - Date.now())}</strong>.</>}
         {' '}This page updates by itself when we're back.
       </>}

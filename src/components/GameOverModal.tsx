@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { BrandLogo } from '../brand/Brand';
 import { motion } from 'motion/react';
 import { GameResult } from '../types/chess';
 import { Crown, RefreshCw, Compass, Award, X, GraduationCap, Flag, Handshake, ChevronDown, Swords, Share2 } from 'lucide-react';
@@ -148,9 +149,11 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
           initial={{ scale: 0.6, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
           transition={{ type: 'spring', stiffness: 300, damping: 18, delay: 0.05 }}
-          className={`w-16 h-16 mx-auto mt-2 mb-4 rounded-full flex items-center justify-center ${tone}`}
+          className={won ? 'mx-auto mt-2 mb-4 w-20 h-20' : `w-16 h-16 mx-auto mt-2 mb-4 rounded-full flex items-center justify-center ${tone}`}
         >
-          <Icon className="w-8 h-8" strokeWidth={1.8} />
+          {won
+            ? <BrandLogo size={80} className="drop-shadow-[0_10px_24px_rgba(124,58,237,0.45)]" />
+            : <Icon className="w-8 h-8" strokeWidth={1.8} />}
         </motion.div>
 
         <h2 id="game-over-title" className="text-[28px] leading-tight font-semibold text-[var(--ds-text,#fff)]">{title}</h2>

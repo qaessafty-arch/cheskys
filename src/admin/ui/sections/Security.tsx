@@ -41,7 +41,7 @@ export const SecurityCenter: React.FC = () => {
       <div className="cc-head">
         <div>
           <h2 tabIndex={-1}>Security center</h2>
-          <p>Integrity checks over Chesskys' own data: win trading, impossible ratings, sign-up bursts and repeated refused actions. Findings are suggestions for a person to review; nothing is banned automatically. Thresholds are in Configuration → security.</p>
+          <p>Integrity checks over Cheskys' own data: win trading, impossible ratings, sign-up bursts and repeated refused actions. Findings are suggestions for a person to review; nothing is banned automatically. Thresholds are in Configuration → security.</p>
         </div>
         <button type="button" className="cc-btn" data-v="primary" onClick={run} disabled={busy} aria-busy={busy || undefined}><ScanSearch size={14} /> {busy ? 'Scanning…' : 'Run scan'}</button>
       </div>
@@ -117,7 +117,7 @@ export const ThreatDetection: React.FC = () => {
   return (
     <>
       <div className="cc-head">
-        <div><h2 tabIndex={-1}>Threat detection</h2><p>Live feed of security events and an honest map of which threats Chesskys can see today and what each blind spot needs.</p></div>
+        <div><h2 tabIndex={-1}>Threat detection</h2><p>Live feed of security events and an honest map of which threats Cheskys can see today and what each blind spot needs.</p></div>
         <label className="cc-row muted" style={{ gap: 6 }}><input type="checkbox" checked={live} onChange={e => setLive(e.target.checked)} /> Refresh every 30 s</label>
       </div>
       <section className="cc-panel" aria-labelledby="thr-feed">
