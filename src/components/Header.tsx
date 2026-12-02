@@ -7,7 +7,7 @@ import { useAuth } from '../context/AuthContext';
 import { useNotification } from '../context/NotificationContext';
 import { motion, AnimatePresence } from 'motion/react';
 import { formatDistanceToNow } from 'date-fns';
-import { BrandEmblem, Wordmark } from '../brand/Brand';
+import { BrandLogo, Wordmark } from '../brand/Brand';
 
 interface HeaderProps {
   onToggleSidebar: () => void;
@@ -137,7 +137,7 @@ export const Header: React.FC<HeaderProps> = ({
 
         {/* 2. Brand Logo */}
         <div className="flex items-center gap-3 group cursor-pointer">
-          <BrandEmblem size={38} decorative className="group-hover:scale-105 transition-transform duration-300" />
+          <BrandLogo size={40} decorative className="group-hover:scale-105 transition-transform duration-300" />
           <div className="flex items-center gap-2">
             <Wordmark className="max-[359px]:hidden text-[16px] sm:text-[21px] !tracking-[0.04em] sm:!tracking-[0.06em] truncate" />
             <button

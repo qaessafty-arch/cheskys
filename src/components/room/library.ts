@@ -66,7 +66,8 @@ export function buildLibrary(mood: RoomMood): Room {
   }
   const ceiling = k.add(new THREE.PlaneGeometry(HALF * 2, HALF * 2), k.std(p.wall, { roughness: 1 }), 0, FLOOR_Y + HEIGHT, 0);
   ceiling.rotation.x = Math.PI / 2;
-  for (let x = -16; x <= 16; x += 8) k.box(0.7, 0.6, HALF * 2, woodMat, x, FLOOR_Y + HEIGHT - 0.3, 0); // beams
+  const beams: THREE.Object3D[] = [];
+  for (let x = -16; x <= 16; x += 8) beams.push(k.box(0.7, 0.6, HALF * 2, woodMat, x, FLOOR_Y + HEIGHT - 0.3, 0)); // beams
 
   // Arched window with a glowing sky, framed in stone between two columns
   const ww = 9;
@@ -199,6 +200,7 @@ export function buildLibrary(mood: RoomMood): Room {
     fog: new THREE.Fog(p.fog, 30, 70),
     background: new THREE.Color(p.fog),
     lighting: night ? { exposure: 0.9, key: '#fff5e8', keyIntensity: 1.7, env: 0.55 } : { exposure: 0.8, key: '#fff4e2', keyIntensity: 1.4, env: 0.5 },
+    overhead: [{ objects: [ceiling, ...beams], y: FLOOR_Y + HEIGHT - 0.6 }],
     dispose: k.dispose,
   };
 }

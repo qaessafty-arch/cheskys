@@ -199,6 +199,8 @@ interface SceneRefs {
   geometries: Map<string, PiecePart[]>;
   key: THREE.DirectionalLight;
   cameraPreset: CameraPreset;
+  /** The room's ceiling parts, hidden while the camera is above them. */
+  overhead: Room['overhead'] | null;
   invalidate: () => void;
   animations: { mesh: THREE.Object3D; from: THREE.Vector3; to: THREE.Vector3; start: number; duration: number; lift: number; remove?: boolean }[];
 }
@@ -317,7 +319,7 @@ export const SpatialBoard: React.FC<SpatialBoardProps> = ({
 
     let needsRender = true;
     const refs: SceneRefs = {
-      renderer, scene, camera, controls, board: null, overlays, materials, key, cameraPreset: DEFAULT_CAMERA,
+      renderer, scene, camera, controls, board: null, overlays, materials, key, cameraPreset: DEFAULT_CAMERA, overhead: null,
       pieces: new Map(), geometries: new Map(), animations: [],
       invalidate: () => { needsRender = true; },
     };
@@ -383,6 +385,17 @@ export const SpatialBoard: React.FC<SpatialBoardProps> = ({
         });
       }
       if (needsRender || moving) {
+        for (const oh of refs.overhead ?? []) {
+          let inWay = camera.position.y > oh.y;
+          if (inWay && oh.radius !== undefined) {
+            // where the line from the camera to the board crosses height y
+            const t = (camera.position.y - oh.y) / (camera.position.y - controls.target.y);
+            const x = camera.position.x + (controls.target.x - camera.position.x) * t;
+            const z = camera.position.z + (controls.target.z - camera.position.z) * t;
+            inWay = Math.hypot(x, z) < oh.radius;
+          }
+          for (const o of oh.objects) o.visible = !inWay;
+        }
         renderer.render(scene, camera);
         needsRender = false;
       }
@@ -460,9 +473,11 @@ export const SpatialBoard: React.FC<SpatialBoardProps> = ({
     refs.key.intensity = room.lighting.keyIntensity;
     refs.scene.environmentIntensity = room.lighting.env;
     refs.cameraPreset = room.camera ?? DEFAULT_CAMERA;
+    refs.overhead = room.overhead ?? null;
     refs.invalidate();
     return () => {
       refs.scene.remove(room.group);
+      refs.overhead = null;
       room.dispose();
     };
     // the studio backdrop takes the theme's colour; the other rooms ignore it
