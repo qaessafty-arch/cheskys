@@ -38,12 +38,48 @@ service cloud.firestore {
       return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
 
-    function isDeveloper() {
+    /* ---- Staff roles -------------------------------------------------------
+     * Super admin (developer): founders, the 'developer' token claim, or a staff
+     *   document with role 'developer' (granted only by a super admin).
+     * Admin: the admin email list, the 'admin' token claim, or staff role 'admin'.
+     *   Moderation only: no platform configuration, staff, sessions or exports.
+     * Moderator: staff role 'moderator'. Reports, warnings and chat limits.
+     * staff/{uid} is read with get(), one billed read per evaluation that needs it.
+     */
+    function hasStaffRole(role) {
+      let path = /databases/$(database)/documents/staff/$(request.auth.uid);
+      return request.auth != null && exists(path) && get(path).data.get('role', '') == role;
+    }
+
+    function isSuperAdmin() {
+      return isFounder()
+        || (isSignedIn() && request.auth.token.get('custom_role', '') == 'developer')
+        || hasStaffRole('developer');
+    }
+
+    function isAdmin() {
       return isSignedIn() && (
-        request.auth.token.get('role', '') == 'admin' ||
-        request.auth.token.get('custom_role', '') == 'developer' ||
-        isAdminAccount()
+        request.auth.token.get('role', '') == 'admin' || isAdminAccount() || hasStaffRole('admin')
       );
+    }
+
+    function isModerator() {
+      return hasStaffRole('moderator');
+    }
+
+    // Staff with moderation powers (super admins and admins). Kept under its old name
+    // because most collection rules below already use it.
+    function isDeveloper() {
+      return isSuperAdmin() || isAdmin();
+    }
+
+    function isAnyStaff() {
+      return isDeveloper() || isModerator();
+    }
+
+    // Signed in (or re-authenticated) within the last 15 minutes.
+    function recentSignIn() {
+      return isSignedIn() && request.auth.token.auth_time * 1000 > request.time.toMillis() - 900000;
     }
 
     // Admin accounts, matching ADMIN_EMAILS in src/context/AuthContext.tsx.
@@ -61,7 +97,7 @@ service cloud.firestore {
     }
 
     function isPrivileged() {
-      return isDeveloper() || isFounder();
+      return isSuperAdmin();
     }
 
     function isOwnerOf(targetUid) {
@@ -92,10 +128,138 @@ service cloud.firestore {
         && r.get('appeal', {}).get('status', '') != 'accepted';
     }
 
+    function myProfilePath() {
+      return /databases/$(database)/documents/users/$(request.auth.uid);
+    }
+
+    // A staff member ended this account's sessions after it signed in: no writes
+    // until the player signs in again (auth_time is the original sign-in, in seconds).
+    function sessionRevoked(p) {
+      let at = p.get('sessionsRevokedAt', null);
+      return at is timestamp && request.auth.token.auth_time * 1000 < at.toMillis();
+    }
+
     function isRestricted() {
       return isSignedIn()
-        && exists(/databases/$(database)/documents/users/$(uid()))
-        && restrictionIsActive(get(/databases/$(database)/documents/users/$(uid())).data.get('restriction', null));
+        && exists(myProfilePath())
+        && (restrictionIsActive(get(myProfilePath()).data.get('restriction', null))
+          || sessionRevoked(get(myProfilePath()).data));
+    }
+
+    // A 'limit' restriction stops only the listed parts: chat, matchmaking, tournaments, friends.
+    function limitIsActive(r, scope) {
+      return r != null && r.get('type', '') == 'limit' && scope in r.get('scopes', [])
+        && (r.get('expiresAtMs', null) == null || request.time.toMillis() < r.get('expiresAtMs', 0))
+        && r.get('appeal', {}).get('status', '') != 'accepted';
+    }
+
+    function blockedFrom(scope) {
+      return isRestricted()
+        || (isSignedIn() && exists(myProfilePath())
+          && limitIsActive(get(myProfilePath()).data.get('restriction', null), scope));
+    }
+
+    function isValidRestriction(r) {
+      return r == null || (
+        r is map
+        && r.keys().hasOnly(['type', 'category', 'reason', 'issuedAt', 'expiresAt', 'expiresAtMs', 'appeal', 'scopes', 'issuedBy'])
+        && r.get('type', '') in ['warning', 'suspension', 'ban', 'limit']
+        && r.get('reason', '') is string && r.get('reason', '').size() <= 300
+        && r.get('issuedAt', '') is string
+        && (r.get('expiresAtMs', null) == null || r.get('expiresAtMs', null) is int)
+        && (r.get('type', '') != 'limit'
+          || (r.get('scopes', []) is list && r.get('scopes', []).size() > 0
+            && r.get('scopes', []).hasOnly(['chat', 'matchmaking', 'tournaments', 'friends'])))
+      );
+    }
+
+    /* ---- Platform switches (system_configs/platform) -------------------------
+     * A switch set to false stops new activity of that kind for players; staff are
+     * not affected. Nothing is deleted, and games already running continue.
+     * Costs one billed read on each guarded write. */
+    function platformPath() {
+      return /databases/$(database)/documents/system_configs/platform;
+    }
+
+    function switchOn(name) {
+      return !exists(platformPath()) || get(platformPath()).data.get(['switches', name], true) != false;
+    }
+
+    function featureOpen(name) {
+      return switchOn(name) || isAnyStaff();
+    }
+
+    // Signed-out visitors (guests) may write only while guest access is on.
+    function guestOk() {
+      return request.auth != null || switchOn('guestAccess');
+    }
+
+    /* ---- Audit link ------------------------------------------------------------
+     * Privileged writes carry auditId, and the same batch must create that
+     * admin_audit entry (new, by this user, about this target). An entry cannot be
+     * reused, edited or deleted, so no privileged change happens without a record. */
+    function auditLinked(target) {
+      let id = incoming().get('auditId', '');
+      return id is string && id.size() > 0 && id.size() <= 64
+        && !exists(/databases/$(database)/documents/admin_audit/$(id))
+        && existsAfter(/databases/$(database)/documents/admin_audit/$(id))
+        && getAfter(/databases/$(database)/documents/admin_audit/$(id)).data.actorUid == request.auth.uid
+        && getAfter(/databases/$(database)/documents/admin_audit/$(id)).data.target == target;
+    }
+
+    function actorRoleMatches(role) {
+      return (role == 'super_admin' && isSuperAdmin())
+        || (role == 'admin' && isAdmin())
+        || (role == 'moderator' && isModerator());
+    }
+
+    function isValidAudit(id, d) {
+      return d.keys().hasAll(['actorUid', 'actorRole', 'action', 'category', 'target', 'at', 'result', 'correlationId'])
+        && d.keys().hasOnly(['actorUid', 'actorEmail', 'actorRole', 'action', 'category', 'target', 'targetLabel',
+          'reason', 'before', 'after', 'at', 'result', 'correlationId', 'details'])
+        && d.actorUid == request.auth.uid
+        && d.get('actorEmail', '') == request.auth.token.get('email', '')
+        && actorRoleMatches(d.actorRole)
+        && d.at == request.time
+        && d.correlationId == id
+        && d.action is string && d.action.size() > 0 && d.action.size() <= 80
+        && d.category in ['config', 'moderation', 'session', 'export', 'emergency', 'staff', 'security', 'backup', 'incident']
+        && d.target is string && d.target.size() > 0 && d.target.size() <= 200
+        && d.get('targetLabel', '') is string && d.get('targetLabel', '').size() <= 200
+        && d.get('reason', '') is string && d.get('reason', '').size() <= 1000
+        && d.result == 'ok';
+    }
+
+    // What admins and moderators may change on another player's profile.
+    function moderatorMayApply(r) {
+      return r == null || r.get('type', '') == 'warning'
+        || (r.get('type', '') == 'limit' && r.get('scopes', []).hasOnly(['chat']));
+    }
+
+    function isModerationWrite(target) {
+      return incoming().diff(existing()).affectedKeys().hasOnly(['restriction', 'auditId', 'restrictionAppeal'])
+        && isValidRestriction(incoming().get('restriction', null))
+        && auditLinked('users/' + target)
+        && (isDeveloper() || (isModerator()
+          && moderatorMayApply(incoming().get('restriction', null))
+          && moderatorMayApply(existing().get('restriction', null))));
+    }
+
+    function isValidPlatformConfig(d) {
+      return d.keys().hasOnly(['version', 'switches', 'panels', 'modes', 'announcement', 'limits', 'security',
+          'emergency', 'updatedAt', 'updatedBy', 'auditId', 'reason'])
+        && d.version is int
+        && d.version == (resource == null ? 0 : resource.data.get('version', 0)) + 1
+        && existsAfter(/databases/$(database)/documents/config_history/$(string(d.version)))
+        && d.switches is map && d.panels is map && d.modes is map && d.limits is map
+        && d.switches.keys().hasOnly(['matchmaking', 'onlinePlay', 'tournaments', 'chat', 'friendRequests',
+          'registration', 'guestAccess', 'notifications'])
+        && d.announcement is map
+        && d.announcement.get('text', '') is string && d.announcement.get('text', '').size() <= 500
+        && d.updatedBy == request.auth.uid && d.updatedAt == request.time
+        // Entering or leaving emergency mode needs a fresh sign-in.
+        && (d.get(['emergency', 'active'], false) == (resource == null ? false : resource.data.get(['emergency', 'active'], false))
+          || recentSignIn());
     }
 
     // Writes a restricted player may still make to their own profile.
@@ -148,7 +312,8 @@ service cloud.firestore {
     function keepsPrivilegedFields() {
       return fieldUnchanged('role') && fieldUnchanged('isDeveloper')
         && fieldUnchanged('badgeNumber') && fieldUnchanged('isSample')
-        && fieldUnchanged('restriction');
+        && fieldUnchanged('restriction') && fieldUnchanged('sessionsRevokedAt')
+        && fieldUnchanged('auditId');
     }
 
     function isValidNewProfileStats(data) {
@@ -206,10 +371,20 @@ service cloud.firestore {
     match /users/{userId} {
       allow read: if isSignedIn();
       allow create: if isOwnerOf(userId) && isValidUserProfile(incoming())
-        && (isPrivileged() || (isGoogleAccount() && isValidNewProfileStats(incoming())));
-      allow update: if isOwnerOf(userId) && isValidUserProfile(incoming())
-        && (isPrivileged() || (keepsPrivilegedFields() && isValidStatUpdate()
-          && isValidAppealField() && (!isRestricted() || onlyRestrictionSafeKeys())));
+        && (isPrivileged() || (isGoogleAccount() && isValidNewProfileStats(incoming())
+          && switchOn('registration')));
+      allow update: if isSignedIn() && isValidUserProfile(incoming()) && (
+        // Super admins: anything on their own profile; on another's, with an audit entry,
+        // and ending someone's sessions needs a recent sign-in.
+        (isSuperAdmin() && isValidRestriction(incoming().get('restriction', null))
+          && (uid() == userId || (auditLinked('users/' + userId)
+            && (fieldUnchanged('sessionsRevokedAt') || recentSignIn()))))
+        // The player: own stats within limits, never privileged fields.
+        || (uid() == userId && keepsPrivilegedFields() && isValidStatUpdate()
+          && isValidAppealField() && (!isRestricted() || onlyRestrictionSafeKeys()))
+        // Admins and moderators: restrictions only, always audited.
+        || (uid() != userId && isModerationWrite(userId))
+      );
       allow delete: if false;
 
       match /friends/{friendId} {
@@ -221,7 +396,7 @@ service cloud.firestore {
 
       match /notifications/{notificationId} {
         allow read: if isOwnerOf(userId);
-        allow create: if isSignedIn();
+        allow create: if isSignedIn() && featureOpen('notifications');
         allow update: if isOwnerOf(userId);
         allow delete: if isOwnerOf(userId);
       }
@@ -237,7 +412,7 @@ service cloud.firestore {
       allow get: if isSignedIn() && (resource == null || resource.data.fromUserId == uid() || resource.data.toUserId == uid() || isDeveloper());
       allow list: if isSignedIn() && (resource.data.fromUserId == uid() || resource.data.toUserId == uid() || isDeveloper());
       // Only to a real player who has not blocked you, under the id "<from>_<to>".
-      allow create: if isSignedIn() && !isRestricted()
+      allow create: if isSignedIn() && !blockedFrom('friends') && featureOpen('friendRequests')
         && incoming().fromUserId == uid()
         && incoming().toUserId is string && incoming().toUserId != uid()
         && requestId == uid() + '_' + incoming().toUserId
@@ -262,7 +437,7 @@ service cloud.firestore {
         let hostId = resource.data.get('hostId', '');
         let whiteRawId = resource.data.get('whiteId', '');
         let blackRawId = resource.data.get('blackId', '');
-        return isOwnerOf(whiteId) || isOwnerOf(blackId) || isOwnerOf(guestId) || isOwnerOf(hostId) || isOwnerOf(whiteRawId) || isOwnerOf(blackRawId);
+        return (isSignedIn() && uid() in [whiteId, blackId, guestId, hostId, whiteRawId, blackRawId]) || isDeveloper();
       }
 
       function isNewMatchPlayer() {
@@ -280,12 +455,12 @@ service cloud.firestore {
         let incomingBlack = incoming().get(['blackPlayer', 'uid'], '');
         let incomingWhite = incoming().get(['whitePlayer', 'uid'], '');
         return (resource.data.status in ['waiting', 'ready']) && (
-          isOwnerOf(incomingGuest) || isOwnerOf(incomingBlack) || isOwnerOf(incomingWhite)
+          (isSignedIn() && uid() in [incomingGuest, incomingBlack, incomingWhite]) || isDeveloper()
         );
       }
 
       allow read: if true; // Allow spectators to watch live matches
-      allow create: if (isSignedIn() || request.auth == null) && !isRestricted() && isValidOnlineMatch(incoming());
+      allow create: if guestOk() && !blockedFrom('matchmaking') && featureOpen('onlinePlay') && isValidOnlineMatch(incoming());
       allow update: if !isRestricted() && (
         request.auth == null ||
         isMatchPlayer() ||
@@ -297,7 +472,7 @@ service cloud.firestore {
 
       match /chat/{messageId} {
         allow read: if true;
-        allow create: if (isSignedIn() || request.auth == null) && !isRestricted();
+        allow create: if guestOk() && !blockedFrom('chat') && featureOpen('chat');
       }
 
       match /typing/{typingUserId} {
@@ -308,8 +483,8 @@ service cloud.firestore {
 
     match /tournaments/{tournamentId} {
       allow read: if true;
-      allow create: if isSignedIn();
-      allow update: if isSignedIn(); // Simplified for now to allow joining
+      allow create: if isSignedIn() && !blockedFrom('tournaments') && featureOpen('tournaments');
+      allow update: if isSignedIn() && !blockedFrom('tournaments') && featureOpen('tournaments'); // joining
       allow delete: if isDeveloper() || isOwnerOf(resource.data.creatorId);
     }
 
@@ -330,12 +505,12 @@ service cloud.firestore {
       }
 
       allow read: if isMember() || isDeveloper();
-      allow create, update: if isMember() && areFriends() && !isRestricted();
+      allow create, update: if isMember() && areFriends() && !blockedFrom('chat') && featureOpen('chat');
       allow delete: if isDeveloper();
 
       match /messages/{messageId} {
         allow read: if isMember() || isDeveloper();
-        allow create: if isMember() && areFriends() && !isRestricted() && incoming().senderId == uid() && isValidDirectMessage(incoming());
+        allow create: if isMember() && areFriends() && !blockedFrom('chat') && featureOpen('chat') && incoming().senderId == uid() && isValidDirectMessage(incoming());
         // Answering a game challenge only changes its status.
         allow update: if isMember() && incoming().diff(existing()).affectedKeys().hasOnly(['challengeData']);
       }
@@ -348,7 +523,8 @@ service cloud.firestore {
 
     match /matchmaking_queue/{ticketId} {
       allow read, list: if true;
-      allow create: if (isSignedIn() || request.auth == null) && !isRestricted() && incoming().status == 'waiting';
+      allow create: if guestOk() && !blockedFrom('matchmaking')
+        && featureOpen('matchmaking') && featureOpen('onlinePlay') && incoming().status == 'waiting';
       allow update: if (isSignedIn() || request.auth == null) && !isRestricted() && (
         isOwnerOf(existing().player.uid) ||
         (existing().status == 'waiting' && incoming().status == 'matched') ||
@@ -373,8 +549,9 @@ service cloud.firestore {
 
     match /feedbacks/{feedbackId} {
       allow create: if true;
-      allow read: if isDeveloper() || (isSignedIn() && resource.data.userId == uid());
-      allow update, delete: if isDeveloper();
+      allow read: if isAnyStaff() || (isSignedIn() && resource.data.userId == uid());
+      allow update: if isAnyStaff();
+      allow delete: if isSuperAdmin();
     }
 
     match /announcements/{announcementId} {
@@ -384,15 +561,121 @@ service cloud.firestore {
 
     match /system_health/{docId} {
       allow read: if true;
-      allow write: if true;
+      allow write: if false; // the app only reads it; anyone could write here before
     }
 
     match /system_configs/{configId} {
       // Allow everyone to read essential public configurations
       // 'maintenance' is public so players can be shown the maintenance screen.
-      allow read: if configId in ['aboutUs', 'stickers', 'maintenance'] || isDeveloper();
-      // Only developers can write system configurations
-      allow write: if isDeveloper();
+      allow read: if configId in ['aboutUs', 'stickers', 'maintenance', 'platform'] || isDeveloper();
+      // Platform switches and maintenance: super admins only, audited, versioned.
+      allow write: if (configId == 'platform' && isSuperAdmin()
+          && auditLinked('system_configs/platform') && isValidPlatformConfig(incoming()))
+        || (configId == 'maintenance' && isSuperAdmin() && auditLinked('system_configs/maintenance'))
+        // Page content (About Us, stickers): staff.
+        || (!(configId in ['platform', 'maintenance']) && isDeveloper());
+    }
+
+    /* ---------------------------------------------------------------- *
+     * Developer command center
+     * ---------------------------------------------------------------- */
+
+    // Append-only record of privileged actions. Nobody can edit or delete an entry
+    // through the app (Firebase console and Admin SDK access are outside these rules).
+    match /admin_audit/{auditId} {
+      allow read: if isSuperAdmin() || (isAnyStaff() && resource.data.actorUid == request.auth.uid);
+      allow create: if isAnyStaff() && isValidAudit(auditId, incoming());
+      allow update, delete: if false;
+    }
+
+    // Every saved platform configuration, for history and rollback.
+    match /config_history/{version} {
+      allow read: if isSuperAdmin();
+      allow create: if isSuperAdmin() && auditLinked('system_configs/platform')
+        && incoming().version is int && string(incoming().version) == version
+        && incoming().savedBy == request.auth.uid && incoming().savedAt == request.time
+        && incoming().config is map;
+      allow update, delete: if false;
+    }
+
+    // Who is staff. Founders are not listed here; they are always super admins.
+    match /staff/{staffUid} {
+      allow read: if isSignedIn() && (request.auth.uid == staffUid || isAnyStaff());
+      allow create, update: if isSuperAdmin() && recentSignIn()
+        && incoming().keys().hasOnly(['uid', 'role', 'displayName', 'grantedBy', 'grantedAt', 'auditId'])
+        && incoming().uid == staffUid
+        && incoming().role in ['developer', 'admin', 'moderator', 'none']
+        && incoming().grantedBy == request.auth.uid && incoming().grantedAt == request.time
+        && auditLinked('staff/' + staffUid);
+      allow delete: if false;
+    }
+
+    // Sanction history: warnings, suspensions, bans, limits, lifts, appeal decisions,
+    // session revocations and internal notes. Staff only; never edited.
+    match /moderation_events/{eventId} {
+      allow read: if isAnyStaff();
+      allow create: if isAnyStaff()
+        && incoming().actorUid == request.auth.uid && incoming().at == request.time
+        && incoming().targetUid is string && incoming().targetUid.size() <= 128
+        && incoming().action in ['warn', 'suspend', 'ban', 'limit', 'lift', 'appeal_accept', 'appeal_reject',
+          'note', 'revoke_sessions', 'investigate', 'close_investigation']
+        && incoming().get('note', '') is string && incoming().get('note', '').size() <= 2000
+        && auditLinked('users/' + incoming().targetUid);
+      allow update, delete: if false;
+    }
+
+    // Accounts under investigation (no restriction implied). Staff only.
+    match /investigations/{targetUid} {
+      allow read: if isAnyStaff();
+      allow create, update: if isDeveloper() && auditLinked('users/' + targetUid)
+        && incoming().status in ['open', 'closed'] && incoming().updatedBy == request.auth.uid
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // Review status of security findings (open, investigating, false positive, resolved).
+    match /security_reviews/{findingId} {
+      allow read: if isAnyStaff();
+      allow create, update: if isAnyStaff() && auditLinked('security_reviews/' + findingId)
+        && incoming().status in ['open', 'investigating', 'false_positive', 'resolved']
+        && incoming().updatedBy == request.auth.uid && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // Reports sent by the app itself (low trust). At most one per player per minute:
+    // the id is "<uid>_<minute>".
+    match /security_events/{eventId} {
+      allow read: if isAnyStaff();
+      allow create: if isSignedIn()
+        && eventId in [request.auth.uid + '_' + string(request.time.toMillis() / 60000),
+                       request.auth.uid + '_' + string(request.time.toMillis() / 60000 - 1),
+                       request.auth.uid + '_' + string(request.time.toMillis() / 60000 + 1)]
+        && incoming().keys().hasOnly(['reporterUid', 'kind', 'detail', 'page', 'at'])
+        && incoming().reporterUid == request.auth.uid && incoming().at == request.time
+        && incoming().kind in ['permission_denied', 'admin_route_denied', 'client_error_burst']
+        && incoming().get('detail', '') is string && incoming().get('detail', '').size() <= 500
+        && incoming().get('page', '') is string && incoming().get('page', '').size() <= 200;
+      allow update, delete: if false;
+    }
+
+    // Incidents opened from the emergency panel, with their timeline.
+    match /incidents/{incidentId} {
+      allow read: if isAnyStaff();
+      allow create, update: if isDeveloper() && auditLinked('incidents/' + incidentId)
+        && incoming().status in ['open', 'mitigating', 'resolved']
+        && incoming().severity in ['critical', 'high', 'medium', 'low']
+        && incoming().updatedBy == request.auth.uid && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // A record of every data export (the file itself stays on the developer's device).
+    match /export_jobs/{jobId} {
+      allow read: if isSuperAdmin();
+      allow create: if isSuperAdmin() && auditLinked('export_jobs/' + jobId)
+        && incoming().createdBy == request.auth.uid && incoming().createdAt == request.time
+        && incoming().sha256 is string && incoming().sha256.size() == 64
+        && incoming().rows is int && incoming().bytes is int;
+      allow update, delete: if false;
     }
 
     // Private Rooms - accessible to authenticated users & guest challenges
@@ -415,7 +698,7 @@ service cloud.firestore {
       }
 
       allow read: if true;
-      allow create: if (isSignedIn() || request.auth == null) && !isRestricted();
+      allow create: if guestOk() && !blockedFrom('matchmaking') && featureOpen('onlinePlay');
       allow update: if !isRestricted() && (
         request.auth == null ||
         (isSignedIn() && (
@@ -440,12 +723,12 @@ service cloud.firestore {
 
       match /chat/{chatId} {
         allow read: if true;
-        allow write: if !isRestricted();
+        allow write: if guestOk() && !blockedFrom('chat') && featureOpen('chat');
       }
 
       match /messages/{messageId} {
         allow read: if true;
-        allow write: if !isRestricted();
+        allow write: if guestOk() && !blockedFrom('chat') && featureOpen('chat');
       }
     }
 

@@ -14,8 +14,10 @@ import { Analytics } from '@vercel/analytics/react';
 import { MotionConfig } from 'motion/react';
 import { appBase, resolveRoute } from './system/routes';
 import { AccountGate } from './system/AccountGate';
+import { PlatformProvider } from './system/PlatformProvider';
 
 const SystemRoute = lazy(() => import('./system/SystemRoute'));
+const CommandCenterRoute = lazy(() => import('./admin/ui/CommandCenterRoute'));
 
 // Development only: ?__crash=render throws once inside the app, ?__crash=update
 // simulates a chunk removed by a deploy. Lets tests exercise the crash pages.
@@ -75,6 +77,19 @@ if (import.meta.env.DEV && window.location.pathname.endsWith('/__states')) {
   // Development-only gallery of every system state (removed from production builds).
   const StatesGallery = lazy(() => import('./system/StatesGallery'));
   root.render(<Suspense fallback={null}><StatesGallery /></Suspense>);
+} else if (route.kind === 'developer') {
+  // Developer command center: its own screen with only the sign-in provider.
+  root.render(
+    <StrictMode>
+      <ErrorBoundary>
+        <AuthProvider>
+          <Suspense fallback={null}>
+            <CommandCenterRoute base={APP_BASE} />
+          </Suspense>
+        </AuthProvider>
+      </ErrorBoundary>
+    </StrictMode>,
+  );
 } else if (route.kind === 'system') {
   root.render(
     <StrictMode>
@@ -96,9 +111,11 @@ if (import.meta.env.DEV && window.location.pathname.endsWith('/__states')) {
                 {import.meta.env.DEV && <DevCrash />}
                 {/* Animations stand down for people who ask their device for reduced motion */}
                 <MotionConfig reducedMotion="user">
-                  <AccountGate>
-                    <App />
-                  </AccountGate>
+                  <PlatformProvider>
+                    <AccountGate>
+                      <App />
+                    </AccountGate>
+                  </PlatformProvider>
                 </MotionConfig>
                 <Toaster richColors position="top-center" expand={true} />
                 <Analytics />

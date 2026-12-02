@@ -65,6 +65,10 @@ export default defineConfig(({ mode }) => ({
   },
   // Ensure WebSocket errors are suppressed by defining the environment
   define: {
-    'process.env.NODE_ENV': JSON.stringify(mode)
+    'process.env.NODE_ENV': JSON.stringify(mode),
+    // Deployment version shown in the developer command center. Vercel and GitHub
+    // Actions provide the commit; local builds say "local build".
+    'import.meta.env.VITE_BUILD_COMMIT': JSON.stringify((process.env.VERCEL_GIT_COMMIT_SHA || process.env.GITHUB_SHA || '').slice(0, 12)),
+    'import.meta.env.VITE_BUILD_TIME': JSON.stringify(mode === 'production' ? new Date().toISOString() : ''),
   }
 }));

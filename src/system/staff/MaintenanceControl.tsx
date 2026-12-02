@@ -1,11 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { useAuth } from '../../context/AuthContext';
+import { useStaffActor } from '../../admin/useStaffActor';
 import { MAINTENANCE_OFF, setMaintenance, subscribeMaintenance, type MaintenanceInfo } from '../maintenance';
 import { classifyError, ERROR_MESSAGES } from '../errors';
 
 /** Staff switch for the maintenance screen (system_configs/maintenance). */
 export const MaintenanceControl: React.FC = () => {
-  const { user, profile } = useAuth();
+  const { actor, loading } = useStaffActor();
   const [live, setLive] = useState<MaintenanceInfo>(MAINTENANCE_OFF);
   const [message, setMessage] = useState('');
   const [endsAt, setEndsAt] = useState('');
@@ -19,7 +19,8 @@ export const MaintenanceControl: React.FC = () => {
     try {
       const end = endsAt ? new Date(endsAt) : null;
       if (end && !(end.getTime() > Date.now())) throw Object.assign(new Error('End time must be in the future.'), { code: 'invalid' });
-      await setMaintenance({ enabled, message, endsAt: end ? end.toISOString() : null }, user?.uid || profile?.uid || 'staff');
+      if (!actor || actor.role !== 'super_admin') throw Object.assign(new Error('Only developers (super admins) can switch maintenance mode.'), { code: 'invalid' });
+      await setMaintenance({ enabled, message, endsAt: end ? end.toISOString() : null }, actor, 'Developer console', live);
       setStatus(enabled ? 'Maintenance mode is on. Players now see the maintenance screen.' : 'Maintenance mode is off.');
     } catch (err: any) {
       setStatus(err?.code === 'invalid' ? err.message : ERROR_MESSAGES[classifyError(err)]);
@@ -30,6 +31,7 @@ export const MaintenanceControl: React.FC = () => {
   return (
     <section aria-label="Site status" className="p-4 rounded-2xl border border-amber-500/30 bg-amber-500/5 space-y-3">
       <h4 className="text-xs font-black uppercase tracking-wider text-amber-300">Maintenance mode</h4>
+      {!loading && actor?.role !== 'super_admin' && <p className="text-xs text-amber-200">Only developers (super admins) can change this. Changes are recorded in the audit log.</p>}
       <p className="text-xs text-slate-300">Now: <strong>{live.enabled ? 'ON' : 'off'}</strong>{live.enabled && live.message ? ` — ${live.message}` : ''}. Staff keep full access while it is on.</p>
       <textarea className={field} rows={2} maxLength={500} placeholder="Message for players (optional)" value={message} onChange={e => setMessage(e.target.value)} aria-label="Message for players" />
       <label className="block text-xs text-slate-400">Expected end (optional; only shown if set)

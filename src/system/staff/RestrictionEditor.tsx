@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { doc, updateDoc } from 'firebase/firestore';
-import { db } from '../../utils/firebase';
+import { useStaffActor } from '../../admin/useStaffActor';
+import { applySanction, decideAppeal, liftRestriction, toPlayer } from '../../admin/moderation';
 import { CATEGORY_LABELS, restrictionStatus, type AccountRestriction, type RestrictionCategory, type RestrictionType } from '../restrictions';
 import { classifyError, ERROR_MESSAGES } from '../errors';
 
@@ -32,32 +32,30 @@ export const RestrictionEditor: React.FC<{ target: Target; onDone: (message: str
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const { actor } = useStaffActor();
+  const player = toPlayer(target.uid, target as Record<string, any>);
 
-  const write = async (restriction: AccountRestriction | null, message: string) => {
+  // Same audited actions as the command center; the rules refuse them without an audit entry.
+  const run = async (action: () => Promise<void>, message: string) => {
     setBusy(true); setError('');
     try {
-      await updateDoc(doc(db, 'users', target.uid), { restriction });
+      if (!actor) throw Object.assign(new Error('Sign in with a staff account to moderate.'), { code: 'permission-denied' });
+      await action();
       onDone(message);
-    } catch (err) {
-      setError(ERROR_MESSAGES[classifyError(err)]);
+    } catch (err: any) {
+      setError(err?.code === 'invalid' ? err.message : ERROR_MESSAGES[classifyError(err)]);
     } finally { setBusy(false); }
   };
 
   const apply = () => {
-    const ms = type === 'warning' ? null : DURATIONS[duration].ms;
-    const issued = Date.now();
-    const r: AccountRestriction & { expiresAtMs: number | null } = {
-      type, category, reason: reason.trim(), issuedAt: new Date(issued).toISOString(),
-      expiresAt: ms === null ? null : new Date(issued + ms).toISOString(),
-      expiresAtMs: ms === null ? null : issued + ms,
-    };
-    void write(r, `${type} applied to ${target.displayName || target.uid}`);
+    if (type === 'limit') return;
+    void run(() => applySanction(actor!, player, { type, category, reason, durationMs: type === 'warning' ? null : DURATIONS[duration].ms }),
+      `${type} applied to ${target.displayName || target.uid}`);
   };
 
   const decide = (status: 'accepted' | 'rejected') => {
     if (!target.restriction) return;
-    void write({ ...target.restriction, appeal: { status, decidedAt: new Date().toISOString(), ...(note.trim() ? { note: note.trim() } : {}) } },
-      `Appeal ${status} for ${target.displayName || target.uid}`);
+    void run(() => decideAppeal(actor!, player, status, note), `Appeal ${status} for ${target.displayName || target.uid}`);
   };
 
   const appealPending = !!target.restrictionAppeal && current.kind !== 'none' && !target.restriction?.appeal;
@@ -97,7 +95,7 @@ export const RestrictionEditor: React.FC<{ target: Target; onDone: (message: str
       <div className="flex flex-wrap gap-2">
         <button type="button" disabled={busy || reason.trim().length < 5} onClick={apply} className="px-3 py-1.5 rounded-xl bg-red-600 text-white text-xs font-bold disabled:opacity-50">Apply {type}</button>
         {current.kind !== 'none' && (
-          <button type="button" disabled={busy} onClick={() => void write(null, `Restriction lifted for ${target.displayName || target.uid}`)} className="px-3 py-1.5 rounded-xl bg-white/10 text-white text-xs font-bold">Lift restriction</button>
+          <button type="button" disabled={busy} onClick={() => void run(() => liftRestriction(actor!, player, 'Lifted in the developer console'), `Restriction lifted for ${target.displayName || target.uid}`)} className="px-3 py-1.5 rounded-xl bg-white/10 text-white text-xs font-bold">Lift restriction</button>
         )}
       </div>
     </section>

@@ -1,4 +1,4 @@
-import { doc, onSnapshot, serverTimestamp, setDoc } from 'firebase/firestore';
+import { doc, onSnapshot, serverTimestamp } from 'firebase/firestore';
 import { db } from '../utils/firebase';
 
 /**
@@ -33,12 +33,28 @@ export function subscribeMaintenance(callback: (info: MaintenanceInfo) => void):
   );
 }
 
-export async function setMaintenance(info: { enabled: boolean; message?: string; endsAt?: string | null }, by: string) {
-  await setDoc(doc(db, 'system_configs', 'maintenance'), {
-    enabled: info.enabled,
-    message: info.message?.trim() || null,
-    endsAt: info.endsAt || null,
-    updatedBy: by,
-    updatedAt: serverTimestamp(),
+/**
+ * Turns maintenance on or off. Super admins only (firestore.rules), and the write
+ * carries an audit entry in the same batch.
+ */
+export async function setMaintenance(
+  info: { enabled: boolean; message?: string; endsAt?: string | null },
+  actor: import('../admin/audit').Actor,
+  reason: string,
+  before: MaintenanceInfo | null = null,
+) {
+  const { auditedBatch } = await import('../admin/audit');
+  await auditedBatch(actor, {
+    action: info.enabled ? 'maintenance.on' : 'maintenance.off', category: 'config', target: 'system_configs/maintenance',
+    targetLabel: 'Maintenance mode', reason, before, after: info,
+  }, (batch, auditId) => {
+    batch.set(doc(db, 'system_configs', 'maintenance'), {
+      enabled: info.enabled,
+      message: info.message?.trim() || null,
+      endsAt: info.endsAt || null,
+      updatedBy: actor.uid,
+      updatedAt: serverTimestamp(),
+      auditId,
+    });
   });
 }

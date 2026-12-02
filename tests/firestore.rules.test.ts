@@ -5,7 +5,9 @@
  */
 import { readFileSync } from 'node:fs';
 import { assertFails, assertSucceeds, initializeTestEnvironment, RulesTestEnvironment } from '@firebase/rules-unit-testing';
-import { deleteDoc, doc, getDoc, getDocs, collection, setDoc, updateDoc } from 'firebase/firestore';
+import { deleteDoc, doc, getDoc, getDocs, collection, setDoc, updateDoc, writeBatch, serverTimestamp } from 'firebase/firestore';
+// The test contexts return the compat Firestore type; the modular functions accept it at runtime.
+type Firestore = any;
 
 const [host, port] = (process.env.FIRESTORE_EMULATOR_HOST || '127.0.0.1:8085').split(':');
 
@@ -105,7 +107,7 @@ async function main() {
   await check('player cannot read others\' feedback', () => assertFails(getDoc(doc(bob, 'feedbacks/f1'))));
   await check('player cannot resolve feedback', () => assertFails(updateDoc(doc(bob, 'feedbacks/f1'), { status: 'resolved' })));
   await check('unverified admin email gets no rights', () => assertFails(updateDoc(doc(unverifiedAdmin, 'feedbacks/f1'), { status: 'reviewed' })));
-  await check('admin deletes feedback', () => assertSucceeds(deleteDoc(doc(admin, 'feedbacks/f1'))));
+  await check('admin cannot delete feedback (developer only)', () => assertFails(deleteDoc(doc(admin, 'feedbacks/f1'))));
 
 
   // Account restrictions: staff-only field, enforced on chat, requests, rooms and online play.
@@ -142,11 +144,153 @@ async function main() {
   await check('player: cannot restrict themselves or edit it', () => assertFails(updateDoc(doc(as('warned1'), 'users/warned1'), { restriction: { ...reason, type: 'warning', reason: 'edited' } })));
   await check('new profile cannot carry a restriction', () => assertFails(setDoc(doc(as('newbie'), 'users/newbie'), { ...profile('newbie'), restriction: { type: 'warning' } })));
   await check('banned: can still send feedback (appeal inbox)', () => assertSucceeds(setDoc(doc(as('banned1'), 'feedbacks/appeal1'), { userId: 'banned1', message: 'appeal' })));
-  await check('admin can restrict a player', () => assertSucceeds(updateDoc(doc(admin, 'users/bob'), { restriction: { ...reason, type: 'warning', expiresAt: null, expiresAtMs: null } })));
-  await check('admin can lift a restriction', () => assertSucceeds(updateDoc(doc(admin, 'users/bob'), { restriction: null })));
+  await check('admin cannot restrict without an audit entry', () => assertFails(updateDoc(doc(admin, 'users/bob'), { restriction: { ...reason, type: 'warning', expiresAt: null, expiresAtMs: null } })));
   await check('anyone can read maintenance status', () => assertSucceeds(getDoc(doc(env.unauthenticatedContext().firestore(), 'system_configs/maintenance'))));
   await check('only staff can set maintenance', () => assertFails(setDoc(doc(as('warned1'), 'system_configs/maintenance'), { enabled: true })));
-  await check('admin can set maintenance', () => assertSucceeds(setDoc(doc(admin, 'system_configs/maintenance'), { enabled: false })));
+  await check('admin cannot set maintenance (developer only)', () => assertFails(setDoc(doc(admin, 'system_configs/maintenance'), { enabled: false })));
+
+  /* ---------------- Developer command center ---------------- */
+  const nowSec = () => Math.floor(Date.now() / 1000);
+  const tok = (email: string, authAgoSec = 0): any => ({ firebase: { sign_in_provider: 'google.com' }, email, email_verified: true, auth_time: nowSec() - authAgoSec });
+  const founder = env.authenticatedContext('founder', tok('qaessafty@gmail.com')).firestore();
+  const founderStale = env.authenticatedContext('founder', tok('qaessafty@gmail.com', 3600)).firestore();
+  const helin = { uid: 'helin', email: 'stargirlllhelin@gmail.com', role: 'admin' };
+  const F = { uid: 'founder', email: 'qaessafty@gmail.com', role: 'super_admin' };
+  let n = 0;
+  type Actor = { uid: string; email: string; role: string };
+  const audited = (db: Firestore, actor: Actor, target: string, category: string, write: (b: ReturnType<typeof writeBatch>, id: string) => void, auditPatch: any = {}) => {
+    const id = `t${++n}_${Math.random().toString(36).slice(2, 8)}`;
+    const b = writeBatch(db);
+    b.set(doc(db, 'admin_audit', id), { actorUid: actor.uid, actorEmail: actor.email, actorRole: actor.role, action: 'test', category, target, reason: 'test', at: serverTimestamp(), result: 'ok', correlationId: id, ...auditPatch });
+    write(b, id);
+    return { id, commit: () => b.commit() };
+  };
+  const warn = { ...reason, type: 'warning', expiresAt: null, expiresAtMs: null };
+
+  // Audit-linked moderation.
+  await check('admin restricts with an audit entry', () => assertSucceeds(audited(admin, helin, 'users/bob', 'moderation', (b, id) => b.update(doc(admin, 'users/bob'), { restriction: warn, auditId: id })).commit()));
+  await check('audit must name the right target', () => assertFails(audited(admin, helin, 'users/carol', 'moderation', (b, id) => b.update(doc(admin, 'users/bob'), { restriction: null, auditId: id })).commit()));
+  await check('audit actor must be the signed-in user', () => assertFails(audited(admin, { ...helin, uid: 'someone' }, 'users/bob', 'moderation', (b, id) => b.update(doc(admin, 'users/bob'), { restriction: null, auditId: id })).commit()));
+  await check('audit role must be true', () => assertFails(audited(admin, { ...helin, role: 'super_admin' }, 'users/bob', 'moderation', (b, id) => b.update(doc(admin, 'users/bob'), { restriction: null, auditId: id })).commit()));
+  const first = audited(admin, helin, 'users/bob', 'moderation', (b, id) => b.update(doc(admin, 'users/bob'), { restriction: null, auditId: id }));
+  await check('admin lifts with an audit entry', () => assertSucceeds(first.commit()));
+  await check('an audit entry cannot be reused', () => assertFails(updateDoc(doc(admin, 'users/bob'), { restriction: warn, auditId: first.id })));
+  await check('admin cannot change roles', () => assertFails(audited(admin, helin, 'users/bob', 'moderation', (b, id) => b.update(doc(admin, 'users/bob'), { role: 'admin', auditId: id })).commit()));
+  await check('restriction shape is validated', () => assertFails(audited(admin, helin, 'users/bob', 'moderation', (b, id) => b.update(doc(admin, 'users/bob'), { restriction: { type: 'exile', reason: 'x', issuedAt: 'x' }, auditId: id })).commit()));
+
+  // Audit log is append-only and private.
+  await check('nobody can edit an audit entry', () => assertFails(updateDoc(doc(founder, `admin_audit/${first.id}`), { reason: 'changed' })));
+  await check('nobody can delete an audit entry', () => assertFails(deleteDoc(doc(founder, `admin_audit/${first.id}`))));
+  await check('founder reads any audit entry', () => assertSucceeds(getDoc(doc(founder, `admin_audit/${first.id}`))));
+  await check('admin reads own audit entry', () => assertSucceeds(getDoc(doc(admin, `admin_audit/${first.id}`))));
+  await check('player cannot read the audit log', () => assertFails(getDoc(doc(bob, `admin_audit/${first.id}`))));
+  await check('player cannot write the audit log', () => assertFails(setDoc(doc(bob, 'admin_audit/x1'), { actorUid: 'bob', actorRole: 'admin', action: 'x', category: 'config', target: 'x', at: serverTimestamp(), result: 'ok', correlationId: 'x1' })));
+
+  // Moderators: warnings and chat limits only.
+  await env.withSecurityRulesDisabled(async ctx => { await setDoc(doc(ctx.firestore(), 'staff/mod1'), { uid: 'mod1', role: 'moderator' }); await setDoc(doc(ctx.firestore(), 'staff/dev2'), { uid: 'dev2', role: 'developer' }); });
+  const mod = env.authenticatedContext('mod1', tok('mod1@example.com')).firestore();
+  const M = { uid: 'mod1', email: 'mod1@example.com', role: 'moderator' };
+  await check('moderator warns with audit', () => assertSucceeds(audited(mod, M, 'users/carol', 'moderation', (b, id) => b.update(doc(mod, 'users/carol'), { restriction: warn, auditId: id })).commit()));
+  await check('moderator limits chat with audit', () => assertSucceeds(audited(mod, M, 'users/carol', 'moderation', (b, id) => b.update(doc(mod, 'users/carol'), { restriction: { ...warn, type: 'limit', scopes: ['chat'], expiresAtMs: Date.now() + day }, auditId: id })).commit()));
+  await check('moderator cannot suspend', () => assertFails(audited(mod, M, 'users/carol', 'moderation', (b, id) => b.update(doc(mod, 'users/carol'), { restriction: { ...warn, type: 'suspension', expiresAtMs: Date.now() + day }, auditId: id })).commit()));
+  await check('moderator reads reports', () => assertSucceeds(getDocs(collection(mod, 'feedbacks'))));
+  await check('moderator cannot read config history', () => assertFails(getDocs(collection(mod, 'config_history'))));
+
+  // Scoped limit: chat blocked, matchmaking still open.
+  await check('chat-limited: cannot chat in a match', () => assertFails(setDoc(doc(as('carol'), 'online_matches/m1/chat/lim1'), { senderId: 'carol', text: 'hi' })));
+  await check('chat-limited: can still queue', () => assertSucceeds(setDoc(doc(as('carol'), 'matchmaking_queue/lim2'), { uid: 'carol', status: 'waiting' })));
+  await check('moderator lifts the limit', () => assertSucceeds(audited(mod, M, 'users/carol', 'moderation', (b, id) => b.update(doc(mod, 'users/carol'), { restriction: null, auditId: id })).commit()));
+
+  // Moderation history is append-only.
+  const ev = audited(admin, helin, 'users/bob', 'moderation', (b, id) => b.set(doc(admin, `moderation_events/ev_${id}`), { targetUid: 'bob', action: 'note', note: 'internal note', actorUid: 'helin', at: serverTimestamp(), auditId: id }));
+  await check('staff records a moderation event', () => assertSucceeds(ev.commit()));
+  await check('moderation events cannot be edited', () => assertFails(updateDoc(doc(admin, `moderation_events/ev_${ev.id}`), { note: 'rewritten' })));
+  await check('players cannot read moderation events', () => assertFails(getDocs(collection(bob, 'moderation_events'))));
+
+  // Maintenance and platform configuration: super admins, audited, versioned.
+  await check('founder sets maintenance with audit', () => assertSucceeds(audited(founder, F, 'system_configs/maintenance', 'config', (b, id) => b.set(doc(founder, 'system_configs/maintenance'), { enabled: false, message: '', endsAt: null, auditId: id })).commit()));
+  await check('founder cannot set maintenance without audit', () => assertFails(setDoc(doc(founder, 'system_configs/maintenance'), { enabled: true })));
+  const switches = (over: any = {}) => ({ matchmaking: true, onlinePlay: true, tournaments: true, chat: true, friendRequests: true, registration: true, guestAccess: true, notifications: true, ...over });
+  let version = 0;
+  const saveConfig = (db: Firestore, actor: Actor, uid: string, over: any = {}, opts: { version?: number; history?: boolean; emergency?: boolean } = {}) => {
+    const v = opts.version ?? version + 1;
+    const cfg = { version: v, switches: switches(over), panels: {}, modes: {}, limits: {}, announcement: { text: '', tone: 'info', active: false }, emergency: { active: !!opts.emergency }, updatedBy: uid, updatedAt: serverTimestamp(), reason: 'test' };
+    return audited(db, actor, 'system_configs/platform', 'config', (b, id) => {
+      b.set(doc(db, 'system_configs/platform'), { ...cfg, auditId: id });
+      if (opts.history !== false) b.set(doc(db, `config_history/${v}`), { version: v, config: { switches: cfg.switches }, savedBy: uid, savedAt: serverTimestamp(), auditId: id });
+    });
+  };
+  await check('admin cannot change platform switches', () => assertFails(saveConfig(admin, helin, 'helin').commit()));
+  await check('config change needs a history entry', () => assertFails(saveConfig(founder, F, 'founder', {}, { history: false }).commit()));
+  await check('config version must advance by one', () => assertFails(saveConfig(founder, F, 'founder', {}, { version: 5 }).commit()));
+  await check('founder saves config v1', async () => { await assertSucceeds(saveConfig(founder, F, 'founder').commit()); version = 1; });
+  await check('anyone reads the platform config', () => assertSucceeds(getDoc(doc(env.unauthenticatedContext().firestore(), 'system_configs/platform'))));
+  await check('config history cannot be rewritten', () => assertFails(updateDoc(doc(founder, 'config_history/1'), { config: {} })));
+
+  // Switches are enforced on the server.
+  const off = { matchmaking: false, chat: false, friendRequests: false, registration: false, guestAccess: false, tournaments: false, notifications: false };
+  await check('founder turns services off (v2)', async () => { await assertSucceeds(saveConfig(founder, F, 'founder', off).commit()); version = 2; });
+  await check('off: player cannot queue', () => assertFails(setDoc(doc(as('warned1'), 'matchmaking_queue/off1'), { uid: 'warned1', status: 'waiting' })));
+  await check('off: player cannot chat in a match', () => assertFails(setDoc(doc(as('warned1'), 'online_matches/m1/chat/off2'), { senderId: 'warned1', text: 'hi' })));
+  await check('off: player cannot send a friend request', () => assertFails(setDoc(doc(as('warned1'), 'friend_requests/warned1_alice'), { ...req, fromUserId: 'warned1', toUserId: 'alice' })));
+  await check('off: new accounts cannot register', () => assertFails(setDoc(doc(as('latecomer'), 'users/latecomer'), profile('latecomer'))));
+  await check('off: guests cannot create matches', () => assertFails(setDoc(doc(env.unauthenticatedContext().firestore(), 'online_matches/g1'), { id: 'g1', fen: 'x', status: 'waiting', turn: 'w' })));
+  await check('off: tournaments cannot be created', () => assertFails(setDoc(doc(as('warned1'), 'tournaments/t1'), { name: 'x', creatorId: 'warned1' })));
+  await check('off: notifications cannot be sent', () => assertFails(setDoc(doc(as('warned1'), 'users/alice/notifications/n1'), { text: 'hi' })));
+  await check('off: existing players can still update their profile', () => assertSucceeds(updateDoc(doc(as('warned1'), 'users/warned1'), { presence: { status: 'online', lastSeen: new Date().toISOString() } })));
+  await check('off: staff are not affected', () => assertSucceeds(setDoc(doc(founder, 'matchmaking_queue/off3'), { uid: 'founder', status: 'waiting' })));
+  await check('rollback turns services back on (v3)', async () => { await assertSucceeds(saveConfig(founder, F, 'founder').commit()); version = 3; });
+  await check('on again: player can queue', () => assertSucceeds(setDoc(doc(as('warned1'), 'matchmaking_queue/on1'), { uid: 'warned1', status: 'waiting' })));
+  await check('on again: new accounts register', () => assertSucceeds(setDoc(doc(as('latecomer'), 'users/latecomer'), profile('latecomer'))));
+
+  // Emergency mode needs a fresh sign-in.
+  await check('emergency with an old sign-in is refused', () => assertFails(saveConfig(founderStale, F, 'founder', off, { emergency: true }).commit()));
+  await check('emergency with a fresh sign-in', async () => { await assertSucceeds(saveConfig(founder, F, 'founder', off, { emergency: true }).commit()); version = 4; });
+  await check('emergency lifted with a fresh sign-in', async () => { await assertSucceeds(saveConfig(founder, F, 'founder').commit()); version = 5; });
+
+  // Session revocation.
+  const revoke = (db: Firestore, actor: Actor) => audited(db, actor, 'users/warned1', 'session', (b, id) => b.update(doc(db, 'users/warned1'), { sessionsRevokedAt: serverTimestamp(), auditId: id }));
+  await check('admin cannot end sessions', () => assertFails(revoke(admin, helin).commit()));
+  await check('founder with an old sign-in cannot end sessions', () => assertFails(revoke(founderStale, F).commit()));
+  await check('founder ends warned1 sessions', () => assertSucceeds(revoke(founder, F).commit()));
+  const oldSession = env.authenticatedContext('warned1', { ...google('warned1'), auth_time: nowSec() - 120 }).firestore();
+  const newSession = env.authenticatedContext('warned1', { ...google('warned1'), auth_time: nowSec() + 5 }).firestore();
+  await check('revoked session cannot chat', () => assertFails(setDoc(doc(oldSession, 'online_matches/m1/chat/rv1'), { senderId: 'warned1', text: 'hi' })));
+  await check('revoked session cannot queue', () => assertFails(setDoc(doc(oldSession, 'matchmaking_queue/rv2'), { uid: 'warned1', status: 'waiting' })));
+  await check('after signing in again, writes work', () => assertSucceeds(setDoc(doc(newSession, 'matchmaking_queue/rv3'), { uid: 'warned1', status: 'waiting' })));
+  await check('player cannot clear their own revocation', () => assertFails(updateDoc(doc(newSession, 'users/warned1'), { sessionsRevokedAt: null })));
+
+  // Staff roles.
+  const grant = (db: Firestore, actor: Actor, target: string, role: string) => audited(db, actor, `staff/${target}`, 'staff', (b, id) =>
+    b.set(doc(db, `staff/${target}`), { uid: target, role, displayName: target, grantedBy: actor.uid, grantedAt: serverTimestamp(), auditId: id }));
+  await check('player cannot make themselves staff', () => assertFails(setDoc(doc(bob, 'staff/bob'), { uid: 'bob', role: 'developer' })));
+  await check('admin cannot grant roles', () => assertFails(grant(admin, helin, 'bob', 'moderator').commit()));
+  await check('founder with an old sign-in cannot grant roles', () => assertFails(grant(founderStale, F, 'bob', 'moderator').commit()));
+  await check('founder grants moderator', () => assertSucceeds(grant(founder, F, 'bob', 'moderator').commit()));
+  await check('founder removes the role', () => assertSucceeds(grant(founder, F, 'bob', 'none').commit()));
+  const dev2 = env.authenticatedContext('dev2', tok('dev2@example.com')).firestore();
+  await check('staff developer has super admin powers', () => assertSucceeds(audited(dev2, { uid: 'dev2', email: 'dev2@example.com', role: 'super_admin' }, 'system_configs/maintenance', 'config', (b, id) =>
+    b.set(doc(dev2, 'system_configs/maintenance'), { enabled: false, message: '', endsAt: null, auditId: id })).commit()));
+
+  // Exports, incidents, security reviews.
+  const job = (db: Firestore, actor: Actor, jid: string) => audited(db, actor, `export_jobs/${jid}`, 'export', (b, id) =>
+    b.set(doc(db, `export_jobs/${jid}`), { category: 'users', format: 'csv', rows: 3, bytes: 120, sha256: 'a'.repeat(64), createdBy: actor.uid, createdAt: serverTimestamp(), auditId: id }));
+  await check('admin cannot record exports', () => assertFails(job(admin, helin, 'j1').commit()));
+  await check('founder records an export', () => assertSucceeds(job(founder, F, 'j2').commit()));
+  await check('incident opened by staff', () => assertSucceeds(audited(admin, helin, 'incidents/i1', 'incident', (b, id) =>
+    b.set(doc(admin, 'incidents/i1'), { title: 'x', status: 'open', severity: 'high', timeline: [], updatedBy: 'helin', updatedAt: serverTimestamp(), auditId: id })).commit()));
+  await check('security finding marked false positive', () => assertSucceeds(audited(mod, M, 'security_reviews/f1', 'security', (b, id) =>
+    b.set(doc(mod, 'security_reviews/f1'), { status: 'false_positive', note: 'expected', updatedBy: 'mod1', updatedAt: serverTimestamp(), auditId: id })).commit()));
+
+  // App-reported security events: one per player per minute, staff read.
+  const minute = Math.floor(Date.now() / 60000);
+  await check('player reports a security event', () => assertSucceeds(setDoc(doc(bob, `security_events/bob_${minute}`), { reporterUid: 'bob', kind: 'permission_denied', detail: 'x', page: '/', at: serverTimestamp() })));
+  await check('second report in the same minute refused', () => assertFails(setDoc(doc(bob, `security_events/bob_${minute}`), { reporterUid: 'bob', kind: 'permission_denied', detail: 'y', page: '/', at: serverTimestamp() })));
+  await check('report under another id refused', () => assertFails(setDoc(doc(bob, 'security_events/whatever'), { reporterUid: 'bob', kind: 'permission_denied', at: serverTimestamp() })));
+  await check('players cannot read security events', () => assertFails(getDocs(collection(bob, 'security_events'))));
+
+  // system_health is read-only now.
+  await check('anonymous cannot write system_health', () => assertFails(setDoc(doc(env.unauthenticatedContext().firestore(), 'system_health/x'), { x: 1 })));
 
   await env.cleanup();
   console.log(`\nResults: ${passed} passed, ${failed} failed.`);

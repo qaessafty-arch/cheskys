@@ -4,7 +4,8 @@
  * and online games for a suspended or banned account, so hiding the UI is never
  * the only line of defence.
  */
-export type RestrictionType = 'warning' | 'suspension' | 'ban';
+export type RestrictionType = 'warning' | 'suspension' | 'ban' | 'limit';
+export type LimitScope = 'chat' | 'matchmaking' | 'tournaments' | 'friends';
 export type RestrictionCategory = 'fair-play' | 'chat' | 'inactivity' | 'suspicious' | 'other';
 export type AppealStatus = 'pending' | 'accepted' | 'rejected';
 
@@ -17,9 +18,11 @@ export interface AccountRestriction {
   issuedAt: string;
   expiresAt: string | null;
   appeal?: { status: AppealStatus; submittedAt?: string; decidedAt?: string; note?: string };
+  /** For 'limit': the parts of Chesskys this account cannot use. */
+  scopes?: LimitScope[];
 }
 
-export type RestrictionKind = 'none' | 'warning' | 'suspended' | 'banned';
+export type RestrictionKind = 'none' | 'warning' | 'suspended' | 'banned' | 'limited';
 
 export interface RestrictionStatus {
   kind: RestrictionKind;
@@ -31,7 +34,7 @@ export interface RestrictionStatus {
 
 const NONE: RestrictionStatus = { kind: 'none', restriction: null, issuedAt: null, expiresAt: null, permanent: false };
 
-const KIND: Record<RestrictionType, RestrictionKind> = { warning: 'warning', suspension: 'suspended', ban: 'banned' };
+const KIND: Record<RestrictionType, RestrictionKind> = { warning: 'warning', suspension: 'suspended', ban: 'banned', limit: 'limited' };
 
 const time = (iso: string | null | undefined): number | null => {
   if (!iso) return null;
