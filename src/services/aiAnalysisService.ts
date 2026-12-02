@@ -1,12 +1,16 @@
 import { GoogleGenAI, Type } from "@google/genai";
+import { Chess } from "chess.js";
 
+// Server-side only: the key comes from the server's environment.
 let aiClient: GoogleGenAI | null = null;
-function getAiClient(): GoogleGenAI | null {
+/** One shared Gemini client (null without GEMINI_API_KEY); requests give up after 30s. */
+export function getAiClient(): GoogleGenAI | null {
   if (!process.env.GEMINI_API_KEY) return null;
   if (!aiClient) {
     aiClient = new GoogleGenAI({
       apiKey: process.env.GEMINI_API_KEY,
       httpOptions: {
+        timeout: 30_000,
         headers: {
           'User-Agent': 'aistudio-build',
         }
@@ -16,8 +20,45 @@ function getAiClient(): GoogleGenAI | null {
   return aiClient;
 }
 
+const THREAT_LEVELS = ['Low', 'Medium', 'High'] as const;
+
+/**
+ * Checks a model answer against the position before anyone sees it. The model is
+ * asked for the best move, but nothing guarantees it is even legal, so the move is
+ * parsed in `fen` (SAN or UCI) and returned in SAN; anything else becomes "Unknown"
+ * with bestMoveVerified false. Text fields are trimmed and length-capped.
+ */
+export function normalizeAnalysis(raw: unknown, fen: string): AiAnalysis {
+  const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const text = (v: unknown, max: number, fallback: string) =>
+    (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : fallback);
+  let bestMove = 'Unknown';
+  let bestMoveVerified = false;
+  const proposed = typeof r.bestMove === 'string' ? r.bestMove.trim() : '';
+  if (proposed) {
+    try {
+      const board = new Chess(fen);
+      const uci = /^([a-h][1-8])([a-h][1-8])([qrbn])?$/i.exec(proposed);
+      const move = uci
+        ? board.move({ from: uci[1].toLowerCase(), to: uci[2].toLowerCase(), promotion: uci[3]?.toLowerCase() })
+        : board.move(proposed.replace(/[!?]+$/, ''));
+      if (move) { bestMove = move.san; bestMoveVerified = true; }
+    } catch { /* illegal or unparseable move */ }
+  }
+  const threat = THREAT_LEVELS.find(level => level.toLowerCase() === String(r.threatLevel ?? '').trim().toLowerCase()) ?? 'Medium';
+  return {
+    bestMove,
+    bestMoveVerified,
+    explanation: text(r.explanation, 600, 'No explanation was given.'),
+    flavorText: text(r.flavorText, 300, 'Stay resilient, warrior.'),
+    threatLevel: threat,
+  };
+}
+
 export interface AiAnalysis {
   bestMove: string;
+  /** True when bestMove was checked to be a legal move in the analysed position. */
+  bestMoveVerified?: boolean;
   explanation: string;
   flavorText: string;
   threatLevel: 'Low' | 'Medium' | 'High';
@@ -87,7 +128,7 @@ Guidelines:
 
       const text = response.text || "{}";
       const cleanJson = text.replace(/```json|```/g, "").trim();
-      return JSON.parse(cleanJson) as AiAnalysis;
+      return normalizeAnalysis(JSON.parse(cleanJson), fen);
     } catch (error) {
       console.error("AI Analysis Error:", error);
       return {
