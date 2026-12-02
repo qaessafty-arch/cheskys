@@ -107,6 +107,47 @@ async function main() {
   await check('unverified admin email gets no rights', () => assertFails(updateDoc(doc(unverifiedAdmin, 'feedbacks/f1'), { status: 'reviewed' })));
   await check('admin deletes feedback', () => assertSucceeds(deleteDoc(doc(admin, 'feedbacks/f1'))));
 
+
+  // Account restrictions: staff-only field, enforced on chat, requests, rooms and online play.
+  const day = 86400e3;
+  const restricted = async (id: string, restriction: any) => env.withSecurityRulesDisabled(async ctx => {
+    await setDoc(doc(ctx.firestore(), `users/${id}`), { ...profile(id), restriction });
+  });
+  const reason = { category: 'fair-play', reason: 'Engine use in rated games', issuedAt: new Date(Date.now() - day).toISOString() };
+  await restricted('banned1', { ...reason, type: 'ban', expiresAt: null, expiresAtMs: null });
+  await restricted('susp1', { ...reason, type: 'suspension', expiresAt: new Date(Date.now() + 3 * day).toISOString(), expiresAtMs: Date.now() + 3 * day });
+  await restricted('expired1', { ...reason, type: 'suspension', expiresAt: new Date(Date.now() - 60e3).toISOString(), expiresAtMs: Date.now() - 60e3 });
+  await restricted('warned1', { ...reason, type: 'warning', expiresAt: null, expiresAtMs: null });
+  await restricted('lifted1', { ...reason, type: 'ban', expiresAt: null, expiresAtMs: null, appeal: { status: 'accepted' } });
+  const as = (id: string) => env.authenticatedContext(id, google(id)).firestore();
+  const fr = (from: string) => ({ fromUserId: from, toUserId: 'bob', status: 'pending', fromUserName: from, createdAt: new Date().toISOString() });
+
+  await check('banned: cannot send friend request', () => assertFails(setDoc(doc(as('banned1'), 'friend_requests/banned1_bob'), fr('banned1'))));
+  await check('suspended: cannot send friend request', () => assertFails(setDoc(doc(as('susp1'), 'friend_requests/susp1_bob'), fr('susp1'))));
+  await check('expired suspension: can send friend request', () => assertSucceeds(setDoc(doc(as('expired1'), 'friend_requests/expired1_bob'), fr('expired1'))));
+  await check('warning: can still send friend request', () => assertSucceeds(setDoc(doc(as('warned1'), 'friend_requests/warned1_bob'), fr('warned1'))));
+  await check('accepted appeal lifts the ban', () => assertSucceeds(setDoc(doc(as('lifted1'), 'friend_requests/lifted1_bob'), fr('lifted1'))));
+  await check('banned: cannot join matchmaking', () => assertFails(setDoc(doc(as('banned1'), 'matchmaking_queue/t1'), { uid: 'banned1', status: 'waiting' })));
+  await check('player: can join matchmaking', () => assertSucceeds(setDoc(doc(as('warned1'), 'matchmaking_queue/t2'), { uid: 'warned1', status: 'waiting' })));
+  await check('suspended: cannot chat in a match', () => assertFails(setDoc(doc(as('susp1'), 'online_matches/m1/chat/c1'), { senderId: 'susp1', text: 'gg' })));
+  await check('player: can chat in a match', () => assertSucceeds(setDoc(doc(as('warned1'), 'online_matches/m1/chat/c2'), { senderId: 'warned1', text: 'gg' })));
+  await check('banned: cannot chat in a room', () => assertFails(setDoc(doc(as('banned1'), 'rooms/r1/chat/c1'), { senderId: 'banned1', text: 'hi' })));
+  await check('player: can chat in a room', () => assertSucceeds(setDoc(doc(as('warned1'), 'rooms/r1/chat/c2'), { senderId: 'warned1', text: 'hi' })));
+  await check('banned: cannot rename themselves', () => assertFails(updateDoc(doc(as('banned1'), 'users/banned1'), { displayName: 'new name' })));
+  await check('banned: presence still updates', () => assertSucceeds(updateDoc(doc(as('banned1'), 'users/banned1'), { presence: { status: 'online', lastSeen: new Date().toISOString() } })));
+  await check('banned: can file an appeal', () => assertSucceeds(updateDoc(doc(as('banned1'), 'users/banned1'), { restrictionAppeal: { submittedAt: new Date().toISOString(), message: 'I did not use an engine, please review my games.' } })));
+  await check('appeal text is capped', () => assertFails(updateDoc(doc(as('banned1'), 'users/banned1'), { restrictionAppeal: { submittedAt: new Date().toISOString(), message: 'x'.repeat(2001) } })));
+  await check('warned: can acknowledge', () => assertSucceeds(updateDoc(doc(as('warned1'), 'users/warned1'), { restrictionAck: reason.issuedAt })));
+  await check('banned: cannot lift own ban', () => assertFails(updateDoc(doc(as('banned1'), 'users/banned1'), { restriction: null })));
+  await check('player: cannot restrict themselves or edit it', () => assertFails(updateDoc(doc(as('warned1'), 'users/warned1'), { restriction: { ...reason, type: 'warning', reason: 'edited' } })));
+  await check('new profile cannot carry a restriction', () => assertFails(setDoc(doc(as('newbie'), 'users/newbie'), { ...profile('newbie'), restriction: { type: 'warning' } })));
+  await check('banned: can still send feedback (appeal inbox)', () => assertSucceeds(setDoc(doc(as('banned1'), 'feedbacks/appeal1'), { userId: 'banned1', message: 'appeal' })));
+  await check('admin can restrict a player', () => assertSucceeds(updateDoc(doc(admin, 'users/bob'), { restriction: { ...reason, type: 'warning', expiresAt: null, expiresAtMs: null } })));
+  await check('admin can lift a restriction', () => assertSucceeds(updateDoc(doc(admin, 'users/bob'), { restriction: null })));
+  await check('anyone can read maintenance status', () => assertSucceeds(getDoc(doc(env.unauthenticatedContext().firestore(), 'system_configs/maintenance'))));
+  await check('only staff can set maintenance', () => assertFails(setDoc(doc(as('warned1'), 'system_configs/maintenance'), { enabled: true })));
+  await check('admin can set maintenance', () => assertSucceeds(setDoc(doc(admin, 'system_configs/maintenance'), { enabled: false })));
+
   await env.cleanup();
   console.log(`\nResults: ${passed} passed, ${failed} failed.`);
   if (failed) process.exit(1);
