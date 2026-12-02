@@ -14,7 +14,10 @@ export const SYSTEM_PATHS: Record<string, SystemStateId> = {
   maintenance: 'maintenance',
 };
 
-export type Route = { kind: 'app' } | { kind: 'system'; state: SystemStateId; path: string };
+export type Route = { kind: 'app' } | { kind: 'system'; state: SystemStateId; path: string } | { kind: 'developer'; path: string };
+
+/** The developer command center (staff only; access is enforced by firestore.rules). */
+export const DEVELOPER_PATH = 'developer/command-center';
 
 /** Normalises a base path to start and end with "/". */
 export function normaliseBase(base: string): string {
@@ -51,6 +54,7 @@ export function resolveRoute(pathname: string, base = '/'): Route {
     return { kind: 'system', state: 'not-found', path }; // malformed URL
   }
   if (rest === '' || rest === 'index.html') return { kind: 'app' };
+  if (rest.toLowerCase() === DEVELOPER_PATH) return { kind: 'developer', path };
   const state = SYSTEM_PATHS[rest.toLowerCase()];
   return { kind: 'system', state: state ?? 'not-found', path };
 }

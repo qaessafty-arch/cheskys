@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import '../styles/system-shared.css';
 import { useAuth } from '../context/AuthContext';
+import { usePlatform } from './PlatformProvider';
+import { SWITCHES } from '../admin/platformConfig';
 
 type Tone = 'info' | 'success' | 'warning' | 'danger';
 
@@ -93,5 +95,42 @@ export const SystemBanners: React.FC<{ onSignIn: () => void }> = ({ onSignIn }) 
     <ConnectionStatus />
     <UpdateAvailable />
     <SessionExpiredNotice onSignIn={onSignIn} />
+    <AnnouncementBanner />
+    <PausedServicesNotice />
   </>
 );
+
+const seen = (key: string) => { try { return localStorage.getItem(key) === '1'; } catch { return false; } };
+const remember = (key: string) => { try { localStorage.setItem(key, '1'); } catch { /* private mode */ } };
+
+/** The team's announcement, shown until the player closes it (per text). */
+export const AnnouncementBanner: React.FC = () => {
+  const { announcement } = usePlatform();
+  const key = `chesskys_ann_${announcement.text.length}_${announcement.text.slice(0, 40)}`;
+  const [closed, setClosed] = useState(false);
+  useEffect(() => { setClosed(seen(key)); }, [key]);
+  if (!announcement.active || closed) return null;
+  const tone = announcement.tone === 'critical' ? 'danger' : announcement.tone === 'warning' ? 'warning' : 'info';
+  return (
+    <SystemBanner tone={tone} title="From the Chesskys team" top id="sys-announcement"
+      actions={announcement.tone === 'critical' ? undefined : <button type="button" onClick={() => { remember(key); setClosed(true); }}>Close</button>}>
+      {announcement.text}
+    </SystemBanner>
+  );
+};
+
+/** Lists online services the team has paused, so a refused action is not a mystery. */
+export const PausedServicesNotice: React.FC = () => {
+  const config = usePlatform();
+  const off = SWITCHES.filter(s => !config.switches[s.id]);
+  const key = `chesskys_paused_v${config.version}`;
+  const [closed, setClosed] = useState(false);
+  useEffect(() => { setClosed(seen(key)); }, [key]);
+  if (!off.length || closed || config.emergency.active) return null;
+  return (
+    <SystemBanner tone="info" title="Paused right now" id="sys-paused"
+      actions={<button type="button" onClick={() => { remember(key); setClosed(true); }}>OK</button>}>
+      {off.map(s => s.label).join(', ')}. Everything else works as usual.
+    </SystemBanner>
+  );
+};

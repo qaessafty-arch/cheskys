@@ -17,6 +17,7 @@ const RECHECK_MS = 10 * 60 * 1000;
 const sentence = (text: string) => text.trim().replace(/[.\s]+$/, '') + '.';
 
 interface RestrictionFields {
+  sessionsRevokedAt?: { toMillis?: () => number } | string | null;
   restriction?: AccountRestriction | null;
   restrictionAck?: string | null;
   restrictionAppeal?: { submittedAt: string; message: string } | null;
@@ -52,17 +53,37 @@ export const AccountGate: React.FC<{ children: React.ReactNode }> = ({ children 
       getDoc(doc(db, 'users', user.uid)).then(snap => {
         if (!alive || !snap.exists()) return;
         const d = snap.data() as RestrictionFields;
-        setFresh({ restriction: d.restriction ?? null, restrictionAck: d.restrictionAck ?? null, restrictionAppeal: d.restrictionAppeal ?? null });
+        setFresh({ restriction: d.restriction ?? null, restrictionAck: d.restrictionAck ?? null, restrictionAppeal: d.restrictionAppeal ?? null, sessionsRevokedAt: d.sessionsRevokedAt ?? null });
       }).catch(() => { /* keep what we have */ });
     };
     const timer = window.setInterval(load, RECHECK_MS);
-    return () => { alive = false; window.clearInterval(timer); };
+    // Also check when the player comes back to the tab, so an ended session or a
+    // new restriction shows up promptly (one read per return).
+    const onVisible = () => { if (!document.hidden) load(); };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => { alive = false; window.clearInterval(timer); document.removeEventListener('visibilitychange', onVisible); };
   }, [user?.uid]);
 
   // Re-evaluate expiry every minute so a suspension lifts on time.
   useEffect(() => { const t = window.setInterval(() => setNow(Date.now()), 60_000); return () => window.clearInterval(t); }, []);
 
   const data: RestrictionFields | null = fresh ?? (profile as RestrictionFields | null);
+
+  // Staff ended this account's sessions after it signed in: the rules already refuse
+  // its writes, so sign out and say why.
+  const [sessionEnded, setSessionEnded] = useState(false);
+  const revokedAt = data?.sessionsRevokedAt;
+  const revokedMs = revokedAt && typeof revokedAt === 'object' && typeof revokedAt.toMillis === 'function' ? revokedAt.toMillis()
+    : typeof revokedAt === 'string' ? Date.parse(revokedAt) : null;
+  useEffect(() => {
+    if (!user || !revokedMs) return;
+    let alive = true;
+    user.getIdTokenResult().then(t => {
+      const signedInAt = Number(t.claims.auth_time) * 1000;
+      if (alive && Number.isFinite(signedInAt) && signedInAt < revokedMs) { setSessionEnded(true); void signOut(); }
+    }).catch(() => {});
+    return () => { alive = false; };
+  }, [user?.uid, revokedMs]); // eslint-disable-line react-hooks/exhaustive-deps
   const status = user ? restrictionStatus(data?.restriction, now) : restrictionStatus(null);
   const r = status.restriction;
 
@@ -109,6 +130,17 @@ export const AccountGate: React.FC<{ children: React.ReactNode }> = ({ children 
           Online play, chat and friend requests are paused{status.expiresAt ? ` for ${formatRemaining(status.expiresAt - now)}` : ''}. Reason: {sentence(r.reason || CATEGORY_LABELS[r.category])}
         </SystemBanner>
       ))}
+      {sessionEnded && !user && (
+        <SystemBanner tone="warning" title="Your session was ended" top id="sys-session-ended"
+          actions={<button type="button" onClick={() => setSessionEnded(false)}>OK</button>}>
+          The Chesskys team signed this account out on all devices. Sign in again to continue.
+        </SystemBanner>
+      )}
+      {status.kind === 'limited' && r && (
+        <SystemBanner tone="warning" title="Some features are limited on your account" id="sys-limited">
+          {(r.scopes ?? []).map(s => ({ chat: 'Chat', matchmaking: 'Online games', tournaments: 'Tournaments', friends: 'Friend requests' }[s])).join(', ')} {(r.scopes ?? []).length > 1 ? 'are' : 'is'} unavailable{status.expiresAt ? ` for ${formatRemaining(status.expiresAt - now)}` : ''}. Reason: {r.reason || CATEGORY_LABELS[r.category]}
+        </SystemBanner>
+      )}
       {status.kind === 'warning' && r && !warningAcked && (
         <SystemBanner tone="warning" title={`Warning: ${CATEGORY_LABELS[r.category] ?? 'Account notice'}`} id="sys-warning"
           actions={<button type="button" onClick={ack} disabled={ackBusy} aria-busy={ackBusy || undefined}>{ackBusy ? 'Saving…' : 'I understand'}</button>}>

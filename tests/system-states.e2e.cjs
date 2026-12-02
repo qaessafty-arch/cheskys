@@ -302,7 +302,9 @@ suites.staff = async browser => {
 
   const { ctx, page, errors } = await newPage(browser);
   await page.goto(APP + '/', { waitUntil: 'load' });
-  await signIn(page, 'e2estaff', 'Staff Tester', 'stargirlllhelin@gmail.com');
+  // Maintenance and platform settings are developer-only, so this suite acts as a founder.
+  // (The admin account is checked separately below: it is refused.)
+  await signIn(page, 'e2efounder', 'Founder Tester', 'qaessafty@gmail.com');
   const openConsole = async () => {
     await page.locator('#header-user-avatar-btn').click(); await page.waitForTimeout(1500);
     const edit = page.getByRole('button', { name: /^settings$/i }).first();
@@ -352,6 +354,17 @@ suites.staff = async browser => {
   await p2.ctx.close();
   await patch(`users/${puid}`, { restriction: null });
   check('no page errors in staff flows', errors.length === 0, errors.slice(0, 3).join(' | '));
+  // An administrator cannot switch maintenance mode (developer-only, enforced by the rules).
+  const adm = await newPage(browser);
+  await adm.page.goto(APP + '/', { waitUntil: 'load' });
+  await signIn(adm.page, 'e2eadmin', 'Admin Tester', 'stargirlllhelin@gmail.com');
+  const refused = await adm.page.evaluate(async () => {
+    const m = await import('/src/system/maintenance.ts');
+    try { await m.setMaintenance({ enabled: true, message: 'x' }, { uid: (await import('/src/utils/firebase.ts')).auth.currentUser.uid, email: 'stargirlllhelin@gmail.com', role: 'admin' }, 'test'); return 'allowed'; }
+    catch (e) { return e.code || String(e); }
+  });
+  check('admin cannot switch maintenance mode', /permission-denied/.test(refused), refused);
+  await adm.ctx.close();
   await ctx.close();
 };
 

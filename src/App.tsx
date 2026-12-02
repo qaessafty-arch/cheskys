@@ -44,6 +44,8 @@ import { InGameChatPanel } from './components/InGameChatPanel';
 import { PromotionModal } from './components/PromotionModal';
 import { Watermark } from './components/Watermark';
 import { AppNavBar, AppTabBar, NavId, navIdForMode } from './components/AppNav';
+import { usePlatform } from './system/PlatformProvider';
+import { isModeDisabled, type PanelId } from './admin/platformConfig';
 import { ViewFallback } from './components/ViewFallback';
 import { SystemBanners } from './system/SystemBanners';
 import type { SkeletonVariant } from './system/Skeleton';
@@ -860,6 +862,11 @@ export default function App() {
     setActiveMode(modes[id]);
   };
   const activeNavId = navIdForMode(activeMode);
+  // Parts of the app the team switched off (Command Center → Global Controls).
+  const platform = usePlatform();
+  const modeOff = isModeDisabled(platform, activeMode);
+  const hiddenNav = (['puzzles', 'analysis', 'learn', 'tournaments', 'friends'] as const)
+    .filter(id => platform.panels[id as PanelId] === false) as NavId[];
 
   const renderClock = (color: PieceColor, detail?: React.ReactNode) => {
     const isWhite = color === 'w';
@@ -1069,12 +1076,20 @@ export default function App() {
         evaluation={activeMode === 'ai' || activeMode === 'pass_and_play' ? evalScore : null}
         mateIn={activeMode === 'ai' || activeMode === 'pass_and_play' ? evalMate : null}
         resultLabel={(activeMode === 'ai' || activeMode === 'pass_and_play') && gameResult ? (gameResult.winner === 'w' ? '1-0' : gameResult.winner === 'b' ? '0-1' : '½-½') : null}
-        nav={<AppNavBar active={activeNavId} onSelect={handleNavSelect} />} />
+        nav={<AppNavBar active={activeNavId} onSelect={handleNavSelect} hidden={hiddenNav} />} />
 
       <main className="flex-1 flex flex-col justify-start overflow-y-auto w-full z-10 min-h-0 pb-[calc(56px+env(safe-area-inset-bottom))] lg:pb-0">
         <Suspense fallback={<ViewFallback variant={skeletonFor(activeMode)} />}>
         <AnimatePresence mode="wait" initial={false}>
-          {activeMode === 'login' ? (
+          {modeOff ? (
+            <motion.div key="feature-off" className="w-full flex-1 flex items-center justify-center p-6" data-feature-off={activeMode}>
+              <div role="status" className="max-w-md text-center p-6 rounded-2xl border border-[var(--ds-border,rgba(255,255,255,0.1))] bg-[var(--ds-elevated,rgba(255,255,255,0.03))]">
+                <h2 className="text-lg font-semibold mb-2">This part of Chesskys is switched off for now</h2>
+                <p className="text-sm text-[var(--ds-text-2,rgba(255,255,255,0.7))] mb-4">The team has paused it. Your progress and data are kept. Other parts of Chesskys work as usual.</p>
+                {activeMode !== 'profile_page' && <button type="button" className="px-4 py-2 rounded-xl bg-[var(--ds-accent,#0a84ff)] text-white text-sm font-semibold" onClick={() => setActiveMode('profile_page')}>Go to your profile</button>}
+              </div>
+            </motion.div>
+          ) : activeMode === 'login' ? (
             <motion.div key="login" className="w-full h-full flex flex-col items-center justify-center">
               <LoginPage onSuccess={() => setActiveMode('profile_page')} onCancel={() => setActiveMode('ai')} onNavigateHome={() => setActiveMode('ai')} />
             </motion.div>
@@ -1261,7 +1276,7 @@ export default function App() {
         </Suspense>
       </main>
 
-      <AppTabBar active={activeNavId} onSelect={handleNavSelect} />
+      <AppTabBar active={activeNavId} onSelect={handleNavSelect} hidden={hiddenNav} />
 
       <AboutUsModal isOpen={isAboutUsModalOpen} onClose={() => setIsAboutUsModalOpen(false)} />
       {isProModalOpen && <ProModal isOpen={isProModalOpen} onClose={() => setIsProModalOpen(false)} onSignIn={() => setActiveMode('login')} />}

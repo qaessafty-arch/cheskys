@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense, lazy } from 'react';
+import { appBase, homeHref } from '../system/routes';
 import { avatarSrc } from '../utils/avatar';
 import { useAuth, UserProfileData, DEVELOPER_PROFILE_DEFAULT, SKY_PROFILE_DEFAULT } from '../context/AuthContext';
 import { 
@@ -38,8 +39,9 @@ import { StickerManager } from './StickerManager';
 import { doc, getDoc } from 'firebase/firestore';
 import { db, safeSetDoc } from '../utils/firebase';
 import { sanitizeChatText } from '../utils/security';
-import { RestrictionEditor } from '../system/staff/RestrictionEditor';
-import { MaintenanceControl } from '../system/staff/MaintenanceControl';
+// Loaded when used, so the idle preload of this console stays small.
+const RestrictionEditor = lazy(() => import('../system/staff/RestrictionEditor').then(m => ({ default: m.RestrictionEditor })));
+const MaintenanceControl = lazy(() => import('../system/staff/MaintenanceControl').then(m => ({ default: m.MaintenanceControl })));
 
 interface DeveloperSettingsModalProps {
   isOpen: boolean;
@@ -303,6 +305,12 @@ export const DeveloperSettingsModal: React.FC<DeveloperSettingsModalProps> = ({ 
           </div>
         )}
 
+        {/* The full command center: platform switches, moderation, security, exports, audit log. */}
+        <a href={`${homeHref(appBase())}developer/command-center`}
+          className="mt-3 px-4 py-2.5 rounded-2xl text-xs font-black flex items-center justify-between gap-2 border border-[#4d8dff]/50 bg-[#4d8dff]/10 text-[#9cc0ff] hover:bg-[#4d8dff]/20 shrink-0">
+          <span>Open the Developer Command Center</span><span aria-hidden="true">→</span>
+        </a>
+
         {/* Navigation Tabs */}
         <div className="flex flex-wrap gap-2 pt-4 pb-3 border-b border-white/10 shrink-0">
           <button
@@ -496,7 +504,7 @@ export const DeveloperSettingsModal: React.FC<DeveloperSettingsModalProps> = ({ 
                       <span>Save Changes</span>
                     </button>
                   </div>
-                  <RestrictionEditor target={selectedUser} onDone={msg => { showSuccess(msg); setSelectedUser(null); void loadAllData(); }} />
+                  <Suspense fallback={null}><RestrictionEditor target={selectedUser} onDone={msg => { showSuccess(msg); setSelectedUser(null); void loadAllData(); }} /></Suspense>
                 </div>
               )}
 
@@ -839,7 +847,7 @@ export const DeveloperSettingsModal: React.FC<DeveloperSettingsModalProps> = ({ 
                 </button>
               </div>
 
-              {maintenanceSubTab === 'site' && <MaintenanceControl />}
+              {maintenanceSubTab === 'site' && <Suspense fallback={null}><MaintenanceControl /></Suspense>}
 
               {maintenanceSubTab === 'feedback' && (
                 <div className="animate-in fade-in zoom-in-95 duration-200">

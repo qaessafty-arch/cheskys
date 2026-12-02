@@ -57,14 +57,16 @@ export function navIdForMode(mode: GameMode): NavId | null {
 interface AppNavProps {
   active: NavId | null;
   onSelect: (id: NavId) => void;
+  /** Sections the team switched off (platform panels). */
+  hidden?: NavId[];
 }
 
 /** Inline navigation for the header on wide screens. */
-export const AppNavBar: React.FC<AppNavProps> = ({ active, onSelect }) => {
+export const AppNavBar: React.FC<AppNavProps> = ({ active, onSelect, hidden = [] }) => {
   const { t } = useTranslation();
   return (
     <nav aria-label="Main" className="app-nav-bar hidden lg:flex items-center gap-0.5 p-0.5 rounded-full bg-[var(--ds-fill,rgba(255,255,255,0.05))]">
-      {ITEMS.map(item => {
+      {ITEMS.filter(item => !hidden.includes(item.id)).map(item => {
         const isActive = active === item.id;
         return (
           <button
@@ -92,7 +94,7 @@ export const AppNavBar: React.FC<AppNavProps> = ({ active, onSelect }) => {
 };
 
 /** Bottom tab bar for phones and tablets. */
-export const AppTabBar: React.FC<AppNavProps> = ({ active, onSelect }) => {
+export const AppTabBar: React.FC<AppNavProps> = ({ active, onSelect, hidden = [] }) => {
   const { t } = useTranslation();
   return (
     <nav
@@ -101,7 +103,7 @@ export const AppTabBar: React.FC<AppNavProps> = ({ active, onSelect }) => {
       className="app-tab-bar lg:hidden fixed bottom-0 inset-x-0 z-40 border-t border-[var(--ds-border,rgba(255,255,255,0.1))] bg-[var(--glass-panel)] backdrop-blur-xl pb-[env(safe-area-inset-bottom)]"
     >
       <div className="max-w-xl mx-auto grid grid-cols-5">
-        {ITEMS.filter(item => TAB_BAR_IDS.includes(item.id)).map(item => {
+        {ITEMS.filter(item => TAB_BAR_IDS.includes(item.id) && !hidden.includes(item.id)).map(item => {
           const isActive = active === item.id;
           const Icon = item.icon;
           return (
