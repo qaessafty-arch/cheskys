@@ -13,13 +13,6 @@ export const BrandLogo: React.FC<{ size?: number; className?: string; decorative
     className={`select-none shrink-0 object-contain ${className}`} draggable={false} data-ds-keep />
 );
 
-/** The compact emblem: the crowned C with the knight. For tight spaces (sidebars, badges). */
-export const BrandEmblem: React.FC<{ size?: number; className?: string; decorative?: boolean }> = ({ size = 32, className = '', decorative }) => (
-  <img src={brandUrl('emblem-128.webp')} srcSet={`${brandUrl('emblem-128.webp')} 128w, ${brandUrl('emblem-256.webp')} 256w`} sizes={`${size}px`}
-    width={size} height={size} alt={decorative ? '' : 'Cheskys'} decoding="async"
-    className={`select-none shrink-0 object-contain ${className}`} draggable={false} data-ds-keep />
-);
-
 /** The official banner: the crowned knight in the obsidian arena before the flag of Kurdistan. */
 export const BrandBanner: React.FC<{ className?: string; eager?: boolean }> = ({ className = '', eager }) => (
   <img src={brandUrl('banner-1200.webp')} srcSet={`${brandUrl('banner-1200.webp')} 1200w, ${brandUrl('banner-2400.webp')} 2400w`}
