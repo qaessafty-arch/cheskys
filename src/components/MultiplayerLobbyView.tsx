@@ -60,6 +60,7 @@ import {
 import { Tournament, TournamentPlayer } from '../types/chess';
 import { ModernWaitingRoom } from './multiplayer/ModernWaitingRoom';
 import { ModernGameCreationModal } from './multiplayer/ModernGameCreationModal';
+import { copyText } from '../utils/clipboard';
 
 interface MultiplayerLobbyViewProps {
   settings: AppSettings;
@@ -457,7 +458,7 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
 
   const handleCopyCode = () => {
     if (!createdMatchId) return;
-    navigator.clipboard.writeText(createdMatchId);
+    void copyText(createdMatchId);
     setCopiedCode(true);
     setTimeout(() => setCopiedCode(false), 2000);
   };
@@ -868,7 +869,7 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
                   <button
                     type="button"
                     onClick={() => {
-                      navigator.clipboard.writeText(pregeneratedCode);
+                      void copyText(pregeneratedCode);
                       setCopiedCode(true);
                       setTimeout(() => setCopiedCode(false), 2000);
                     }}

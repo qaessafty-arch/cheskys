@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { soundManager } from '../../utils/audio';
+import { copyText } from '../../utils/clipboard';
 
 interface ModernWaitingRoomProps {
   gameCode: string;
@@ -75,13 +76,13 @@ export const ModernWaitingRoom: React.FC<ModernWaitingRoomProps> = ({
     : `https://chesskys.pro?join=${gameCode}`;
 
   const handleCopyCode = () => {
-    navigator.clipboard.writeText(gameCode);
+    void copyText(gameCode);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
 
   const handleCopyLink = () => {
-    navigator.clipboard.writeText(shareUrl);
+    void copyText(shareUrl);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
@@ -97,7 +98,7 @@ export const ModernWaitingRoom: React.FC<ModernWaitingRoomProps> = ({
   };
 
   const handleShareDiscord = () => {
-    navigator.clipboard.writeText(`⚔️ Challenge: Play chess on Chesskys PRO! Room Code: **${gameCode}** -> ${shareUrl}`);
+    void copyText(`⚔️ Challenge: Play chess on Chesskys PRO! Room Code: **${gameCode}** -> ${shareUrl}`);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };

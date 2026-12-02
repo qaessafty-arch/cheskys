@@ -18,6 +18,7 @@ import { TIME_CONTROLS } from '../utils/chessEngine';
 import { detectOpening } from '../utils/openings';
 import type { FriendUser } from '../types/chess';
 import '../styles/profile.css';
+import { copyText } from '../utils/clipboard';
 
 interface UserProfilePageProps {
   onChallenge?: () => void;
@@ -157,7 +158,7 @@ export const UserProfilePage: React.FC<UserProfilePageProps> = ({ onChallenge, o
   const friendRows: FriendRow[] = friends.map(f => ({ id: f.uid, name: f.displayName, rating: f.elo, online: !!f.isOnline, badge: f.rankBadge || '', avatar: f.photoURL || '' }));
 
   const handleShare = () => {
-    navigator.clipboard?.writeText(window.location.href);
+    void copyText(window.location.href);
     setCopied(true);
     setTimeout(() => setCopied(false), 3000);
   };

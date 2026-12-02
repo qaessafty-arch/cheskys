@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Glasses, Share2 } from 'lucide-react';
+import { copyText } from '../utils/clipboard';
 
 interface AiMangaRecapProps {
   pgn: string;
@@ -65,7 +66,7 @@ export const AiMangaRecap: React.FC<AiMangaRecapProps> = ({ pgn }) => {
         ))}
       </div>
       <button 
-        onClick={() => navigator.clipboard.writeText(recap || '')}
+        onClick={() => void copyText(recap || '')}
         className="absolute top-3 right-3 p-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-white/50 hover:text-white transition-colors"
       >
         <Share2 className="w-4 h-4" />
