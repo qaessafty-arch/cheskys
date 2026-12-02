@@ -1,11 +1,6 @@
 import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
 import { auth, db } from '../utils/firebase';
 
-/** A short reference the player can quote; the full error stays in the console. */
-export function newErrorReference(): string {
-  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`.toUpperCase();
-}
-
 /**
  * Files a report in the staff feedback inbox (feedbacks collection, readable by
  * staff only). Sends what helps triage, never stack traces to the player.

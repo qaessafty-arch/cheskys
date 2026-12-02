@@ -82,6 +82,32 @@ service cloud.firestore {
      * write may only move them by what one finished game can, at most once every 5s,
      * and nobody can promote themselves to owner/admin or a lower badge number. */
 
+    // ---- Account restrictions --------------------------------------------------
+    // users/{uid}.restriction is written by staff only (see keepsPrivilegedFields).
+    // A suspension or ban in force blocks chat, requests, rooms and online play for
+    // that account. expiresAtMs null = no end date; an accepted appeal lifts it.
+    function restrictionIsActive(r) {
+      return r != null && r.get('type', '') in ['suspension', 'ban']
+        && (r.get('expiresAtMs', null) == null || request.time.toMillis() < r.get('expiresAtMs', 0))
+        && r.get('appeal', {}).get('status', '') != 'accepted';
+    }
+
+    function isRestricted() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/users/$(uid()))
+        && restrictionIsActive(get(/databases/$(database)/documents/users/$(uid())).data.get('restriction', null));
+    }
+
+    // Writes a restricted player may still make to their own profile.
+    function onlyRestrictionSafeKeys() {
+      return incoming().diff(existing()).affectedKeys().hasOnly(['presence', 'restrictionAck', 'restrictionAppeal', 'updatedAt']);
+    }
+
+    function isValidAppealField() {
+      let a = incoming().get('restrictionAppeal', null);
+      return a == null || (a.submittedAt is string && a.message is string && a.message.size() <= 2000);
+    }
+
     function fieldUnchanged(field) {
       return incoming().get(field, null) == existing().get(field, null);
     }
@@ -121,7 +147,8 @@ service cloud.firestore {
 
     function keepsPrivilegedFields() {
       return fieldUnchanged('role') && fieldUnchanged('isDeveloper')
-        && fieldUnchanged('badgeNumber') && fieldUnchanged('isSample');
+        && fieldUnchanged('badgeNumber') && fieldUnchanged('isSample')
+        && fieldUnchanged('restriction');
     }
 
     function isValidNewProfileStats(data) {
@@ -131,7 +158,8 @@ service cloud.firestore {
         && data.get('elo', 800) is number && data.get('elo', 800) <= 1200
         && data.get('respectPoints', 100) is number && data.get('respectPoints', 100) <= 200
         && data.get('gamesPlayed', 0) == 0 && data.get('wins', 0) == 0
-        && data.get('badgeNumber', 10) is number && data.get('badgeNumber', 10) >= 10;
+        && data.get('badgeNumber', 10) is number && data.get('badgeNumber', 10) >= 10
+        && data.get('restriction', null) == null;
     }
 
     function isValidOnlineMatch(data) {
@@ -180,7 +208,8 @@ service cloud.firestore {
       allow create: if isOwnerOf(userId) && isValidUserProfile(incoming())
         && (isPrivileged() || (isGoogleAccount() && isValidNewProfileStats(incoming())));
       allow update: if isOwnerOf(userId) && isValidUserProfile(incoming())
-        && (isPrivileged() || (keepsPrivilegedFields() && isValidStatUpdate()));
+        && (isPrivileged() || (keepsPrivilegedFields() && isValidStatUpdate()
+          && isValidAppealField() && (!isRestricted() || onlyRestrictionSafeKeys())));
       allow delete: if false;
 
       match /friends/{friendId} {
@@ -208,7 +237,7 @@ service cloud.firestore {
       allow get: if isSignedIn() && (resource == null || resource.data.fromUserId == uid() || resource.data.toUserId == uid() || isDeveloper());
       allow list: if isSignedIn() && (resource.data.fromUserId == uid() || resource.data.toUserId == uid() || isDeveloper());
       // Only to a real player who has not blocked you, under the id "<from>_<to>".
-      allow create: if isSignedIn()
+      allow create: if isSignedIn() && !isRestricted()
         && incoming().fromUserId == uid()
         && incoming().toUserId is string && incoming().toUserId != uid()
         && requestId == uid() + '_' + incoming().toUserId
@@ -256,8 +285,8 @@ service cloud.firestore {
       }
 
       allow read: if true; // Allow spectators to watch live matches
-      allow create: if (isSignedIn() || request.auth == null) && isValidOnlineMatch(incoming());
-      allow update: if (
+      allow create: if (isSignedIn() || request.auth == null) && !isRestricted() && isValidOnlineMatch(incoming());
+      allow update: if !isRestricted() && (
         request.auth == null ||
         isMatchPlayer() ||
         isJoiningPlayer() ||
@@ -268,7 +297,7 @@ service cloud.firestore {
 
       match /chat/{messageId} {
         allow read: if true;
-        allow create: if (isSignedIn() || request.auth == null);
+        allow create: if (isSignedIn() || request.auth == null) && !isRestricted();
       }
 
       match /typing/{typingUserId} {
@@ -301,12 +330,12 @@ service cloud.firestore {
       }
 
       allow read: if isMember() || isDeveloper();
-      allow create, update: if isMember() && areFriends();
+      allow create, update: if isMember() && areFriends() && !isRestricted();
       allow delete: if isDeveloper();
 
       match /messages/{messageId} {
         allow read: if isMember() || isDeveloper();
-        allow create: if isMember() && areFriends() && incoming().senderId == uid() && isValidDirectMessage(incoming());
+        allow create: if isMember() && areFriends() && !isRestricted() && incoming().senderId == uid() && isValidDirectMessage(incoming());
         // Answering a game challenge only changes its status.
         allow update: if isMember() && incoming().diff(existing()).affectedKeys().hasOnly(['challengeData']);
       }
@@ -319,8 +348,8 @@ service cloud.firestore {
 
     match /matchmaking_queue/{ticketId} {
       allow read, list: if true;
-      allow create: if (isSignedIn() || request.auth == null) && incoming().status == 'waiting';
-      allow update: if (isSignedIn() || request.auth == null) && (
+      allow create: if (isSignedIn() || request.auth == null) && !isRestricted() && incoming().status == 'waiting';
+      allow update: if (isSignedIn() || request.auth == null) && !isRestricted() && (
         isOwnerOf(existing().player.uid) ||
         (existing().status == 'waiting' && incoming().status == 'matched') ||
         request.auth == null
@@ -386,8 +415,8 @@ service cloud.firestore {
       }
 
       allow read: if true;
-      allow create: if isSignedIn() || request.auth == null;
-      allow update: if (
+      allow create: if (isSignedIn() || request.auth == null) && !isRestricted();
+      allow update: if !isRestricted() && (
         request.auth == null ||
         (isSignedIn() && (
           isRoomParticipant() ||
@@ -405,15 +434,18 @@ service cloud.firestore {
       );
 
       match /invites/{inviteId} {
-        allow read, write: if true;
+        allow read: if true;
+        allow write: if !isRestricted();
       }
 
       match /chat/{chatId} {
-        allow read, write: if true;
+        allow read: if true;
+        allow write: if !isRestricted();
       }
 
       match /messages/{messageId} {
-        allow read, write: if true;
+        allow read: if true;
+        allow write: if !isRestricted();
       }
     }
 

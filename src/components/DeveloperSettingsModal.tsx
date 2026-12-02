@@ -38,6 +38,8 @@ import { StickerManager } from './StickerManager';
 import { doc, getDoc } from 'firebase/firestore';
 import { db, safeSetDoc } from '../utils/firebase';
 import { sanitizeChatText } from '../utils/security';
+import { RestrictionEditor } from '../system/staff/RestrictionEditor';
+import { MaintenanceControl } from '../system/staff/MaintenanceControl';
 
 interface DeveloperSettingsModalProps {
   isOpen: boolean;
@@ -62,7 +64,7 @@ export const DeveloperSettingsModal: React.FC<DeveloperSettingsModalProps> = ({ 
   } = useAuth();
 
   const [activeTab, setActiveTab] = useState<'permissions' | 'about_us_cms' | 'maintenance'>('permissions');
-  const [maintenanceSubTab, setMaintenanceSubTab] = useState<'feedback' | 'database' | 'switcher' | 'stickers'>('feedback');
+  const [maintenanceSubTab, setMaintenanceSubTab] = useState<'feedback' | 'database' | 'switcher' | 'stickers' | 'site'>('feedback');
   
   // CMS State
   const [aboutUsData, setAboutUsData] = useState<AboutUsConfig | null>(null);
@@ -494,6 +496,7 @@ export const DeveloperSettingsModal: React.FC<DeveloperSettingsModalProps> = ({ 
                       <span>Save Changes</span>
                     </button>
                   </div>
+                  <RestrictionEditor target={selectedUser} onDone={msg => { showSuccess(msg); setSelectedUser(null); void loadAllData(); }} />
                 </div>
               )}
 
@@ -826,7 +829,17 @@ export const DeveloperSettingsModal: React.FC<DeveloperSettingsModalProps> = ({ 
                 >
                   Stickers
                 </button>
+                <button
+                  onClick={() => setMaintenanceSubTab('site')}
+                  className={`px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wider transition-all whitespace-nowrap ${
+                    maintenanceSubTab === 'site' ? 'bg-amber-500 text-black shadow-lg shadow-amber-500/20' : 'text-slate-500 hover:text-slate-300'
+                  }`}
+                >
+                  Site status
+                </button>
               </div>
+
+              {maintenanceSubTab === 'site' && <MaintenanceControl />}
 
               {maintenanceSubTab === 'feedback' && (
                 <div className="animate-in fade-in zoom-in-95 duration-200">

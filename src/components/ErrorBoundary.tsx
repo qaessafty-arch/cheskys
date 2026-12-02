@@ -1,93 +1,61 @@
 import React, { Component, ErrorInfo, ReactNode } from 'react';
+import { classifyError, newErrorReference } from '../system/errors';
+import type { CrashViewProps } from '../system/CrashView';
 
 interface Props {
-  children: ReactNode;
+  children?: ReactNode;
 }
 
 interface State {
-  hasError: boolean;
   error: Error | null;
+  reference: string;
+  View: React.ComponentType<CrashViewProps> | null;
+  viewFailed: boolean;
 }
 
+/**
+ * Catches render crashes anywhere in the app and shows the 500 page (or "new
+ * version available" when the crash is a chunk that a deploy removed). The page
+ * itself is loaded on demand; if even that fails (the usual case right after a
+ * deploy) a plain built-in fallback still offers a reload. Players never see the
+ * raw error: only a reference, with details sent to staff if they report it.
+ */
 export class ErrorBoundary extends Component<Props, State> {
-  constructor(props: Props) {
-    super(props);
-    this.state = {
-      hasError: false,
-      error: null,
-    };
-  }
+  public state: State = { error: null, reference: '', View: null, viewFailed: false };
 
-  public state: State;
-
-  public static getDerivedStateFromError(error: Error): State {
-    return { hasError: true, error };
+  public static getDerivedStateFromError(error: Error): Partial<State> {
+    return { error, reference: newErrorReference() };
   }
 
   public componentDidCatch(error: Error, errorInfo: ErrorInfo) {
-    console.error('Uncaught error caught by Chesskys ErrorBoundary:', error, errorInfo);
+    console.error(`[Chesskys] Uncaught error (reference ${this.state.reference}):`, error, errorInfo);
+    if (!this.state.View) {
+      import('../system/CrashView')
+        .then(m => this.setState({ View: m.default }))
+        .catch(() => this.setState({ viewFailed: true }));
+    }
   }
 
-  private handleReload = () => {
-    window.location.reload();
-  };
-
-  private handleResetAndReload = () => {
-    try {
-      localStorage.removeItem('chess_active_account');
-      localStorage.removeItem('chess_guest_profile');
-      localStorage.removeItem('chess_app_settings');
-    } catch {}
-    window.location.reload();
-  };
+  private retry = () => this.setState({ error: null });
 
   public render() {
-    if (this.state.hasError) {
-      return (
-        <div className="min-h-screen w-full bg-[#05070a] text-white flex flex-col items-center justify-center p-6 text-center select-none font-sans">
-          <div className="max-w-md w-full p-8 rounded-3xl bg-[#0B0F19]/90 border border-amber-500/20 shadow-2xl backdrop-blur-2xl flex flex-col items-center gap-5">
-            <div className="w-16 h-16 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-3xl shadow-[0_0_25px_rgba(245,158,11,0.25)]">
-              ☀️
-            </div>
-
-            <div className="flex flex-col gap-1.5">
-              <h2 className="text-xl font-black text-amber-400 tracking-wider uppercase font-serif">
-                Chesskys PRO
-              </h2>
-              <p className="text-xs text-slate-400 font-medium">
-                The session encountered an unexpected interface pause.
-              </p>
-            </div>
-
-            {this.state.error && (
-              <div className="w-full p-3 rounded-xl bg-black/40 border border-white/5 text-left overflow-x-auto max-h-24 no-scrollbar">
-                <p className="text-[10px] font-mono text-slate-400 break-words">
-                  {this.state.error.message || 'Unknown runtime exception'}
-                </p>
-              </div>
-            )}
-
-            <div className="flex flex-col sm:flex-row gap-3 w-full mt-2">
-              <button
-                type="button"
-                onClick={this.handleReload}
-                className="flex-1 py-3 px-4 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-black font-black text-xs uppercase tracking-wider transition-all duration-200 shadow-lg shadow-amber-500/20 active:scale-95 cursor-pointer"
-              >
-                Reload Game
-              </button>
-              <button
-                type="button"
-                onClick={this.handleResetAndReload}
-                className="flex-1 py-3 px-4 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 font-semibold text-xs transition-all duration-200 active:scale-95 cursor-pointer"
-              >
-                Reset & Reload
-              </button>
-            </div>
-          </div>
-        </div>
-      );
+    const { error, View, viewFailed, reference } = this.state;
+    if (!error) return this.props.children;
+    const kind = classifyError(error) === 'update' ? 'update' : 'crash';
+    if (View) {
+      return <View kind={kind} reference={reference} technical={`${error.name}: ${error.message}`.slice(0, 1000)} onRetry={this.retry} />;
     }
-
-    return this.props.children;
+    if (!viewFailed) return null; // the page is loading (a few milliseconds)
+    return (
+      <main style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', background: '#0b0d12', color: '#f3f4f6', fontFamily: 'system-ui, sans-serif', padding: 24, textAlign: 'center' }}>
+        <div>
+          <h1 style={{ fontSize: 22, margin: '0 0 8px' }}>{kind === 'update' ? 'A new version is ready' : 'Something went wrong'}</h1>
+          <p style={{ color: '#b6bcc8', margin: '0 0 16px' }}>Reload to continue. Reference: {reference}</p>
+          <button type="button" onClick={() => window.location.reload()} style={{ minHeight: 44, padding: '0 18px', borderRadius: 12, border: 0, background: '#f5c453', color: '#111318', fontWeight: 600, cursor: 'pointer' }}>
+            Reload
+          </button>
+        </div>
+      </main>
+    );
   }
 }

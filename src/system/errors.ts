@@ -84,3 +84,8 @@ export const ERROR_MESSAGES: Record<ErrorKind, string> = {
   server: 'Something went wrong on our side. Please try again.',
   unknown: 'Something went wrong. Please try again.',
 };
+
+/** A short reference the player can quote; the full error stays in the console and staff report. */
+export function newErrorReference(): string {
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`.toUpperCase();
+}

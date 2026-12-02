@@ -13,8 +13,24 @@ import { Toaster } from './components/ui/sonner';
 import { Analytics } from '@vercel/analytics/react';
 import { MotionConfig } from 'motion/react';
 import { appBase, resolveRoute } from './system/routes';
+import { AccountGate } from './system/AccountGate';
 
 const SystemRoute = lazy(() => import('./system/SystemRoute'));
+
+// Development only: ?__crash=render throws once inside the app, ?__crash=update
+// simulates a chunk removed by a deploy. Lets tests exercise the crash pages.
+let devCrashPending = import.meta.env.DEV ? new URLSearchParams(window.location.search).get('__crash') : null;
+const DevCrash = () => {
+  if (devCrashPending) {
+    const kind = devCrashPending;
+    // React retries a failed render once in the same task, so keep throwing until it gives up.
+    window.setTimeout(() => { devCrashPending = null; }, 0);
+    throw kind === 'update'
+      ? new TypeError('Failed to fetch dynamically imported module: /assets/Missing-abc123.js')
+      : new Error('Simulated render crash (development test)');
+  }
+  return null;
+};
 
 // Suppress benign Vite dev server HMR websocket connection errors in the sandbox environment
 if (typeof window !== 'undefined') {
@@ -75,9 +91,12 @@ if (import.meta.env.DEV && window.location.pathname.endsWith('/__states')) {
           <RoomProvider>
             <SettingsProvider>
               <I18nextProvider i18n={i18n}>
+                {import.meta.env.DEV && <DevCrash />}
                 {/* Animations stand down for people who ask their device for reduced motion */}
                 <MotionConfig reducedMotion="user">
-                  <App />
+                  <AccountGate>
+                    <App />
+                  </AccountGate>
                 </MotionConfig>
                 <Toaster richColors position="top-center" expand={true} />
                 <Analytics />
