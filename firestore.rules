@@ -73,6 +73,35 @@ service cloud.firestore {
       return isSuperAdmin() || isAdmin();
     }
 
+    // An admin or owner named on the player's own profile. Players cannot set this role
+    // themselves (keepsPrivilegedFields, isValidNewProfileStats): only a super admin, audited.
+    function isProfileAdmin() {
+      let path = /databases/$(database)/documents/users/$(request.auth.uid);
+      return isSignedIn() && exists(path) && get(path).data.get('role', '') in ['admin', 'owner'];
+    }
+
+    // The About Us page: known fields only, plain text of bounded length.
+    function isValidAboutUs(d) {
+      let links = d.get('socialLinks', {});
+      return d.keys().hasOnly(['appName', 'tagline', 'founderNote', 'visionParagraphs', 'credits',
+          'announcementBanner', 'socialLinks', 'lastUpdated', 'updatedBy'])
+        && d.get('appName', '') is string && d.get('appName', '').size() <= 60
+        && d.get('tagline', '') is string && d.get('tagline', '').size() <= 120
+        && d.get('founderNote', '') is string && d.get('founderNote', '').size() <= 2000
+        && d.get('visionParagraphs', '') is string && d.get('visionParagraphs', '').size() <= 4000
+        && d.get('credits', '') is string && d.get('credits', '').size() <= 1000
+        && d.get('announcementBanner', '') is string && d.get('announcementBanner', '').size() <= 200
+        && links is map
+        && links.keys().hasOnly(['discord', 'github', 'twitter', 'telegram', 'youtube', 'instagram'])
+        && links.get('discord', '') is string && links.get('discord', '').size() <= 300
+        && links.get('github', '') is string && links.get('github', '').size() <= 300
+        && links.get('twitter', '') is string && links.get('twitter', '').size() <= 300
+        && links.get('telegram', '') is string && links.get('telegram', '').size() <= 300
+        && links.get('youtube', '') is string && links.get('youtube', '').size() <= 300
+        && links.get('instagram', '') is string && links.get('instagram', '').size() <= 300
+        && (!d.keys().hasAny(['updatedBy']) || d.updatedBy == request.auth.uid);
+    }
+
     function isAnyStaff() {
       return isDeveloper() || isModerator();
     }
@@ -572,8 +601,11 @@ service cloud.firestore {
       allow write: if (configId == 'platform' && isSuperAdmin()
           && auditLinked('system_configs/platform') && isValidPlatformConfig(incoming()))
         || (configId == 'maintenance' && isSuperAdmin() && auditLinked('system_configs/maintenance'))
-        // Page content (About Us, stickers): staff.
-        || (!(configId in ['platform', 'maintenance']) && isDeveloper());
+        // The About Us page: admins and developers, including admins named on their profile
+        // (only a super admin can set that role, audited), with the page's fields checked.
+        || (configId == 'aboutUs' && (isDeveloper() || isProfileAdmin()) && isValidAboutUs(incoming()))
+        // Other page content (stickers): staff.
+        || (!(configId in ['platform', 'maintenance', 'aboutUs']) && isDeveloper());
     }
 
     /* ---------------------------------------------------------------- *

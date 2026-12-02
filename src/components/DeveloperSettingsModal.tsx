@@ -37,8 +37,8 @@ import { UserRole, UserFeedback, AboutUsConfig, SystemConfig } from '../types/ch
 import { DatabaseView } from './DatabaseView';
 import { StickerManager } from './StickerManager';
 import { doc, getDoc } from 'firebase/firestore';
-import { db, safeSetDoc } from '../utils/firebase';
-import { sanitizeChatText } from '../utils/security';
+import { db } from '../utils/firebase';
+import { saveAboutUs } from '../admin/aboutUs';
 // Loaded when used, so the idle preload of this console stays small.
 const RestrictionEditor = lazy(() => import('../system/staff/RestrictionEditor').then(m => ({ default: m.RestrictionEditor })));
 const MaintenanceControl = lazy(() => import('../system/staff/MaintenanceControl').then(m => ({ default: m.MaintenanceControl })));
@@ -70,6 +70,7 @@ export const DeveloperSettingsModal: React.FC<DeveloperSettingsModalProps> = ({ 
   
   // CMS State
   const [aboutUsData, setAboutUsData] = useState<AboutUsConfig | null>(null);
+  const [cmsError, setCmsError] = useState('');
   const [isCmsLoading, setIsCmsLoading] = useState(false);
   const [isCmsSaving, setIsCmsSaving] = useState(false);
 
@@ -129,26 +130,15 @@ export const DeveloperSettingsModal: React.FC<DeveloperSettingsModalProps> = ({ 
   };
 
   const handleSaveAboutUs = async () => {
-    if (!aboutUsData) return;
+    if (!aboutUsData || !user) return;
     setIsCmsSaving(true);
+    setCmsError('');
     try {
-      // Sanitize inputs
-      const sanitized = {
-        ...aboutUsData,
-        appName: sanitizeChatText(aboutUsData.appName || ""),
-        tagline: sanitizeChatText(aboutUsData.tagline || ""),
-        founderNote: sanitizeChatText(aboutUsData.founderNote || ""),
-        visionParagraphs: sanitizeChatText(aboutUsData.visionParagraphs || ""),
-        credits: sanitizeChatText(aboutUsData.credits || ""),
-        announcementBanner: sanitizeChatText(aboutUsData.announcementBanner || ""),
-        lastUpdated: new Date().toISOString()
-      };
-
-      const configRef = doc(db, 'system_configs', 'aboutUs');
-      await safeSetDoc(configRef, sanitized);
+      const saved = await saveAboutUs(aboutUsData, user.uid);
+      setAboutUsData(saved);
       showSuccess("About Us page saved!");
-    } catch (err) {
-      console.error("CMS Save error:", err);
+    } catch (err: any) {
+      setCmsError(err?.message || 'Could not save the page.');
     } finally {
       setIsCmsSaving(false);
     }
@@ -656,6 +646,10 @@ export const DeveloperSettingsModal: React.FC<DeveloperSettingsModalProps> = ({ 
                     <span>Publish Changes</span>
                   </button>
                 </div>
+
+                {cmsError && (
+                  <p role="alert" className="px-4 py-3 rounded-xl border border-red-500/40 bg-red-500/10 text-red-300 text-xs font-semibold">{cmsError}</p>
+                )}
 
                 {!aboutUsData || isCmsLoading ? (
                   <div className="py-20 text-center space-y-3">

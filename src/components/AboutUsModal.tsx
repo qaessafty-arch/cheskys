@@ -23,6 +23,8 @@ import { db } from '../utils/firebase';
 import { AboutUsConfig } from '../types/chess';
 import { brandUrl } from '../brand/Brand';
 import { KurdishFlag } from './KurdishFlag';
+import { AboutUsEditor } from './AboutUsEditor';
+import { useAuth } from '../context/AuthContext';
 
 interface AboutUsModalProps {
   isOpen: boolean;
@@ -47,6 +49,11 @@ const FALLBACK_CONFIG: AboutUsConfig = {
 export const AboutUsModal: React.FC<AboutUsModalProps> = ({ isOpen, onClose }) => {
   const [config, setConfig] = useState<AboutUsConfig>(FALLBACK_CONFIG);
   const [loading, setLoading] = useState(true);
+  const [editing, setEditing] = useState(false);
+  const [savedNote, setSavedNote] = useState('');
+  const { user, isDeveloper, isAdmin } = useAuth();
+  // Staff see an Edit button; the database rules decide whether the save is accepted
+  const canEdit = !!user && (isDeveloper || isAdmin);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -111,6 +118,14 @@ export const AboutUsModal: React.FC<AboutUsModalProps> = ({ isOpen, onClose }) =
 
           {/* Content Area */}
           <div className="max-h-[60vh] overflow-y-auto p-6 space-y-8 scrollbar-thin scrollbar-thumb-slate-700">
+            {editing && user ? (
+              <AboutUsEditor
+                initial={config}
+                uid={user.uid}
+                onCancel={() => setEditing(false)}
+                onSaved={saved => { setConfig(c => ({ ...c, ...saved })); setEditing(false); setSavedNote('Saved. Everyone now sees the new page.'); setTimeout(() => setSavedNote(''), 4000); }}
+              />
+            ) : (<>
             
             {/* Kurdish identity */}
             <section className="flex items-center gap-4 p-4 rounded-xl border border-white/10 bg-white/[0.03]">
@@ -217,13 +232,18 @@ export const AboutUsModal: React.FC<AboutUsModalProps> = ({ isOpen, onClose }) =
                  {config.credits}
                </p>
             </section>
+            </>)}
           </div>
 
           {/* Footer */}
           <div className="p-6 bg-[#0B0F19]/50 border-t border-[#1F293D] flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <div className="w-2 h-2 rounded-full bg-emerald-500" />
-              <span className="text-xs text-slate-500 font-medium">All Systems Working</span>
+            <div className="flex items-center gap-3">
+              {canEdit && !editing && (
+                <button onClick={() => setEditing(true)} className="px-4 py-2 rounded-lg border border-sky-500/40 text-sky-300 text-xs font-bold hover:bg-sky-500/10">
+                  Edit page
+                </button>
+              )}
+              <span role="status" className="text-xs text-emerald-400 font-medium">{savedNote}</span>
             </div>
             <button
               onClick={onClose}

@@ -149,6 +149,23 @@ async function main() {
   await check('only staff can set maintenance', () => assertFails(setDoc(doc(as('warned1'), 'system_configs/maintenance'), { enabled: true })));
   await check('admin cannot set maintenance (developer only)', () => assertFails(setDoc(doc(admin, 'system_configs/maintenance'), { enabled: false })));
 
+  /* ---------------- About Us page ---------------- */
+  const page = (over: Record<string, unknown> = {}) => ({ appName: 'Cheskys', tagline: 'More than a game', founderNote: 'Hi', visionParagraphs: 'Play',
+    credits: 'Us', announcementBanner: '', socialLinks: { github: 'https://github.com/x' }, lastUpdated: '2026-12-02', ...over });
+  await env.withSecurityRulesDisabled(async ctx => {
+    await setDoc(doc(ctx.firestore(), 'users/promoted'), { uid: 'promoted', displayName: 'promoted', role: 'admin' });
+    await setDoc(doc(ctx.firestore(), 'users/member1'), { uid: 'member1', displayName: 'member1', role: 'member' });
+  });
+  await check('anyone reads the About Us page', () => assertSucceeds(getDoc(doc(env.unauthenticatedContext().firestore(), 'system_configs/aboutUs'))));
+  await check('admin account edits About Us', () => assertSucceeds(setDoc(doc(admin, 'system_configs/aboutUs'), page({ updatedBy: 'helin' }))));
+  await check('profile admin (role set by a super admin) edits About Us', () => assertSucceeds(setDoc(doc(as('promoted'), 'system_configs/aboutUs'), page())));
+  await check('player cannot edit About Us', () => assertFails(setDoc(doc(as('member1'), 'system_configs/aboutUs'), page())));
+  await check('unverified admin email cannot edit About Us', () => assertFails(setDoc(doc(unverifiedAdmin, 'system_configs/aboutUs'), page())));
+  await check('About Us rejects unknown fields', () => assertFails(setDoc(doc(admin, 'system_configs/aboutUs'), page({ isDeveloper: true }))));
+  await check('About Us rejects over-long text', () => assertFails(setDoc(doc(admin, 'system_configs/aboutUs'), page({ tagline: 'x'.repeat(121) }))));
+  await check('About Us rejects a forged editor', () => assertFails(setDoc(doc(admin, 'system_configs/aboutUs'), page({ updatedBy: 'someone-else' }))));
+  await check('profile admin still cannot set maintenance', () => assertFails(setDoc(doc(as('promoted'), 'system_configs/maintenance'), { enabled: true })));
+
   /* ---------------- Developer command center ---------------- */
   const nowSec = () => Math.floor(Date.now() / 1000);
   const tok = (email: string, authAgoSec = 0): any => ({ firebase: { sign_in_provider: 'google.com' }, email, email_verified: true, auth_time: nowSec() - authAgoSec });
