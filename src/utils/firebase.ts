@@ -39,7 +39,7 @@ export const googleProvider = new GoogleAuthProvider();
 // Local development only (never in a production build): `VITE_USE_FIREBASE_EMULATORS=true npm run dev`
 // talks to the Auth and Firestore emulators, and window.__emulatorGoogleSignIn(uid, name) signs in
 // a fake Google account there (optionally with a given email), so two browser windows can be two real players.
-if (import.meta.env.DEV && import.meta.env.VITE_USE_FIREBASE_EMULATORS === 'true') {
+if (import.meta.env?.DEV && import.meta.env?.VITE_USE_FIREBASE_EMULATORS === 'true') {
   connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
   connectFirestoreEmulator(db, '127.0.0.1', 8085);
   (window as any).__emulatorGoogleSignIn = (uid: string, name: string, email = `${uid}@example.com`) =>

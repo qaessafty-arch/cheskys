@@ -1236,14 +1236,26 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       respectPoints?: number;
     }
   ) => {
-    try {
-      const userRef = doc(db, 'users', targetUid);
-      await safeUpdateDoc(userRef, {
-        ...updates,
-        updatedAt: serverTimestamp()
-      });
-    } catch (e) {
-      console.warn('Update user role/badge cloud fallback:', e);
+    const userRef = doc(db, 'users', targetUid);
+    if (user && targetUid !== user.uid) {
+      // Changing another player's profile is a privileged action: the rules require an
+      // audit entry in the same batch (see firestore.rules, auditLinked).
+      const [{ auditedBatch }, { currentActor }] = await Promise.all([import('../admin/audit'), import('../admin/useStaffActor')]);
+      const actor = await currentActor(user);
+      if (!actor) throw Object.assign(new Error('Only staff can change other players.'), { code: 'permission-denied' });
+      await auditedBatch(actor, {
+        action: 'user.edit_profile', category: 'staff', target: `users/${targetUid}`,
+        reason: 'Edited in the developer console', after: updates,
+      }, (batch, auditId) => batch.update(userRef, { ...updates, updatedAt: serverTimestamp(), auditId }));
+    } else {
+      try {
+        await safeUpdateDoc(userRef, {
+          ...updates,
+          updatedAt: serverTimestamp()
+        });
+      } catch (e) {
+        console.warn('Update user role/badge cloud fallback:', e);
+      }
     }
 
     if (profile && profile.uid === targetUid) {
