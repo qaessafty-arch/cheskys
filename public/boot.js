@@ -2,17 +2,61 @@
 // Content-Security-Policy does not allow inline scripts.
 
 // Single Page Apps for GitHub Pages: restore the URL that 404.html encoded.
+// The page's asset URLs are relative (./assets/...), and the browser resolves them
+// against the address as each tag is read. Restoring a deeper path such as
+// /a/b right away would send the app to /a/assets/..., so for those the address
+// is restored once the page is parsed and the app reads the path from
+// window.__chesskysRequestedPath meanwhile.
 (function (l) {
   if (l.search && l.search[1] === '/') {
     var decoded = l.search.slice(1).split('&').map(function (s) {
       return s.replace(/~and~/g, '&');
     }).join('?');
-    window.history.replaceState(null, null, l.pathname.slice(0, -1) + decoded + l.hash);
+    var target = l.pathname.slice(0, -1) + decoded + l.hash;
+    var path = decoded.split('?')[0];
+    if (path.slice(1).indexOf('/') === -1) {
+      window.history.replaceState(null, null, target);
+    } else {
+      window.__chesskysRequestedPath = l.pathname.slice(0, -1) + path;
+      document.addEventListener('DOMContentLoaded', function () {
+        window.history.replaceState(null, null, target);
+      });
+    }
   }
 }(window.location));
 
+// Unsupported browser: the app is built for ES2022 (Chrome/Edge 93+, Firefox 92+,
+// Safari 15.4+). Older engines cannot even parse it, which would leave a blank
+// page; tell the player instead. Array.prototype.at and Object.hasOwn arrived
+// with the same engines, so they stand in for the syntax we cannot test here.
+(function () {
+  var ok = typeof Promise === 'function' && typeof fetch === 'function' &&
+    typeof Array.prototype.at === 'function' && typeof Object.hasOwn === 'function' &&
+    'noModule' in document.createElement('script');
+  if (ok) return;
+  window.__chesskysUnsupported = true;
+  var show = function () {
+    var fallback = document.getElementById('app-loading-fallback');
+    if (!fallback) return;
+    var box = document.createElement('div');
+    box.setAttribute('role', 'alert');
+    box.style.cssText = 'max-width:440px;padding:24px;text-align:center;font-family:system-ui,sans-serif;';
+    var title = document.createElement('h1');
+    title.style.cssText = 'font-size:22px;margin:0 0 8px;color:#f3f4f6;';
+    title.textContent = 'This browser is too old';
+    var text = document.createElement('p');
+    text.style.cssText = 'color:#b6bcc8;font-size:15px;line-height:1.5;margin:0;';
+    text.textContent = 'Chesskys needs a recent version of Chrome, Edge, Firefox or Safari. Please update your browser and open Chesskys again.';
+    box.appendChild(title); box.appendChild(text);
+    while (fallback.firstChild) fallback.removeChild(fallback.firstChild);
+    fallback.appendChild(box);
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', show); else show();
+}());
+
 // If the app fails before it renders, replace the loading screen with the error and a reload button.
 window.addEventListener('error', function (e) {
+  if (window.__chesskysUnsupported) return;
   var fallback = document.getElementById('app-loading-fallback');
   if (!fallback) return;
   var box = document.createElement('div');

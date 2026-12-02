@@ -1,4 +1,4 @@
-import {StrictMode} from 'react';
+import {StrictMode, Suspense, lazy} from 'react';
 import {createRoot} from 'react-dom/client';
 import App from './App.tsx';
 import './index.css';
@@ -12,6 +12,25 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { Toaster } from './components/ui/sonner';
 import { Analytics } from '@vercel/analytics/react';
 import { MotionConfig } from 'motion/react';
+import { appBase, resolveRoute } from './system/routes';
+import { AccountGate } from './system/AccountGate';
+
+const SystemRoute = lazy(() => import('./system/SystemRoute'));
+
+// Development only: ?__crash=render throws once inside the app, ?__crash=update
+// simulates a chunk removed by a deploy. Lets tests exercise the crash pages.
+let devCrashPending = import.meta.env.DEV ? new URLSearchParams(window.location.search).get('__crash') : null;
+const DevCrash = () => {
+  if (devCrashPending) {
+    const kind = devCrashPending;
+    // React retries a failed render once in the same task, so keep throwing until it gives up.
+    window.setTimeout(() => { devCrashPending = null; }, 0);
+    throw kind === 'update'
+      ? new TypeError('Failed to fetch dynamically imported module: /assets/Missing-abc123.js')
+      : new Error('Simulated render crash (development test)');
+  }
+  return null;
+};
 
 // Suppress benign Vite dev server HMR websocket connection errors in the sandbox environment
 if (typeof window !== 'undefined') {
@@ -44,7 +63,29 @@ if (typeof window !== 'undefined') {
   }, true);
 }
 
-createRoot(document.getElementById('root')!).render(
+// The app lives at one URL; dedicated system pages (/404, /403, /500, /503,
+// /maintenance) and unknown paths render on their own, without the app.
+const APP_BASE = appBase();
+// boot.js holds back deeper paths restored from 404.html until the page is parsed.
+const requestedPath = (window as Window & { __chesskysRequestedPath?: string }).__chesskysRequestedPath;
+const route = resolveRoute(requestedPath || window.location.pathname, APP_BASE);
+
+const root = createRoot(document.getElementById('root')!);
+if (import.meta.env.DEV && window.location.pathname.endsWith('/__states')) {
+  // Development-only gallery of every system state (removed from production builds).
+  const StatesGallery = lazy(() => import('./system/StatesGallery'));
+  root.render(<Suspense fallback={null}><StatesGallery /></Suspense>);
+} else if (route.kind === 'system') {
+  root.render(
+    <StrictMode>
+      <ErrorBoundary>
+        <Suspense fallback={null}>
+          <SystemRoute state={route.state} base={APP_BASE} />
+        </Suspense>
+      </ErrorBoundary>
+    </StrictMode>,
+  );
+} else root.render(
   <StrictMode>
     <ErrorBoundary>
       <AuthProvider>
@@ -52,9 +93,12 @@ createRoot(document.getElementById('root')!).render(
           <RoomProvider>
             <SettingsProvider>
               <I18nextProvider i18n={i18n}>
+                {import.meta.env.DEV && <DevCrash />}
                 {/* Animations stand down for people who ask their device for reduced motion */}
                 <MotionConfig reducedMotion="user">
-                  <App />
+                  <AccountGate>
+                    <App />
+                  </AccountGate>
                 </MotionConfig>
                 <Toaster richColors position="top-center" expand={true} />
                 <Analytics />

@@ -37,6 +37,7 @@ import {
   Sun
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
+import { copyText } from '../utils/clipboard';
 
 interface PuzzleModeProps {
   settings: AppSettings;
@@ -177,7 +178,7 @@ export const PuzzleMode: React.FC<PuzzleModeProps> = ({ settings }) => {
   const handleShareDaily = () => {
     const text = generateDailyShareText(dailyPuzzle, dailyProgress.streak || 1);
     if (navigator.clipboard) {
-      navigator.clipboard.writeText(text);
+      void copyText(text);
       setDailyCopied(true);
       setTimeout(() => setDailyCopied(false), 2500);
     }

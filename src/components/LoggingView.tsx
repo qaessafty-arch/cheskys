@@ -42,6 +42,7 @@ import {
   Sparkles
 } from 'lucide-react';
 import { soundManager } from '../utils/audio';
+import { copyText } from '../utils/clipboard';
 
 interface LoggingViewProps {
   settings: AppSettings;
@@ -137,7 +138,7 @@ export const LoggingView: React.FC<LoggingViewProps> = ({
 
   const handleCopySelectedPGN = () => {
     if (!selectedLog?.pgn) return;
-    navigator.clipboard.writeText(selectedLog.pgn);
+    void copyText(selectedLog.pgn);
     setCopiedPgn(true);
     setTimeout(() => setCopiedPgn(false), 2000);
   };

@@ -219,6 +219,12 @@ export interface UserProfileData {
   createdAt?: any;
   updatedAt?: any;
   permissions?: UserPermissions;
+  /** Set by staff only (firestore.rules); see src/system/restrictions.ts. */
+  restriction?: import('../system/restrictions').AccountRestriction | null;
+  /** issuedAt of the warning the player acknowledged. */
+  restrictionAck?: string | null;
+  /** The player's appeal against the current restriction. */
+  restrictionAppeal?: { submittedAt: string; message: string } | null;
 }
 
 export function isSuperAdmin(profile: UserProfileData | null): boolean {
@@ -246,6 +252,9 @@ interface AuthContextType {
   devModeUnlocked: boolean;
   /** Last sign-in error that happened outside a direct call, e.g. after a Google redirect. */
   authError: string | null;
+  /** True after an involuntary sign-out (the session expired or was revoked). */
+  sessionExpired: boolean;
+  dismissSessionExpired: () => void;
   clearAuthError: () => void;
   signInWithGoogle: () => Promise<void>;
   signInWithApple: () => Promise<void>;
@@ -345,6 +354,12 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
   const [authError, setAuthError] = useState<string | null>(null);
+  // Set when the player chose to sign out, so an involuntary sign-out (expired or
+  // revoked session, disabled account, signed out in another tab) can be told apart.
+  const intentionalSignOutRef = React.useRef(false);
+  const lastUidRef = React.useRef<string | null>(null);
+  const [sessionExpired, setSessionExpired] = useState(false);
+  const signOutIntentionally = () => { intentionalSignOutRef.current = true; return firebaseSignOut(auth); };
   const [profile, setProfile] = useState<UserProfileData | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [isSkyAccount, setIsSkyAccount] = useState<boolean>(false);
@@ -500,6 +515,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
       setUser(currentUser);
+      if (currentUser) {
+        setSessionExpired(false);
+      } else if (lastUidRef.current && !intentionalSignOutRef.current) {
+        setSessionExpired(true);
+      }
+      lastUidRef.current = currentUser?.uid ?? null;
+      intentionalSignOutRef.current = false;
       if (currentUser) {
         // Every sign-in path (popup, redirect, email, phone) lands here, so the
         // server session is established once, from a verified ID token.
@@ -719,7 +741,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       // New accounts are created with Google only: an unknown number is not turned into one.
       if (getAdditionalUserInfo(credential)?.isNewUser) {
         await credential.user.delete().catch(() => {});
-        await firebaseSignOut(auth).catch(() => {});
+        await signOutIntentionally().catch(() => {});
         throw Object.assign(new Error('No account uses this phone number. New players sign up with Google.'), { code: 'auth/new-account-google-only' });
       }
     } catch (error: any) {
@@ -750,7 +772,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const signInAsGuest = async (guestName?: string, country?: string) => {
     try {
       if (user) {
-        await firebaseSignOut(auth);
+        await signOutIntentionally();
       }
       activateGuestProfile(guestName, country);
     } catch (e) {
@@ -797,7 +819,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (passkey) {
       if (isSpecialDevSkyPassword(passkey) || isValidDevKey(passkey)) {
         if (user) {
-          try { await firebaseSignOut(auth); } catch {}
+          try { await signOutIntentionally(); } catch {}
         }
         activateSkyProfile();
         return true;
@@ -813,7 +835,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     try {
       if (user) {
-        await firebaseSignOut(auth);
+        await signOutIntentionally();
       }
       activateSkyProfile();
       return true;
@@ -826,7 +848,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const signInAsDeveloper = async () => {
     try {
       if (user) {
-        await firebaseSignOut(auth);
+        await signOutIntentionally();
       }
       activateDevProfile();
     } catch (error: any) {
@@ -892,6 +914,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     try {
       await fetch('/api/auth/session-logout', { method: 'POST' });
       await safeDeleteDoc(doc(db, 'users', auth.currentUser.uid));
+      intentionalSignOutRef.current = true;
       await deleteUser(auth.currentUser);
       setUser(null);
       setProfile(null);
@@ -941,7 +964,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     localStorage.removeItem('chess_guest_profile');
     setIsGuest(false);
     setIsSkyAccount(false);
-    await firebaseSignOut(auth);
+    await signOutIntentionally();
     // A guest has no Firebase user, so the listener may not fire; reset directly.
     setUser(null);
     setProfile(null);
@@ -1242,6 +1265,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         isSuperAdmin: isSuperAdminValue,
         devModeUnlocked,
         authError,
+        sessionExpired,
+        dismissSessionExpired: () => setSessionExpired(false),
         clearAuthError: () => setAuthError(null),
         signInWithGoogle,
         signInWithApple,

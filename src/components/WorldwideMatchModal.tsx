@@ -23,6 +23,7 @@ import {
   Copy,
   Check
 } from 'lucide-react';
+import { copyText } from '../utils/clipboard';
 
 interface WorldwideMatchModalProps {
   isOpen: boolean;
@@ -62,7 +63,7 @@ export const WorldwideMatchModal: React.FC<WorldwideMatchModalProps> = ({
   const handleCopyInviteLink = () => {
     const origin = window.location.origin;
     const inviteUrl = `${origin}?worldwide=true`;
-    navigator.clipboard.writeText(inviteUrl);
+    void copyText(inviteUrl);
     setCopiedLink(true);
     setTimeout(() => setCopiedLink(false), 2500);
   };

@@ -62,6 +62,7 @@ import { ReactionBar, ReactionChips } from './ReactionBar';
 import { reactionAllowed } from '../utils/reactions';
 import { translateReason } from '../utils/resultReasons';
 import { useTranslation } from 'react-i18next';
+import { copyText } from '../utils/clipboard';
 
 interface FloatingEmote {
   id: string;
@@ -1063,7 +1064,7 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
 
   const handleCopyMatchId = () => {
     if (navigator.clipboard) {
-      navigator.clipboard.writeText(matchId);
+      void copyText(matchId);
       setCopiedLink(true);
       setTimeout(() => setCopiedLink(false), 2000);
     }

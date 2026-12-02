@@ -31,6 +31,7 @@ import {
   seedSampleDatabaseData 
 } from '../services/databaseService';
 import { soundManager } from '../utils/audio';
+import { copyText } from '../utils/clipboard';
 
 interface DatabaseViewProps {
   onClose?: () => void;
@@ -199,7 +200,7 @@ export const DatabaseView: React.FC<DatabaseViewProps> = ({ onClose }) => {
   };
 
   const handleCopyJson = (docItem: { id: string; data: Record<string, any> }) => {
-    navigator.clipboard.writeText(JSON.stringify(docItem.data, null, 2));
+    void copyText(JSON.stringify(docItem.data, null, 2));
     setCopiedDocId(docItem.id);
     setTimeout(() => setCopiedDocId(null), 2000);
   };

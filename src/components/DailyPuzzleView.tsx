@@ -44,6 +44,7 @@ import {
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { isCorrectPuzzleMove, isPuzzleFinished } from '../utils/puzzleCheck';
+import { copyText } from '../utils/clipboard';
 
 interface DailyPuzzleViewProps {
   settings: AppSettings;
@@ -279,7 +280,7 @@ export const DailyPuzzleView: React.FC<DailyPuzzleViewProps> = ({
   const handleShare = () => {
     const text = generateDailyShareText(dailyPuzzle, dailyProgress.streak || 1);
     if (navigator.clipboard) {
-      navigator.clipboard.writeText(text);
+      void copyText(text);
       setIsCopied(true);
       setTimeout(() => setIsCopied(false), 2500);
     }

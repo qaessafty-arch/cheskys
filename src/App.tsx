@@ -45,6 +45,20 @@ import { PromotionModal } from './components/PromotionModal';
 import { Watermark } from './components/Watermark';
 import { AppNavBar, AppTabBar, NavId, navIdForMode } from './components/AppNav';
 import { ViewFallback } from './components/ViewFallback';
+import { SystemBanners } from './system/SystemBanners';
+import type { SkeletonVariant } from './system/Skeleton';
+
+/** The loading placeholder that matches the screen being opened. */
+function skeletonFor(mode: string): SkeletonVariant {
+  switch (mode) {
+    case 'profile_page': return 'profile';
+    case 'leaderboard': return 'leaderboard';
+    case 'tournament': return 'tournament';
+    case 'logging': case 'database': return 'history';
+    case 'multiplayer': case 'private_room': case 'dev_panel': case 'login': return 'dashboard';
+    default: return 'match';
+  }
+}
 import type { SettingsTab } from './components/SettingsModal';
 import { InGameMessage } from './services/chatService';
 import { usePresence } from './hooks/usePresence';
@@ -1058,7 +1072,7 @@ export default function App() {
         nav={<AppNavBar active={activeNavId} onSelect={handleNavSelect} />} />
 
       <main className="flex-1 flex flex-col justify-start overflow-y-auto w-full z-10 min-h-0 pb-[calc(56px+env(safe-area-inset-bottom))] lg:pb-0">
-        <Suspense fallback={<ViewFallback />}>
+        <Suspense fallback={<ViewFallback variant={skeletonFor(activeMode)} />}>
         <AnimatePresence mode="wait" initial={false}>
           {activeMode === 'login' ? (
             <motion.div key="login" className="w-full h-full flex flex-col items-center justify-center">
@@ -1251,6 +1265,7 @@ export default function App() {
 
       <AboutUsModal isOpen={isAboutUsModalOpen} onClose={() => setIsAboutUsModalOpen(false)} />
       {isProModalOpen && <ProModal isOpen={isProModalOpen} onClose={() => setIsProModalOpen(false)} onSignIn={() => setActiveMode('login')} />}
+      <SystemBanners onSignIn={() => setActiveMode('login')} />
       {pendingPromotion && (
         <PromotionModal color={game.turn() as PieceColor} pieceTheme={settings.pieceTheme} onSelect={handlePromotionSelect} />
       )}

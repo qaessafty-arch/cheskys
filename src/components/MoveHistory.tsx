@@ -2,6 +2,7 @@ import React, { useRef, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MoveLog, OpeningInfo, MoveClassification } from '../types/chess';
 import { Copy, Check, BookOpen, Layers } from 'lucide-react';
+import { copyText } from '../utils/clipboard';
 
 interface MoveHistoryProps {
   moveLogs: MoveLog[];
@@ -97,13 +98,13 @@ export const MoveHistory: React.FC<MoveHistoryProps> = ({
   const latestIndex = moveLogs.length - 1;
 
   const handleCopyPgn = () => {
-    navigator.clipboard.writeText(pgn || 'No moves recorded yet.');
+    void copyText(pgn || 'No moves recorded yet.');
     setCopiedPgn(true);
     setTimeout(() => setCopiedPgn(false), 2000);
   };
 
   const handleCopyFen = () => {
-    navigator.clipboard.writeText(fen);
+    void copyText(fen);
     setCopiedFen(true);
     setTimeout(() => setCopiedFen(false), 2000);
   };

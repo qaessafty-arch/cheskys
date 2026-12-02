@@ -28,6 +28,7 @@ import { ChessPiece } from './ChessPiece';
 import { ThemePreview } from './ThemePreview';
 import { deriveTokens } from '../utils/themeTokens';
 import { useTranslation } from 'react-i18next';
+import { copyText } from '../utils/clipboard';
 
 interface CustomThemeModalProps {
   isOpen: boolean;
@@ -188,7 +189,7 @@ export const CustomThemeModal: React.FC<CustomThemeModalProps> = ({
     const json = JSON.stringify(themeObj, null, 2);
     setImportExportJson(json);
     setShowJsonMode(true);
-    navigator.clipboard.writeText(json);
+    void copyText(json);
     setCopySuccess(true);
     setTimeout(() => setCopySuccess(false), 2000);
   };

@@ -1,0 +1,44 @@
+import { doc, onSnapshot, serverTimestamp, setDoc } from 'firebase/firestore';
+import { db } from '../utils/firebase';
+
+/**
+ * Planned maintenance, stored in system_configs/maintenance. Everyone may read it
+ * (firestore.rules), only staff may write it. While enabled, players see the
+ * maintenance screen; staff see the app with a notice so they can still work.
+ */
+export interface MaintenanceInfo {
+  enabled: boolean;
+  message: string | null;
+  /** Epoch ms of the announced end, only when staff set a real, future time. */
+  endsAt: number | null;
+}
+
+export const MAINTENANCE_OFF: MaintenanceInfo = { enabled: false, message: null, endsAt: null };
+
+export function parseMaintenance(data: unknown, now = Date.now()): MaintenanceInfo {
+  if (!data || typeof data !== 'object') return MAINTENANCE_OFF;
+  const d = data as Record<string, unknown>;
+  if (d.enabled !== true) return MAINTENANCE_OFF;
+  const message = typeof d.message === 'string' && d.message.trim() ? d.message.trim().slice(0, 500) : null;
+  const t = typeof d.endsAt === 'string' ? Date.parse(d.endsAt) : NaN;
+  return { enabled: true, message, endsAt: Number.isFinite(t) && t > now ? t : null };
+}
+
+/** Live maintenance status; reports "off" if it cannot be read (never locks players out by mistake). */
+export function subscribeMaintenance(callback: (info: MaintenanceInfo) => void): () => void {
+  return onSnapshot(
+    doc(db, 'system_configs', 'maintenance'),
+    snap => callback(parseMaintenance(snap.exists() ? snap.data() : null)),
+    () => callback(MAINTENANCE_OFF),
+  );
+}
+
+export async function setMaintenance(info: { enabled: boolean; message?: string; endsAt?: string | null }, by: string) {
+  await setDoc(doc(db, 'system_configs', 'maintenance'), {
+    enabled: info.enabled,
+    message: info.message?.trim() || null,
+    endsAt: info.endsAt || null,
+    updatedBy: by,
+    updatedAt: serverTimestamp(),
+  });
+}

@@ -2,27 +2,33 @@
 <html lang="en">
   <head>
     <meta charset="utf-8">
-    <title>Chesskys PRO - Redirecting...</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Page not found · Chesskys</title>
     <script type="text/javascript">
-      // Single Page Apps for GitHub Pages
-      // MIT License
-      // https://github.com/rafgraph/spa-github-pages
-      // This script takes the current url and converts the path and query
-      // string into just a query string, and then redirects the browser
-      // to the new url with only a query string and hash fragment.
-      var pathSegmentsToKeep = 1;
-
-      var l = window.location;
-      l.replace(
-        l.protocol + '//' + l.hostname + (l.port ? ':' + l.port : '') +
-        l.pathname.split('/').slice(0, 1 + pathSegmentsToKeep).join('/') + '/?/' +
-        l.pathname.split('/').slice(1 + pathSegmentsToKeep).join('/').replace(/&/g, '~and~') +
-        (l.search ? '&' + l.search.slice(1).replace(/&/g, '~and~') : '') +
-        l.hash
-      );
+      // Served with HTTP 404 for unknown paths (Vercel, GitHub Pages). It sends the
+      // browser to the app with the path in the query string (?/path); boot.js puts
+      // the path back and the app shows its 404 page.
+      // Based on Single Page Apps for GitHub Pages (MIT, github.com/rafgraph/spa-github-pages).
+      (function (l) {
+        // GitHub project pages live under /<repo>/; Vercel and custom domains at the root.
+        var keep = /\.github\.io$/i.test(l.hostname) ? 1 : 0;
+        // Already redirected once and still not found: stop here instead of looping.
+        if (l.search.indexOf('?/') === 0) return;
+        l.replace(
+          l.protocol + '//' + l.host +
+          l.pathname.split('/').slice(0, 1 + keep).join('/') + '/?/' +
+          l.pathname.split('/').slice(1 + keep).join('/').replace(/&/g, '~and~') +
+          (l.search ? '&' + l.search.slice(1).replace(/&/g, '~and~') : '') +
+          l.hash
+        );
+      }(window.location));
     </script>
   </head>
-  <body style="background:#05070a; color:#f59e0b; font-family:sans-serif; display:flex; align-items:center; justify-content:center; height:100vh; margin:0;">
-    <p>Redirecting to Chesskys PRO...</p>
+  <body style="background:#0b0d12;color:#f3f4f6;font-family:system-ui,sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;">
+    <main style="text-align:center;padding:24px;">
+      <h1 style="font-size:20px;margin:0 0 8px;">Page not found</h1>
+      <p style="color:#b6bcc8;margin:0 0 16px;">This square is empty.</p>
+      <a href="/" style="color:#f5c453;">Go to Chesskys</a>
+    </main>
   </body>
 </html>

@@ -8,6 +8,7 @@ import { FriendUser } from '../types/chess';
 import { useSocialGraph } from '../hooks/useSocialGraph';
 import { fetchSuggestedPlayers } from '../services/friendService';
 import { PlayerRow, RelationButton } from './social/PlayerRow';
+import { TableRowsSkeleton } from '../system/Skeleton';
 
 interface LeaderboardUser {
   uid: string;
@@ -449,7 +450,10 @@ export const WorldwideLeaderboardView: React.FC<{ onOpenChat?: (friend: FriendUs
                 <tbody className="divide-y divide-white/5">
                   {isLoading ? (
                     <tr>
-                      <td colSpan={7} className="p-8 text-center text-white/40">Loading ranking data...</td>
+                      <td colSpan={7} className="px-4" role="status" aria-busy="true">
+                        <span className="sr-only">Loading ranking data…</span>
+                        <div className="sys-skeleton"><TableRowsSkeleton rows={8} columns={6} /></div>
+                      </td>
                     </tr>
                   ) : players.length === 0 ? (
                     <tr>

@@ -45,6 +45,7 @@ import { AVATAR_PRESETS, compressAndResizeImage } from '../utils/imageUtils';
 import { collection, doc, onSnapshot } from 'firebase/firestore';
 import { db, safeDeleteDoc, getAppStorage } from '../utils/firebase';
 import { sanitizeChatText } from '../utils/security';
+import { copyText } from '../utils/clipboard';
 
 interface ProfileModalProps {
   isOpen: boolean;
@@ -397,7 +398,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, onO
   };
 
   const handleCopySkyLink = () => {
-    navigator.clipboard.writeText(getSkyLoginUrl());
+    void copyText(getSkyLoginUrl());
     setCopiedLink(true);
     setTimeout(() => setCopiedLink(false), 2500);
   };
