@@ -360,7 +360,8 @@ service cloud.firestore {
 
     match /system_configs/{configId} {
       // Allow everyone to read essential public configurations
-      allow read: if configId in ['aboutUs', 'stickers'] || isDeveloper();
+      // 'maintenance' is public so players can be shown the maintenance screen.
+      allow read: if configId in ['aboutUs', 'stickers', 'maintenance'] || isDeveloper();
       // Only developers can write system configurations
       allow write: if isDeveloper();
     }
