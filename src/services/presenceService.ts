@@ -2,7 +2,7 @@ import { doc, onSnapshot, collection, query, where, serverTimestamp } from 'fire
 import { db, safeUpdateDoc } from '../utils/firebase';
 
 /**
- * Presence Service for Chesskys PRO
+ * Presence Service for Cheskys PRO
  * Tracks user online/offline/in-game status
  */
 export const updateUserPresence = async (uid: string, status: 'online' | 'offline' | 'in-game', matchId?: string) => {

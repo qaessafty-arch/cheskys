@@ -119,7 +119,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess, onCancel }) =
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 className="w-full bg-black/40 border border-white/10 rounded-xl py-2.5 pl-10 pr-4 text-white placeholder:text-slate-600 focus:outline-none focus:border-emerald-500/50 transition-colors"
-                placeholder="player@chesskys.com"
+                placeholder="player@example.com"
                 required
               />
             </div>

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { BrandBanner, Wordmark } from '../brand/Brand';
 import { avatarSrc } from '../utils/avatar';
 import { useAuth } from '../context/AuthContext';
 import { motion, AnimatePresence } from 'motion/react';
@@ -160,7 +161,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onCancel, onNav
         }}
         className="w-full max-w-md bg-slate-900/80 backdrop-blur-2xl border border-white/10 rounded-3xl p-6 md:p-8 shadow-2xl relative z-10"
       >
-        <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-emerald-500 via-sky-500 to-indigo-500" />
+        <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-violet-500 via-violet-300 to-violet-600" />
         
         {onCancel && (
           <button onClick={onCancel} className="absolute top-4 right-4 text-slate-500 hover:text-white transition-colors">
@@ -169,12 +170,11 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onCancel, onNav
         )}
 
         <div className="flex flex-col items-center mb-6">
-          <div className="w-14 h-14 bg-gradient-to-br from-slate-800 to-slate-900 rounded-2xl border border-slate-700 flex items-center justify-center mb-4 shadow-inner">
-            <span className="text-2xl filter drop-shadow">♟️</span>
-          </div>
-          <h1 className="text-2xl font-black text-white tracking-tight">
-            Chesskys <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-sky-400">PRO</span>
+          <BrandBanner className="rounded-2xl border border-white/10 shadow-xl mb-4 mt-2" />
+          <h1 className="text-2xl font-black text-white tracking-tight flex items-center gap-2">
+            <Wordmark /> <span className="text-transparent bg-clip-text bg-gradient-to-r from-violet-300 to-violet-500">PRO</span>
           </h1>
+          <p className="text-xs text-slate-400 mt-1 tracking-[0.18em] uppercase">Play · Challenge · Improve</p>
         </div>
 
         

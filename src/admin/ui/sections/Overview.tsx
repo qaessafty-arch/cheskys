@@ -34,7 +34,7 @@ const Overview: React.FC = () => {
       <div className="cc-head">
         <div>
           <h2 tabIndex={-1}>System overview</h2>
-          <p>Live state of Chesskys. Counts are real Firestore aggregation queries; health checks are round trips from this browser.</p>
+          <p>Live state of Cheskys. Counts are real Firestore aggregation queries; health checks are round trips from this browser.</p>
         </div>
         <button type="button" className="cc-btn" onClick={async () => { setRefreshing(true); await Promise.all([counts.reload(), probes.reload()]); setRefreshing(false); }} disabled={refreshing}>
           <RefreshCw size={14} /> Refresh

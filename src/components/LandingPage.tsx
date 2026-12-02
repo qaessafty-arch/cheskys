@@ -113,7 +113,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       avatar: "☀️"
     },
     {
-      quote: "From deep Stockfish vision analysis to instantaneous WebSocket synchronization, Chesskys PRO is state of the art.",
+      quote: "From deep Stockfish vision analysis to instantaneous WebSocket synchronization, Cheskys PRO is state of the art.",
       author: "Master Liam Thorne",
       title: "Author & Lead Tactical Coach",
       avatar: "⚔️"

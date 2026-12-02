@@ -168,7 +168,7 @@ function sanitizeString(input: string): string {
 app.get('/api/health', (req, res) => {
   res.json({
     status: 'ok',
-    edition: 'Chesskys PRO - Peshmerga Edition',
+    edition: 'Cheskys PRO - Peshmerga Edition',
     security: {
       serverValidation: true,
       httpOnlyAuth: true,
@@ -811,7 +811,7 @@ if (process.env.NODE_ENV !== 'production') {
   }
 
   server.listen(PORT, '0.0.0.0', () => {
-    console.log(`[Chesskys PRO] Server running securely on http://0.0.0.0:${PORT}`);
+    console.log(`[Cheskys PRO] Server running securely on http://0.0.0.0:${PORT}`);
   });
 }
 

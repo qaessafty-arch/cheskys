@@ -149,7 +149,7 @@ export function exportLogsToPGN(logs: MatchLogRecord[]): string {
         : '1/2-1/2';
 
       return [
-        `[Event "Chesskys Match - ${log.mode}"]`,
+        `[Event "Cheskys Match - ${log.mode}"]`,
         `[Site "Erbil Citadel, Kurdistan"]`,
         `[Date "${dateStr}"]`,
         `[White "${white}"]`,

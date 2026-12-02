@@ -1,5 +1,5 @@
 /**
- * Tapered evaluation for the Chesskys PRO engine.
+ * Tapered evaluation for the Cheskys PRO engine.
  *
  * Scores are in centipawns from the side-to-move's point of view (negamax
  * convention) and interpolate between a middlegame and an endgame score based

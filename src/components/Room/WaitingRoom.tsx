@@ -289,10 +289,10 @@ export const WaitingRoom: React.FC<WaitingRoomProps> = ({ onLeave }) => {
   };
 
   const handleShare = async () => {
-    const text = `Play chess with me in Chesskys PRO! Room Code: ${cleanRoomCode}`;
+    const text = `Play chess with me in Cheskys PRO! Room Code: ${cleanRoomCode}`;
     if (navigator.share) {
       try {
-        await navigator.share({ title: 'Chesskys Private Room', text });
+        await navigator.share({ title: 'Cheskys Private Room', text });
         setShared(true);
         setTimeout(() => setShared(false), 2000);
         return;

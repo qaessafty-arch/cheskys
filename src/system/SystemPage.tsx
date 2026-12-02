@@ -54,7 +54,7 @@ export const SystemPage: React.FC<SystemPageProps> = ({ state, title, descriptio
       <div className="sys-layout">
         <ChessArt illustration={def.illustration} />
         <div className="sys-copy">
-          {def.code ? <div className="sys-code" aria-hidden="true">{def.code}</div> : <div className="sys-eyebrow">Chesskys</div>}
+          {def.code ? <div className="sys-code" aria-hidden="true">{def.code}</div> : <div className="sys-eyebrow">Cheskys</div>}
           <h1 id={headingId} ref={headingRef} tabIndex={-1} className="sys-title">
             {def.code && <span className="sr-only">Error {def.code}: </span>}
             {title ?? def.title}

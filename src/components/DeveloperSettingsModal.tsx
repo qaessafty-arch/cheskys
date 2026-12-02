@@ -112,7 +112,7 @@ export const DeveloperSettingsModal: React.FC<DeveloperSettingsModalProps> = ({ 
       } else {
         // Fallback matching types/chess.ts
         setAboutUsData({
-          appName: "Chesskys PRO",
+          appName: "Cheskys PRO",
           tagline: "The Ultimate Kurdish Chess Experience",
           founderNote: "Forged in the heart of the Zagros mountains...",
           visionParagraphs: "Our vision is to unite the global Kurdish diaspora...",

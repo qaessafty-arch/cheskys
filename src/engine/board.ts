@@ -1,5 +1,5 @@
 /**
- * Chesskys PRO — 0x88 board representation, legal move generator and Zobrist hashing.
+ * Cheskys PRO — 0x88 board representation, legal move generator and Zobrist hashing.
  *
  * chess.js is used everywhere in the UI (PGN, SAN, validation) but it only sustains
  * a few thousand nodes/second, which caps any search at ~depth 3. This module is a

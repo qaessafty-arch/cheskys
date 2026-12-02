@@ -129,7 +129,7 @@ const Emergency: React.FC = () => {
       </section>
 
       <div className="cc-grid cc-grid-2">
-        <Unavailable title="Block malicious request patterns, stricter rate limits" needs="These act on HTTP traffic before it reaches the app. On Vercel, use Firewall → Custom rules and Attack Challenge Mode. Chesskys' own rate limits live in server.ts, which runs only in the Docker deployment." />
+        <Unavailable title="Block malicious request patterns, stricter rate limits" needs="These act on HTTP traffic before it reaches the app. On Vercel, use Firewall → Custom rules and Attack Challenge Mode. Cheskys' own rate limits live in server.ts, which runs only in the Docker deployment." />
         <Unavailable title="Disable individual API endpoints" needs="Static hosting has no API endpoints to disable. Database access is controlled per collection by the rules and by the service switches above." />
       </div>
     </>

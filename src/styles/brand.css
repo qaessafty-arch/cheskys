@@ -1,0 +1,11 @@
+/* Cheskys brand: the wordmark as text (the logo files carry the outlined version). */
+.brand-wordmark {
+  font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: -0.02em;
+  color: var(--ds-text, #f5f4fa);
+  line-height: 1;
+}
+.brand-wordmark-accent { color: #8b5cf6; }
+[data-color-mode='light'] .brand-wordmark-accent { color: #6d28d9; }

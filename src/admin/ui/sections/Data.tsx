@@ -81,7 +81,7 @@ export const DataExports: React.FC = () => {
         )}
         <p className="faint" style={{ fontSize: 12, marginBottom: 0 }}>Download links: files are generated in your browser and are not stored on a server, so there is nothing to expire. Keep exported files somewhere safe; they contain player data.</p>
       </section>
-      <Unavailable title="SQL backup format" needs="Chesskys uses Firestore, not a SQL database, so there is no SQL dump. JSON exports carry the same records." />
+      <Unavailable title="SQL backup format" needs="Cheskys uses Firestore, not a SQL database, so there is no SQL dump. JSON exports carry the same records." />
     </>
   );
 };

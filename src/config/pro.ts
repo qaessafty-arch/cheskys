@@ -1,5 +1,5 @@
 /**
- * Chesskys PRO supporter plans.
+ * Cheskys PRO supporter plans.
  *
  * Payments go through Stripe Payment Links, so there is no backend or secret key:
  * create one Payment Link per plan in the Stripe dashboard and set its URL in the
@@ -35,7 +35,7 @@ export const PRO_PLANS: ProPlan[] = [
     name: 'Monthly',
     price: 3.99,
     period: '/ month',
-    description: 'Support Chesskys month to month.',
+    description: 'Support Cheskys month to month.',
     url: env.VITE_PRO_MONTHLY_URL ?? '',
   },
   {

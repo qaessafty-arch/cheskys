@@ -79,7 +79,7 @@ export const Infrastructure: React.FC = () => {
       </section>
       <div className="cc-grid cc-grid-2">
         <Unavailable title="CPU, memory and storage" needs="Static hosting and Firestore are managed services, so there is no server of ours to measure. Vercel Observability (hosting) and Google Cloud Monitoring (Firestore, Blaze plan) provide these." />
-        <Unavailable title="WebSocket connections and background jobs" needs="Chesskys has no WebSocket server or job queue: realtime updates use Firestore listeners, and there are no background workers to monitor. Listener counts are visible in Cloud Monitoring." />
+        <Unavailable title="WebSocket connections and background jobs" needs="Cheskys has no WebSocket server or job queue: realtime updates use Firestore listeners, and there are no background workers to monitor. Listener counts are visible in Cloud Monitoring." />
       </div>
     </>
   );
@@ -104,7 +104,7 @@ export const ApiMonitor: React.FC = () => {
       <ProbeTable latest={latest} history={history} />
       <section className="cc-panel" aria-labelledby="api-ep">
         <h3 id="api-ep">Game API endpoints (server.ts)</h3>
-        {api?.status === 'not_deployed' && <div className="cc-note" data-tone="warning" style={{ marginBottom: 10 }}>No API server answers on this host. These endpoints exist only when Chesskys runs with the Docker deployment; on static hosting, features that call them fall back or are unavailable.</div>}
+        {api?.status === 'not_deployed' && <div className="cc-note" data-tone="warning" style={{ marginBottom: 10 }}>No API server answers on this host. These endpoints exist only when Cheskys runs with the Docker deployment; on static hosting, features that call them fall back or are unavailable.</div>}
         <div className="cc-table-wrap"><table className="cc-table"><thead><tr><th>Method</th><th>Path</th><th>Purpose</th></tr></thead><tbody>
           {ENDPOINTS.map(([m, p, d]) => <tr key={p}><td className="mono">{m}</td><td className="mono">{p}</td><td>{d}</td></tr>)}
         </tbody></table></div>

@@ -9,6 +9,7 @@ import { DEFAULT_PLATFORM, subscribePlatform, type PlatformConfig } from '../pla
 import { searchPlayers, type PlayerSummary } from '../moderation';
 import { homeHref } from '../../system/routes';
 import { CCContext, SECTIONS, type SectionId } from './context';
+import { brandUrl } from '../../brand/Brand';
 import { ConfirmProvider, ToastProvider, Dot } from './kit';
 
 const Overview = lazy(() => import('./sections/Overview'));
@@ -103,8 +104,8 @@ const CommandCenter: React.FC<{ role: StaffRole; base: string }> = ({ role, base
           <div className="cc">
             <aside className="cc-side" aria-label="Command center">
               <div className="cc-brand">
-                <span className="cc-brand-mark"><Gauge size={16} /></span>
-                <div><b>Command Center</b><span>Chesskys</span></div>
+                <img src={brandUrl('logo-128.webp')} width={32} height={32} alt="" style={{ borderRadius: 8 }} />
+                <div><b>Command Center</b><span>Cheskys</span></div>
               </div>
               <nav className="cc-nav" aria-label="Sections">
                 {visible.map((s, i) => {
@@ -123,7 +124,7 @@ const CommandCenter: React.FC<{ role: StaffRole; base: string }> = ({ role, base
                 })}
               </nav>
               <div className="cc-side-foot">
-                <a href={homeHref(base)}>← Back to Chesskys</a>
+                <a href={homeHref(base)}>← Back to Cheskys</a>
                 <div style={{ marginTop: 6 }}>Press <span className="cc-kbd">?</span> for shortcuts</div>
               </div>
             </aside>

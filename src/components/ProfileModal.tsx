@@ -944,7 +944,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, onO
                    <Info className="w-5 h-5" />
                  </div>
                  <div className="text-left">
-                   <h4 className="text-sm font-bold text-slate-200">About Chesskys PRO</h4>
+                   <h4 className="text-sm font-bold text-slate-200">About Cheskys PRO</h4>
                    <p className="text-[10px] text-slate-500 uppercase tracking-widest">About the app</p>
                  </div>
               </div>

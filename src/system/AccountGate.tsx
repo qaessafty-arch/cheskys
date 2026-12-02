@@ -113,7 +113,7 @@ export const AccountGate: React.FC<{ children: React.ReactNode }> = ({ children 
       {children}
       {maintenance.enabled && staff && (
         <SystemBanner tone="warning" title="Maintenance mode is on" top id="sys-maint-staff">
-          Players see the maintenance screen. You can still use Chesskys because you are staff.
+          Players see the maintenance screen. You can still use Cheskys because you are staff.
         </SystemBanner>
       )}
       {status.kind === 'suspended' && r && (suspendedFolded ? (
@@ -133,7 +133,7 @@ export const AccountGate: React.FC<{ children: React.ReactNode }> = ({ children 
       {sessionEnded && !user && (
         <SystemBanner tone="warning" title="Your session was ended" top id="sys-session-ended"
           actions={<button type="button" onClick={() => setSessionEnded(false)}>OK</button>}>
-          The Chesskys team signed this account out on all devices. Sign in again to continue.
+          The Cheskys team signed this account out on all devices. Sign in again to continue.
         </SystemBanner>
       )}
       {status.kind === 'limited' && r && (

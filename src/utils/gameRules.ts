@@ -41,7 +41,7 @@ export function pgnWithHeaders(
   const d = headers.date ?? new Date();
   const date = `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
   g.setHeader('Event', headers.event ?? 'Casual game');
-  g.setHeader('Site', 'Chesskys');
+  g.setHeader('Site', 'Cheskys');
   g.setHeader('Date', date);
   g.setHeader('White', headers.white);
   g.setHeader('Black', headers.black);

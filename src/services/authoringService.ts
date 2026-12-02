@@ -25,7 +25,7 @@ export const DEFAULT_AUTHORED_TEMPLATES: AuthoredPuzzle[] = TEMPLATE_SOURCE_IDS
     solutionMoves: p.solutionMoves,
     hints: [p.tip],
     authorUid: 'chesskys',
-    authorName: 'Chesskys',
+    authorName: 'Cheskys',
     authorBadge: '♟️',
     createdAt: '2026-10-20T00:00:00.000Z',
     likesCount: 0,

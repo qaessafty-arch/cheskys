@@ -264,9 +264,9 @@ export const getMonthlyCalendarDays = (year: number = new Date().getFullYear(), 
 };
 
 export const generateDailyShareText = (puzzle: DailyPuzzleData, streak: number): string => {
-  return `⚔️ Chesskys Peshmerga Edition • Daily Chess Tactics ☀️
+  return `⚔️ Cheskys Peshmerga Edition • Daily Chess Tactics ☀️
 📅 ${puzzle.dateKey} — "${puzzle.title}"
 🎯 Solved Cleanly! (${puzzle.difficulty} • ${puzzle.rating} Elo)
 🔥 Daily Tactical Streak: ${streak} Days
-♟️ Play Daily Challenge: https://chesskys.pro`;
+♟️ Play Daily Challenge: https://cheskys.vercel.app`;
 };

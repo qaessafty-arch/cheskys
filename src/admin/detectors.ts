@@ -4,7 +4,7 @@ import { auditedBatch, type Actor } from './audit';
 import type { SecurityThresholds } from './platformConfig';
 
 /**
- * Integrity and abuse checks over data Chesskys actually stores. They only
+ * Integrity and abuse checks over data Cheskys actually stores. They only
  * flag; a person reviews every finding (open, investigating, false positive,
  * resolved) and decides on any sanction. Nothing here bans anyone.
  */

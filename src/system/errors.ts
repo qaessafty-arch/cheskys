@@ -75,12 +75,12 @@ export function classifyError(err: unknown, online: boolean = typeof navigator =
 /** Short, player-facing wording for each kind. Never includes internal details. */
 export const ERROR_MESSAGES: Record<ErrorKind, string> = {
   offline: "You're offline. Check your connection; we'll pick up where you left off.",
-  unavailable: "We can't reach Chesskys right now. Please try again in a moment.",
+  unavailable: "We can't reach Cheskys right now. Please try again in a moment.",
   'rate-limited': "That's a lot of requests in a short time. Wait a moment and try again.",
   unauthenticated: 'Your sign-in has expired. Please sign in again.',
   forbidden: "Your account can't do that.",
   'not-found': "That doesn't exist any more.",
-  update: 'A new version of Chesskys is available. Reload to continue.',
+  update: 'A new version of Cheskys is available. Reload to continue.',
   server: 'Something went wrong on our side. Please try again.',
   unknown: 'Something went wrong. Please try again.',
 };

@@ -28,9 +28,9 @@ interface AboutUsModalProps {
 }
 
 const FALLBACK_CONFIG: AboutUsConfig = {
-  appName: "Chesskys PRO",
+  appName: "Cheskys PRO",
   tagline: "Kurdish Chess, Online",
-  founderNote: "Made in Kurdistan, Chesskys PRO is a chess app that celebrates Kurdish culture, the Peshmerga and the Zagros mountains.",
+  founderNote: "Made in Kurdistan, Cheskys PRO is a chess app that celebrates Kurdish culture, the Peshmerga and the Zagros mountains.",
   visionParagraphs: "We want to bring Kurdish players around the world together through chess. The app mixes a strong chess engine with Kurdish themes and stories, and rewards fair play.",
   socialLinks: {
     discord: "https://discord.gg/chesskys",
@@ -39,7 +39,7 @@ const FALLBACK_CONFIG: AboutUsConfig = {
     telegram: "https://t.me/chesskys"
   },
   credits: "Developed with passion by Qays Safty. Special thanks to the Peshmerga Vanguard community for their continuous support and testing.",
-  announcementBanner: "Welcome to Chesskys!"
+  announcementBanner: "Welcome to Cheskys!"
 };
 
 export const AboutUsModal: React.FC<AboutUsModalProps> = ({ isOpen, onClose }) => {

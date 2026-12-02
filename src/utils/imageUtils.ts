@@ -1,5 +1,5 @@
 /**
- * Image processing utilities for Chesskys profile pictures
+ * Image processing utilities for Cheskys profile pictures
  */
 import { emblemAvatar } from './avatar';
 

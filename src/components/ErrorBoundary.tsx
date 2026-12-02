@@ -28,7 +28,7 @@ export class ErrorBoundary extends Component<Props, State> {
   }
 
   public componentDidCatch(error: Error, errorInfo: ErrorInfo) {
-    console.error(`[Chesskys] Uncaught error (reference ${this.state.reference}):`, error, errorInfo);
+    console.error(`[Cheskys] Uncaught error (reference ${this.state.reference}):`, error, errorInfo);
     if (!this.state.View) {
       import('../system/CrashView')
         .then(m => this.setState({ View: m.default }))
