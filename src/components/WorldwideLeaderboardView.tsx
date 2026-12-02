@@ -254,7 +254,7 @@ export const WorldwideLeaderboardView: React.FC<{ onOpenChat?: (friend: FriendUs
   const renderTitleBadge = (title: string) => {
     if (!title) return null;
     let bg = 'bg-slate-700/50 text-slate-300 border-slate-600/50';
-    if (title === 'CELESTIAL') bg = 'bg-gradient-to-r from-purple-500/30 to-sky-500/30 text-purple-200 border-purple-400/50 shadow-[0_0_15px_rgba(168,85,247,0.4)] animate-pulse';
+    if (title === 'CELESTIAL') bg = 'bg-gradient-to-r from-purple-500/30 to-sky-500/30 text-purple-200 border-purple-400/50 shadow-[0_0_15px_rgba(8,124,255,0.4)] animate-pulse';
     else if (title === 'GM') bg = 'bg-red-500/20 text-red-300 border-red-500/40 shadow-[0_0_10px_rgba(239,68,68,0.3)]';
     else if (title === 'IM') bg = 'bg-amber-500/20 text-amber-300 border-amber-500/40 shadow-[0_0_10px_rgba(245,158,11,0.3)]';
     else if (title === 'FM') bg = 'bg-blue-500/20 text-blue-300 border-blue-500/40 shadow-[0_0_10px_rgba(59,130,246,0.3)]';
@@ -270,7 +270,7 @@ export const WorldwideLeaderboardView: React.FC<{ onOpenChat?: (friend: FriendUs
   const getRankMedal = (rank: number, uid?: string) => {
     // Celestial account gets special infinity symbol
     if (uid === 'sky_celestial_account_uid') {
-      return <span className="text-purple-400 font-black text-lg drop-shadow-[0_0_10px_rgba(168,85,247,0.6)]">∞</span>;
+      return <span className="text-purple-400 font-black text-lg drop-shadow-[0_0_10px_rgba(8,124,255,0.6)]">∞</span>;
     }
     if (rank === 1) return <Medal className="w-5 h-5 text-yellow-400 drop-shadow-[0_0_8px_rgba(250,204,21,0.6)]" />;
     if (rank === 2) return <Medal className="w-5 h-5 text-slate-300 drop-shadow-[0_0_8px_rgba(203,213,225,0.6)]" />;

@@ -123,6 +123,7 @@ export const ThemeSelectorModal: React.FC<ThemeSelectorModalProps> = ({
   ];
 
   const factionOptions: { id: PieceThemeId; name: string; tag: string; icon: string }[] = [
+    { id: 'obsidian', name: 'Obsidian Blue (Cheskys)', tag: 'Cheskys', icon: '♞' },
     { id: 'one-piece', name: 'One Piece (Straw Hats / Marines)', tag: 'OnePiece', icon: '🏴‍☠️' },
     { id: 'aot', name: 'Attack on Titan (Scouts / Titans)', tag: 'AoT', icon: '⚔️' },
     { id: 'batman', name: 'Batman Gotham (Bat-Family / Arkham)', tag: 'Gotham', icon: '🦇' },
@@ -133,6 +134,7 @@ export const ThemeSelectorModal: React.FC<ThemeSelectorModalProps> = ({
   ];
 
   const boardOptions: { id: BoardThemeId; name: string; lightBg: string; darkBg: string }[] = [
+    { id: 'obsidian-blue', name: 'Obsidian Blue (Cheskys)', lightBg: '#DDE5F0', darkBg: '#4A6B96' },
     { id: 'ivory', name: 'Classic Ivory', lightBg: '#F0E9DA', darkBg: '#B7977A' },
     { id: 'apple-midnight', name: 'Midnight', lightBg: '#8E97A8', darkBg: '#4E5768' },
     { id: 'titanium', name: 'Titanium', lightBg: '#D9D6D0', darkBg: '#8F8B84' },

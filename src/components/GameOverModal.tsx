@@ -149,10 +149,10 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
           initial={{ scale: 0.6, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
           transition={{ type: 'spring', stiffness: 300, damping: 18, delay: 0.05 }}
-          className={won ? 'mx-auto mt-2 mb-4 w-20 h-20' : `w-16 h-16 mx-auto mt-2 mb-4 rounded-full flex items-center justify-center ${tone}`}
+          className={won ? 'cks-energy mx-auto mt-2 mb-4 w-20 h-20' : `w-16 h-16 mx-auto mt-2 mb-4 rounded-full flex items-center justify-center ${tone}`}
         >
           {won
-            ? <BrandLogo size={80} className="drop-shadow-[0_10px_24px_rgba(124,58,237,0.45)]" />
+            ? <BrandLogo size={80} className="drop-shadow-[0_10px_24px_rgba(8,124,255,0.45)]" />
             : <Icon className="w-8 h-8" strokeWidth={1.8} />}
         </motion.div>
 

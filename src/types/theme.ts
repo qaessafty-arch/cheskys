@@ -27,6 +27,12 @@ export interface UITheme {
     boardBorder?: string; // e.g. '#4a6333'
   };
   backgroundImage?: string;
+  /**
+   * Replaces the standard category colours (the ones Tailwind colour classes map to), as
+   * [dark mode, light mode]. Obsidian Blue uses it to turn purple and indigo into its blues
+   * and to set its own success, warning and danger colours.
+   */
+  categoryColors?: Partial<Record<'red' | 'orange' | 'yellow' | 'green' | 'mint' | 'cyan' | 'blue' | 'indigo' | 'purple' | 'pink', [string, string]>>;
 }
 
 export type CustomThemeInput = Omit<UITheme, 'id' | 'isCustom'>;

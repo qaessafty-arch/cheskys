@@ -1,20 +1,20 @@
 /* Developer command center. Scoped under .cc so nothing leaks into the app. */
 /* Palette, shared by the console and the dialogs, palette and toasts it draws on top. */
 .cc, .cc-overlay, .cc-toasts, .cc-gate {
-  --cc-bg: #07090d;
-  --cc-panel: #0d1117;
-  --cc-panel-2: #121823;
-  --cc-line: #1c2431;
-  --cc-line-2: #263042;
-  --cc-text: #e7eaf0;
-  --cc-text-2: #b3bbca;
-  --cc-text-3: #8d97a9;
-  --cc-blue: #4d8dff;
-  --cc-blue-2: #2f6fe8;
-  --cc-blue-soft: rgba(77, 141, 255, 0.14);
-  --cc-green: #2fcf7a;
-  --cc-amber: #f2a93b;
-  --cc-red: #f0524f;
+  --cc-bg: #05070d;
+  --cc-panel: #0b1426;
+  --cc-panel-2: #101b30;
+  --cc-line: #1a2840;
+  --cc-line-2: #26354a;
+  --cc-text: #f5f8ff;
+  --cc-text-2: #b8c3d2;
+  --cc-text-3: #93a1b6;
+  --cc-blue: #4a9fff;
+  --cc-blue-2: #174bff; /* Royal Blue: white labels on it read at 6:1 */
+  --cc-blue-soft: rgba(8, 124, 255, 0.16);
+  --cc-green: #22c98b;
+  --cc-amber: #ffb547;
+  --cc-red: #ff4d65;
   --cc-red-soft: rgba(240, 82, 79, 0.12);
   --cc-amber-soft: rgba(242, 169, 59, 0.12);
   --cc-green-soft: rgba(47, 207, 122, 0.12);

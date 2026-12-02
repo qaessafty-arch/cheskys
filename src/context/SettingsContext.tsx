@@ -30,8 +30,9 @@ const DEFAULT_SETTINGS: AppSettings = {
   flipBoard: false,
   whiteBottom: false,
   premoveEnabled: true,
-  boardTheme: 'peshmerga',
-  pieceTheme: 'classic',
+  boardTheme: 'obsidian-blue',
+  pieceTheme: 'obsidian',
+  brandMigrated: 1,
   showCoordinates: true,
   highlightLastMove: true,
   showEvalBar: true,
@@ -40,6 +41,16 @@ const DEFAULT_SETTINGS: AppSettings = {
   showWeather: false,
   customBackground: DEFAULT_CUSTOM_BG,
 };
+
+/**
+ * Settings saved before the Obsidian Blue identity still carry the old defaults (Peshmerga board,
+ * classic pieces). They move to the Cheskys board and pieces once; a board or set someone chose is kept.
+ */
+function withBrandDefaults(s: AppSettings): AppSettings {
+  if (s.brandMigrated) return s;
+  const untouched = s.boardTheme === 'peshmerga' && s.pieceTheme === 'classic';
+  return untouched ? { ...s, boardTheme: 'obsidian-blue', pieceTheme: 'obsidian', brandMigrated: 1 } : { ...s, brandMigrated: 1 };
+}
 
 const SettingsContext = createContext<SettingsContextType | undefined>(undefined);
 
@@ -52,7 +63,8 @@ export const SettingsProvider: React.FC<{ children: ReactNode }> = ({ children }
     try {
       const raw = localStorage.getItem(LOCAL_STORAGE_KEY_SETTINGS);
       if (raw) {
-        return { ...DEFAULT_SETTINGS, ...JSON.parse(raw) };
+        const saved = JSON.parse(raw);
+        return withBrandDefaults({ ...DEFAULT_SETTINGS, ...saved, brandMigrated: saved.brandMigrated });
       }
     } catch (e) {
       console.warn('Could not read settings from localStorage:', e);
@@ -88,7 +100,8 @@ export const SettingsProvider: React.FC<{ children: ReactNode }> = ({ children }
 
     if (remoteSettings && typeof remoteSettings === 'object') {
       setSettingsState(prev => {
-        const merged = { ...prev, ...remoteSettings };
+        // Judge the saved settings on their own: the local defaults already carry the new board
+        const merged = { ...prev, ...withBrandDefaults(remoteSettings as AppSettings) };
         try {
           localStorage.setItem(LOCAL_STORAGE_KEY_SETTINGS, JSON.stringify(merged));
         } catch {}

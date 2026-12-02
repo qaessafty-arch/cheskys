@@ -29,15 +29,15 @@
   --accent-gold: #F5C453;
   --accent-gold-soft: #FFE162;
   --accent-gold-deep: #B8860B;
-  --secondary-accent: #A855F7;
-  --primary-accent: #C084FC;
-  --accent-glow: rgba(168, 85, 247, 0.3);
+  --secondary-accent: #00C8FF;
+  --primary-accent: #4A9FFF;
+  --accent-glow: rgba(8, 124, 255, 0.3);
   --accent-red: #EF4444;
   --accent-red-glow: rgba(239, 68, 68, 0.3);
   --text-main: #F8FAFC;
   --text-muted: #94A3B8;
-  --glass-bg: rgba(168, 85, 247, 0.05);
-  --glass-border: rgba(168, 85, 247, 0.2);
+  --glass-bg: rgba(114, 213, 255, 0.05);
+  --glass-border: rgba(114, 213, 255, 0.2);
   --glass-panel: rgba(11, 15, 25, 0.85);
 }
 

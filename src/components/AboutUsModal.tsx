@@ -21,6 +21,8 @@ import {
 import { doc, onSnapshot } from 'firebase/firestore';
 import { db } from '../utils/firebase';
 import { AboutUsConfig } from '../types/chess';
+import { brandUrl } from '../brand/Brand';
+import { KurdishFlag } from './KurdishFlag';
 
 interface AboutUsModalProps {
   isOpen: boolean;
@@ -29,7 +31,7 @@ interface AboutUsModalProps {
 
 const FALLBACK_CONFIG: AboutUsConfig = {
   appName: "Cheskys PRO",
-  tagline: "Kurdish Chess, Online",
+  tagline: "More than a game",
   founderNote: "Made in Kurdistan, Cheskys PRO is a chess app that celebrates Kurdish culture, the Peshmerga and the Zagros mountains.",
   visionParagraphs: "We want to bring Kurdish players around the world together through chess. The app mixes a strong chess engine with Kurdish themes and stories, and rewards fair play.",
   socialLinks: {
@@ -80,29 +82,19 @@ export const AboutUsModal: React.FC<AboutUsModalProps> = ({ isOpen, onClose }) =
           exit={{ opacity: 0, scale: 0.95, y: 15 }}
           className="relative w-full max-w-2xl bg-[#111827] border border-[#1F293D] rounded-2xl overflow-hidden shadow-2xl"
         >
-          {/* Header Banner */}
-          <div className="h-32 bg-gradient-to-br from-[#1F293D] to-[#0B0F19] relative overflow-hidden flex items-center justify-center">
-            <div className="absolute inset-0 opacity-10 pointer-events-none">
-               <div className="grid grid-cols-8 gap-1 rotate-12 scale-150">
-                 {[...Array(64)].map((_, i) => (
-                   <div key={i} className={`w-8 h-8 ${((Math.floor(i/8) + i%8) % 2 === 0) ? 'bg-white' : 'bg-transparent'}`} />
-                 ))}
-               </div>
+          {/* Header: the Obsidian Blue arena artwork */}
+          <div className="relative h-40 sm:h-48 overflow-hidden" data-ds-keep>
+            <img src={brandUrl('banner-1200.webp')} alt="" aria-hidden="true" decoding="async"
+              className="absolute inset-0 w-full h-full object-cover object-[42%_32%] select-none" draggable={false} />
+            <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(5,7,13,0)_30%,rgba(5,7,13,0.92)_100%)]" />
+            <div className="absolute bottom-3 left-5 right-14">
+              <h2 className="brand-wordmark text-2xl sm:text-3xl">{config.appName}</h2>
+              <p className="text-[#B8C3D2] font-medium text-xs sm:text-sm uppercase tracking-[0.2em] mt-1">{config.tagline}</p>
             </div>
-            
-            <div className="relative z-10 text-center px-4">
-              <h2 className="text-3xl font-black text-white tracking-tighter drop-shadow-md">
-                {config.appName}
-              </h2>
-              <p className="text-amber-500 font-medium text-sm uppercase tracking-[0.2em]">
-                {config.tagline}
-              </p>
-            </div>
-
-            <button 
+            <button
               onClick={onClose}
               aria-label="Close"
-              className="absolute top-4 right-4 p-2 bg-black/40 hover:bg-black/60 rounded-full text-slate-400 hover:text-white transition-colors"
+              className="absolute top-3 right-3 p-2 bg-[#05070D]/70 hover:bg-[#05070D] rounded-full text-[#DDE5F0] transition-colors"
             >
               <X size={20} />
             </button>
@@ -120,6 +112,15 @@ export const AboutUsModal: React.FC<AboutUsModalProps> = ({ isOpen, onClose }) =
           {/* Content Area */}
           <div className="max-h-[60vh] overflow-y-auto p-6 space-y-8 scrollbar-thin scrollbar-thumb-slate-700">
             
+            {/* Kurdish identity */}
+            <section className="flex items-center gap-4 p-4 rounded-xl border border-white/10 bg-white/[0.03]">
+              <KurdishFlag className="h-12 aspect-[3/2] w-auto shrink-0 rounded-[3px] ring-1 ring-white/15" title="Flag of Kurdistan" />
+              <div>
+                <div className="text-slate-100 font-bold">Kurdistan plays stronger</div>
+                <p className="text-slate-400 text-sm leading-relaxed">Cheskys is built in Kurdistan and carries its flag: red, white and green with the golden sun of 21 rays. More than a game.</p>
+              </div>
+            </section>
+
             {/* Founder's Note */}
             <section className="space-y-3">
               <div className="flex items-center gap-2 text-slate-100 font-bold text-lg">

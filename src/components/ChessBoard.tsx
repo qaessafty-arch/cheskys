@@ -78,6 +78,20 @@ const THEME_STYLES: Record<
     lastMove: 'bg-[#FFD60A]/35',
     check: 'bg-[radial-gradient(circle,rgba(255,69,58,0.85)_0%,rgba(255,69,58,0.35)_55%,transparent_80%)]'
   },
+  // The Cheskys board (Obsidian Blue): chrome silver and steel blue squares, blue highlights
+  'obsidian-blue': {
+    light: 'bg-[#DDE5F0]',
+    dark: 'bg-[#4A6B96]',
+    lightText: 'text-[#4A6B96]',
+    darkText: 'text-[#DDE5F0]',
+    border: 'border-[#26354A]',
+    glow: 'shadow-[0_0_0_1px_rgba(114,213,255,0.16),0_24px_60px_-12px_rgba(8,124,255,0.28)]',
+    marker: 'bg-[#05070D]/35',
+    captureRing: 'border-[#05070D]/40',
+    selected: 'bg-[#087CFF]/45 shadow-[inset_0_0_0_3px_rgba(0,200,255,0.9)]',
+    lastMove: 'bg-[#00C8FF]/30',
+    check: 'bg-[radial-gradient(circle,rgba(255,77,101,0.92)_0%,rgba(255,77,101,0.42)_55%,transparent_80%)]'
+  },
   'apple-midnight': {
     light: 'bg-[#8E97A8]',
     dark: 'bg-[#4E5768]',

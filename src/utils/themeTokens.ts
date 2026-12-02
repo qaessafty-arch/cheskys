@@ -183,8 +183,9 @@ export function deriveTokens(base: UITheme, options: DeriveOptions = {}): ThemeT
   // Categorical colours. As with the accent, a colour is used as text as often as a
   // fill, so each one reads as text (4.5:1) on the page, cards and on the faint
   // tint of any other category colour, with a readable label colour for use as a fill.
+  const categoryBase = (name: string) => (theme.categoryColors?.[name as keyof NonNullable<UITheme['categoryColors']>] ?? CATEGORY_BASE[name])[mode === 'dark' ? 0 : 1];
   const tintGrounds = [
-    ...CATEGORY_NAMES.map(n => mix(surface, parseColor(CATEGORY_BASE[n][mode === 'dark' ? 0 : 1])!, 0.3)),
+    ...CATEGORY_NAMES.map(n => mix(surface, parseColor(categoryBase(n))!, 0.3)),
     mix(surface, accent.fill, 0.3),
     mix(surface, accent2.fill, 0.3),
   ];
@@ -194,7 +195,7 @@ export function deriveTokens(base: UITheme, options: DeriveOptions = {}): ThemeT
       category[name] = { fill: accent.fill, text: accent.asText, on: accent.on };
       continue;
     }
-    const base = parseColor(CATEGORY_BASE[name][mode === 'dark' ? 0 : 1])!;
+    const base = parseColor(categoryBase(name))!;
     let fill = ensureContrast(base, [...grounds, ...tintGrounds], MIN_TEXT);
     let on = readableOn(fill, WHITE, INK);
     if (contrast(on, fill) < MIN_TEXT) {

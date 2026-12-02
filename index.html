@@ -16,7 +16,7 @@
     <meta property="og:image:alt" content="Cheskys: a crowned chess knight before the flag of Kurdistan" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content="https://cheskys.vercel.app/brand/og-1200x630.jpg" />
-    <meta name="theme-color" content="#120A24" />
+    <meta name="theme-color" content="#05070D" />
     <link rel="icon" type="image/png" sizes="48x48" href="/brand/favicon-48.png" />
     <link rel="icon" type="image/png" sizes="32x32" href="/brand/favicon-32.png" />
     <link rel="icon" type="image/png" sizes="16x16" href="/brand/favicon-16.png" />
@@ -28,26 +28,38 @@
     <!-- Google Fonts Typography -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800;900&family=Dancing+Script:wght@600;700&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@600;700;800&family=Outfit:wght@500;600;700;800;900&family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Vazirmatn:wght@400;500;600;700;800&family=Noto+Sans+Symbols+2&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800;900&family=Space+Grotesk:wght@500;600;700&family=Dancing+Script:wght@600;700&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@600;700;800&family=Outfit:wght@500;600;700;800;900&family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Vazirmatn:wght@400;500;600;700;800&family=Noto+Sans+Symbols+2&display=swap" rel="stylesheet">
 
     <style>
       html, body {
-        background-color: #020617 !important;
-        color: #f8fafc;
+        background-color: #05070D !important;
+        color: #f5f8ff;
         margin: 0;
         padding: 0;
         min-height: 100vh;
       }
+      /* Loading screen: blue energy circling the crowned knight (still when reduced motion is asked for) */
+      .cks-boot-mark { position: relative; width: 132px; height: 132px; }
+      .cks-boot-mark img { position: relative; z-index: 1; width: 132px; height: 132px; filter: drop-shadow(0 14px 34px rgba(8,124,255,.45)); }
+      .cks-boot-mark::before { content: ''; position: absolute; inset: -16px; border-radius: 50%;
+        background: conic-gradient(from 0deg, transparent 0deg, transparent 200deg, rgba(0,200,255,.9) 300deg, transparent 360deg);
+        -webkit-mask: radial-gradient(closest-side, transparent 86%, #000 88%, #000 92%, transparent 94%);
+        mask: radial-gradient(closest-side, transparent 86%, #000 88%, #000 92%, transparent 94%);
+        animation: cks-boot-orbit 2.4s linear infinite; }
+      @keyframes cks-boot-orbit { to { transform: rotate(360deg); } }
+      .cks-boot-word { font-family: 'Space Grotesk', Inter, system-ui, sans-serif; font-weight: 700; font-size: 34px; letter-spacing: .08em; text-transform: uppercase; line-height: 1;
+        background: linear-gradient(180deg,#ffffff 0%,#dde5f0 46%,#8796aa 54%,#dde5f0 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+      @media (prefers-reduced-motion: reduce) { .cks-boot-mark::before { animation: none; } }
     </style>
     <script src="/boot.js"></script>
   </head>
   <body class="bg-slate-950 text-slate-100 antialiased selection:bg-amber-500/30 selection:text-amber-200">
     <div id="root">
-      <div id="app-loading-fallback" style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:radial-gradient(ellipse at 50% 40%,#1d0d3d 0%,#07040F 70%);color:#f5f4fa;font-family:Inter,system-ui,-apple-system,sans-serif;">
-        <img src="/brand/logo-256.webp" width="128" height="128" alt="Cheskys" style="filter:drop-shadow(0 12px 32px rgba(124,58,237,.45));" />
-        <div style="font-size:34px;font-weight:900;font-style:italic;letter-spacing:-0.02em;line-height:1;">Chesk<span style="color:#8b5cf6;">ys</span></div>
-        <div style="font-size:11px;letter-spacing:0.28em;color:#b3bbca;text-transform:uppercase;">Play &middot; Challenge &middot; Improve</div>
-        <div style="font-size:12px;color:#8d97a9;margin-top:6px;">Loading&hellip;</div>
+      <div id="app-loading-fallback" role="status" aria-live="polite" style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:radial-gradient(70% 50% at 50% 0%,rgba(8,124,255,.22) 0%,transparent 70%),#05070D;color:#F5F8FF;font-family:Inter,system-ui,-apple-system,sans-serif;">
+        <div class="cks-boot-mark"><img src="/brand/logo-256.webp" width="132" height="132" alt="" /></div>
+        <div class="cks-boot-word">Cheskys</div>
+        <div style="font-size:11px;letter-spacing:0.3em;color:#B8C3D2;text-transform:uppercase;">Play &middot; Compete &middot; Strategize</div>
+        <div style="font-size:12px;color:#8796AA;margin-top:4px;">Loading&hellip;</div>
       </div>
     </div>
     <script type="module" src="/src/main.tsx"></script>

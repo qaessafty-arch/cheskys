@@ -134,7 +134,7 @@ export const CustomThemeModal: React.FC<CustomThemeModalProps> = ({
     if (previewTokens.vars['--ds-accent-2']) setSecondaryColor(previewTokens.vars['--ds-accent-2']);
   };
   const restoreDefaults = () => {
-    const base = PRESET_THEMES.find(t => t.id === 'midnight')!.colors;
+    const base = PRESET_THEMES.find(t => t.id === 'obsidian-blue')!.colors;
     setPrimaryColor(base.primary);
     setSecondaryColor(base.secondary);
     setBgColor(base.appBg);
