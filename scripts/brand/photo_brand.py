@@ -12,8 +12,8 @@ Steps:
      the official count: the waving flag gets the official sun (21 rays, #FFD700, inside the white
      stripe) under the cloth's own light, and the pedestal flag becomes the exact flag in perspective.
   3. Cut the brand family out of the corrected artwork: the logo (crowned knight before the flag,
-     on an obsidian tile), the compact emblem (crowned C with the knight), the banner, the social
-     header and the link-preview image.
+     on an obsidian tile, used everywhere the app shows its mark, browser tab included), the banner,
+     the social header and the link-preview image.
   4. Export the web sizes into public/brand and record where each sun is
      (scripts/brand/photo-flags.json) for src/brand/brand.test.ts to check.
 """
@@ -297,21 +297,9 @@ def main():
         save(im, name, quality=90)
         record(name, lbox, (size, size))
 
-    # Compact emblem: the crowned C with the knight, cut out of the black (light becomes opacity).
-    e = np.asarray(art.crop((145, 3230, 525, 3610))).astype(np.float32) / 255
-    alpha = np.clip((e.max(-1) - 0.07) / 0.33, 0, 1)
-    rgb = np.clip(e / np.maximum(alpha[..., None], 1e-3), 0, 1)
-    emb = Image.fromarray(np.dstack([rgb, alpha]).__mul__(255).astype(np.uint8), 'RGBA')
-    for name, size in [('emblem-256.webp', 256), ('emblem-128.webp', 128), ('emblem-512.png', 512)]:
-        save(emb.resize((size, size), Image.LANCZOS), name, quality=92)
-    # Browser-tab icons: the emblem on a small obsidian tile, readable on light and dark tab bars
+    # Browser-tab icons: the main logo, so the tab shows the same mark as the app
     for name, size in [('favicon-48.png', 48), ('favicon-32.png', 32), ('favicon-16.png', 16)]:
-        S = size * 8
-        tile = Image.new('RGBA', (S, S), (0, 0, 0, 0))
-        ImageDraw.Draw(tile).rounded_rectangle([0, 0, S - 1, S - 1], radius=int(S * 0.22), fill=(5, 7, 13, 255), outline=(8, 124, 255, 255), width=max(2, S // 24))
-        pad = int(S * 0.1); m = emb.resize((S - 2 * pad, S - 2 * pad), Image.LANCZOS)
-        tile.alpha_composite(m, (pad, pad))
-        save(tile.resize((size, size), Image.LANCZOS), name)
+        save(obsidian_tile(logo_art, size), name)
 
     # Banner (16:9, the whole artwork), social header (3:1), link preview (1200 x 630).
     for name, w in [('banner-2400.webp', 2400), ('banner-1200.webp', 1200)]:
@@ -324,7 +312,7 @@ def main():
     with open(os.path.join(HERE, 'photo-flags.json'), 'w') as f:
         json.dump({k: [{a: round(b, 3) for a, b in s.items()} for s in v] for k, v in suns.items()}, f, indent=2)
     print('sun', {k: round(v, 3) for k, v in sun.items()})
-    print('wrote', ', '.join(sorted(suns)), 'favicons and emblems into public/brand')
+    print('wrote', ', '.join(sorted(suns)), 'and the tab icons into public/brand')
 
 if __name__ == '__main__':
     main()

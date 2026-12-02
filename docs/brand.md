@@ -82,16 +82,15 @@ Never recolour, crop or simplify it; themes never restyle it (`data-ds-keep`). I
 2. corrects both flags:
    - **waving flag:** the drawn sun's rays spilled out of the white stripe. It now has the official 21-ray sun inside the stripe, under the cloth's own light. Its stripes are traced fold by fold where old rays are filled.
    - **pedestal flag:** replaced by the exact flag in perspective.
-3. cuts the family out of it and records where each sun is (`scripts/brand/photo-flags.json`).
+3. cuts the logo and banners out of it and records where each sun is (`scripts/brand/photo-flags.json`).
 
 It needs `pip install spandrel opencv-python-headless scipy pillow` (spandrel installs PyTorch) and downloads the model weights once. A run takes about a minute after the first upscale.
 
 | File | Use |
 |---|---|
-| `logo-128/256/512.webp`, `logo-512.png` | Main logo: the crowned knight before the flag on an obsidian tile (loading, victory, sign-in) |
+| `logo-128/256/512.webp`, `logo-512.png` | The logo: the crowned knight before the flag on an obsidian tile. Used everywhere the app shows its mark: header, side menu, loading, victory, developer console |
 | `icon-192.png`, `apple-touch-icon.png` | App icons (`public/manifest.webmanifest`) |
-| `emblem-128/256.webp`, `emblem-512.png` | Compact emblem: the crowned C with the knight (header, side menu, console) |
-| `favicon-16/32/48.png` | Browser tab: the emblem on an obsidian tile |
+| `favicon-16/32/48.png` | Browser tab: the same logo |
 | `banner-1200/2400.webp` | Banner (16:9): sign-in, About, tournament arena |
 | `banner-1500x500.png` | Social header |
 | `og-1200x630.jpg` | Link previews |
@@ -108,5 +107,5 @@ It also checks the vector files' flags (stripes, 2:3, colours, 21 rays).
 
 React helpers live in `src/brand/Brand.tsx`:
 
-- `BrandLogo`, `BrandEmblem`, `BrandBanner`, `Wordmark`, `brandUrl`
+- `BrandLogo`, `BrandBanner`, `Wordmark`, `brandUrl`
 - `KurdishFlag` (`src/components/KurdishFlag.tsx`)
