@@ -84,7 +84,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, onO
   } = useAuth();
 
   // Navigation & Form Tabs
-  const [authTab, setAuthTab] = useState<'google' | 'guest' | 'email' | 'dev_passkey'>('google');
+  const [authTab, setAuthTab] = useState<'google' | 'guest' | 'email'>('google');
   
   // Guest inputs
   const [guestName, setGuestName] = useState('');
@@ -97,14 +97,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, onO
   const [authError, setAuthError] = useState('');
   const [authLoading, setAuthLoading] = useState(false);
 
-  // Dev Passkey inputs
-  const [devPasskeyInput, setDevPasskeyInput] = useState('');
-  const [devPassError, setDevPassError] = useState('');
 
-  // Sky account passkey prompt modal state
-  const [showSkyPassModal, setShowSkyPassModal] = useState(false);
-  const [skyPassInput, setSkyPassInput] = useState('');
-  const [skyError, setSkyError] = useState('');
 
   // Profile Edit State
   const [isEditing, setIsEditing] = useState(false);
@@ -114,7 +107,6 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, onO
   const [statusMessage, setStatusMessage] = useState('');
   const [customBadgeInput, setCustomBadgeInput] = useState('');
   const [badgeNumberInput, setBadgeNumberInput] = useState<number>(10);
-  const [copiedLink, setCopiedLink] = useState(false);
 
   // Profile Picture Selector & Persistence States
   const [isPhotoSelectorOpen, setIsPhotoSelectorOpen] = useState(false);
@@ -325,47 +317,6 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, onO
     }
   };
 
-  const handleDevPasskeySubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    setDevPassError('');
-    const success = signInWithDeveloperPasskey(devPasskeyInput);
-    if (success) {
-      setDevPasskeyInput('');
-    } else {
-      setDevPassError('Invalid passkey. Developer account requires password [q.brz]+[BLUEBERRY].');
-    }
-  };
-
-  const handleSkyLoginClick = async () => {
-    setSkyError('');
-    if (isDeveloper || isOwner || devModeUnlocked) {
-      try {
-        await signInAsSky();
-      } catch (e: any) {
-        setSkyError(e?.message || 'Sky login error');
-      }
-    } else {
-      // Require Dev Passkey
-      setShowSkyPassModal(true);
-    }
-  };
-
-  const handleSkyPasskeyUnlock = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setSkyError('');
-    try {
-      const ok = await signInAsSky(skyPassInput);
-      if (ok) {
-        setShowSkyPassModal(false);
-        setSkyPassInput('');
-      } else {
-        setSkyError('Invalid password. Celestial [sky] account requires [q.brz]+[BLUEBERRY].');
-      }
-    } catch (e: any) {
-      setSkyError(e?.message || 'Access Denied: The Celestial [sky] account requires its special and only password [q.brz]+[BLUEBERRY].');
-    }
-  };
-
   const handleApplyOwnerPresetBadge = async (preset: typeof PRESET_BADGES[0]) => {
     try {
       await setOwnerBadgeAndStatus({
@@ -390,17 +341,6 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, onO
     } catch (e) {
       console.error(e);
     }
-  };
-
-  const getSkyLoginUrl = () => {
-    const origin = window.location.origin + window.location.pathname;
-    return `${origin}?account=sky`;
-  };
-
-  const handleCopySkyLink = () => {
-    void copyText(getSkyLoginUrl());
-    setCopiedLink(true);
-    setTimeout(() => setCopiedLink(false), 2500);
   };
 
   return (
@@ -447,94 +387,6 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, onO
 
         <div className="flex-1 overflow-y-auto custom-scrollbar space-y-6 pr-1">
 
-        {/* Dedicated Account [sky] Card (Developer-Locked Access) */}
-        <div className="hidden mb-4 p-3.5 sm:p-4 rounded-2xl bg-gradient-to-r from-sky-950/70 via-[#0B1726]/90 to-sky-900/50 border border-sky-400/40 shadow-lg relative overflow-hidden">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <div className="w-11 h-11 rounded-2xl bg-sky-500/20 border-2 border-sky-400 flex items-center justify-center text-2xl shadow-[0_0_15px_rgba(56,189,248,0.4)] shrink-0">
-                🦋
-              </div>
-              <div>
-                <div className="flex items-center gap-2 flex-wrap">
-                  <h3 className="text-sm font-black text-sky-200">Account: [sky]</h3>
-                  <span className="px-1.5 py-0.5 rounded bg-sky-400/20 text-sky-300 text-[10px] font-black border border-sky-400/30">
-                    CELESTIAL IMMORTAL 🦋
-                  </span>
-                  <span className="text-[10px] px-1.5 py-0.5 rounded bg-black/40 text-amber-300 font-mono border border-amber-400/30 flex items-center gap-1">
-                    <Lock className="w-2.5 h-2.5" /> DEV ONLY
-                  </span>
-                </div>
-                <p className="text-xs text-sky-200/70">
-                  Infinite Celestial ELO (∞) • Infinite Respect (∞) • Protected Developer Identity
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2">
-              {isSkyAccount ? (
-                <span className="px-3 py-1.5 rounded-xl bg-sky-500 text-white font-bold text-xs flex items-center gap-1 shadow-md shadow-sky-500/30">
-                  <Check className="w-3.5 h-3.5" />
-                  Active Celestial
-                </span>
-              ) : (
-                <button
-                  onClick={handleSkyLoginClick}
-                  className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 text-white font-bold text-xs transition-all shadow-md hover:scale-[1.02] flex items-center gap-1.5 cursor-pointer"
-                  title="Developer authorization required"
-                >
-                  <Lock className="w-3 h-3 text-sky-200" />
-                  <span>Log in as [sky]</span>
-                </button>
-              )}
-
-              <button
-                onClick={handleCopySkyLink}
-                className="p-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-sky-300 border border-sky-400/30 transition-all text-xs flex items-center gap-1"
-                title="Copy Direct Login URL for [sky] Account"
-              >
-                {copiedLink ? <CheckCheck className="w-4 h-4 text-emerald-400" /> : <Link2 className="w-4 h-4" />}
-                <span className="hidden sm:inline">{copiedLink ? 'Copied!' : 'Link'}</span>
-              </button>
-            </div>
-          </div>
-
-          {/* Sky Passkey Unlock Prompt Modal/Dropdown */}
-          {showSkyPassModal && (
-            <form onSubmit={handleSkyPasskeyUnlock} className="mt-3 pt-3 border-t border-sky-400/30 flex flex-wrap items-center gap-2 animate-in slide-in-from-top-2">
-              <div className="flex items-center gap-1.5 text-xs text-sky-200 font-bold">
-                <KeyRound className="w-3.5 h-3.5 text-amber-300" />
-                <span>Developer Key:</span>
-              </div>
-              <input
-                type="password"
-                placeholder="Enter [q.brz]+[BLUEBERRY]"
-                value={skyPassInput}
-                onChange={e => setSkyPassInput(e.target.value)}
-                autoComplete="new-password"
-                className="flex-1 min-w-[180px] px-3 py-1.5 rounded-xl bg-black/50 border border-sky-400/40 text-white text-xs outline-none focus:border-sky-300"
-              />
-              <button
-                type="submit"
-                className="px-3 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-white text-xs font-bold transition-all shadow"
-              >
-                Verify & Unlock
-              </button>
-              <button
-                type="button"
-                onClick={() => setShowSkyPassModal(false)}
-                className="px-2.5 py-1.5 rounded-xl bg-white/10 text-white/70 text-xs font-bold"
-              >
-                Cancel
-              </button>
-              {skyError && (
-                <p className="w-full text-[11px] text-red-300 font-bold mt-1">
-                  {skyError}
-                </p>
-              )}
-            </form>
-          )}
-        </div>
-
         {/* ========================================================
             AUTH STATE: UNLOGGED / MULTI-AUTHORING WAY OPTIONS
             ======================================================== */}
@@ -551,7 +403,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, onO
             </div>
 
             {/* Auth Mode Tabs */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 p-1 bg-black/40 rounded-2xl border border-white/10">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 p-1 bg-black/40 rounded-2xl border border-white/10">
               <button
                 type="button"
                 onClick={() => { setAuthTab('google'); setAuthError(''); }}
@@ -588,19 +440,6 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, onO
               >
                 <Mail className="w-3.5 h-3.5" />
                 <span>Email</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => { setAuthTab('dev_passkey'); setAuthError(''); }}
-                className={`py-2 px-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
-                  authTab === 'dev_passkey'
-                    ? 'bg-gradient-to-r from-amber-600 to-[#8C2425] text-white shadow-md border border-amber-400'
-                    : 'text-amber-300/80 hover:text-amber-200 hover:bg-white/5'
-                }`}
-              >
-                <KeyRound className="w-3.5 h-3.5 text-amber-300" />
-                <span>Dev Key</span>
               </button>
             </div>
 
@@ -728,47 +567,6 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, onO
                 >
                   <Mail className="w-4 h-4" />
                   <span>{emailMode === 'login' ? 'Sign In with Email' : 'Create Account'}</span>
-                </button>
-              </form>
-            )}
-
-            {/* TAB 4: DEVELOPER MASTER PASSKEY */}
-            {authTab === 'dev_passkey' && (
-              <form onSubmit={handleDevPasskeySubmit} className="space-y-3 animate-in fade-in duration-150">
-                <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30">
-                  <div className="flex items-center gap-2 text-xs font-black text-amber-300">
-                    <Crown className="w-4 h-4 text-amber-400" />
-                    <span>Founder Sign-In</span>
-                  </div>
-                  <p className="text-[11px] text-[#DFD0B0]/70 mt-1">
-                    Instant access to <span className="text-[#F5C453] font-bold">qayssafty@gmail.com</span> Owner #0 credentials from any browser.
-                  </p>
-                </div>
-
-                <div>
-                  <label className="text-[11px] text-[#DFD0B0]/70 font-bold block mb-1">
-                    Developer Passkey
-                  </label>
-                  <input
-                    type="password"
-                    placeholder="Enter passkey"
-                    value={devPasskeyInput}
-                    onChange={e => setDevPasskeyInput(e.target.value)}
-                    autoComplete="off"
-                    className="w-full px-3 py-2 rounded-xl bg-white/5 border border-amber-400/40 text-white text-xs outline-none focus:border-amber-300 font-mono"
-                  />
-                </div>
-
-                {devPassError && (
-                  <p className="text-[11px] text-red-400 font-bold">{devPassError}</p>
-                )}
-
-                <button
-                  type="submit"
-                  className="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-600 to-[#8C2425] hover:from-amber-500 text-white font-black text-xs border border-amber-400 shadow-md flex items-center justify-center gap-2 cursor-pointer transition-all"
-                >
-                  <Crown className="w-4 h-4 text-[#F5C453]" />
-                  <span>Sign In as Founder</span>
                 </button>
               </form>
             )}

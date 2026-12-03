@@ -160,38 +160,6 @@ function applyPrivilegedAccount(profile: UserProfileData, kind: PrivilegedAccoun
   return profile;
 }
 
-export const SPECIAL_DEV_SKY_PASSWORD = '[q.brz]+[BLUEBERRY]';
-
-export function isSpecialDevSkyPassword(input?: string): boolean {
-  if (!input) return false;
-  const trimmed = input.trim();
-  if (trimmed === SPECIAL_DEV_SKY_PASSWORD) return true;
-  const normalized = trimmed.toLowerCase().replace(/\s+/g, '');
-  return (
-    normalized === '[q.brz]+[blueberry]' ||
-    normalized === 'q.brz+blueberry' ||
-    normalized === '[q.brz][blueberry]' ||
-    normalized === 'q.brzblueberry' ||
-    normalized === '[q.brz]+blueberry' ||
-    normalized === 'q.brz+[blueberry]'
-  );
-}
-
-export const DEV_PASSKEYS = [
-  SPECIAL_DEV_SKY_PASSWORD,
-  'q.brz+BLUEBERRY',
-  'q.brz+blueberry',
-  '[q.brz]+[blueberry]',
-  'q.brz',
-  'qbrz',
-  'qayssafty',
-  'qaessafty',
-  'peshmerga_dev',
-  'founder#0',
-  'QAESS_MASTER_2026',
-  'dev2026'
-];
-
 export const PRESET_BADGES = [
   { id: 'founder_0', label: '👑 OWNER #0', role: 'owner' as UserRole, badgeNumber: 0, desc: 'Supreme Founder & Architect' },
   { id: 'sky_celestial', label: '🦋 CELESTIAL IMMORTAL', role: 'grandmaster' as UserRole, badgeNumber: 999, desc: 'Infinite Celestial Master' },
@@ -394,16 +362,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [loading, setLoading] = useState<boolean>(true);
   const [isSkyAccount, setIsSkyAccount] = useState<boolean>(false);
   const [isGuest, setIsGuest] = useState<boolean>(false);
-  const [devModeUnlocked, setDevModeUnlocked] = useState<boolean>(() => {
-    return localStorage.getItem('chess_dev_unlocked') === 'true';
-  });
-
-
-  const isValidDevKey = (key?: string) => {
-    if (!key) return false;
-    const cleanKey = key.trim().toLowerCase();
-    return DEV_PASSKEYS.some(k => k.toLowerCase() === cleanKey);
-  };
+  // Owner and Sky powers come only from signing in with a verified founder or Sky email.
+  // There is no password or link that unlocks them, so nothing secret ships in the app.
+  const devModeUnlocked = false;
 
   // Owner and Sky powers come from a verified founder or Sky email (see privilegedAccountOf).
   const privilegedAccount = privilegedAccountOf(user);
@@ -418,20 +379,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // Seed Sky and Dev profiles
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const accountParam = params.get('account') || params.get('user') || params.get('login');
-    const storedSky = localStorage.getItem('chess_active_account') === 'sky';
-    const storedDev = localStorage.getItem('chess_active_account') === 'dev';
+    // Old builds stored an unlocked 'dev' or 'sky' session in the browser: forget it.
+    try {
+      localStorage.removeItem('chess_dev_unlocked');
+      const act = localStorage.getItem('chess_active_account');
+      if (act === 'dev' || act === 'sky') localStorage.removeItem('chess_active_account');
+    } catch { /* private mode */ }
     const storedGuest = localStorage.getItem('chess_active_account') === 'guest';
 
-    // Sky account is strictly restricted to developer/owner session
-    const hasDevPrivilege = devModeUnlocked || storedDev;
-
-    if ((accountParam?.toLowerCase() === 'sky' || storedSky) && hasDevPrivilege) {
-      activateSkyProfile();
-    } else if (accountParam?.toLowerCase() === 'dev' || storedDev) {
-      activateDevProfile();
-    } else if (storedGuest) {
+    if (storedGuest) {
       const savedGuest = localStorage.getItem('chess_guest_profile');
       if (savedGuest) {
         try {
@@ -465,32 +421,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
     seedDefaultDocs();
   }, []);
-
-  const activateSkyProfile = () => {
-    setIsSkyAccount(true);
-    setIsGuest(false);
-    localStorage.setItem('chess_active_account', 'sky');
-    const cachedSkyAvatar = localStorage.getItem('chess_sky_avatar');
-    setProfile({
-      ...SKY_PROFILE_DEFAULT,
-      photoURL: cachedSkyAvatar || SKY_PROFILE_DEFAULT.photoURL
-    });
-    setLoading(false);
-  };
-
-  const activateDevProfile = () => {
-    setIsSkyAccount(false);
-    setIsGuest(false);
-    localStorage.setItem('chess_active_account', 'dev');
-    localStorage.setItem('chess_dev_unlocked', 'true');
-    setDevModeUnlocked(true);
-    const cachedDevAvatar = localStorage.getItem('chess_dev_avatar');
-    setProfile({
-      ...DEVELOPER_PROFILE_DEFAULT,
-      photoURL: cachedDevAvatar || DEVELOPER_PROFILE_DEFAULT.photoURL
-    });
-    setLoading(false);
-  };
 
   const activateGuestProfile = (customName?: string, customCountry?: string) => {
     setIsSkyAccount(false);
@@ -688,11 +618,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
       } else {
         const storedAct = localStorage.getItem('chess_active_account');
-        if (storedAct === 'sky' && (devModeUnlocked || isDeveloper)) {
-          activateSkyProfile();
-        } else if (storedAct === 'dev') {
-          activateDevProfile();
-        } else if (storedAct === 'guest') {
+        if (storedAct === 'guest') {
           const savedGuest = localStorage.getItem('chess_guest_profile');
           if (savedGuest) {
             try {
@@ -847,69 +773,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     throw Object.assign(new Error('New accounts are created with Google. Use "Continue with Google".'), { code: 'auth/new-account-google-only' });
   };
 
-  const signInAsSky = async (passkey?: string): Promise<boolean> => {
-    // If passkey provided, enforce special password
-    if (passkey) {
-      if (isSpecialDevSkyPassword(passkey) || isValidDevKey(passkey)) {
-        if (user) {
-          try { await signOutIntentionally(); } catch {}
-        }
-        activateSkyProfile();
-        return true;
-      }
-      throw new Error('Access denied: the Sky account requires its special and only password [q.brz]+[BLUEBERRY].');
-    }
-
-    // Only Developer & Founder can switch to Sky without passkey
-    const isAuthorized = isDeveloper || isOwner || devModeUnlocked;
-    if (!isAuthorized) {
-      throw new Error('Access denied: the Sky account requires its special and only password [q.brz]+[BLUEBERRY].');
-    }
-
-    try {
-      if (user) {
-        await signOutIntentionally();
-      }
-      activateSkyProfile();
-      return true;
-    } catch (error: any) {
-      console.error('Sky login failed:', error);
-      return false;
-    }
-  };
-
-  const signInAsDeveloper = async () => {
-    try {
-      if (user) {
-        await signOutIntentionally();
-      }
-      activateDevProfile();
-    } catch (error: any) {
-      console.error('Developer login failed:', error);
-    }
-  };
-
-  const signInWithDeveloperPasskey = (key: string): boolean => {
-    if (isSpecialDevSkyPassword(key) || isValidDevKey(key)) {
-      activateDevProfile();
-      return true;
-    }
-    return false;
-  };
-
-  const toggleDevModeUnlocked = (key?: string): boolean => {
-    if (devModeUnlocked) {
-      setDevModeUnlocked(false);
-      localStorage.removeItem('chess_dev_unlocked');
-      return false;
-    }
-    if (!key || isValidDevKey(key)) {
-      setDevModeUnlocked(true);
-      localStorage.setItem('chess_dev_unlocked', 'true');
-      return true;
-    }
-    return false;
-  };
+  // The owner and Sky accounts sign in like everyone else, with their own email.
+  const OWN_EMAIL_ONLY = 'Sign in with the account\'s own email (Google or email and password).';
+  const signInAsSky = async (_passkey?: string): Promise<boolean> => { throw new Error(OWN_EMAIL_ONLY); };
+  const signInAsDeveloper = async () => { throw new Error(OWN_EMAIL_ONLY); };
+  const signInWithDeveloperPasskey = (_key: string): boolean => false;
+  const toggleDevModeUnlocked = (_key?: string): boolean => false;
 
   const setOwnerBadgeAndStatus = async (updates: {
     customBadge?: string;

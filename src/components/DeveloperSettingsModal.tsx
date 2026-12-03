@@ -54,10 +54,6 @@ export const DeveloperSettingsModal: React.FC<DeveloperSettingsModalProps> = ({ 
     profile, 
     isDeveloper, 
     isOwner, 
-    devModeUnlocked,
-    toggleDevModeUnlocked,
-    signInAsDeveloper,
-    signInAsSky,
     getFeedbacksList,
     updateFeedbackStatus,
     deleteFeedbackItem,
@@ -1031,53 +1027,6 @@ export const DeveloperSettingsModal: React.FC<DeveloperSettingsModalProps> = ({ 
                     </div>
                   </div>
 
-                  {/* Persona Switcher */}
-                  <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/10 space-y-3">
-                    <h3 className="text-xs font-black uppercase tracking-wider text-[#F5C453]">
-                      Switch Account
-                    </h3>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      {/* Founder & Developer Persona */}
-                      <div className="p-4 rounded-2xl bg-gradient-to-r from-amber-950/60 to-black/60 border border-amber-400/50 space-y-3">
-                        <div className="flex items-center gap-3">
-                          <img
-                            src={DEVELOPER_PROFILE_DEFAULT.photoURL!}
-                            alt="Owner"
-                            className="w-11 h-11 rounded-xl object-cover border-2 border-[#F5C453]"
-                          />
-                          <div>
-                            <h4 className="text-sm font-black text-amber-300">q.brz (Founder)</h4>
-                            <p className="text-[11px] text-[#DFD0B0]/70">OWNER #0</p>
-                          </div>
-                        </div>
-                        <button
-                          onClick={signInAsDeveloper}
-                          className="w-full py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-black text-xs transition-all shadow-lg shadow-amber-500/20"
-                        >
-                          Switch to Founder
-                        </button>
-                      </div>
-
-                      {/* Celestial [sky] Persona */}
-                      <div className="p-4 rounded-2xl bg-gradient-to-r from-sky-950/60 to-black/60 border border-sky-400/50 space-y-3">
-                        <div className="flex items-center gap-3">
-                          <div className="w-11 h-11 rounded-xl bg-sky-500/20 border-2 border-sky-400 flex items-center justify-center text-xl shadow-[0_0_15px_rgba(56,189,248,0.4)]">
-                            🦋
-                          </div>
-                          <div>
-                            <h4 className="text-sm font-black text-sky-200">[sky] Account</h4>
-                            <p className="text-[11px] text-sky-200/70">CELESTIAL IMMORTAL</p>
-                          </div>
-                        </div>
-                        <button
-                          onClick={() => signInAsSky()}
-                          className="w-full py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-white font-black text-xs transition-all shadow-lg shadow-sky-500/20"
-                        >
-                          Switch to [sky]
-                        </button>
-                      </div>
-                    </div>
-                  </div>
                 </div>
               )}
 
