@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
+import { showStat } from '../config/privilegedAccounts';
 import { PanelContainer } from './PanelContainer';
 import { Trophy, Search, Zap, ChevronLeft, ChevronRight, Flame, Snowflake, Medal, Shield, Globe, Users, Clock, Hash, Percent, History, BarChart2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from 'recharts';
-import { fetchRankedPlayers, fetchRankForScore, RankedPlayer } from '../services/leaderboardService';
+import { fetchRankedPlayers, fetchRankForScore, fetchPinnedPlayers, RankedPlayer } from '../services/leaderboardService';
 import { FriendUser } from '../types/chess';
 import { useSocialGraph } from '../hooks/useSocialGraph';
 import { fetchSuggestedPlayers } from '../services/friendService';
@@ -12,6 +13,8 @@ import { TableRowsSkeleton } from '../system/Skeleton';
 
 interface LeaderboardUser {
   uid: string;
+  /** The owner or Sky account, pinned to the top. */
+  pinned?: 'owner' | 'sky';
   displayName: string;
   username: string;
   photoURL: string;
@@ -146,10 +149,18 @@ export const WorldwideLeaderboardView: React.FC<{ onOpenChat?: (friend: FriendUs
         const data = await res.json();
         
         if (Array.isArray(data.data) && data.data.length > 0 && scope !== 'friends') {
-          const formattedPlayers = data.data.map((p: any) => ({
+          let formattedPlayers = data.data.map((p: any) => ({
             ...p,
             isCurrentUser: p.uid === user?.uid
           }));
+          // The owner and Sky lead the board, as in the direct read below.
+          if (page === 1 && scope === 'global' && !debouncedSearch.trim()) {
+            const { owners, sky } = await fetchPinnedPlayers();
+            const pinned = [...owners, ...sky];
+            const ids = new Set(pinned.map(p => p.uid));
+            formattedPlayers = [...pinned, ...formattedPlayers.filter((p: any) => !ids.has(p.uid))]
+              .map((p: any, i: number) => ({ ...p, rank: i + 1, isCurrentUser: p.uid === user?.uid }));
+          }
           setPlayers(formattedPlayers);
           setTotalPages(data.totalPages || 1);
           setNeedsSignIn(false);
@@ -181,7 +192,7 @@ export const WorldwideLeaderboardView: React.FC<{ onOpenChat?: (friend: FriendUs
         if (scope === 'friends') rows = rows.filter(p => p.uid === user.uid || friendIdsRef.current.has(p.uid));
         setPlayers(rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE));
         setTotalPages(Math.max(1, Math.ceil(rows.length / PAGE_SIZE)));
-        setHistogramData(buildLocalHistogram(directRowsRef.current.rows));
+        setHistogramData(buildLocalHistogram(directRowsRef.current.rows.filter(r => !r.pinned)));
         const mine = directRowsRef.current.rows.find(p => p.uid === user.uid);
         if (mine) {
           setMyRankData(mine);
@@ -268,10 +279,6 @@ export const WorldwideLeaderboardView: React.FC<{ onOpenChat?: (friend: FriendUs
   };
 
   const getRankMedal = (rank: number, uid?: string) => {
-    // Celestial account gets special infinity symbol
-    if (uid === 'sky_celestial_account_uid') {
-      return <span className="text-purple-400 font-black text-lg drop-shadow-[0_0_10px_rgba(8,124,255,0.6)]">∞</span>;
-    }
     if (rank === 1) return <Medal className="w-5 h-5 text-yellow-400 drop-shadow-[0_0_8px_rgba(250,204,21,0.6)]" />;
     if (rank === 2) return <Medal className="w-5 h-5 text-slate-300 drop-shadow-[0_0_8px_rgba(203,213,225,0.6)]" />;
     if (rank === 3) return <Medal className="w-5 h-5 text-amber-600 drop-shadow-[0_0_8px_rgba(217,119,6,0.6)]" />;
@@ -418,12 +425,12 @@ export const WorldwideLeaderboardView: React.FC<{ onOpenChat?: (friend: FriendUs
                       <span className="text-xs font-bold text-white truncate max-w-[80px]">{p.displayName}</span>
                     </div>
                     
-                    <div className={`w-20 sm:w-24 ${height} rounded-t-xl bg-gradient-to-b ${color} border-t-2 flex flex-col items-center justify-start pt-3 shadow-[0_0_20px_rgba(0,0,0,0.5)] ${p.uid === 'sky_celestial_account_uid' ? 'from-purple-600/40 to-purple-900/40 border-purple-500/50' : ''}`}>
+                    <div className={`w-20 sm:w-24 ${height} rounded-t-xl bg-gradient-to-b ${color} border-t-2 flex flex-col items-center justify-start pt-3 shadow-[0_0_20px_rgba(0,0,0,0.5)] ${p.pinned === 'sky' ? 'from-purple-600/40 to-purple-900/40 border-purple-500/50' : ''}`}>
                       <span className="text-2xl font-black text-white/90">
-                        {p.uid === 'sky_celestial_account_uid' ? '∞' : p.rank}
+                        {p.rank}
                       </span>
                       <span className="text-xs font-mono font-bold text-white/70">
-                        {p.uid === 'sky_celestial_account_uid' ? '∞' : p.elo}
+                        {showStat(p.elo)}
                       </span>
                     </div>
                   </div>
@@ -497,8 +504,8 @@ export const WorldwideLeaderboardView: React.FC<{ onOpenChat?: (friend: FriendUs
                           </div>
                         </td>
                         <td className="p-4 text-right">
-                          <span className={`text-sm font-black font-mono ${p.isCurrentUser ? 'text-[#F5C453]' : p.uid === 'sky_celestial_account_uid' ? 'text-purple-300' : 'text-white/90'}`}>
-                            {p.elo}
+                          <span className={`text-sm font-black font-mono ${p.isCurrentUser ? 'text-[#F5C453]' : p.pinned === 'sky' ? 'text-purple-300' : 'text-white/90'}`}>
+                            {showStat(p.elo)}
                           </span>
                         </td>
                         <td className="p-4 text-right">
@@ -569,7 +576,7 @@ export const WorldwideLeaderboardView: React.FC<{ onOpenChat?: (friend: FriendUs
                       </td>
                       <td className="p-4 text-right">
                         <span className="text-sm font-black font-mono text-[#F5C453]">
-                          {myRankData.elo}
+                          {showStat(myRankData.elo)}
                         </span>
                       </td>
                       <td className="p-4 text-right">

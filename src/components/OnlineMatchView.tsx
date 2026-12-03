@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import { onlineEloDelta } from '../utils/onlineElo';
 import { GameOverModal } from "./GameOverModal";
 import { PanelContainer } from './PanelContainer';
 import { Chess, Square, Move } from 'chess.js';
@@ -78,6 +79,8 @@ interface OnlineMatchViewProps {
   onOpenChatWithOpponent?: (opponentUid: string) => void;
   isSpectatorMode?: boolean;
 }
+
+
 
 export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
   matchId,
@@ -192,6 +195,48 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
   }, [sessionWhiteId, sessionBlackId, session?.whitePlayer?.uid, session?.blackPlayer?.uid, session?.hostId, myUid]);
 
   const myColor: PieceColor = isWhitePlayer ? 'w' : 'b';
+
+  // Online results count toward the player's own Elo and respect. Each player records
+  // only their own side (the rules let players write only their own stats), once per match.
+  const resultSavedRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!session || !matchId || !user || profile?.isGuest || session.vsBot || !isGameOver()) return;
+    const winner = session.winner;
+    if (winner !== 'w' && winner !== 'b' && winner !== 'draw') return;
+    const key = `cheskys_result_${matchId}_${user.uid}`;
+    if (resultSavedRef.current === key) return;
+    resultSavedRef.current = key;
+    try {
+      if (localStorage.getItem(key)) return;
+      localStorage.setItem(key, '1');
+    } catch { /* private mode: the ref still stops repeats */ }
+
+    const opponent = myColor === 'w' ? session.blackPlayer : session.whitePlayer;
+    const score = winner === 'draw' ? 0.5 : winner === myColor ? 1 : 0;
+    const serverDelta = ratingChanges ? (myColor === 'w' ? ratingChanges.whiteDelta : ratingChanges.blackDelta) : null;
+    const elo = onlineEloDelta(
+      typeof profile?.elo === 'number' ? profile.elo : 800,
+      Number(opponent?.elo) || 1200,
+      score,
+      profile?.gamesPlayed || 0,
+      serverDelta,
+    );
+    const reason = `${session.status} ${session.reason || ''}`.toLowerCase();
+    if (score === 1) {
+      // Checkmate is an Execute unless the winner chose to spare (respect as in the game history).
+      const spared = reason.includes('spare');
+      const mated = spared || reason.includes('checkmate') || reason.includes('execut');
+      updateRespectMetrics({
+        wins: 1, gamesPlayed: 1, elo,
+        ...(spared ? { merciesGranted: 1, respectPoints: 15 } : mated ? { executions: 1, respectPoints: 35 } : {}),
+      });
+    } else if (score === 0) {
+      updateRespectMetrics({ losses: 1, gamesPlayed: 1, elo });
+    } else {
+      updateRespectMetrics({ draws: 1, gamesPlayed: 1, elo });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session?.status, session?.winner, session?.reason, matchId, user?.uid, isGameOver]);
   const isGameLive = Boolean(
     session &&
       (session.status === 'in_progress' ||

@@ -1,6 +1,6 @@
 import React, { Suspense, lazy, useEffect, useState } from 'react';
 import '../../styles/command-center.css';
-import { useAuth, DEVELOPER_EMAILS, ADMIN_EMAILS } from '../../context/AuthContext';
+import { useAuth, DEVELOPER_EMAILS, SKY_EMAILS, ADMIN_EMAILS } from '../../context/AuthContext';
 import { resolveStaffRole, type StaffRole } from '../roles';
 import { getStaffDocRole } from '../staff';
 import { reportSecurityEvent } from '../securityEvents';
@@ -46,7 +46,7 @@ export const CommandCenterRoute: React.FC<{ base: string }> = ({ base }) => {
     setRole('checking');
     getStaffDocRole(user.uid).then(staffDocRole => {
       if (!alive) return;
-      const r = resolveStaffRole({ email: user.email, emailVerified: user.emailVerified, staffDocRole, founderEmails: DEVELOPER_EMAILS, adminEmails: ADMIN_EMAILS });
+      const r = resolveStaffRole({ email: user.email, emailVerified: user.emailVerified, staffDocRole, founderEmails: [...DEVELOPER_EMAILS, ...SKY_EMAILS], adminEmails: ADMIN_EMAILS });
       setRole(r);
       if (!r) void reportSecurityEvent('admin_route_denied', 'Opened the developer command center without a staff role');
     });

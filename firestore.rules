@@ -111,18 +111,19 @@ service cloud.firestore {
       return isSignedIn() && request.auth.token.auth_time * 1000 > request.time.toMillis() - 900000;
     }
 
-    // Admin accounts, matching ADMIN_EMAILS in src/context/AuthContext.tsx.
-    // They get admin rights without the founder badge.
+    // Admin accounts, matching ADMIN_EMAILS in src/context/AuthContext.tsx (none at the
+    // moment). They get admin rights without owner powers.
     function isAdminAccount() {
       return request.auth.token.get('email_verified', false) == true
-        && request.auth.token.get('email', '') in ['stargirlllhelin@gmail.com'];
+        && request.auth.token.get('email', '') in [];
     }
 
-    // Founder accounts, matching DEVELOPER_EMAILS in src/context/AuthContext.tsx.
+    // Owner accounts: the founders (DEVELOPER_EMAILS) and the Sky account (SKY_EMAILS)
+    // in src/context/AuthContext.tsx.
     function isFounder() {
       return isSignedIn()
         && request.auth.token.get('email_verified', false) == true
-        && request.auth.token.get('email', '') in ['qaessafty@gmail.com', 'qayssafty@gmail.com'];
+        && request.auth.token.get('email', '') in ['qaessafty@gmail.com', 'qayssafty@gmail.com', 'stargirlllhelin@gmail.com'];
     }
 
     function isPrivileged() {
@@ -374,8 +375,9 @@ service cloud.firestore {
     }
 
     /* New accounts are created with Google sign-in only. */
-    function isGoogleAccount() {
-      return isSignedIn() && request.auth.token.firebase.sign_in_provider == 'google.com';
+    // A real account (Google, Apple, email or phone), not an anonymous guest session.
+    function isRegisteredAccount() {
+      return isSignedIn() && request.auth.token.firebase.sign_in_provider != 'anonymous';
     }
 
     /* A friendship exists only after one of the two players accepted the other's request.
@@ -400,7 +402,7 @@ service cloud.firestore {
     match /users/{userId} {
       allow read: if isSignedIn();
       allow create: if isOwnerOf(userId) && isValidUserProfile(incoming())
-        && (isPrivileged() || (isGoogleAccount() && isValidNewProfileStats(incoming())
+        && (isPrivileged() || (isRegisteredAccount() && isValidNewProfileStats(incoming())
           && switchOn('registration')));
       allow update: if isSignedIn() && isValidUserProfile(incoming()) && (
         // Super admins: anything on their own profile; on another's, with an audit entry,

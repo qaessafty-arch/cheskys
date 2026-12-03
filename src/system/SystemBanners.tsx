@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import '../styles/system-shared.css';
-import { useAuth } from '../context/AuthContext';
+import { useAuth, privilegedAccountForEmail } from '../context/AuthContext';
+import { sendEmailVerification } from 'firebase/auth';
 import { usePlatform } from './PlatformProvider';
 import { SWITCHES } from '../admin/platformConfig';
 
@@ -89,12 +90,42 @@ export const SessionExpiredNotice: React.FC<{ onSignIn: () => void }> = ({ onSig
   );
 };
 
+/**
+ * Owner and Sky powers need a verified email (the database rules require it). Shown when
+ * a founder or Sky address signed in with a password before verifying it.
+ */
+export const VerifyOwnerEmailNotice: React.FC = () => {
+  const { user } = useAuth();
+  const [state, setState] = useState<'idle' | 'sent' | 'checking' | 'still'>('idle');
+  if (!user || user.emailVerified || !privilegedAccountForEmail(user.email)) return null;
+  const who = privilegedAccountForEmail(user.email) === 'sky' ? 'Sky' : 'owner';
+  return (
+    <SystemBanner tone="warning" title={`Verify your email to unlock the ${who} account`} id="sys-verify-owner"
+      actions={<>
+        <button type="button" onClick={async () => {
+          setState('checking');
+          try {
+            await user.reload();
+            if (user.emailVerified) { await user.getIdToken(true); window.location.reload(); return; }
+          } catch { /* offline: say it is not verified yet */ }
+          setState('still');
+        }}>I verified it</button>
+        <button type="button" onClick={() => { sendEmailVerification(user).then(() => setState('sent')).catch(() => setState('sent')); }}>Send the link again</button>
+      </>}>
+      {state === 'still' ? `${user.email} is not verified yet. Open the link in the email first.`
+        : state === 'sent' ? `A new link was sent to ${user.email}.`
+        : `We sent a verification link to ${user.email}. Open it, then press "I verified it". Signing in with Google also works.`}
+    </SystemBanner>
+  );
+};
+
 /** All always-on system notices, mounted once by the app. */
 export const SystemBanners: React.FC<{ onSignIn: () => void }> = ({ onSignIn }) => (
   <>
     <ConnectionStatus />
     <UpdateAvailable />
     <SessionExpiredNotice onSignIn={onSignIn} />
+    <VerifyOwnerEmailNotice />
     <AnnouncementBanner />
     <PausedServicesNotice />
   </>
