@@ -78,7 +78,6 @@ const lazyPreload = <P extends object>(load: () => Promise<{ default: React.Comp
 const AboutUsModal = lazyPreload(() => import('./components/AboutUsModal').then(m => ({ default: m.AboutUsModal })));
 const ProModal = lazyPreload(() => import('./components/ProModal').then(m => ({ default: m.ProModal })));
 const KeyboardShortcutsModal = lazyPreload(() => import('./components/KeyboardShortcutsModal').then(m => ({ default: m.KeyboardShortcutsModal })));
-const ThemeSelectorModal = lazyPreload(() => import('./components/ThemeSelectorModal').then(m => ({ default: m.ThemeSelectorModal })));
 const GameOverModal = lazyPreload(() => import('./components/GameOverModal').then(m => ({ default: m.GameOverModal })));
 const NewGameModal = lazyPreload(() => import('./components/NewGameModal').then(m => ({ default: m.NewGameModal })));
 const SettingsModal = lazyPreload(() => import('./components/SettingsModal').then(m => ({ default: m.SettingsModal })));
@@ -134,7 +133,6 @@ export default function App() {
       NewGameModal.preload();
       GameOverModal.preload();
       SettingsModal.preload();
-      ThemeSelectorModal.preload();
       KeyboardShortcutsModal.preload();
     };
     const idle = window.requestIdleCallback;
@@ -275,7 +273,6 @@ export default function App() {
   const [blackTime, setBlackTime] = useState<number>(timeControl.initialSeconds);
   const [isClockRunning, setIsClockRunning] = useState<boolean>(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-  const [isThemeModalOpen, setIsThemeModalOpen] = useState(false);
   const [isNewGameModalOpen, setIsNewGameModalOpen] = useState(false);
   const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false);
   const [settingsTab, setSettingsTab] = useState<SettingsTab>('themes');
@@ -723,7 +720,6 @@ export default function App() {
         setIsShortcutsModalOpen(false);
         setIsNewGameModalOpen(false);
         setIsSettingsModalOpen(false);
-        setIsThemeModalOpen(false);
         setIsAboutUsModalOpen(false);
         setIsLeaderboardModalOpen(false);
         setIsProfileModalOpen(false);
@@ -1063,7 +1059,7 @@ export default function App() {
         onOpenFriends={() => setIsFriendsModalOpen(true)}
         onOpenWorldwideMatch={() => setIsWorldwideMatchModalOpen(true)}
         onOpenLeaderboard={() => setActiveMode('leaderboard')}
-        onOpenThemes={() => setIsThemeModalOpen(true)}
+        onOpenThemes={() => { setSettingsTab('themes'); setIsSettingsModalOpen(true); }}
         onOpenSettings={() => { setSettingsTab('themes'); setIsSettingsModalOpen(true); }}
         onOpenAbout={() => setIsAboutUsModalOpen(true)}
         onOpenPro={() => setIsProModalOpen(true)}
@@ -1317,11 +1313,8 @@ export default function App() {
       {isWorldwideMatchModalOpen && (
         <WorldwideMatchModal isOpen={isWorldwideMatchModalOpen} onClose={() => setIsWorldwideMatchModalOpen(false)} onMatchFound={matchId => { setIsWorldwideMatchModalOpen(false); setActiveOnlineMatchId(matchId); setActiveMode('online_match'); }} />
       )}
-      {isThemeModalOpen && (
-        <ThemeSelectorModal isOpen={isThemeModalOpen} onClose={() => setIsThemeModalOpen(false)} settings={settings} onUpdateSettings={newS => setSettings(prev => ({ ...prev, ...newS }))} />
-      )}
       {isSettingsModalOpen && (
-        <SettingsModal isOpen={isSettingsModalOpen} onClose={() => setIsSettingsModalOpen(false)} settings={settings} onUpdateSettings={newS => setSettings(prev => ({ ...prev, ...newS }))} onThemeChange={theme => { setSettings(prev => ({ ...prev, uiThemeId: theme.id })); }} onOpenAnalysisWithFen={fen => { try { const g = new Chess(fen); setGame(g); setIsSettingsModalOpen(false); setActiveMode('analysis'); } catch {} }} />
+        <SettingsModal isOpen={isSettingsModalOpen} initialTab={settingsTab} onClose={() => setIsSettingsModalOpen(false)} settings={settings} onUpdateSettings={newS => setSettings(prev => ({ ...prev, ...newS }))} onThemeChange={theme => { setSettings(prev => ({ ...prev, uiThemeId: theme.id })); }} onOpenAnalysisWithFen={fen => { try { const g = new Chess(fen); setGame(g); setIsSettingsModalOpen(false); setActiveMode('analysis'); } catch {} }} />
       )}
       {isLeaderboardModalOpen && (
         <LeaderboardModal profile={respectProfile} onClose={() => setIsLeaderboardModalOpen(false)} />

@@ -178,16 +178,16 @@ export const PRESET_THEMES: UITheme[] = [
   },
   {
     id: 'one-piece',
-    name: '🏴‍☠️ One Piece (Straw Hats vs World Government)',
-    description: 'Thousand Sunny Wood (#d4a359), Deep Ocean Navy (#0b1d3a), and Purple Conquerors Haki lightning (#a855f7)',
+    name: '🏴‍☠️ Corsair Seas',
+    description: 'Sun-warmed deck wood (#d4a359), deep ocean navy (#0b1d3a) and violet storm lightning (#a855f7)',
     category: 'vibrant',
     colors: {
-      primary: '#d4a359', // Thousand Sunny wood (the accent; navy is the page, so it cannot be)
+      primary: '#d4a359', // Deck wood (the accent; navy is the page, so it cannot be)
       primaryHover: '#e2b877',
-      secondary: '#C186F9', // Purple Haki
-      accentGlow: 'rgba(168, 85, 247, 0.40)', // Purple Haki glow
+      secondary: '#C186F9', // Storm violet
+      accentGlow: 'rgba(168, 85, 247, 0.40)', // Storm violet glow
       appBg: '#050c18', // Deepest Navy
-      mesh1: 'rgba(168, 85, 247, 0.22)', // Haki ambient
+      mesh1: 'rgba(168, 85, 247, 0.22)', // Storm ambient
       mesh2: 'rgba(239, 68, 68, 0.18)', // Flame ambient
       mesh3: 'rgba(212, 163, 89, 0.15)', // Wood ambient
       cardBg: 'rgba(212, 163, 89, 0.05)',
@@ -200,23 +200,22 @@ export const PRESET_THEMES: UITheme[] = [
       boardLight: '#d4a359',
       boardDark: '#0b1d3a',
       boardBorder: '#a855f7'
-    },
-    backgroundImage: 'https://images3.alphacoders.com/217/217311.jpg'
+    }
   },
   {
     id: 'aot',
-    name: '⚔️ Attack on Titan (Wall Maria & Titans)',
-    description: 'Survey Corps Green (#5d6f54), Weathered Wall Maria Dark Stone (#1f232b), ODM Gas Emerald Glow (#22c55e), and Colossal Steam Crimson (#ef4444)',
+    name: '⚔️ Iron Wall',
+    description: 'Rampart green (#5d6f54), weathered dark stone (#1f232b), emerald glow (#22c55e) and ember crimson (#ef4444)',
     category: 'vibrant',
     colors: {
-      primary: '#92A589', // Survey Corps Green
+      primary: '#92A589', // Rampart green
       primaryHover: '#4b5b44',
-      secondary: '#F47C7C', // Titan Steam Crimson
-      accentGlow: 'rgba(34, 197, 94, 0.40)', // ODM Gas Glow
-      appBg: '#0d0f14', // Wall Maria Night
-      mesh1: 'rgba(93, 111, 84, 0.32)', // Survey Corps ambient
-      mesh2: 'rgba(239, 68, 68, 0.22)', // Colossal steam ambient
-      mesh3: 'rgba(34, 197, 94, 0.18)', // ODM gas ambient
+      secondary: '#F47C7C', // Ember crimson
+      accentGlow: 'rgba(34, 197, 94, 0.40)', // Emerald glow
+      appBg: '#0d0f14', // Rampart night
+      mesh1: 'rgba(93, 111, 84, 0.32)', // Rampart ambient
+      mesh2: 'rgba(239, 68, 68, 0.22)', // Ember ambient
+      mesh3: 'rgba(34, 197, 94, 0.18)', // Emerald ambient
       cardBg: 'rgba(93, 111, 84, 0.08)',
       cardBorder: 'rgba(74, 222, 128, 0.28)',
       cardHoverBg: 'rgba(93, 111, 84, 0.18)',
@@ -224,7 +223,7 @@ export const PRESET_THEMES: UITheme[] = [
       panelBg: 'rgba(15, 18, 24, 0.92)',
       textMain: '#F8FAFC',
       textMuted: '#C1C5C9',
-      boardLight: '#5d6f54', // Survey Corps Green
+      boardLight: '#5d6f54', // Rampart green
       boardDark: '#1f232b',  // Weathered Dark Stone
       boardBorder: '#3f4a38' // Wall Iron Rim
     }

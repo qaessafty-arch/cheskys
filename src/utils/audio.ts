@@ -80,7 +80,7 @@ class ChessSoundSystem {
     const now = this.ctx.currentTime;
     
     if (this.lastMovedColor === 'w') {
-      // Straw Hats
+      // Corsair Seas: white
       if (this.lastMovedPiece === 'k' || this.lastMovedPiece === 'p') {
         // Rubber Stretch (boing!)
         try {
@@ -119,7 +119,7 @@ class ChessSoundSystem {
         } catch {}
       }
     } else {
-      // Marines: Magma hiss / Cannon
+      // Corsair Seas: black, hiss and cannon
       try {
         const bufferSize = this.ctx.sampleRate * 0.1;
         const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
@@ -275,7 +275,7 @@ class ChessSoundSystem {
     this.initCtx();
     if (!this.ctx) return;
 
-    const notes = [523.25, 659.25, 783.99, 1046.50, 1318.51, 1567.98, 2093.00]; // Sawano Epic Ascend
+    const notes = [523.25, 659.25, 783.99, 1046.50, 1318.51, 1567.98, 2093.00]; // Epic ascending run
     notes.forEach((freq, idx) => {
       setTimeout(() => {
         if (!this.ctx) return;
