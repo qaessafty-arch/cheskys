@@ -72,7 +72,7 @@ const BOARD_THEMES: { id: BoardThemeId; name: string; lightBg: string; darkBg: s
   { id: 'titanium', name: 'Titanium', lightBg: '#D9D6D0', darkBg: '#8F8B84', desc: 'Brushed natural titanium' },
   { id: 'natural-wood', name: 'Natural Wood', lightBg: '#EBD3AE', darkBg: '#B5835A', desc: 'Maple and oak' },
   { id: 'silver', name: 'Minimal Silver', lightBg: '#F2F3F5', darkBg: '#B9BFC9', desc: 'Quiet, cool and bright' },
-  { id: 'aot', name: '⚔️ Wall Maria & Survey Corps', lightBg: '#5d6f54', darkBg: '#1f232b', desc: 'Weathered Dark Stone & Survey Corps Green' },
+  { id: 'aot', name: '⚔️ Iron Wall', lightBg: '#5d6f54', darkBg: '#1f232b', desc: 'Weathered dark stone & rampart green' },
   { id: 'peshmerga', name: '☀️ Peshmerga Tactical', lightBg: '#DFD0B0', darkBg: '#435433', desc: 'Sandstone Khaki & Military Olive' },
   { id: 'ukh', name: '🎓 UKH Chancellor', lightBg: '#E8EEF5', darkBg: '#1A3B5C', desc: 'Parchment White & Chancellor Navy' },
   { id: 'emerald', name: 'Emerald Tournament', lightBg: '#eeeed2', darkBg: '#769656', desc: 'Classic FIDE Green' },
@@ -94,9 +94,9 @@ const PIECE_THEMES: { id: PieceThemeId; name: string; tag: string; desc: string;
   },
   { 
     id: 'aot', 
-    name: '⚔️ Attack on Titan (Scouts vs Titans)', 
-    tag: 'ANIME / DARK FANTASY',
-    desc: 'White Scout Regiment (Wings of Freedom, ODM Blades, Scarf) vs Black Nine Titans (Colossal, Armored, Female, Beast)',
+    name: '⚔️ Iron Wall (Guards vs Giants)', 
+    tag: 'DARK FANTASY',
+    desc: 'White wall guards with blades, banners and scarves vs black stone giants',
     icon: '⚔️'
   },
   { 

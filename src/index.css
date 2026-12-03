@@ -471,10 +471,10 @@
 }
 
 /* ========================================================================= */
-/* ATTACK ON TITAN: WALL MARIA THEME & EFFECTS                               */
+/* IRON WALL THEME & EFFECTS                                                */
 /* ========================================================================= */
 
-/* Weathered Wall Maria Stone Textures */
+/* Weathered stone textures */
 .wall-maria-stone-dark {
   background-color: #1f232b;
   background-image: 
@@ -571,7 +571,7 @@
   will-change: background-color, box-shadow, filter;
 }
 
-/* Colossal Titan billowing thermal steam particles */
+/* Rising steam particles */
 @keyframes aot-steam-particle-rise {
   0% {
     opacity: 0.8;
@@ -599,7 +599,7 @@
 
 
 /* ========================================================================= */
-/* ONE PIECE WANO: CONQUEROR'S HAKI AURAS AND LIGHTNING                      */
+/* CORSAIR SEAS: STORM AURAS AND LIGHTNING                                   */
 /* ========================================================================= */
 
 @keyframes haki-lightning-flash {
@@ -650,25 +650,10 @@
   border-radius: 4px;
 }
 
-/* One Piece Board wrapper background */
+/* Corsair Seas board wrapper */
 
 .one-piece-board-bg {
   position: relative;
-}
-
-.one-piece-board-bg::before {
-  content: '';
-  position: absolute;
-  inset: -1rem;
-  background-image: url('https://static.vecteezy.com/system/resources/previews/051/895/582/non_2x/logo-one-piece-free-vector.jpg');
-  background-size: contain;
-  background-position: center;
-  background-repeat: no-repeat;
-  opacity: 0.45;
-  mix-blend-mode: screen;
-  filter: contrast(1.1) brightness(1.1) drop-shadow(0 0 20px rgba(168,85,247,0.6));
-  pointer-events: none;
-  z-index: 0;
 }
 
 @keyframes flash {
