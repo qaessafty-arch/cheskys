@@ -245,6 +245,8 @@ export interface RespectLeaderboardEntry {
   badgeNumber?: number;
   isPublic?: boolean;
   badgeTag?: string;
+  /** The owner or Sky account, pinned to the top of the boards. */
+  pinned?: 'owner' | 'sky';
 }
 
 export interface UserFeedback {

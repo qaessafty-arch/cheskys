@@ -39,11 +39,14 @@ async function main() {
   const newEmailUser = env.authenticatedContext('dave', password('dave')).firestore();
   const profile = (uid: string) => ({ uid, displayName: uid, elo: 800, respectPoints: 100, gamesPlayed: 0, wins: 0 });
 
-  // Sign-up: only Google accounts can create a player profile.
+  // Sign-up: any registered account (Google, Apple, email, phone) creates its profile; guests cannot.
+  const anonGuest = env.authenticatedContext('anon1', { firebase: { sign_in_provider: 'anonymous' } } as any).firestore();
   await check('google user creates profile', () => assertSucceeds(setDoc(doc(alice, 'users/alice'), profile('alice'))));
   await check('bob creates profile', () => assertSucceeds(setDoc(doc(bob, 'users/bob'), profile('bob'))));
   await check('carol creates profile', () => assertSucceeds(setDoc(doc(carol, 'users/carol'), profile('carol'))));
-  await check('email sign-up cannot create profile', () => assertFails(setDoc(doc(newEmailUser, 'users/dave'), profile('dave'))));
+  await check('email sign-up creates profile', () => assertSucceeds(setDoc(doc(newEmailUser, 'users/dave'), profile('dave'))));
+  await check('anonymous guest cannot create profile', () => assertFails(setDoc(doc(anonGuest, 'users/anon1'), profile('anon1'))));
+  await check('email sign-up cannot start as owner', () => assertFails(setDoc(doc(newEmailUser, 'users/dave2'), { ...profile('dave2'), role: 'owner' })));
 
   // Presence heartbeat on your own profile.
   await check('presence update', () => assertSucceeds(updateDoc(doc(alice, 'users/alice'), { presence: { status: 'online', lastSeen: new Date().toISOString() } })));
@@ -97,17 +100,23 @@ async function main() {
   await check('cannot re-add without new request', () => assertFails(setDoc(doc(bob, 'users/bob/friends/alice'), { friendUid: 'alice' })));
   await check('chat closed after unfriend', () => assertFails(setDoc(doc(alice, `direct_messages/${chat}/messages/m8`), { senderId: 'alice', text: 'still there?' })));
 
-  // Admin accounts (ADMIN_EMAILS): admin rights only with a verified email.
-  const adminToken = (verified: boolean): any => ({ firebase: { sign_in_provider: 'google.com' }, email: 'stargirlllhelin@gmail.com', email_verified: verified });
-  const admin = env.authenticatedContext('helin', adminToken(true)).firestore();
-  const unverifiedAdmin = env.authenticatedContext('fake', adminToken(false)).firestore();
+  // Admins: staff role 'admin' (granted in the Command Center). Moderation rights, no owner powers.
+  await env.withSecurityRulesDisabled(async ctx => { await setDoc(doc(ctx.firestore(), 'staff/helin'), { uid: 'helin', role: 'admin' }); });
+  const admin = env.authenticatedContext('helin', { firebase: { sign_in_provider: 'google.com' }, email: 'staff-admin@example.com', email_verified: true } as any).firestore();
+  // The Sky account (SKY_EMAILS) has owner powers, but only with a verified email.
+  const skyToken = (verified: boolean): any => ({ firebase: { sign_in_provider: 'google.com' }, email: 'stargirlllhelin@gmail.com', email_verified: verified });
+  const sky = env.authenticatedContext('sky1', skyToken(true)).firestore();
+  const unverifiedAdmin = env.authenticatedContext('fake', skyToken(false)).firestore();
   await check('anyone can send feedback', () => assertSucceeds(setDoc(doc(alice, 'feedbacks/f1'), { userId: 'alice', message: 'bug' })));
   await check('admin reads any feedback', () => assertSucceeds(getDoc(doc(admin, 'feedbacks/f1'))));
   await check('admin resolves feedback', () => assertSucceeds(updateDoc(doc(admin, 'feedbacks/f1'), { status: 'resolved' })));
   await check('player cannot read others\' feedback', () => assertFails(getDoc(doc(bob, 'feedbacks/f1'))));
   await check('player cannot resolve feedback', () => assertFails(updateDoc(doc(bob, 'feedbacks/f1'), { status: 'resolved' })));
-  await check('unverified admin email gets no rights', () => assertFails(updateDoc(doc(unverifiedAdmin, 'feedbacks/f1'), { status: 'reviewed' })));
+  await check('unverified Sky email gets no rights', () => assertFails(updateDoc(doc(unverifiedAdmin, 'feedbacks/f1'), { status: 'reviewed' })));
+  await check('unverified Sky email cannot start as owner', () => assertFails(setDoc(doc(unverifiedAdmin, 'users/fake'), { ...profile('fake'), role: 'owner' })));
   await check('admin cannot delete feedback (developer only)', () => assertFails(deleteDoc(doc(admin, 'feedbacks/f1'))));
+  await check('Sky has owner powers: creates own owner profile', () => assertSucceeds(setDoc(doc(sky, 'users/sky1'), { ...profile('sky1'), role: 'owner' })));
+  await check('Sky has owner powers: deletes feedback', () => assertSucceeds(deleteDoc(doc(sky, 'feedbacks/f1'))));
 
 
   // Account restrictions: staff-only field, enforced on chat, requests, rooms and online play.
@@ -171,7 +180,7 @@ async function main() {
   const tok = (email: string, authAgoSec = 0): any => ({ firebase: { sign_in_provider: 'google.com' }, email, email_verified: true, auth_time: nowSec() - authAgoSec });
   const founder = env.authenticatedContext('founder', tok('qaessafty@gmail.com')).firestore();
   const founderStale = env.authenticatedContext('founder', tok('qaessafty@gmail.com', 3600)).firestore();
-  const helin = { uid: 'helin', email: 'stargirlllhelin@gmail.com', role: 'admin' };
+  const helin = { uid: 'helin', email: 'staff-admin@example.com', role: 'admin' };
   const F = { uid: 'founder', email: 'qaessafty@gmail.com', role: 'super_admin' };
   let n = 0;
   type Actor = { uid: string; email: string; role: string };

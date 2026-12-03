@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { showStat } from '../config/privilegedAccounts';
 import { motion, AnimatePresence } from 'motion/react';
 import { RespectProfile, RespectLeaderboardEntry } from '../types/chess';
 import { HONOR_RANKS, getHonorRank } from '../utils/respectSystem';
@@ -236,7 +237,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({ profile, onC
                 )}
                 {leaderboard.map((entry) => {
                   const isTop3 = Number(entry.rank) <= 3;
-                  const isCelestial = entry.id === 'sky_celestial_account_uid';
+                  const isCelestial = entry.pinned === 'sky' || entry.id === 'sky_celestial_account_uid';
                   return (
                     <div
                       key={entry.id}
@@ -257,7 +258,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({ profile, onC
                             entry.rank === 3 ? 'bg-amber-700 text-white' :
                             'bg-[var(--glass-bg)] text-[var(--text-muted)] border border-[var(--glass-border)]'
                         }`}>
-                          {isCelestial ? '∞' : entry.rank}
+                          {entry.rank}
                         </div>
                         <div className="relative">
                           <img
@@ -283,13 +284,13 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({ profile, onC
                               {isCelestial ? '🦋 CELESTIAL' : entry.title}
                             </span>
                             <span>•</span>
-                            <span>{entry.elo} ELO</span>
+                            <span>{showStat(entry.elo)} ELO</span>
                           </div>
                         </div>
                       </div>
                       <div className="text-right">
                         <div className={`text-lg font-black ${isCelestial ? 'text-purple-300' : 'text-[var(--text-main)]'}`}>
-                          {leaderboardType === 'elo' ? `⚔️ ${entry.elo}` : `✊ ${entry.respectPoints}`}
+                          {leaderboardType === 'elo' ? `⚔️ ${showStat(entry.elo)}` : `✊ ${showStat(entry.respectPoints)}`}
                         </div>
                         <div className="text-[10px] font-black uppercase text-[var(--text-muted)] tracking-tighter opacity-60">
                           Total {leaderboardType}

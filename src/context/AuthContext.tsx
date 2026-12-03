@@ -20,7 +20,8 @@ import {
   signInAnonymously,
   sendPasswordResetEmail,
   OAuthProvider,
-  updateProfile as firebaseUpdateProfile
+  updateProfile as firebaseUpdateProfile,
+  sendEmailVerification
 } from 'firebase/auth';
 import { 
   doc, 
@@ -99,35 +100,64 @@ const POPUP_FALLBACK_CODES = new Set([
   'auth/cancelled-popup-request',
 ]);
 
-export const DEVELOPER_EMAILS = [
-  'qayssafty@gmail.com',
-  'qaessafty@gmail.com'
-];
+import { DEVELOPER_EMAILS, SKY_EMAILS, INFINITE_STAT, emailIn, privilegedAccountForEmail, privilegedAccountOf, type PrivilegedAccount } from '../config/privilegedAccounts';
+export { DEVELOPER_EMAILS, SKY_EMAILS, INFINITE_STAT, privilegedAccountForEmail, privilegedAccountOf, type PrivilegedAccount };
 
-// Admin accounts: admin role in the app (no founder badge). Their elo, respect and
-// other stats are shown as infinite in memory only; nothing is written to Firestore.
-export const ADMIN_EMAILS = [
-  'stargirlllhelin@gmail.com'
-];
+// Admin accounts: admin role without owner powers. None at the moment; staff roles are
+// granted in the Command Center instead. Matches isAdminAccount() in firestore.rules.
+export const ADMIN_EMAILS: string[] = [];
 
+/** Stats shown for the owner and Sky accounts: infinite. Kept in memory, never written. */
 export const ADMIN_INFINITE_STATS = {
-  elo: 999999,
-  respectPoints: 999999,
-  executions: 999999,
-  merciesGranted: 999999,
-  gamesPlayed: 999999,
-  wins: 999999
+  elo: INFINITE_STAT,
+  respectPoints: INFINITE_STAT,
+  executions: INFINITE_STAT,
+  merciesGranted: INFINITE_STAT,
+  gamesPlayed: INFINITE_STAT,
+  wins: INFINITE_STAT
 };
 
 export function isAdminEmail(email?: string | null): boolean {
-  if (!email) return false;
-  const lower = email.toLowerCase().trim();
-  return ADMIN_EMAILS.some(e => e.toLowerCase() === lower);
+  return emailIn(ADMIN_EMAILS, email);
 }
 
-function applyAdminAccount(profile: UserProfileData, email?: string | null): UserProfileData {
-  if (!isAdminEmail(email)) return profile;
-  return { ...profile, ...ADMIN_INFINITE_STATS, role: 'admin', isAdmin: true };
+/** Puts the owner or Sky identity and infinite stats on a profile (in memory only). */
+function applyPrivilegedAccount(profile: UserProfileData, kind: PrivilegedAccount | null): UserProfileData {
+  if (kind === 'founder') {
+    return {
+      ...profile,
+      ...ADMIN_INFINITE_STATS,
+      role: 'owner',
+      badgeNumber: 0,
+      honorRank: 'SUPREME OWNER & CREATOR 👑',
+      rankBadge: '👑',
+      customBadge: profile.customBadge || '👑 FOUNDER #0',
+      isOwner: true,
+      isAdmin: true,
+      isDeveloper: true,
+    };
+  }
+  if (kind === 'sky') {
+    return {
+      ...profile,
+      ...ADMIN_INFINITE_STATS,
+      displayName: SKY_PROFILE_DEFAULT.displayName,
+      username: SKY_PROFILE_DEFAULT.username,
+      flag: SKY_PROFILE_DEFAULT.flag,
+      country: profile.country || SKY_PROFILE_DEFAULT.country,
+      photoURL: profile.photoURL || SKY_PROFILE_DEFAULT.photoURL,
+      role: SKY_PROFILE_DEFAULT.role,
+      badgeNumber: SKY_PROFILE_DEFAULT.badgeNumber,
+      honorRank: SKY_PROFILE_DEFAULT.honorRank,
+      rankBadge: SKY_PROFILE_DEFAULT.rankBadge,
+      customBadge: SKY_PROFILE_DEFAULT.customBadge,
+      customStatus: profile.customStatus || SKY_PROFILE_DEFAULT.customStatus,
+      isOwner: true,
+      isAdmin: true,
+      isDeveloper: true,
+    };
+  }
+  return profile;
 }
 
 export const SPECIAL_DEV_SKY_PASSWORD = '[q.brz]+[BLUEBERRY]';
@@ -234,7 +264,6 @@ export function isSuperAdmin(profile: UserProfileData | null): boolean {
   return (
     profile.role === 'super_admin' || 
     profile.role === 'owner' ||
-    DEVELOPER_EMAILS.includes(profile.email || '') ||
     SUPER_ADMIN_UIDS.includes(profile.uid)
   );
 }
@@ -358,6 +387,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // revoked session, disabled account, signed out in another tab) can be told apart.
   const intentionalSignOutRef = React.useRef(false);
   const lastUidRef = React.useRef<string | null>(null);
+  const verificationSentRef = React.useRef(false);
   const [sessionExpired, setSessionExpired] = useState(false);
   const signOutIntentionally = () => { intentionalSignOutRef.current = true; return firebaseSignOut(auth); };
   const [profile, setProfile] = useState<UserProfileData | null>(null);
@@ -368,11 +398,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return localStorage.getItem('chess_dev_unlocked') === 'true';
   });
 
-  const isEmailDeveloper = (emailStr?: string | null) => {
-    if (!emailStr) return false;
-    const lower = emailStr.toLowerCase().trim();
-    return DEVELOPER_EMAILS.some(e => e.toLowerCase() === lower);
-  };
 
   const isValidDevKey = (key?: string) => {
     if (!key) return false;
@@ -380,15 +405,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return DEV_PASSKEYS.some(k => k.toLowerCase() === cleanKey);
   };
 
-  const isDeveloper = isEmailDeveloper(user?.email) || 
-                      isEmailDeveloper(profile?.email) || 
+  // Owner and Sky powers come from a verified founder or Sky email (see privilegedAccountOf).
+  const privilegedAccount = privilegedAccountOf(user);
+  const isDeveloper = privilegedAccount !== null ||
                       profile?.role === 'owner' || 
                       profile?.role === 'developer' || 
                       devModeUnlocked;
 
   const isOwner = isDeveloper || profile?.role === 'owner' || profile?.badgeNumber === 0;
   const isAdmin = isOwner || profile?.role === 'admin';
-  const isSuperAdminValue = isSuperAdmin(profile);
+  const isSuperAdminValue = privilegedAccount !== null || isSuperAdmin(profile);
 
   // Seed Sky and Dev profiles
   useEffect(() => {
@@ -526,7 +552,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         // Every sign-in path (popup, redirect, email, phone) lands here, so the
         // server session is established once, from a verified ID token.
         currentUser.getIdToken().then(establishSecureSession).catch(() => {});
-        setIsSkyAccount(false);
+        const privileged = privilegedAccountOf(currentUser);
+        setIsSkyAccount(privileged === 'sky');
+        // A founder or Sky email signed in with a password before it was verified: the
+        // owner powers wait for the verification link (the database rules require it).
+        if (!privileged && privilegedAccountForEmail(currentUser.email) && !verificationSentRef.current) {
+          verificationSentRef.current = true;
+          sendEmailVerification(currentUser).catch(() => {});
+        }
         setIsGuest(false);
         localStorage.removeItem('chess_guest_profile');
         if (localStorage.getItem('chess_active_account') === 'sky') {
@@ -537,7 +570,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         const cachedUserAvatar = localStorage.getItem('chess_user_avatar_' + currentUser.uid);
         try {
           const docSnap = await getDoc(userDocRef);
-          const isDev = isEmailDeveloper(currentUser.email);
+          const isDev = privileged === 'founder';
 
           if (docSnap.exists()) {
             const data = docSnap.data() as UserProfileData;
@@ -565,10 +598,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
               localStorage.setItem('chess_user_avatar_' + currentUser.uid, effectivePhoto);
             }
 
-            setProfile(applyAdminAccount(updatedProfile, currentUser.email));
+            setProfile(applyPrivilegedAccount(updatedProfile, privileged));
           } else {
             // New user registration - calculate badge number
-            const isDev = isEmailDeveloper(currentUser.email);
+            const isDev = privileged === 'founder';
             const rank = isDev 
               ? { title: 'SUPREME OWNER & CREATOR 👑', badge: '👑' }
               : getHonorRank(100);
@@ -618,12 +651,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             };
 
             await safeSetDoc(userDocRef, newProfile);
-            setProfile(applyAdminAccount(newProfile, currentUser.email));
+            setProfile(applyPrivilegedAccount(newProfile, privileged));
           }
         } catch (err: any) {
           handleFirestoreError(err, OperationType.GET, 'users');
           console.warn('Firestore user profile fetch notice (operating with resilient profile):', err);
-          const isDev = isEmailDeveloper(currentUser.email);
+          const isDev = privileged === 'founder';
           const rank = isDev 
             ? { title: 'SUPREME OWNER & CREATOR 👑', badge: '👑' }
             : getHonorRank(100);
@@ -651,7 +684,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             isAdmin: isDev,
             isDeveloper: isDev
           };
-          setProfile(applyAdminAccount(fallbackProfile, currentUser.email));
+          setProfile(applyPrivilegedAccount(fallbackProfile, privileged));
         }
       } else {
         const storedAct = localStorage.getItem('chess_active_account');
@@ -981,11 +1014,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     gamesPlayed?: number;
   }) => {
     if (!profile) return;
-    if (isSkyAccount || isAdminEmail(profile.email)) return; // Celestial and admin stats remain infinite
+    // The owner and Sky accounts keep infinite stats (shown in memory, never written).
+    if (isSkyAccount || privilegedAccountOf(user)) return;
 
     const targetUid = profile.uid;
     const currentRespect = typeof profile.respectPoints === 'number' ? profile.respectPoints : 100;
-    const currentElo = typeof profile.elo === 'number' ? profile.elo : 1200;
+    const currentElo = typeof profile.elo === 'number' ? profile.elo : 800;
     const currentExecutions = typeof profile.executions === 'number' ? profile.executions : 0;
     const currentMercies = typeof profile.merciesGranted === 'number' ? profile.merciesGranted : 0;
 
@@ -1120,6 +1154,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         avatar: row.avatar,
         isCurrentUser: row.isCurrentUser,
         role: row.role as UserRole | undefined,
+        isImmortal: !!row.pinned,
+        pinned: row.pinned,
       }));
     } catch (e) {
       console.warn('Cloud leaderboard unavailable:', e);
