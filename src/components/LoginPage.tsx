@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { useGlassFloat } from '../hooks/useGlassFloat';
 import { useTranslation } from 'react-i18next';
+import { UsernamePicker } from './social/UsernamePicker';
 
 interface LoginPageProps {
   onSuccess?: () => void;
@@ -20,7 +21,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onCancel, onNav
   const { 
     profile, signInWithGoogle, signInWithApple, signInWithEmail,
     signUpWithEmail, signInAsGuest, sendPasswordReset, signOut,
-    sendPhoneCode, confirmPhoneCode, authError, clearAuthError
+    sendPhoneCode, confirmPhoneCode, authError, clearAuthError, needsUsername
   } = useAuth();
   
   const { t } = useTranslation();
@@ -65,13 +66,23 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onCancel, onNav
     }
   }, []);
 
+  // After signing in, new players first choose a username; everyone else moves on.
+  const [pendingNav, setPendingNav] = useState(false);
+  const finish = () => {
+    if (onSuccess) onSuccess();
+    else if (onNavigateHome) onNavigateHome();
+  };
   const handleSuccess = async (message: string) => {
     setSuccess(message);
-    setTimeout(() => {
-      if (onSuccess) onSuccess();
-      else if (onNavigateHome) onNavigateHome();
-    }, 1000);
+    setPendingNav(true);
   };
+  const choosingUsername = !!profile && !profile.isGuest && needsUsername;
+  useEffect(() => {
+    if (!pendingNav || !profile || choosingUsername) return;
+    const t = setTimeout(finish, 1000);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pendingNav, profile, choosingUsername]);
 
   const handleGuest = async () => {
     setError(null); setLoading(true);
@@ -184,7 +195,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onCancel, onNav
               <img src={avatarSrc(profile.photoURL, profile.displayName)} alt="Profile" className="w-10 h-10 rounded-xl object-cover border border-emerald-500/30" referrerPolicy="no-referrer" />
               <div className="truncate">
                 <div className="text-sm font-bold text-white truncate">{profile.displayName} {profile.flag}</div>
-                <div className="text-[10px] text-emerald-400 font-mono">Rating: {profile.elo}</div>
+                <div className="text-[10px] text-emerald-400 font-mono">{profile.username ? `@${profile.username} · ` : ''}Rating: {profile.elo}</div>
               </div>
             </div>
             <button onClick={async () => { await signOut(); if (onNavigateHome) onNavigateHome(); }} className="px-3 py-1.5 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 rounded-lg text-xs font-bold transition-colors whitespace-nowrap">
@@ -205,7 +216,15 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onCancel, onNav
         )}
 
         <AnimatePresence mode="wait">
-          {screen === 'landing' ? (
+          {choosingUsername ? (
+            <motion.div key="username" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="flex flex-col gap-3">
+              <div>
+                <h2 className="text-lg font-black text-white">Choose your username</h2>
+                <p className="text-xs text-slate-400 mt-1">This is how friends find you and add you. Only one player can have each name.</p>
+              </div>
+              <UsernamePicker autoFocus saveLabel="Continue" onDone={name => { setSuccess(`Welcome, @${name}!`); setTimeout(finish, 800); }} />
+            </motion.div>
+          ) : screen === 'landing' ? (
             <motion.div key="landing" initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 20 }} className="flex flex-col gap-4">
               <button
                 onClick={() => handleOAuth('google')}

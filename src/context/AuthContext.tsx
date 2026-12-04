@@ -51,6 +51,7 @@ import { RespectLeaderboardEntry, UserRole, UserFeedback, UserPermissions } from
 import { getHonorRank } from '../utils/respectSystem';
 import { establishSecureSession } from '../utils/security';
 import { fetchRankedPlayers } from '../services/leaderboardService';
+import { adoptLegacyUsername, claimUsername } from '../services/usernames';
 
 // Firebase auth error codes mapped to messages a player can act on.
 const AUTH_ERROR_MESSAGES: Record<string, string> = {
@@ -278,7 +279,11 @@ interface AuthContextType {
     draws?: number;
     gamesPlayed?: number;
   }) => Promise<void>;
-  updateProfileDetails: (details: { displayName?: string; username?: string; country?: string; flag?: string; customStatus?: string; photoURL?: string; customBadge?: string; badgeNumber?: number }) => Promise<void>;
+  /** Takes a unique username for the signed-in player (throws UsernameError with a readable message). */
+  setUsername: (name: string) => Promise<string>;
+  /** Signed in with a real account but no username of their own yet. */
+  needsUsername: boolean;
+  updateProfileDetails: (details: { displayName?: string; country?: string; flag?: string; customStatus?: string; photoURL?: string; customBadge?: string; badgeNumber?: number }) => Promise<void>;
   updateProfilePhoto: (photoURL: string) => Promise<void>;
   deleteAccount: (confirmText: string) => Promise<void>;
   linkProvider: (providerId: string) => Promise<void>;
@@ -1001,6 +1006,33 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
+  const setUsername = async (name: string): Promise<string> => {
+    if (!profile || profile.isGuest || !auth.currentUser) throw new Error('Sign in to choose a username.');
+    const privileged = !!privilegedAccountOf(auth.currentUser);
+    const taken = await claimUsername(profile.uid, name, profile.username, privileged);
+    setProfile(p => (p && p.uid === profile.uid ? { ...p, username: taken } : p));
+    setUsernameVerified(true);
+    return taken;
+  };
+
+  // Usernames set before names were claimed: claim them now if still free, otherwise
+  // ask the player to choose another (needsUsername).
+  const [usernameVerified, setUsernameVerified] = useState(true);
+  useEffect(() => {
+    const current = auth.currentUser;
+    if (!profile || profile.isGuest || !current || current.uid !== profile.uid) return;
+    if (!profile.username) { setUsernameVerified(false); return; }
+    let cancelled = false;
+    const privileged = !!privilegedAccountOf(current);
+    adoptLegacyUsername(profile.uid, profile.username, privileged).then(owned => {
+      if (!cancelled) setUsernameVerified(!!owned || privileged);
+    });
+    return () => { cancelled = true; };
+    // Only when the account changes; setUsername updates the flag itself.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [profile?.uid]);
+  const needsUsername = !!profile && !profile.isGuest && !!user && (!profile.username || !usernameVerified);
+
   const updateProfilePhoto = async (photoURL: string) => {
     if (!photoURL) return;
     await updateProfileDetails({ photoURL });
@@ -1201,6 +1233,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         signOut,
         updateRespectMetrics,
         updateProfileDetails,
+        setUsername,
+        needsUsername,
         updateProfilePhoto,
         deleteAccount,
         linkProvider,

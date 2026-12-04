@@ -51,6 +51,41 @@ async function main() {
   // Presence heartbeat on your own profile.
   await check('presence update', () => assertSucceeds(updateDoc(doc(alice, 'users/alice'), { presence: { status: 'online', lastSeen: new Date().toISOString() } })));
 
+  // Unique usernames: a profile name needs a matching claim, made in the same batch.
+  const claim = (db: Firestore, uid: string, name: string, old?: string) => {
+    const b = writeBatch(db);
+    b.set(doc(db, `usernames/${name}`), { uid, createdAt: serverTimestamp() });
+    b.update(doc(db, `users/${uid}`), { username: name });
+    if (old) b.delete(doc(db, `usernames/${old}`));
+    return b.commit();
+  };
+  await check('username without a claim rejected', () => assertFails(updateDoc(doc(alice, 'users/alice'), { username: 'alice' })));
+  await check('alice claims @alice', () => assertSucceeds(claim(alice, 'alice', 'alice')));
+  await check('claim alone (profile not pointing at it) rejected', () =>
+    assertFails(setDoc(doc(bob, 'usernames/bobby'), { uid: 'bob', createdAt: serverTimestamp() })));
+  await check('bob cannot take @alice', () => assertFails(claim(bob, 'bob', 'alice')));
+  await check('bob cannot point at alice\'s claim', () => assertFails(updateDoc(doc(bob, 'users/bob'), { username: 'alice' })));
+  await check('claim for someone else rejected', () => assertFails((() => {
+    const b = writeBatch(bob);
+    b.set(doc(bob, 'usernames/bob_x'), { uid: 'carol', createdAt: serverTimestamp() });
+    b.update(doc(bob, 'users/bob'), { username: 'bob_x' });
+    return b.commit();
+  })()));
+  await check('bad format rejected', () => assertFails(claim(bob, 'bob', 'Bob!')));
+  await check('dot at the end rejected', () => assertFails(claim(bob, 'bob', 'bob.')));
+  await check('reserved name rejected', () => assertFails(claim(bob, 'bob', 'admin')));
+  await check('bob claims @bob.k', () => assertSucceeds(claim(bob, 'bob', 'bob.k')));
+  await check('anyone signed in can check a name', () => assertSucceeds(getDoc(doc(carol, 'usernames/alice'))));
+  await check('names cannot be listed', () => assertFails(getDocs(collection(carol, 'usernames'))));
+  await check('claims cannot be edited', () => assertFails(updateDoc(doc(alice, 'usernames/alice'), { uid: 'alice' })));
+  await check('cannot release the name still in use', () => assertFails(deleteDoc(doc(alice, 'usernames/alice'))));
+  await check('cannot delete another player\'s claim', () => assertFails(deleteDoc(doc(carol, 'usernames/alice'))));
+  await check('changing name must give the old one back', () => assertFails(claim(alice, 'alice', 'alice2')));
+  await check('alice renames to @alice2, releasing @alice', () => assertSucceeds(claim(alice, 'alice', 'alice2', 'alice')));
+  await check('released name is free again', () => assertSucceeds(claim(carol, 'carol', 'alice')));
+  await check('other profile edits still work with a username', () =>
+    assertSucceeds(updateDoc(doc(alice, 'users/alice'), { customStatus: 'hi' })));
+
   // No friendship without an accepted request.
   await check('cannot add self to friends without request', () => assertFails(setDoc(doc(carol, 'users/alice/friends/carol'), { friendUid: 'carol' })));
   await check('cannot add friend to own list without request', () => assertFails(setDoc(doc(carol, 'users/carol/friends/alice'), { friendUid: 'alice' })));

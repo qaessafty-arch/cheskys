@@ -105,11 +105,15 @@ const DevPanel = lazyPreload(() => import('./components/DevPanel').then(m => ({ 
 const MultiplayerLobbyView = lazyPreload(() => import('./components/MultiplayerLobbyView').then(m => ({ default: m.MultiplayerLobbyView })));
 const PrivateRoom = lazyPreload(() => import('./components/PrivateRoom').then(m => ({ default: m.PrivateRoom })));
 const LoginPage = lazyPreload(() => import('./components/LoginPage').then(m => ({ default: m.LoginPage })));
+const UsernamePrompt = lazy(() => import('./components/social/UsernamePrompt').then(m => ({ default: m.UsernamePrompt })));
 const SpatialBoard = lazyPreload(() => import('./components/SpatialBoard').then(m => ({ default: m.SpatialBoard })));
 const UserProfilePage = lazyPreload(() => import('./components/UserProfilePage').then(m => ({ default: m.UserProfilePage })));
 
 export default function App() {
-  const { user, profile: authProfile, updateRespectMetrics, isGuest: isGuestSession } = useAuth();
+  const { user, profile: authProfile, updateRespectMetrics, isGuest: isGuestSession, needsUsername } = useAuth();
+  // Players without a username are asked once per visit (the login page asks on its own).
+  const [usernamePromptDismissed, setUsernamePromptDismissed] = useState(() => sessionStorage.getItem('chess_username_later') === '1');
+  const dismissUsernamePrompt = () => { sessionStorage.setItem('chess_username_later', '1'); setUsernamePromptDismissed(true); };
   // Friends see you as online while the app is open (real accounts only).
   usePresence(authProfile?.uid, !!user && !isGuestSession && !!authProfile);
   const { currentRoom, activeGameId, acceptInvite, declineInvite, joinRoom, joinRoomWithContext } = useRoom();
@@ -281,7 +285,18 @@ export default function App() {
   const [settingsTab, setSettingsTab] = useState<SettingsTab>('themes');
   const [isLeaderboardModalOpen, setIsLeaderboardModalOpen] = useState(false);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
-  const [isFriendsModalOpen, setIsFriendsModalOpen] = useState(false);
+  // A shared link (?u=name) opens Find players with that name searched.
+  const [friendSearchFromLink, setFriendSearchFromLink] = useState(() => {
+    const u = new URLSearchParams(window.location.search).get('u');
+    return u ? u.replace(/[^a-zA-Z0-9_.@]/g, '').slice(0, 21) : '';
+  });
+  const [isFriendsModalOpen, setIsFriendsModalOpen] = useState(() => !!friendSearchFromLink);
+  useEffect(() => {
+    if (!friendSearchFromLink) return;
+    const url = new URL(window.location.href);
+    url.searchParams.delete('u');
+    window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [isWorldwideMatchModalOpen, setIsWorldwideMatchModalOpen] = useState(false);
   const [isShortcutsModalOpen, setIsShortcutsModalOpen] = useState(false);
   const [isAboutUsModalOpen, setIsAboutUsModalOpen] = useState(false);
@@ -1328,8 +1343,11 @@ export default function App() {
       {isProfileModalOpen && (
         <ProfileModal isOpen={isProfileModalOpen} onClose={() => setIsProfileModalOpen(false)} />
       )}
+      {needsUsername && !usernamePromptDismissed && activeMode !== 'login' && (
+        <Suspense fallback={null}><UsernamePrompt onClose={dismissUsernamePrompt} /></Suspense>
+      )}
       {isFriendsModalOpen && (
-        <FriendsModal isOpen={isFriendsModalOpen} onClose={() => setIsFriendsModalOpen(false)} onOpenChat={friend => { setIsFriendsModalOpen(false); setActiveChatFriend(friend); }} onChallengeFriend={friend => { setIsFriendsModalOpen(false); setActiveChatFriend(friend); }} />
+        <FriendsModal isOpen={isFriendsModalOpen} initialSearch={friendSearchFromLink || undefined} onClose={() => { setIsFriendsModalOpen(false); setFriendSearchFromLink(''); }} onOpenChat={friend => { setIsFriendsModalOpen(false); setActiveChatFriend(friend); }} onChallengeFriend={friend => { setIsFriendsModalOpen(false); setActiveChatFriend(friend); }} />
       )}
       {activeChatFriend && (
         <FriendChatModal isOpen={!!activeChatFriend} onClose={() => setActiveChatFriend(null)} friend={activeChatFriend} onStartOnlineMatch={matchId => { setActiveChatFriend(null); setActiveOnlineMatchId(matchId); setActiveMode('online_match'); }} />
