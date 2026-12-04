@@ -66,7 +66,7 @@ interface SettingsModalProps {
 }
 
 const BOARD_THEMES: { id: BoardThemeId; name: string; lightBg: string; darkBg: string; desc: string }[] = [
-  { id: 'obsidian-blue', name: 'Obsidian Blue', lightBg: '#DDE5F0', darkBg: '#4A6B96', desc: 'The Cheskys board: chrome silver and steel blue' },
+  { id: 'obsidian-blue', name: 'Obsidian Blue', lightBg: '#C8D2DF', darkBg: '#43617F', desc: 'The Cheskys board: muted silver and deep steel' },
   { id: 'ivory', name: 'Classic Ivory', lightBg: '#F0E9DA', darkBg: '#B7977A', desc: 'Ivory and warm walnut' },
   { id: 'apple-midnight', name: 'Midnight', lightBg: '#8E97A8', darkBg: '#4E5768', desc: 'Blue-grey night tones' },
   { id: 'titanium', name: 'Titanium', lightBg: '#D9D6D0', darkBg: '#8F8B84', desc: 'Brushed natural titanium' },

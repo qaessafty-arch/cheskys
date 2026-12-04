@@ -1,5 +1,5 @@
 /*
- * Cheskys brand: OBSIDIAN BLUE.
+ * Cheskys brand: BLUE OBSIDIAN.
  *
  * The colours live in the theme (src/utils/themePresets.ts, 'obsidian-blue') and reach every
  * component through the design tokens (--ds-*). This file adds what tokens cannot express:
@@ -34,41 +34,119 @@
   letter-spacing: -0.01em;
 }
 
-/* ---------------------------------------------------------------- Obsidian Blue materials */
+/* ---------------------------------------------------------------- Blue Obsidian system */
+/*
+ * A polished obsidian table, machined steel, one electric-blue light source.
+ *   Surfaces: two levels. The page (obsidian) and the panel (midnight with one chrome hairline).
+ *             Anything inside a panel is an inset plate: darker, flat, hairline.
+ *   Radius:   14 panels, 10 controls and plates, 6 chips, full for pills and avatars.
+ *   Light:    blue marks the current action, focus, the selected square and the running clock.
+ *   Type:     Space Grotesk for display and figures, Inter for text.
+ * See docs/redesign-blue-obsidian.md.
+ */
 
 html[data-brand='obsidian-blue'] {
   --ds-font-display: 'Space Grotesk', 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --ds-font-text: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --ds-font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+
+  /* Radius scale: the token radii (apple.css) and Tailwind's own */
+  --ds-radius-xs: 4px;
+  --ds-radius-sm: 6px;
+  --ds-radius-md: 10px;
+  --ds-radius-lg: 12px;
+  --ds-radius-xl: 14px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 10px;
+  --radius-2xl: 12px;
+  --radius-3xl: 14px;
+
+  /* Motion: short and physical */
+  --ds-ease-out: cubic-bezier(0.2, 0.9, 0.25, 1);
+  --ds-duration-fast: 120ms;
+  --ds-duration: 180ms;
+  --ds-duration-slow: 240ms;
+
+  /* Brand palette */
   --cks-electric: #087cff;
   --cks-cyan: #00c8ff;
   --cks-ice: #72d5ff;
   --cks-royal: #174bff;
   --cks-chrome: #dde5f0;
   --cks-steel: #26354a;
-  --cks-edge: rgba(114, 213, 255, 0.12);
-  --cks-edge-strong: rgba(114, 213, 255, 0.3);
-  --cks-sheen: inset 0 1px 0 rgba(221, 229, 240, 0.06);
+
+  /* Materials */
+  --cks-page: #05070d;
+  --cks-panel: #0a1222;
+  --cks-panel-raised: #0d182c;
+  --cks-plate: #070c18;
+  --cks-line: rgba(148, 178, 214, 0.11);
+  --cks-line-strong: rgba(148, 178, 214, 0.22);
+  --cks-edge: var(--cks-line);
+  --cks-edge-strong: var(--cks-line-strong);
+  --cks-sheen: inset 0 1px 0 rgba(221, 229, 240, 0.05);
+  --cks-drop: 0 1px 0 rgba(0, 0, 0, 0.55), 0 24px 48px -32px rgba(0, 0, 0, 0.95);
   color-scheme: dark;
 }
 
-/* The arena: obsidian, lit from above by a cold blue light; a faint precision grid underneath */
+/* ------------------------------------------------ the page */
+
+/* Obsidian, lit once from above. No patterns, no second light. */
 html[data-brand='obsidian-blue'][data-ui-style='apple'] body {
-  background-color: #05070d !important;
-  background-image:
-    radial-gradient(80% 55% at 50% -12%, rgba(8, 124, 255, 0.16), transparent 70%),
-    radial-gradient(45% 35% at 100% 100%, rgba(0, 200, 255, 0.06), transparent 70%),
-    radial-gradient(40% 30% at 0% 85%, rgba(23, 75, 255, 0.05), transparent 70%),
-    repeating-linear-gradient(115deg, rgba(114, 213, 255, 0.018) 0 1px, transparent 1px 64px) !important;
+  background-color: var(--cks-page) !important;
+  background-image: radial-gradient(70% 42% at 50% -8%, rgba(8, 124, 255, 0.11), transparent 72%) !important;
   background-attachment: fixed !important;
 }
 
-/* Bars: obsidian glass with a chrome-to-blue hairline */
-html[data-brand='obsidian-blue'][data-ui-style='apple'] :is(header, header.glass-panel) {
-  background: rgba(7, 10, 18, 0.82) !important;
+/* The screen frame (PanelContainer) is not a box: the page is the table */
+html[data-brand='obsidian-blue'][data-ui-style='apple'] .cks-view {
+  background: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
   border-radius: 0 !important;
-  box-shadow: inset 0 -1px 0 rgba(114, 213, 255, 0.1), 0 10px 30px -18px rgba(0, 0, 0, 0.9) !important;
-  border-bottom-color: transparent !important;
+  padding-left: clamp(12px, 3vw, 32px) !important;
+  padding-right: clamp(12px, 3vw, 32px) !important;
 }
+
+/* Each screen opens with a title row on the page, not a card: the title, its tools, a hairline */
+html[data-brand='obsidian-blue'][data-ui-style='apple'] .cks-view > .glass-panel:first-child {
+  background: none !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--cks-line) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 0 0 20px !important;
+}
+html[data-brand='obsidian-blue'][data-ui-style='apple'] .cks-view > .glass-panel:first-child :is(h1, h2) {
+  font-size: clamp(1.5rem, 1.1rem + 1.2vw, 2rem) !important;
+  font-weight: 600 !important;
+}
+/* The screen's icon: a small engraved plate instead of a glowing gradient tile */
+html[data-brand='obsidian-blue'][data-ui-style='apple'] .cks-view > .glass-panel:first-child :is([class*='bg-gradient-to-tr'], [class*='bg-gradient-to-br']) {
+  background: var(--cks-plate) !important;
+  border: 1px solid var(--cks-line-strong) !important;
+  box-shadow: none !important;
+  border-radius: 10px !important;
+  color: var(--ds-accent) !important;
+}
+html[data-brand='obsidian-blue'][data-ui-style='apple'] .cks-view > .glass-panel:first-child :is([class*='bg-gradient-to-tr'], [class*='bg-gradient-to-br']) > div {
+  background: transparent !important;
+  color: var(--ds-accent) !important;
+}
+
+/* ------------------------------------------------ bars */
+
+html[data-brand='obsidian-blue'][data-ui-style='apple'] :is(header, header.glass-panel) {
+  background: rgba(5, 7, 13, 0.86) !important;
+  border-radius: 0 !important;
+  border-bottom: 1px solid var(--cks-line) !important;
+  box-shadow: none !important;
+}
+/* One line of blue light under the bar: the arena's only light fixture */
 html[data-brand='obsidian-blue'] :is(header.sticky, header.fixed)::after {
   content: '';
   position: absolute;
@@ -76,24 +154,121 @@ html[data-brand='obsidian-blue'] :is(header.sticky, header.fixed)::after {
   right: 0;
   bottom: -1px;
   height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(114, 213, 255, 0.45) 30%, rgba(8, 124, 255, 0.7) 50%, rgba(114, 213, 255, 0.45) 70%, transparent);
+  background: linear-gradient(90deg, transparent 10%, rgba(8, 124, 255, 0.55) 50%, transparent 90%);
   pointer-events: none;
 }
 
-/* Surfaces: polished obsidian, a chrome sheen on the top edge, ice-blue hairline */
-html[data-brand='obsidian-blue'][data-ui-style='apple'] :is(.glass-premium, .glass-panel, .glass-card, .glass-interactive, .glass-panel-hover, .glass-frost, .glass-platform:not(.board-stage), .glass-friend-panel, .room-glass-card, .room-card-primary, .room-chat-container, .toast-card, .obsidian-panel) {
-  background: linear-gradient(180deg, #0e1a30 0%, #0b1426 38%, #090f1d 100%) !important;
-  border-color: var(--cks-edge) !important;
-  box-shadow: var(--cks-sheen), 0 1px 2px rgba(0, 0, 0, 0.5), 0 18px 40px -28px rgba(0, 0, 0, 0.9) !important;
+/* Main navigation: text, with a machined slot under the current section */
+html[data-brand='obsidian-blue'][data-ui-style='apple'] .app-nav-bar {
+  background: transparent !important;
+  gap: 2px;
 }
-html[data-brand='obsidian-blue'][data-ui-style='apple'] :is(.glass-interactive, .glass-panel-hover, .room-glass-card):hover {
-  border-color: var(--cks-edge-strong) !important;
+html[data-brand='obsidian-blue'][data-ui-style='apple'] .app-nav-bar button {
+  font-family: var(--ds-font-display);
+  letter-spacing: 0.01em;
+  border-radius: var(--ds-radius-sm) !important;
 }
 
-/* Primary actions: the electric accent, machined: a light top edge and a contained blue glow */
+/* ------------------------------------------------ surfaces */
+
+/* Panels: midnight, one chrome hairline on the top edge, a hard shadow below */
+html[data-brand='obsidian-blue'][data-ui-style='apple'] :is(.glass-premium, .glass-panel, .glass-card, .glass-interactive, .glass-panel-hover, .glass-frost, .glass-platform:not(.board-stage), .glass-friend-panel, .room-glass-card, .room-card-primary, .room-chat-container, .toast-card, .obsidian-panel) {
+  background: var(--cks-panel) !important;
+  border: 1px solid var(--cks-line) !important;
+  border-radius: var(--ds-radius-xl) !important;
+  box-shadow: var(--cks-sheen), var(--cks-drop) !important;
+}
+html[data-brand='obsidian-blue'][data-ui-style='apple'] :is(.glass-interactive, .glass-panel-hover, .room-glass-card):hover {
+  border-color: var(--cks-line-strong) !important;
+}
+
+/* A panel inside a panel dissolves into its parent: one surface, not a stack of boxes.
+ * What it holds (rows, tiles, fields) are the inset plates. */
+html[data-brand='obsidian-blue'][data-ui-style='apple'] :is(.glass-premium, .glass-panel, .glass-card, .obsidian-panel, .room-glass-card, .room-card-primary) :is(.glass-premium, .glass-panel, .glass-card, .glass-frost, .obsidian-panel) {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  border-radius: var(--ds-radius-md) !important;
+}
+/* Interactive cards inside a panel are plates */
+html[data-brand='obsidian-blue'][data-ui-style='apple'] :is(.glass-premium, .glass-panel, .glass-card, .obsidian-panel, .room-glass-card, .room-card-primary) :is(.glass-interactive, .glass-panel-hover, .room-glass-card) {
+  background: var(--cks-plate) !important;
+  box-shadow: none !important;
+  border-radius: var(--ds-radius-md) !important;
+}
+
+/* Bordered blocks drawn with utilities inside a panel: flat plates too (no stacked shadows) */
+html[data-brand='obsidian-blue'][data-ui-style='apple'] :is(.glass-panel, .glass-card, .glass-premium, .obsidian-panel) :is([class*='rounded-2xl'], [class*='rounded-3xl'])[class*='border'] {
+  box-shadow: none !important;
+  border-radius: var(--ds-radius-md) !important;
+}
+
+/* Secondary surfaces (rows, slots, settings cards) */
+html[data-brand='obsidian-blue'][data-ui-style='apple'] :is(.glass-card-subtle, .player-slot, .room-card-secondary, .room-player, .room-setting, .bg-settings-card) {
+  background: var(--cks-plate) !important;
+  border-color: var(--cks-line) !important;
+  box-shadow: none !important;
+}
+
+/* ------------------------------------------------ type */
+
+html[data-brand='obsidian-blue'][data-ui-style='apple'] :is(h1, h2, h3) {
+  font-family: var(--ds-font-display);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+html[data-brand='obsidian-blue'][data-ui-style='apple'] h1 { letter-spacing: -0.03em; }
+
+/* Figures (ratings, clocks, scores, counts) in the display face, aligned */
+html[data-brand='obsidian-blue'][data-ui-style='apple'] :is(.font-mono, [class*='font-mono'], .tabular-nums) {
+  font-family: var(--ds-font-display);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
+}
+
+/* Section labels: small capitals with wide tracking, the only uppercase text in the app */
+.cks-label {
+  font-family: var(--ds-font-display, 'Space Grotesk', system-ui, sans-serif);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  line-height: 1.2;
+  color: var(--ds-text-3, #8796aa);
+}
+html[data-brand='obsidian-blue'][data-ui-style='apple'] .cks-label {
+  text-transform: uppercase !important;
+  letter-spacing: 0.12em !important;
+}
+
+/* ------------------------------------------------ controls */
+
+/* Primary actions: solid electric blue, a machined top edge, no bloom */
 html[data-brand='obsidian-blue'][data-ui-style='apple'] :is(.glass-card-selected, .player-slot.active, .glass-pill-tab.active, .bg-mode-chip.active, .glass-button-gold, .room-btn-action.gold, .room-btn-primary) {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--ds-accent) 86%, #ffffff) 0%, var(--ds-accent) 55%, color-mix(in srgb, var(--ds-accent) 88%, #000000) 100%) !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 6px 18px -8px rgba(8, 124, 255, 0.75) !important;
+  background: var(--ds-accent) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), inset 0 -1px 0 rgba(0, 0, 0, 0.18) !important;
+}
+
+/* Secondary actions: a quiet fill with a hairline */
+html[data-brand='obsidian-blue'][data-ui-style='apple'] :is(.glass-pill-tab, .bg-mode-chip, .glass-action-btn, .glass-button, .room-btn-action.ghost, .room-btn-secondary) {
+  border: 1px solid var(--cks-line) !important;
+}
+html[data-brand='obsidian-blue'][data-ui-style='apple'] :is(.glass-pill-tab, .bg-mode-chip, .glass-action-btn, .glass-button, .room-btn-action.ghost, .room-btn-secondary):not(:disabled):hover {
+  border-color: var(--cks-line-strong) !important;
+}
+
+/* Game controls: one row of tools, the primary one lit */
+html[data-brand='obsidian-blue'][data-ui-style='apple'] .game-controls button {
+  border-radius: var(--ds-radius-md) !important;
+  font-family: var(--ds-font-display);
+  font-weight: 500;
+}
+
+/* Inputs sit in the plate colour */
+html[data-brand='obsidian-blue'][data-ui-style='apple'] :is(input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']), select, textarea, .glass-input, .input-tactical) {
+  background: var(--cks-plate) !important;
+  border: 1px solid var(--cks-line-strong) !important;
+  border-radius: var(--ds-radius-md) !important;
 }
 
 /* Focus: neon cyan, always visible */
@@ -102,14 +277,57 @@ html[data-brand='obsidian-blue'][data-ui-style='apple'] :is(button, a, input, se
   outline-color: var(--cks-cyan) !important;
 }
 
-/* The board: a chrome frame lit from below by the arena */
-html[data-brand='obsidian-blue'][data-ui-style='apple'] #chess-board-container {
-  box-shadow: 0 0 0 1px rgba(114, 213, 255, 0.22), 0 0 0 6px #090e19, 0 0 0 7px rgba(221, 229, 240, 0.1), 0 40px 90px -30px rgba(8, 124, 255, 0.45) !important;
+/* ------------------------------------------------ dialogs */
+
+html[data-brand='obsidian-blue'][data-ui-style='apple'] .fixed.inset-0:is([class*='bg-black/'], [class*='bg-slate-9'], [class*='bg-[#0'], [class*='bg-[#1']) {
+  background-color: rgba(2, 4, 9, 0.72) !important;
+  backdrop-filter: blur(6px) saturate(120%) !important;
+  -webkit-backdrop-filter: blur(6px) saturate(120%) !important;
+}
+html[data-brand='obsidian-blue'][data-ui-style='apple'] :is([role='dialog'], .fixed.inset-0 > :is(.glass-premium, .glass-panel, [class*='rounded-'])) {
+  background-color: var(--cks-panel-raised);
+  border-color: var(--cks-line-strong) !important;
+  border-radius: 16px !important;
+  box-shadow: var(--cks-sheen), 0 2px 0 rgba(0, 0, 0, 0.5), 0 40px 80px -24px rgba(0, 0, 0, 0.9) !important;
 }
 
-/* Headings in the brand face */
-html[data-brand='obsidian-blue'][data-ui-style='apple'] :is(h1, h2, h3) {
-  letter-spacing: -0.01em;
+/* ------------------------------------------------ the board */
+
+/* A machined frame: a steel line, an obsidian bezel, a chrome edge. Lit by the room, not glowing. */
+html[data-brand='obsidian-blue'][data-ui-style='apple'] #chess-board-container {
+  border-radius: 6px !important;
+  box-shadow:
+    0 0 0 1px rgba(148, 178, 214, 0.18),
+    0 0 0 7px #080d18,
+    0 0 0 8px rgba(221, 229, 240, 0.09),
+    0 30px 60px -28px rgba(0, 0, 0, 0.95) !important;
+}
+@media (max-width: 639px) {
+  html[data-brand='obsidian-blue'][data-ui-style='apple'] #chess-board-container {
+    box-shadow: 0 0 0 1px rgba(148, 178, 214, 0.18), 0 0 0 4px #080d18, 0 0 0 5px rgba(221, 229, 240, 0.08) !important;
+  }
+}
+
+/* Coordinates: engraved in the display face, small enough to stay clear of the pieces */
+html[data-brand='obsidian-blue'] #chess-board-container .board-coord {
+  font-family: var(--ds-font-display);
+  font-weight: 600;
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  opacity: 0.85;
+}
+@media (max-width: 479px) {
+  html[data-brand='obsidian-blue'] #chess-board-container .board-coord {
+    font-size: 8px;
+    top: 2px !important;
+    left: 3px !important;
+  }
+  html[data-brand='obsidian-blue'] #chess-board-container .board-coord.board-coord-file {
+    top: auto !important;
+    left: auto !important;
+    bottom: 2px !important;
+    right: 3px !important;
+  }
 }
 
 html[data-brand='obsidian-blue'] ::selection {
@@ -118,14 +336,36 @@ html[data-brand='obsidian-blue'] ::selection {
 }
 
 html[data-brand='obsidian-blue'][data-ui-style='apple'] ::-webkit-scrollbar-thumb {
-  background: #26354a;
+  background: #1c2738;
   border: 3px solid transparent;
   background-clip: padding-box;
 }
 html[data-brand='obsidian-blue'][data-ui-style='apple'] ::-webkit-scrollbar-thumb:hover {
-  background: #3a5172;
+  background: #2e3f58;
   background-clip: padding-box;
   border: 3px solid transparent;
+}
+
+/* ------------------------------------------------ odds and ends */
+
+/* The developer credit stays, but as a signature, not a floating card */
+html[data-brand='obsidian-blue'][data-ui-style='apple'] .watermark-glass-panel {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  opacity: 0.55;
+  transition: opacity var(--ds-duration) var(--ds-ease);
+}
+html[data-brand='obsidian-blue'][data-ui-style='apple'] .watermark-glass-panel:is(:hover, :focus-visible) {
+  opacity: 1;
+}
+
+/* Toasts: the text face and the control radius */
+html[data-brand='obsidian-blue'] [data-sonner-toast] {
+  font-family: var(--ds-font-text);
+  border-radius: 10px !important;
 }
 
 /* ---------------------------------------------------------------- motion */

@@ -78,12 +78,12 @@ const THEME_STYLES: Record<
     lastMove: 'bg-[#FFD60A]/35',
     check: 'bg-[radial-gradient(circle,rgba(255,69,58,0.85)_0%,rgba(255,69,58,0.35)_55%,transparent_80%)]'
   },
-  // The Cheskys board (Obsidian Blue): chrome silver and steel blue squares, blue highlights
+  // The Cheskys board (Blue Obsidian): muted silver and deep steel squares (low glare), blue highlights
   'obsidian-blue': {
-    light: 'bg-[#DDE5F0]',
-    dark: 'bg-[#4A6B96]',
-    lightText: 'text-[#4A6B96]',
-    darkText: 'text-[#DDE5F0]',
+    light: 'bg-[#C8D2DF]',
+    dark: 'bg-[#43617F]',
+    lightText: 'text-[#43617F]',
+    darkText: 'text-[#C8D2DF]',
     border: 'border-[#26354A]',
     glow: 'shadow-[0_0_0_1px_rgba(114,213,255,0.16),0_24px_60px_-12px_rgba(8,124,255,0.28)]',
     marker: 'bg-[#05070D]/35',
@@ -1115,7 +1115,7 @@ const ChessBoardInner: React.FC<ChessBoardProps> = React.memo(({
                     {/* Rank label on left column */}
                     {fileIdx === 0 && (
                       <span
-                        className="absolute top-1.5 left-1.5 text-[11px] font-bold select-none leading-none z-15 pointer-events-none uppercase"
+                        className="board-coord board-coord-rank absolute top-1.5 left-1.5 text-[11px] font-bold select-none leading-none z-15 pointer-events-none uppercase"
                         style={{ color: isLight ? coordColors.onLight : coordColors.onDark }}
                       >
                         {rank}
@@ -1124,7 +1124,7 @@ const ChessBoardInner: React.FC<ChessBoardProps> = React.memo(({
                     {/* File label on bottom row */}
                     {rankIdx === 7 && (
                       <span
-                        className="absolute bottom-1.5 right-1.5 text-[11px] font-bold select-none leading-none z-15 pointer-events-none uppercase"
+                        className="board-coord board-coord-file absolute bottom-1.5 right-1.5 text-[11px] font-bold select-none leading-none z-15 pointer-events-none uppercase"
                         style={{ color: isLight ? coordColors.onLight : coordColors.onDark }}
                       >
                         {file}
