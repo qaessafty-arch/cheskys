@@ -52,12 +52,13 @@ Only same-site paths under `/models/` are accepted.
 
 ## The models in use now
 
-Morphy and Capablanca use characters from the [Microsoft Rocketbox Avatar Library](https://github.com/microsoft/Microsoft-Rocketbox) (MIT licence; notice in `public/models/coaches/LICENSE-Rocketbox.txt`). Mamosta Zagros keeps the built-in figure.
+All three mentors use characters from the [Microsoft Rocketbox Avatar Library](https://github.com/microsoft/Microsoft-Rocketbox) (MIT licence; notice in `public/models/coaches/LICENSE-Rocketbox.txt`). The built-in figures remain as the loading and fallback view.
 
 | Mentor | Source avatar | Desktop file | Phone file |
 |---|---|---|---|
 | Morphy | `Professions/Business_Male_01` | `morphy.glb`, 6.1 MB (3.7 MB gzipped) | `morphy-mobile.glb`, 3.3 MB (1.7 MB gzipped) |
 | Capablanca | `Professions/Business_Male_03` | `capablanca.glb`, 5.6 MB (3.1 MB gzipped) | `capablanca-mobile.glb`, 3.2 MB (1.5 MB gzipped) |
+| Mamosta Zagros | `Adults/Male_Adult_03`, adapted | `zagros.glb`, 7.0 MB (4.1 MB gzipped) | `zagros-mobile.glb`, 4.2 MB (2.2 MB gzipped) |
 
 - **Geometry:** about 7,500–7,800 triangles and an 81-bone skeleton with fingers and eye bones.
 - **Textures:**
@@ -73,15 +74,29 @@ Morphy and Capablanca use characters from the [Microsoft Rocketbox Avatar Librar
   | Idle | `m_idle_breathe_01` |
   | Explaining (Morphy) | `m_gestic_talk_excited_01` |
   | Explaining (Capablanca) | `m_gestic_talk_relaxed_01` |
+  | Explaining (Zagros) | `m_gestic_talk_neutral_01` |
   | Happy | `m_claphands_01` |
   | Celebrate | `m_cheer_01` |
   | Concerned | `m_gestic_talk_sad_01` |
-  | Thinking | `m_idle_scratch_head_01` |
+  | Thinking | `m_idle_scratch_head_01` (Zagros: `m_gestic_thoughtful_01`) |
 - **Load:** ready about 2.5 s after the mentor is chosen, in a headless test browser on a local server. Real phones on mobile data will take longer; the built-in figure shows meanwhile.
 
+**Mamosta Zagros, adapted for Cheskys:** the library has no Kurdish clothing, so the base character was changed:
+- **Clothes:** the tweed jacket and trousers recoloured into one brown wool set, and the shirt made cream.
+- **Sash:** a striped red sash painted at the waist, placed from the model's own waist triangles.
+- **Beard:** a grey beard, painted on the face plus three alpha-tested shell layers that carry the face's skin weights and face shapes, so it moves with the jaw.
+- **Headwrap:** a jamadani-style wrap with a black-on-white pattern and a dark tassel fringe, attached to the head bone.
+
+Known limits:
+- The jacket keeps the cut of a Western blazer with lapels; a real *shal û şapik* is cut differently.
+- The headwrap is an approximation, not a copy of a regional style.
+- The face is the library's.
+
+Have someone Kurdish review it; a properly made model can replace these files without code changes.
+
 **What these models are not:**
-- They are generic library characters in modern business suits. They are not likenesses of Morphy or Capablanca, and they don't wear 1850s or 1920s clothing.
-- Both mentors share the same library motion set, apart from their talking clip.
+- Morphy and Capablanca are generic library characters in modern business suits. They are not likenesses of the players, and they don't wear 1850s or 1920s clothing.
+- The mentors share the same library motion set, apart from their talking and thinking clips.
 - They are realistic game-quality characters, not photorealistic.
 
 Period-accurate models still need the artist route below.

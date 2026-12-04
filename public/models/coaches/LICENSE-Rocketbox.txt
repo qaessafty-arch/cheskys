@@ -1,8 +1,10 @@
-The mentor models in this folder (morphy*.glb, capablanca*.glb) are converted from the
+The mentor models in this folder (morphy*.glb, capablanca*.glb, zagros*.glb) are converted from the
 Microsoft Rocketbox Avatar Library: https://github.com/microsoft/Microsoft-Rocketbox
-Source avatars: Professions/Business_Male_01 (Morphy) and Professions/Business_Male_03 (Capablanca),
-with clips from Assets/Animations. They were re-textured to glTF PBR, trimmed and compressed;
-the people they show are generic library characters, not likenesses of the historical players.
+Source avatars: Professions/Business_Male_01 (Morphy), Professions/Business_Male_03 (Capablanca) and
+Adults/Male_Adult_03 (Mamosta Zagros), with clips from Assets/Animations. For Mamosta Zagros the
+clothing was recoloured, and a sash, a beard and a headwrap were added for Cheskys.
+All were re-textured to glTF PBR, trimmed and compressed. The people they show are generic library
+characters, not likenesses of the historical players.
 
 MIT License
 

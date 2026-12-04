@@ -198,6 +198,7 @@ export const COACHES: CoachCharacter[] = [
     focus: ['safety first', 'calm thinking', 'learning from mistakes'],
     emoji: '🏔️',
     accent: '#22C55E',
+    model: { url: '/models/coaches/zagros.glb', mobileUrl: '/models/coaches/zagros-mobile.glb' },
     look: {
       skin: '#C99872',
       hair: '#D9D6CF',
