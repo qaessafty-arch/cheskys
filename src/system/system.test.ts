@@ -1,5 +1,5 @@
 // Run with: npx tsx src/system/system.test.ts
-import { classifyError } from './errors';
+import { classifyError, friendlyOnlineError, isCloudQuotaError } from './errors';
 import { detectBasePath, resolveRoute } from './routes';
 import { blocksOnlineFeatures, formatRemaining, restrictionStatus } from './restrictions';
 import { SYSTEM_STATES } from './states';
@@ -9,6 +9,15 @@ let failed = 0;
 const check = (name: string, ok: boolean, detail = '') => {
   if (ok) { passed++; console.log(`PASS: ${name}`); } else { failed++; console.log(`FAIL: ${name} ${detail}`); }
 };
+
+// ---- cloud quota: the daily free allowance is shown in plain words, with the reset time
+const QUOTA_TEXT = "Quota limit exceeded. Retry after quota limits are reset. Cause - Quota exceeded for quota metric 'Free daily read units per project (free tier database)'";
+check('quota text is recognised', isCloudQuotaError(new Error(QUOTA_TEXT)));
+check('quota code is recognised', isCloudQuotaError({ code: 'resource-exhausted' }));
+check('other errors are not quota errors', !isCloudQuotaError(new Error('Room not found')));
+check('quota error reads as paused, with reset time', /resets at midnight Pacific/.test(friendlyOnlineError(new Error(QUOTA_TEXT), 'x')));
+check('other errors keep their wording', friendlyOnlineError(new Error('Room is full'), 'x') === 'Room is full');
+check('empty error falls back', friendlyOnlineError(undefined, 'Not found') === 'Not found');
 
 // ---- classifyError: network problems are never shown as server faults
 check('offline device', classifyError(new Error('x'), false) === 'offline');
