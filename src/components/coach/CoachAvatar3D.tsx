@@ -3,9 +3,11 @@
  * needs no model files. It breathes, blinks, follows the pointer with its head,
  * moves its mouth while the coach is talking, and plays a gesture for each mood.
  */
-import React, { useEffect, useRef } from 'react';
+import React, { Suspense, useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
-import { CoachCharacter, CoachLook } from '../../coach/characters';
+import { CoachCharacter, CoachLook, coachModelFor } from '../../coach/characters';
+
+const CoachModel3D = React.lazy(() => import('./CoachModel3D'));
 
 export type AvatarMood = 'idle' | 'explaining' | 'happy' | 'concerned' | 'thinking' | 'pointing' | 'celebrate';
 
@@ -297,7 +299,7 @@ function solveArm(side: 1 | -1, target: ArmTarget, shoulderQ: THREE.Quaternion, 
   elbowQ.setFromUnitVectors(DOWN, tmpF);
 }
 
-export const CoachAvatar3D: React.FC<CoachAvatar3DProps> = ({ coach, mood, speaking, gestureKey, width, height, onPoke, onUnsupported }) => {
+const ProceduralCoach: React.FC<CoachAvatar3DProps> = ({ coach, mood, speaking, gestureKey, width, height, onPoke, onUnsupported }) => {
   const hostRef = useRef<HTMLDivElement>(null);
   const stateRef = useRef({ mood, speaking, gestureStart: 0 });
   stateRef.current.mood = mood;
@@ -464,6 +466,47 @@ export const CoachAvatar3D: React.FC<CoachAvatar3DProps> = ({ coach, mood, speak
       onClick={onPoke}
       style={{ width, height, cursor: onPoke ? 'pointer' : 'default' }}
     />
+  );
+};
+
+/**
+ * The coach on the Learn page: the modelled character when the coach has one
+ * (CoachModel3D), otherwise the procedural figure above. The procedural figure
+ * also stands in while the model loads and whenever it fails.
+ */
+export const CoachAvatar3D: React.FC<CoachAvatar3DProps> = props => {
+  const model = coachModelFor(props.coach);
+  const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading');
+  useEffect(() => setState('loading'), [props.coach.id, model?.url]);
+
+  if (!model || state === 'failed') return <ProceduralCoach {...props} />;
+  return (
+    <div style={{ position: 'relative', width: props.width, height: props.height }}>
+      {state !== 'ready' && (
+        <div style={{ position: 'absolute', inset: 0 }}>
+          <ProceduralCoach {...props} />
+        </div>
+      )}
+      <div style={{ opacity: state === 'ready' ? 1 : 0, transition: 'opacity 400ms ease-out' }}>
+        <Suspense fallback={null}>
+          <CoachModel3D
+            coach={props.coach}
+            model={model}
+            mood={props.mood}
+            speaking={props.speaking}
+            gestureKey={props.gestureKey}
+            width={props.width}
+            height={props.height}
+            onPoke={props.onPoke}
+            onReady={() => setState('ready')}
+            onFail={reason => {
+              console.warn(`Coach model for ${props.coach.id} did not load (${reason}); showing the built-in figure.`);
+              setState('failed');
+            }}
+          />
+        </Suspense>
+      </div>
+    </div>
   );
 };
 

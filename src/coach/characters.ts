@@ -22,6 +22,17 @@ export interface CoachLook {
   sash?: string;
 }
 
+/**
+ * A modelled, rigged character for a coach (see docs/mentor-assets.md). While a
+ * coach has none, or the file fails to load, the built-in procedural figure shows.
+ */
+export interface CoachModelSpec {
+  /** Full-quality GLB, served from public/models/coaches/. */
+  url: string;
+  /** Lighter GLB for phones and low-memory devices. Defaults to url. */
+  mobileUrl?: string;
+}
+
 export interface CoachCharacter {
   id: CoachId;
   name: string;
@@ -36,6 +47,8 @@ export interface CoachCharacter {
   emoji: string;
   accent: string;
   look: CoachLook;
+  /** Set once the character's GLB exists; until then the procedural figure is used. */
+  model?: CoachModelSpec;
   catchphrases: string[];
   lines: {
     greeting: string[];
@@ -249,4 +262,19 @@ export function saveCoachId(id: CoachId) {
   } catch {
     // Not remembered; the default coach is used next time.
   }
+}
+
+/**
+ * The model to show for a coach: its own, or a preview file named in the page
+ * address (?coachModel=/models/coaches/name.glb) so a new character can be checked
+ * on a deployed build before it is wired in. Only same-site /models/ paths count.
+ */
+export function coachModelFor(coach: CoachCharacter): CoachModelSpec | undefined {
+  try {
+    const preview = new URLSearchParams(window.location.search).get('coachModel');
+    if (preview && /^\/models\/[\w\-/]+\.glb$/.test(preview)) return { url: preview };
+  } catch {
+    // no window (tests)
+  }
+  return coach.model;
 }

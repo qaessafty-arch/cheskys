@@ -1,5 +1,5 @@
 import React, { Suspense, useEffect, useRef, useState } from 'react';
-import { COACHES, CoachCharacter, CoachId } from '../../coach/characters';
+import { COACHES, CoachCharacter, CoachId, coachModelFor } from '../../coach/characters';
 import type { AvatarMood } from './CoachAvatar3D';
 
 const CoachAvatar3D = React.lazy(() => import('./CoachAvatar3D'));
@@ -83,7 +83,8 @@ export const CoachStage: React.FC<CoachStageProps> = ({ coach, onChangeCoach, sp
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
-  const stageHeight = 200;
+  // A modelled character gets a taller stage, so the upper body is not cramped
+  const stageHeight = coachModelFor(coach) ? 300 : 200;
 
   return (
     <div className="space-y-2">
