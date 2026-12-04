@@ -26,8 +26,8 @@ export const PRESET_THEMES: UITheme[] = [
       panelBg: '#090E19', // Deep Obsidian
       textMain: '#F5F8FF', // Pure White
       textMuted: '#B8C3D2', // Muted Silver lifted to read on every surface
-      boardLight: '#DDE5F0', // Chrome Silver
-      boardDark: '#4A6B96', // Steel blue
+      boardLight: '#C8D2DF', // Muted silver (less glare on obsidian)
+      boardDark: '#43617F', // Deep steel
       boardBorder: '#26354A' // Dark Steel
     },
     // Purple and indigo utilities become the brand blues; functional colours from the brand system

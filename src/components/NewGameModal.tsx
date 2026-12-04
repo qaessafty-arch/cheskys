@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
+import SideDot from './SideDot';
 import { motion, AnimatePresence } from 'motion/react';
 import { BotProfile, TimeControl, PieceColor, GameMode } from '../types/chess';
 import { BOT_PROFILES, TIME_CONTROLS } from '../utils/chessEngine';
-import { Bot, Users, Play, Clock, Sparkles, X, Globe, Zap, Sun, Flame } from 'lucide-react';
+import { Bot, Users, Play, Clock, Sparkles, X, Globe, Zap, Sun, Flame, Shuffle } from 'lucide-react';
 import { getTodayDateKey, getDailyPuzzleForDate, loadDailyProgress } from '../utils/dailyPuzzles';
 import { useGlassFloat } from '../hooks/useGlassFloat';
 
@@ -236,7 +237,7 @@ export const NewGameModal: React.FC<NewGameModalProps> = ({
                   : 'bg-[#0B0F19] text-[#94A3B8] border-[#1F293D] hover:bg-[#111827] hover:text-white'
               }`}
             >
-              <span className="text-base">⚪</span>
+              <SideDot color="w" />
               <span>White</span>
             </button>
 
@@ -248,7 +249,7 @@ export const NewGameModal: React.FC<NewGameModalProps> = ({
                   : 'bg-[#0B0F19] text-[#94A3B8] border-[#1F293D] hover:bg-[#111827] hover:text-white'
               }`}
             >
-              <span className="text-base">🎲</span>
+              <Shuffle className="w-3.5 h-3.5" aria-hidden />
               <span>Random</span>
             </button>
 
@@ -260,7 +261,7 @@ export const NewGameModal: React.FC<NewGameModalProps> = ({
                   : 'bg-[#0B0F19] text-[#94A3B8] border-[#1F293D] hover:bg-[#111827] hover:text-white'
               }`}
             >
-              <span className="text-base">⚫</span>
+              <SideDot color="b" />
               <span>Black</span>
             </button>
           </div>

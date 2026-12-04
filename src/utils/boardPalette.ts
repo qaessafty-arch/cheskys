@@ -31,7 +31,7 @@ const look = (light: string, dark: string, frame: string, inlay: string, grain: 
 });
 
 const LOOKS: Record<Exclude<BoardThemeId, 'custom'>, BoardLook> = {
-  'obsidian-blue': look('#DDE5F0', '#4A6B96', '#090E19', '#087CFF', 'none', { roughness: 0.28, clearcoat: 0.75, frameMetal: 0.85 }),
+  'obsidian-blue': look('#C8D2DF', '#43617F', '#090E19', '#087CFF', 'none', { roughness: 0.28, clearcoat: 0.75, frameMetal: 0.85 }),
   ivory: look('#F0E9DA', '#B7977A', '#3a2d22', '#c9b48a', 'wood', { clearcoat: 0.4 }),
   'apple-midnight': look('#8E97A8', '#4E5768', '#17191e', '#6d7687', 'none', { roughness: 0.45, clearcoat: 0.5, frameMetal: 0.5 }),
   titanium: look('#D9D6D0', '#8F8B84', '#4b4e53', '#b8b4ac', 'none', { roughness: 0.35, clearcoat: 0.3, frameMetal: 0.85 }),

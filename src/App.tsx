@@ -26,7 +26,7 @@ import { normalizeRoomCode } from './utils/roomResolver';
 import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'motion/react';
 
-import { MessageSquare, Layers } from 'lucide-react';
+import { MessageSquare, Layers, Lightbulb, FlipVertical2, Flag, Crown, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { Header } from './components/Header';
 import { Sidebar } from './components/Sidebar';
@@ -652,7 +652,7 @@ export default function App() {
         if (!res.bestMove || currentFenRef.current !== fen) return;
         const move = new Chess(fen).move({ from: res.bestMove.slice(0, 2), to: res.bestMove.slice(2, 4), promotion: res.bestMove[4] as PieceType | undefined });
         soundManager.playCheck();
-        setHintMessage(`💡 Hint: Play ${move.san} (${move.from} to ${move.to})`);
+        setHintMessage(`Hint: Play ${move.san} (${move.from} to ${move.to})`);
         setTimeout(() => setHintMessage(null), 5000);
       })
       .catch(() => {});
@@ -741,7 +741,7 @@ export default function App() {
         const nextFlip = !settingsRef.current.flipBoard;
         setSettings(s => ({ ...s, flipBoard: nextFlip }));
         toast.info(nextFlip ? 'Board flipped (Black at the bottom)' : 'Board reset (White at the bottom)', {
-          icon: '🔄',
+          icon: <FlipVertical2 className="w-4 h-4" aria-hidden />,
           duration: 1600
         });
         return;
@@ -754,9 +754,9 @@ export default function App() {
         setSettings(s => ({ ...s, sound: nextSound }));
         if (nextSound) {
           soundManager.playMove();
-          toast.success('Sound effects enabled 🔊', { duration: 1500 });
+          toast.success('Sound effects on', { duration: 1500 });
         } else {
-          toast.info('Sound effects muted 🔇', { duration: 1500 });
+          toast.info('Sound effects muted', { duration: 1500 });
         }
         return;
       }
@@ -767,9 +767,9 @@ export default function App() {
         if (['ai', 'pass_and_play'].includes(activeModeRef.current)) {
           if (gameResultRef.current || isJudgmentModalOpenRef.current) return;
           handleResignRef.current();
-          toast.error('Match resigned', { icon: '🏳️', duration: 2500 });
+          toast.error('Match resigned', { icon: <Flag className="w-4 h-4" aria-hidden />, duration: 2500 });
         } else {
-          toast.info('Use the Resign button in online games', { icon: '🏳️', duration: 2000 });
+          toast.info('Use the Resign button in online games', { icon: <Flag className="w-4 h-4" aria-hidden />, duration: 2000 });
         }
         return;
       }
@@ -779,7 +779,7 @@ export default function App() {
         if (!gameResultRef.current && !isJudgmentModalOpenRef.current && ['ai', 'pass_and_play'].includes(activeModeRef.current)) {
           e.preventDefault();
           toast.warning('Press Shift + R to resign the match', {
-            icon: '🏳️',
+            icon: <Flag className="w-4 h-4" aria-hidden />,
             duration: 2500
           });
           return;
@@ -799,7 +799,7 @@ export default function App() {
       if (code === 'KeyN' || key.toLowerCase() === 'n') {
         e.preventDefault();
         setIsNewGameModalOpen(true);
-        toast.info('New Game', { icon: '♟️', duration: 1200 });
+        toast.info('New Game', { icon: <Crown className="w-4 h-4" aria-hidden />, duration: 1200 });
         return;
       }
 
@@ -876,7 +876,8 @@ export default function App() {
         isWhite={isWhite}
         playerName={isBot ? currentBot.name : isPlayer ? t('players.you', 'Player (You)') : isWhite ? t('players.white', 'White Player') : t('players.black', 'Black Player')}
         playerTitle={isBot ? currentBot.title : undefined}
-        avatar={isBot ? currentBot.avatar : isWhite ? '♔' : '♚'}
+        // Bots show a monogram in the player bar (their emoji stays in the bot picker)
+        avatar={isBot ? currentBot.name.charAt(0).toUpperCase() : isWhite ? '♔' : '♚'}
         elo={isBot ? currentBot.elo : playerRating}
         {...(isPlayer ? playerRecord : {})}
         isUnlimited={timeControl.category === 'unlimited'}
@@ -1042,8 +1043,9 @@ export default function App() {
       {hintMessage && (
         <div className="fixed top-16 left-1/2 -translate-x-1/2 z-50 animate-in slide-in-from-top-2 duration-300">
           <div className="flex items-center gap-2.5 px-4 py-2 rounded-2xl bg-black/90 border border-[#F5C453] text-[#F5C453] text-xs font-bold shadow-2xl backdrop-blur-xl">
-            <span>{hintMessage}</span>
-            <GlassButton onClick={() => setHintMessage(null)} variant="ghost" size="sm" className="!px-2 !py-1 ml-2 text-xs">✕</GlassButton>
+            <Lightbulb className="w-4 h-4 flex-shrink-0" aria-hidden />
+            <span role="status">{hintMessage}</span>
+            <GlassButton onClick={() => setHintMessage(null)} variant="ghost" size="sm" className="!px-2 !py-1 ml-2 text-xs" ariaLabel="Dismiss hint"><X className="w-3.5 h-3.5" aria-hidden /></GlassButton>
           </div>
         </div>
       )}

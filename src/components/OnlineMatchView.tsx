@@ -1451,7 +1451,7 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
                 <span className="text-[#DFD0B0]/70 font-mono text-[11px] whitespace-nowrap">
                   {isSpectator
                     ? '👁️ Watching (you cannot move)'
-                    : `You play as ${isWhitePlayer ? 'White ⚪' : 'Black ⚫'}`}
+                    : `You play as ${isWhitePlayer ? 'White' : 'Black'}`}
                 </span>
               </div>
             </div>

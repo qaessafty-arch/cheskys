@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import SideDot from './SideDot';
 import { PanelContainer } from './PanelContainer';
 import { Chess, Square, Move } from 'chess.js';
 import { Puzzle, AppSettings } from '../types/chess';
@@ -242,7 +243,7 @@ export const PuzzleMode: React.FC<PuzzleModeProps> = ({ settings }) => {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* LEFT / CENTER: Chess Board View */}
         <div className="lg:col-span-7 flex flex-col items-center justify-center">
-          <div className="relative w-full max-w-[640px] p-2.5 sm:p-3.5 rounded-3xl bg-[#10140e] border-2 border-[#F5C453]/30 shadow-2xl">
+          <div className="cks-board-stage relative w-full max-w-[640px] p-2.5 sm:p-3.5 rounded-3xl bg-[#10140e] border-2 border-[#F5C453]/30 shadow-2xl">
             <ChessBoard
               game={puzzleGame}
               isFlipped={currentPuzzle.playerColor === 'b'}
@@ -257,9 +258,9 @@ export const PuzzleMode: React.FC<PuzzleModeProps> = ({ settings }) => {
             />
 
             {/* Turn Prompt Floating Chip */}
-            <div className="mt-3 px-4 py-2 rounded-2xl bg-black/80 backdrop-blur-md border border-[#F5C453]/30 flex items-center justify-between text-xs">
+            <div className="cks-board-caption mt-3 px-4 py-2 rounded-2xl bg-black/80 backdrop-blur-md border border-[#F5C453]/30 flex items-center justify-between text-xs">
               <div className="flex items-center gap-2">
-                <span className="text-base">{currentPuzzle.playerColor === 'w' ? '⚪' : '⚫'}</span>
+                <SideDot color={currentPuzzle.playerColor === 'w' ? 'w' : 'b'} />
                 <span className="font-bold text-white">
                   {currentPuzzle.playerColor === 'w' ? 'White to move and win' : 'Black to move and win'}
                 </span>

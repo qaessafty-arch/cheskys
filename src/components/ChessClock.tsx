@@ -87,7 +87,7 @@ const ChessClockInner = React.memo<ChessClockProps>(({
     >
       <div className="relative shrink-0">
         <div
-          className={`w-10 h-10 rounded-[12px] flex items-center justify-center text-xl overflow-hidden transition-colors duration-200 bg-[var(--ds-surface-2,rgba(255,255,255,0.06))] ${
+          className={`w-10 h-10 rounded-[12px] flex items-center justify-center text-xl font-semibold overflow-hidden [font-family:var(--ds-font-display,inherit)] transition-colors duration-200 bg-[var(--ds-surface-2,rgba(255,255,255,0.06))] ${
             isActive ? 'text-[var(--ds-text,#fff)]' : 'text-[var(--ds-text-2,rgba(255,255,255,0.6))]'
           }`}
         >

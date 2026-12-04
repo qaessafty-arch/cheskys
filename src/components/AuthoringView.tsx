@@ -436,7 +436,7 @@ export const AuthoringView: React.FC<AuthoringViewProps> = ({
                   </span>
                 </div>
                 <span className="text-[#DFD0B0]/70 font-mono text-[11px]">
-                  Turn: {boardGame.turn() === 'w' ? 'White ⚪' : 'Black ⚫'}
+                  Turn: {boardGame.turn() === 'w' ? 'White' : 'Black'}
                 </span>
               </div>
 

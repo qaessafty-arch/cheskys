@@ -444,7 +444,7 @@ export const LoggingView: React.FC<LoggingViewProps> = ({
                         vs {selectedLog.opponentName}
                       </h3>
                       <p className="text-xs text-[#DFD0B0]/70">
-                        Played as {selectedLog.playerColor === 'w' ? 'White ⚪' : 'Black ⚫'}
+                        Played as {selectedLog.playerColor === 'w' ? 'White' : 'Black'}
                       </p>
                     </div>
 
