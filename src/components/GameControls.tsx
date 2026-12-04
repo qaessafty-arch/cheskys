@@ -59,7 +59,7 @@ export const GameControls: React.FC<GameControlsProps> = ({
       initial="hidden"
       animate="visible"
       variants={containerVariants}
-      className="game-controls grid grid-cols-4 gap-1.5 sm:gap-2 p-2 sm:p-3 bg-[var(--glass-panel)] backdrop-blur-xl rounded-[2rem] border border-[var(--glass-border)] shadow-2xl"
+      className="game-controls grid grid-cols-4 short-land:grid-cols-2 gap-1.5 sm:gap-2 p-2 sm:p-3 bg-[var(--glass-panel)] backdrop-blur-xl rounded-[2rem] border border-[var(--glass-border)] shadow-2xl"
     >
       <motion.div variants={itemVariants} className="h-full">
         <GlassButton

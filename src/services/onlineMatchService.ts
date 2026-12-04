@@ -24,6 +24,7 @@ import { Chess } from 'chess.js';
 import { logCompletedGame } from './loggingService';
 import { getOnlineMatchSessionLocal } from './matchService';
 import { BOT_DEFINITIONS } from '../engine/bots';
+import { pickOpponentTicket, withinRatingWindow } from './matchRules';
 
 export interface MatchmakingTicket {
   id: string;
@@ -210,21 +211,17 @@ export const joinWorldwideMatchmaking = async (
     );
 
     const snapshot = await getDocs(q);
-    let candidateTicket: { data: MatchmakingTicket; id: string } | null = null;
-
+    // Live tickets from other players; only ratings within the window qualify,
+    // the same time control first, then the closest rating
+    const waiting: (MatchmakingTicket & { docId: string })[] = [];
     snapshot.forEach(docSnap => {
       const data = docSnap.data() as MatchmakingTicket;
-      if (
-        data?.player?.uid !== player?.uid &&
-        data?.status === 'waiting' &&
-        isTicketActive(data)
-      ) {
-        // Prioritize exact same time control if available
-        if (!candidateTicket || data?.timeControl?.id === timeControl.id) {
-          candidateTicket = { data, id: docSnap.id };
-        }
+      if (data?.player?.uid !== player?.uid && data?.status === 'waiting' && isTicketActive(data)) {
+        waiting.push({ ...data, docId: docSnap.id });
       }
     });
+    const picked = pickOpponentTicket({ elo: player.elo, timeControlId: timeControl.id }, waiting);
+    const candidateTicket: { data: MatchmakingTicket; id: string } | null = picked ? { data: picked, id: picked.docId } : null;
 
     if (candidateTicket && !isCancelled) {
       // Immediate live human found!
@@ -301,7 +298,8 @@ export const joinWorldwideMatchmaking = async (
             change.doc.id !== ticketId &&
             docData?.player?.uid !== player?.uid &&
             docData?.status === 'waiting' &&
-            isTicketActive(docData)
+            isTicketActive(docData) &&
+            withinRatingWindow(player.elo, docData?.player?.elo)
           ) {
             pairWithHumanTicket(docData, change.doc.id);
           }

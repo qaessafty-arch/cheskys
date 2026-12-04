@@ -1,3 +1,4 @@
+import { friendlyOnlineError } from '../system/errors';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import SideDot from './SideDot';
 import { brandUrl } from '../brand/Brand';
@@ -454,7 +455,7 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
       onStartMatch(cleanId);
     } catch (e: any) {
       console.error('Join room error:', e);
-      setJoinError(e?.message || 'Match not found or already completed.');
+      setJoinError(friendlyOnlineError(e, 'Match not found or already completed.'));
       setIsJoining(false);
     }
   };

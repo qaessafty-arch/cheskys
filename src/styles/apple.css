@@ -403,7 +403,7 @@ html[data-ui-style='apple']:not([dir='rtl']) body :is(button, input, select, tex
 }
 
 /* Toggle switches: green when on, like the system switch */
-[data-ui-style='apple'] [role='switch'][aria-checked='true'] {
+[data-ui-style='apple'] :is([role='switch'][aria-checked='true']:not(:has(.switch-track)), [role='switch'][aria-checked='true'] .switch-track) {
   background-color: var(--ds-success) !important;
 }
 

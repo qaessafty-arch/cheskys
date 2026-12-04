@@ -1,31 +1,16 @@
-import React, { useState, useEffect } from 'react';
-import { doc, getDoc, onSnapshot, serverTimestamp } from 'firebase/firestore';
+import React, { useState } from 'react';
+import { doc, getDoc, serverTimestamp } from 'firebase/firestore';
+import { useStickerUrls } from '../hooks/useStickerUrls';
 import { db, safeSetDoc } from '../utils/firebase';
 import { Trash2, Plus, RefreshCw } from 'lucide-react';
 
 export const StickerManager: React.FC = () => {
-  const [stickers, setStickers] = useState<string[]>([]);
+  const { urls: stickers, loading, error: loadError } = useStickerUrls();
   const [newUrl, setNewUrl] = useState('');
-  const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const shownError = error || loadError || '';
 
-  useEffect(() => {
-    const unsub = onSnapshot(doc(db, 'system_configs', 'stickers'), (docSnap) => {
-      if (docSnap.exists()) {
-        setStickers(docSnap.data().urls || []);
-      } else {
-        setStickers([]);
-      }
-      setLoading(false);
-    }, (err) => {
-      console.error(err);
-      setError('Failed to load stickers');
-      setLoading(false);
-    });
-
-    return () => unsub();
-  }, []);
 
   const handleAddSticker = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -86,9 +71,9 @@ export const StickerManager: React.FC = () => {
           </p>
         </div>
 
-        {error && (
+        {shownError && (
           <div className="px-3 py-2 rounded-lg bg-red-500/20 border border-red-500/50 text-red-300 text-xs font-bold">
-            {error}
+            {shownError}
           </div>
         )}
 

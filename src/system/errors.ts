@@ -89,3 +89,23 @@ export const ERROR_MESSAGES: Record<ErrorKind, string> = {
 export function newErrorReference(): string {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`.toUpperCase();
 }
+
+const CLOUD_QUOTA = /Quota limit exceeded|quota metric|Free daily (read|write) units|resource-exhausted/i;
+
+/** True when the free daily allowance of the cloud database is used up. */
+export function isCloudQuotaError(err: unknown): boolean {
+  const e = err as any;
+  const message = String(e?.message ?? e ?? '');
+  return CLOUD_QUOTA.test(message) || codeOf(e) === 'resource-exhausted';
+}
+
+/**
+ * Player-facing text for an online action that failed. A used-up daily allowance says when it
+ * resets and what still works; anything else keeps the caller's own wording.
+ */
+export function friendlyOnlineError(err: unknown, fallback: string): string {
+  if (isCloudQuotaError(err)) {
+    return "Online play is paused: today's free cloud allowance is used up. It resets at midnight Pacific time. You can still play the bot, solve puzzles and use Analysis.";
+  }
+  return (err as any)?.message || fallback;
+}

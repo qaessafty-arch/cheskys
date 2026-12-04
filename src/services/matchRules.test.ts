@@ -15,7 +15,10 @@ import {
   computeTimeoutUpdate,
   hasFlaggedAt,
   remainingMsAt,
-  verifySession
+  verifySession,
+  MATCH_RATING_WINDOW,
+  pickOpponentTicket,
+  withinRatingWindow,
 } from './matchRules';
 
 let passed = 0;
@@ -456,6 +459,23 @@ function playAll(
 }
 
 /* ------------------------------------------------------------------ */
+
+/* ------------------------------------------------------------------ */
+// Matchmaking: the ±150 rating window
+{
+  equal('window is 150', MATCH_RATING_WINDOW, 150);
+  check('1200 vs 1350 pairs (edge)', withinRatingWindow(1200, 1350));
+  check('1200 vs 1351 does not pair', !withinRatingWindow(1200, 1351));
+  check('1500 vs 1349 does not pair', !withinRatingWindow(1500, 1349));
+  check('a missing rating counts as 1200', withinRatingWindow(undefined, 1300) && !withinRatingWindow(undefined, 1400));
+  check('infinite-stat accounts pair with anyone', withinRatingWindow(999999, 800) && withinRatingWindow(1500, 999999));
+  const t = (elo: number, tc: string, id: string) => ({ id, player: { elo }, timeControl: { id: tc } });
+  const queue = [t(1600, 'blitz-5', 'far'), t(1290, 'rapid-10', 'close-other-tc'), t(1340, 'blitz-5', 'same-tc'), t(1210, 'blitz-5', 'closest-same-tc')];
+  equal('picks the same time control, closest rating', pickOpponentTicket({ elo: 1200, timeControlId: 'blitz-5' }, queue)?.id, 'closest-same-tc');
+  equal('falls back to another time control inside the window', pickOpponentTicket({ elo: 1200, timeControlId: 'bullet-1' }, queue)?.id, 'closest-same-tc');
+  equal('nobody inside the window gives null', pickOpponentTicket({ elo: 2000, timeControlId: 'blitz-5' }, queue), null);
+  equal('an empty queue gives null', pickOpponentTicket({ elo: 1200 }, []), null);
+}
 
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed === 0 ? 0 : 1);

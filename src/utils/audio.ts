@@ -41,35 +41,105 @@ class ChessSoundSystem {
     this.lastMovedColor = color;
   }
 
+  // Voices. Everything is synthesized here, so there are no audio files to load or license.
+
+  private noise: AudioBuffer | null = null;
+
+  /** A short, decaying noise burst: the click of a wooden piece landing. */
+  private noiseBurst(ctx: AudioContext): AudioBuffer {
+    if (!this.noise) {
+      const len = Math.floor(ctx.sampleRate * 0.08);
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 4);
+      }
+      this.noise = buf;
+    }
+    return this.noise;
+  }
+
+  /**
+   * A struck piece of wood: a band-passed click, then a body of decaying partials.
+   * Partials of a block are not harmonic, which is what makes it sound like wood and not a beep.
+   */
+  private woodVoice(when: number, pitch: number, level: number, decay: number, brightness = 2) {
+    const ctx = this.ctx;
+    if (!ctx) return;
+    const out = ctx.createGain();
+    out.gain.value = level * this.volume;
+    out.connect(ctx.destination);
+
+    const src = ctx.createBufferSource();
+    src.buffer = this.noiseBurst(ctx);
+    const band = ctx.createBiquadFilter();
+    band.type = 'bandpass';
+    band.frequency.value = pitch * brightness;
+    band.Q.value = 1.4;
+    src.connect(band);
+    band.connect(out);
+    src.start(when);
+
+    [[1, 1], [2.76, 0.32], [5.4, 0.1]].forEach(([ratio, amp], i) => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      const d = decay / (1 + i * 0.9);
+      osc.type = 'sine';
+      osc.frequency.value = pitch * ratio;
+      g.gain.setValueAtTime(amp, when);
+      g.gain.exponentialRampToValueAtTime(0.0005, when + d);
+      osc.connect(g);
+      g.connect(out);
+      osc.start(when);
+      osc.stop(when + d + 0.02);
+    });
+  }
+
+  /** A struck metal or glass bar (marimba-like): a clear, short tone with a soft tail. */
+  private bellVoice(when: number, pitch: number, level: number, decay: number) {
+    const ctx = this.ctx;
+    if (!ctx) return;
+    const out = ctx.createGain();
+    out.gain.value = level * this.volume;
+    out.connect(ctx.destination);
+
+    [[1, 1], [4.0, 0.16], [10.0, 0.04]].forEach(([ratio, amp], i) => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      const d = decay / (1 + i * 1.5);
+      osc.type = 'sine';
+      osc.frequency.value = pitch * ratio;
+      g.gain.setValueAtTime(0.0001, when);
+      g.gain.linearRampToValueAtTime(amp, when + 0.004);
+      g.gain.exponentialRampToValueAtTime(0.0005, when + d);
+      osc.connect(g);
+      g.connect(out);
+      osc.start(when);
+      osc.stop(when + d + 0.02);
+    });
+  }
+
+  private playNotes(notes: number[], spacing: number, level: number, decay: number) {
+    const ctx = this.ctx;
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    notes.forEach((pitch, i) => this.bellVoice(now + i * spacing, pitch, level, decay));
+  }
+
   public playMove(piece?: string, color?: string) {
     if (piece && color) this.setLastMoveInfo(piece, color);
-    
+
     if (!this.soundEnabled) return;
     this.initCtx();
     if (!this.ctx) return;
-    
+
     if (this.currentTheme === 'one-piece') {
       this.playOnePieceMove();
       return;
     }
 
     try {
-      const now = this.ctx.currentTime;
-      const osc = this.ctx.createOscillator();
-      const gain = this.ctx.createGain();
-
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(440, now);
-      osc.frequency.exponentialRampToValueAtTime(180, now + 0.08);
-
-      gain.gain.setValueAtTime(0.3 * this.volume, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
-
-      osc.connect(gain);
-      gain.connect(this.ctx.destination);
-
-      osc.start(now);
-      osc.stop(now + 0.08);
+      this.woodVoice(this.ctx.currentTime, 520, 0.6, 0.12, 2.4);
     } catch {
       // Ignore audio failure
     }
@@ -150,13 +220,15 @@ class ChessSoundSystem {
     }
   }
 
+
+
   public playCapture(piece?: string, color?: string) {
     if (piece && color) this.setLastMoveInfo(piece, color);
-    
+
     if (!this.soundEnabled) return;
     this.initCtx();
     if (!this.ctx) return;
-    
+
     if (this.currentTheme === 'one-piece') {
       this.playOnePieceCapture();
       return;
@@ -164,47 +236,9 @@ class ChessSoundSystem {
 
     try {
       const now = this.ctx.currentTime;
-      
-      // Impact thud
-      const osc1 = this.ctx.createOscillator();
-      const gain1 = this.ctx.createGain();
-      osc1.type = 'triangle';
-      osc1.frequency.setValueAtTime(220, now);
-      osc1.frequency.exponentialRampToValueAtTime(80, now + 0.12);
-
-      gain1.gain.setValueAtTime(0.5 * this.volume, now);
-      gain1.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
-
-      osc1.connect(gain1);
-      gain1.connect(this.ctx.destination);
-      osc1.start(now);
-      osc1.stop(now + 0.12);
-
-      // Noise click
-      const bufferSize = this.ctx.sampleRate * 0.03;
-      const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
-      const output = buffer.getChannelData(0);
-      for (let i = 0; i < bufferSize; i++) {
-        output[i] = Math.random() * 2 - 1;
-      }
-
-      const whiteNoise = this.ctx.createBufferSource();
-      whiteNoise.buffer = buffer;
-
-      const filter = this.ctx.createBiquadFilter();
-      filter.type = 'bandpass';
-      filter.frequency.value = 1400;
-
-      const noiseGain = this.ctx.createGain();
-      noiseGain.gain.setValueAtTime(0.4 * this.volume, now);
-      noiseGain.gain.exponentialRampToValueAtTime(0.01, now + 0.04);
-
-      whiteNoise.connect(filter);
-      filter.connect(noiseGain);
-      noiseGain.connect(this.ctx.destination);
-
-      whiteNoise.start(now);
-      whiteNoise.stop(now + 0.04);
+      // A heavier knock, with a lighter click just after: one piece lifted off another.
+      this.woodVoice(now, 260, 0.8, 0.2, 1.6);
+      this.woodVoice(now + 0.012, 700, 0.35, 0.06, 2.2);
     } catch {
       // Ignore audio failure
     }
@@ -235,28 +269,16 @@ class ChessSoundSystem {
     } catch {}
   }
 
+
+
   public playCheck() {
     if (!this.soundEnabled) return;
     this.initCtx();
     if (!this.ctx) return;
-
     try {
       const now = this.ctx.currentTime;
-      const osc = this.ctx.createOscillator();
-      const gain = this.ctx.createGain();
-
-      osc.type = 'sawtooth';
-      osc.frequency.setValueAtTime(587.33, now); // D5
-      osc.frequency.exponentialRampToValueAtTime(880, now + 0.15); // A5
-
-      gain.gain.setValueAtTime(0.35 * this.volume, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
-
-      osc.connect(gain);
-      gain.connect(this.ctx.destination);
-
-      osc.start(now);
-      osc.stop(now + 0.25);
+      this.bellVoice(now, 880, 0.3, 0.6);
+      this.bellVoice(now + 0.12, 1174.66, 0.26, 0.7);
     } catch {
       // Ignore audio failure
     }
@@ -270,277 +292,95 @@ class ChessSoundSystem {
     }, 120);
   }
 
+
+
   public playVictory() {
     if (!this.soundEnabled) return;
     this.initCtx();
     if (!this.ctx) return;
-
-    const notes = [523.25, 659.25, 783.99, 1046.50, 1318.51, 1567.98, 2093.00]; // Epic ascending run
-    notes.forEach((freq, idx) => {
-      setTimeout(() => {
-        if (!this.ctx) return;
-        const now = this.ctx.currentTime;
-        const osc = this.ctx.createOscillator();
-        const gain = this.ctx.createGain();
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(freq, now);
-        gain.gain.setValueAtTime(0.3 * this.volume, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
-        osc.connect(gain);
-        gain.connect(this.ctx.destination);
-        osc.start(now);
-        osc.stop(now + 0.4);
-      }, idx * 100);
-    });
+    this.playNotes([523.25, 659.25, 783.99, 1046.5], 0.11, 0.3, 1.1);
   }
 
   public playDefeat() {
     if (!this.soundEnabled) return;
     this.initCtx();
     if (!this.ctx) return;
-
-    const notes = [440, 415.30, 392, 349.23];
-    notes.forEach((freq, idx) => {
-      setTimeout(() => {
-        if (!this.ctx) return;
-        const now = this.ctx.currentTime;
-        const osc = this.ctx.createOscillator();
-        const gain = this.ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(freq, now);
-        gain.gain.setValueAtTime(0.25 * this.volume, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
-        osc.connect(gain);
-        gain.connect(this.ctx.destination);
-        osc.start(now);
-        osc.stop(now + 0.35);
-      }, idx * 130);
-    });
+    this.playNotes([392.0, 311.13, 261.63], 0.22, 0.28, 1.2);
   }
 
   public playCorrect() {
     if (!this.soundEnabled) return;
     this.initCtx();
     if (!this.ctx) return;
-
-    const now = this.ctx.currentTime;
-    const osc1 = this.ctx.createOscillator();
-    const osc2 = this.ctx.createOscillator();
-    const gain = this.ctx.createGain();
-
-    osc1.type = 'sine';
-    osc1.frequency.setValueAtTime(659.25, now); // E5
-    osc2.type = 'sine';
-    osc2.frequency.setValueAtTime(1046.50, now); // C6
-
-    gain.gain.setValueAtTime(0.3 * this.volume, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
-
-    osc1.connect(gain);
-    osc2.connect(gain);
-    gain.connect(this.ctx.destination);
-
-    osc1.start(now);
-    osc2.start(now);
-    osc1.stop(now + 0.3);
-    osc2.stop(now + 0.3);
+    this.playNotes([659.25, 987.77], 0.09, 0.3, 0.7);
   }
 
   public playWrong() {
     if (!this.soundEnabled) return;
     this.initCtx();
     if (!this.ctx) return;
-
-    const now = this.ctx.currentTime;
-    const osc = this.ctx.createOscillator();
-    const gain = this.ctx.createGain();
-
-    osc.type = 'sawtooth';
-    osc.frequency.setValueAtTime(160, now);
-    osc.frequency.setValueAtTime(130, now + 0.1);
-
-    gain.gain.setValueAtTime(0.25 * this.volume, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
-
-    osc.connect(gain);
-    gain.connect(this.ctx.destination);
-
-    osc.start(now);
-    osc.stop(now + 0.25);
+    try {
+      this.woodVoice(this.ctx.currentTime, 170, 0.45, 0.14, 2);
+    } catch {
+      // Ignore audio failure
+    }
   }
 
   public playNotification() {
     if (!this.soundEnabled) return;
     this.initCtx();
     if (!this.ctx) return;
-
-    try {
-      const now = this.ctx.currentTime;
-      const osc = this.ctx.createOscillator();
-      const gain = this.ctx.createGain();
-
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(880, now);
-      osc.frequency.exponentialRampToValueAtTime(1320, now + 0.1);
-
-      gain.gain.setValueAtTime(0.3 * this.volume, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
-
-      osc.connect(gain);
-      gain.connect(this.ctx.destination);
-
-      osc.start(now);
-      osc.stop(now + 0.2);
-    } catch {}
+    this.playNotes([1046.5], 0, 0.22, 0.6);
   }
 
   public playLowTime() {
     if (!this.soundEnabled) return;
     this.initCtx();
     if (!this.ctx) return;
-
     try {
-      const now = this.ctx.currentTime;
-      const osc = this.ctx.createOscillator();
-      const gain = this.ctx.createGain();
-
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(330, now);
-      osc.frequency.setValueAtTime(440, now + 0.05);
-
-      gain.gain.setValueAtTime(0.2 * this.volume, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
-
-      osc.connect(gain);
-      gain.connect(this.ctx.destination);
-
-      osc.start(now);
-      osc.stop(now + 0.1);
-    } catch {}
+      this.woodVoice(this.ctx.currentTime, 900, 0.35, 0.05, 1.8);
+    } catch {
+      // Ignore audio failure
+    }
   }
 
   public playChat() {
     if (!this.soundEnabled) return;
     this.initCtx();
     if (!this.ctx) return;
-
-    try {
-      const now = this.ctx.currentTime;
-      const osc = this.ctx.createOscillator();
-      const gain = this.ctx.createGain();
-
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(660, now);
-      osc.frequency.exponentialRampToValueAtTime(880, now + 0.05);
-
-      gain.gain.setValueAtTime(0.2 * this.volume, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
-
-      osc.connect(gain);
-      gain.connect(this.ctx.destination);
-
-      osc.start(now);
-      osc.stop(now + 0.15);
-    } catch {}
+    this.playNotes([1318.5], 0, 0.16, 0.4);
   }
 
   public playEmote() {
     if (!this.soundEnabled) return;
     this.initCtx();
     if (!this.ctx) return;
-
-    try {
-      const now = this.ctx.currentTime;
-      const osc = this.ctx.createOscillator();
-      const gain = this.ctx.createGain();
-
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(1000, now);
-      osc.frequency.exponentialRampToValueAtTime(500, now + 0.1);
-
-      gain.gain.setValueAtTime(0.2 * this.volume, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
-
-      osc.connect(gain);
-      gain.connect(this.ctx.destination);
-
-      osc.start(now);
-      osc.stop(now + 0.15);
-    } catch {}
+    this.playNotes([880, 1174.66], 0.07, 0.18, 0.45);
   }
 
   public playMatchFound() {
     if (!this.soundEnabled) return;
     this.initCtx();
     if (!this.ctx) return;
-
-    try {
-      const now = this.ctx.currentTime;
-      // Arpeggiated victory/match chime (C5 -> E5 -> G5 -> C6)
-      const notes = [523.25, 659.25, 783.99, 1046.50];
-      notes.forEach((freq, idx) => {
-        const osc = this.ctx!.createOscillator();
-        const gain = this.ctx!.createGain();
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(freq, now + idx * 0.08);
-
-        gain.gain.setValueAtTime(0.3 * this.volume, now + idx * 0.08);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.08 + 0.3);
-
-        osc.connect(gain);
-        gain.connect(this.ctx!.destination);
-
-        osc.start(now + idx * 0.08);
-        osc.stop(now + idx * 0.08 + 0.3);
-      });
-    } catch {}
+    this.playNotes([783.99, 987.77, 1174.66, 1567.98], 0.12, 0.26, 0.9);
   }
 
   public playRoomInvite() {
     if (!this.soundEnabled) return;
     this.initCtx();
     if (!this.ctx) return;
-
-    try {
-      const now = this.ctx.currentTime;
-      const osc = this.ctx.createOscillator();
-      const gain = this.ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(587.33, now); // D5
-      osc.frequency.exponentialRampToValueAtTime(880, now + 0.12); // A5
-
-      gain.gain.setValueAtTime(0.25 * this.volume, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
-
-      osc.connect(gain);
-      gain.connect(this.ctx.destination);
-
-      osc.start(now);
-      osc.stop(now + 0.25);
-    } catch {}
+    this.playNotes([587.33, 880], 0.12, 0.26, 0.7);
   }
 
   public playCountdownTick(isFinal: boolean = false) {
     if (!this.soundEnabled) return;
     this.initCtx();
     if (!this.ctx) return;
-
     try {
-      const now = this.ctx.currentTime;
-      const osc = this.ctx.createOscillator();
-      const gain = this.ctx.createGain();
-      osc.type = isFinal ? 'triangle' : 'sine';
-      osc.frequency.setValueAtTime(isFinal ? 880 : 440, now);
-
-      gain.gain.setValueAtTime((isFinal ? 0.4 : 0.2) * this.volume, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + (isFinal ? 0.3 : 0.1));
-
-      osc.connect(gain);
-      gain.connect(this.ctx.destination);
-
-      osc.start(now);
-      osc.stop(now + (isFinal ? 0.3 : 0.1));
-    } catch {}
+      this.woodVoice(this.ctx.currentTime, isFinal ? 1000 : 800, isFinal ? 0.5 : 0.3, isFinal ? 0.12 : 0.06, 1.5);
+    } catch {
+      // Ignore audio failure
+    }
   }
 }
 
