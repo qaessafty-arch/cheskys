@@ -121,7 +121,7 @@ export const Header: React.FC<HeaderProps> = ({
   return (
     <header
       id="top-header-bar"
-      className="w-full h-14 glass-panel !rounded-none border-b border-white/10 backdrop-blur-3xl sticky top-0 z-30 shadow-2xl transition-all flex items-center justify-between gap-2 px-3 sm:px-8 select-none"
+      className="w-full h-14 glass-panel !rounded-none border-b border-white/10 backdrop-blur-3xl sticky top-0 z-30 shadow-2xl transition-all flex items-center justify-between gap-2 px-3 sm:px-8 lg:px-4 xl:px-8 select-none"
     >
       {/* 1. Far Left: Hamburger Toggle Button */}
       <div className="flex items-center gap-2 sm:gap-4 min-w-0">
@@ -139,12 +139,12 @@ export const Header: React.FC<HeaderProps> = ({
         <div className="flex items-center gap-3 group cursor-pointer">
           <BrandLogo size={40} decorative className="group-hover:scale-105 transition-transform duration-300" />
           <div className="flex items-center gap-2">
-            <Wordmark className="max-[359px]:hidden text-[16px] sm:text-[21px] !tracking-[0.04em] sm:!tracking-[0.06em] truncate" />
+            <Wordmark className={`max-[359px]:hidden ${nav ? 'lg:max-xl:hidden' : ''} text-[16px] sm:text-[21px] !tracking-[0.04em] sm:!tracking-[0.06em] truncate`} />
             <button
               type="button"
               onClick={onOpenPro}
               aria-label={t('header.proPlans', 'Cheskys PRO plans')}
-              className="hidden sm:inline text-[10px] font-black px-2 py-0.5 rounded-md bg-[var(--secondary-accent)] text-[var(--app-bg)] shadow-lg uppercase tracking-tighter font-mono hover:brightness-110 transition cursor-pointer"
+              className={`hidden sm:inline ${nav ? 'lg:max-xl:hidden' : ''} text-[10px] font-black px-2 py-0.5 rounded-md bg-[var(--secondary-accent)] text-[var(--app-bg)] shadow-lg uppercase tracking-tighter font-mono hover:brightness-110 transition cursor-pointer`}
             >
               PRO
             </button>
@@ -153,7 +153,7 @@ export const Header: React.FC<HeaderProps> = ({
       </div>
 
       {/* 2. Center: navigation on wide screens; the evaluation bar between tablet and desktop widths */}
-      {nav && <div className="hidden lg:flex flex-1 justify-center mx-6 min-w-0">{nav}</div>}
+      {nav && <div className="hidden lg:flex flex-1 justify-center mx-2 xl:mx-6 min-w-0">{nav}</div>}
       <div className={`hidden md:flex ${nav ? 'lg:hidden' : ''} flex-col items-center justify-center flex-1 mx-8 ${evaluation === null && !resultLabel ? 'invisible' : ''}`} dir="ltr">
         <div className="w-full max-w-sm flex items-center justify-between text-[10px] font-mono font-bold uppercase tracking-widest text-[var(--text-muted)] mb-1.5">
           <span>Evaluation</span>
@@ -166,7 +166,7 @@ export const Header: React.FC<HeaderProps> = ({
       </div>
 
       {/* 3. Far Right: User Profile Avatar & Stats */}
-      <div className="flex items-center gap-2 sm:gap-4 lg:gap-6 shrink-0">
+      <div className="flex items-center gap-2 sm:gap-4 lg:gap-3 xl:gap-6 shrink-0">
         {/* Connection Status - Hidden on mobile */}
         <div className={`hidden sm:flex ${nav ? 'xl:flex lg:hidden' : ''} flex-col items-end`}>
           <span className="text-[10px] font-black text-[var(--text-muted)] uppercase tracking-[0.2em] leading-none">{t('header.rating', 'Rating')}</span>
@@ -283,7 +283,7 @@ export const Header: React.FC<HeaderProps> = ({
             {user && <span className="absolute -bottom-1 -right-1 w-3.5 h-3.5 bg-[#10B981] rounded-full border-2 border-[var(--app-bg)] shadow-sm" />}
           </div>
 
-          <div className="hidden lg:flex flex-col items-start leading-tight">
+          <div className="hidden xl:flex flex-col items-start leading-tight">
             <span className="text-[10px] font-black text-white uppercase tracking-tighter truncate max-w-[80px]">
               {userDisplayName}
             </span>
