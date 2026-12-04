@@ -19,6 +19,7 @@ check('reserved check is case-insensitive', isReservedUsername('@ADMIN'));
 check('share link', profileLinkFor('Q.Brz', 'https://cheskys.app/') === 'https://cheskys.app/?u=q.brz');
 check('suggestion from a display name', suggestionFrom('Qays Safty') === 'qays_safty');
 check('suggestion strips accents and symbols', suggestionFrom('Émile-Zola!') === 'emile_zola');
+check('suggestion has no double underscores', suggestionFrom('Q_ Brz') === 'q_brz');
 check('no suggestion from too little', suggestionFrom('Jo') === '');
 
 // The security rules must allow and reserve exactly the same names.

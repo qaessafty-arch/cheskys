@@ -40,7 +40,16 @@ export async function claimUsername(uid: string, input: string, previous?: strin
   const problem = usernameProblem(name, { privileged });
   if (problem) throw new UsernameError(problem, 'invalid');
 
-  const existing = await getDoc(claimRef(name)).catch(() => null);
+  let readDenied = false;
+  const existing = await getDoc(claimRef(name)).catch((e: any) => {
+    if (e?.code === 'permission-denied') readDenied = true;
+    return null;
+  });
+  // Every signed-in player may read claims, so a refusal here means the database
+  // rules for usernames have not been published yet.
+  if (readDenied) {
+    throw new UsernameError('Usernames are not switched on yet: the database rules need to be published. Try again later.', 'denied');
+  }
   if (existing?.exists() && existing.data()?.uid !== uid) {
     throw new UsernameError(`@${name} is already taken.`, 'taken');
   }

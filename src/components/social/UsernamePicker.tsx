@@ -102,7 +102,7 @@ export const UsernamePicker: React.FC<Props> = ({ onDone, onSkip, saveLabel = 'S
 export function suggestionFrom(source: string): string {
   const s = normalizeUsername(source)
     .normalize('NFKD').replace(/[̀-ͯ]/g, '')
-    .replace(/[\s-]+/g, '_').replace(/[^a-z0-9_.]/g, '')
+    .replace(/[\s-]+/g, '_').replace(/[^a-z0-9_.]/g, '').replace(/_{2,}/g, '_')
     .replace(/\.{2,}/g, '.').replace(/^[._]+|[._]+$/g, '')
     .slice(0, USERNAME_MAX);
   return s.length >= 3 ? s : '';
