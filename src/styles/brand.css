@@ -140,14 +140,14 @@ html[data-brand='obsidian-blue'][data-ui-style='apple'] .cks-view > .glass-panel
 
 /* ------------------------------------------------ bars */
 
-html[data-brand='obsidian-blue'][data-ui-style='apple'] :is(header, header.glass-panel) {
+html[data-brand='obsidian-blue'][data-ui-style='apple'] #top-header-bar {
   background: rgba(5, 7, 13, 0.86) !important;
   border-radius: 0 !important;
   border-bottom: 1px solid var(--cks-line) !important;
   box-shadow: none !important;
 }
 /* One line of blue light under the bar: the arena's only light fixture */
-html[data-brand='obsidian-blue'] :is(header.sticky, header.fixed)::after {
+html[data-brand='obsidian-blue'] #top-header-bar::after {
   content: '';
   position: absolute;
   left: 0;
@@ -367,6 +367,22 @@ html[data-brand='obsidian-blue'] [data-sonner-toast] {
   font-family: var(--ds-font-text);
   border-radius: 10px !important;
 }
+/* Every toast sits on the raised panel; the type shows in the icon and a left edge, not a fill */
+html[data-brand='obsidian-blue'] [data-sonner-toast][data-styled='true'] {
+  background: var(--cks-panel-raised) !important;
+  color: #e6edf7 !important;
+  border: 1px solid var(--cks-line-strong) !important;
+  box-shadow: 0 18px 40px -16px rgba(0, 0, 0, 0.8) !important;
+}
+html[data-brand='obsidian-blue'] [data-sonner-toast] [data-icon] { color: var(--cks-cyan); }
+html[data-brand='obsidian-blue'] [data-sonner-toast][data-type='success'] { border-left: 2px solid #34d399 !important; }
+html[data-brand='obsidian-blue'] [data-sonner-toast][data-type='success'] [data-icon] { color: #34d399; }
+html[data-brand='obsidian-blue'] [data-sonner-toast][data-type='error'] { border-left: 2px solid #ff4d65 !important; }
+html[data-brand='obsidian-blue'] [data-sonner-toast][data-type='error'] [data-icon] { color: #ff6b7f; }
+html[data-brand='obsidian-blue'] [data-sonner-toast][data-type='warning'] { border-left: 2px solid #f5b544 !important; }
+html[data-brand='obsidian-blue'] [data-sonner-toast][data-type='warning'] [data-icon] { color: #f5b544; }
+html[data-brand='obsidian-blue'] [data-sonner-toast][data-type='info'] { border-left: 2px solid var(--cks-electric) !important; }
+html[data-brand='obsidian-blue'] [data-sonner-toast] [data-description] { color: #9fb0c6 !important; }
 
 /* ---------------------------------------------------------------- motion */
 
@@ -398,7 +414,52 @@ html[data-brand='obsidian-blue'] .chess-board-piece[data-piece-theme='obsidian']
   filter: drop-shadow(0 0 6px rgba(0, 200, 255, 0.45));
 }
 
+
+/* ------------------------------------------------ profile cards, board stages, move list */
+
+/* Profile cards join the panel system */
+html[data-brand='obsidian-blue'][data-ui-style='apple'] .pf-card {
+  background: var(--cks-panel) !important;
+  border: 1px solid var(--cks-line) !important;
+  border-radius: var(--ds-radius-xl) !important;
+  box-shadow: var(--cks-sheen), var(--cks-drop) !important;
+}
+
+/* Puzzle boards stand on the page; the board frame is the only edge */
+html[data-brand='obsidian-blue'][data-ui-style='apple'] .cks-board-stage {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+html[data-brand='obsidian-blue'][data-ui-style='apple'] .cks-board-caption {
+  background: var(--cks-panel) !important;
+  border: 1px solid var(--cks-line) !important;
+  border-radius: var(--ds-radius-md) !important;
+  backdrop-filter: none !important;
+}
+
+/* Move list: the current move is lit, not shouted */
+html[data-brand='obsidian-blue'][data-ui-style='apple'] .move-row { border-radius: var(--ds-radius-sm) !important; box-shadow: none !important; }
+html[data-brand='obsidian-blue'][data-ui-style='apple'] .move-cell {
+  font-family: var(--ds-font-display, inherit);
+  font-feature-settings: 'tnum' 1;
+  border-radius: var(--ds-radius-sm) !important;
+}
+html[data-brand='obsidian-blue'][data-ui-style='apple'] .move-cell[data-active] {
+  background: rgba(8, 124, 255, 0.16) !important;
+  color: #e6f0ff !important;
+  box-shadow: inset 0 0 0 1px rgba(0, 200, 255, 0.45) !important;
+  transform: none !important;
+}
+
+/* Screens settle in: a short fade, no travel */
+@keyframes cks-settle { from { opacity: 0; } to { opacity: 1; } }
+html[data-brand='obsidian-blue'][data-ui-style='apple'] .cks-view { animation: cks-settle var(--ds-duration, 180ms) ease-out both; }
+
 @media (prefers-reduced-motion: reduce) {
   .cks-energy::before { animation: none; }
+  html[data-brand='obsidian-blue'] .cks-view { animation: none !important; }
   html[data-brand='obsidian-blue'] .chess-board-piece[data-piece-theme='obsidian'] svg { transition: none; }
 }

@@ -89,7 +89,7 @@ const THEME_STYLES: Record<
     marker: 'bg-[#05070D]/35',
     captureRing: 'border-[#05070D]/40',
     selected: 'bg-[#087CFF]/45 shadow-[inset_0_0_0_3px_rgba(0,200,255,0.9)]',
-    lastMove: 'bg-[#00C8FF]/30',
+    lastMove: 'bg-[#087CFF]/25',
     check: 'bg-[radial-gradient(circle,rgba(255,77,101,0.92)_0%,rgba(255,77,101,0.42)_55%,transparent_80%)]'
   },
   'apple-midnight': {

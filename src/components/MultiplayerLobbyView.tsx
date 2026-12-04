@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import SideDot from './SideDot';
 import { brandUrl } from '../brand/Brand';
 import { KurdishFlag } from './KurdishFlag';
 import { PanelContainer } from './PanelContainer';
@@ -924,7 +925,7 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
                         : 'bg-black/40 text-white/70 border-white/10'
                     }`}
                   >
-                    ⚪ White
+                    <span className="inline-flex items-center gap-2"><SideDot color="w" />White</span>
                   </button>
                   <button
                     type="button"
@@ -935,7 +936,7 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
                         : 'bg-black/40 text-white/70 border-white/10'
                     }`}
                   >
-                    ⚫ Black
+                    <span className="inline-flex items-center gap-2"><SideDot color="b" />Black</span>
                   </button>
                   <button
                     type="button"
