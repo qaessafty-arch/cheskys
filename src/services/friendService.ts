@@ -63,20 +63,6 @@ const friendlyError = (e: any, fallback: string) => {
 
 // ---- Usernames and the player directory ------------------------------------------------
 
-export const checkUsernameAvailability = async (username: string, currentUid?: string): Promise<boolean> => {
-  const normalized = username.trim().toLowerCase().replace(/^@/, '');
-  if (normalized.length < 3 || normalized.length > 20) return false;
-  if (!/^[a-zA-Z0-9_]+$/.test(normalized)) return false;
-  try {
-    const snap = await getDocs(query(collection(db, 'users'), where('username', '==', normalized), limit(1)));
-    if (snap.empty) return true;
-    return snap.docs[0].data().uid === currentUid;
-  } catch (e: any) {
-    if (e?.code === 'permission-denied') handleFirestoreError(e, OperationType.LIST, 'users');
-    return false;
-  }
-};
-
 // The strongest players, read once and reused for search and suggestions for a few minutes.
 let directoryCache: { at: number; players: FriendUser[] } | null = null;
 const DIRECTORY_TTL_MS = 3 * 60_000;
@@ -95,7 +81,7 @@ export const searchUsersInDirectory = async (searchQuery: string, currentUid?: s
   if (!clean || !auth.currentUser) return [];
   try {
     const found = new Map<string, FriendUser>();
-    // Exact-prefix username lookup reaches players outside the cached top list.
+    // Usernames starting with what was typed, across every player (not just the cached top list).
     const byUsername = await getDocs(query(collection(db, 'users'), where('username', '>=', clean), where('username', '<=', `${clean}`), limit(20)));
     byUsername.forEach(d => {
       const p = toFriendUser(d.id, d.data());

@@ -1,36 +1,38 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { AtSign, Ban, MoreVertical, Search, Sparkles, UserMinus, Users, X } from 'lucide-react';
+import { AtSign, Ban, Link2, MoreVertical, Search, Sparkles, UserMinus, Users, X } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { FriendUser } from '../../types/chess';
 import { useSocialGraph } from '../../hooks/useSocialGraph';
-import { blockUser, checkUsernameAvailability, fetchSuggestedPlayers, removeFriendRelationship, searchUsersInDirectory } from '../../services/friendService';
+import { blockUser, fetchSuggestedPlayers, removeFriendRelationship, searchUsersInDirectory } from '../../services/friendService';
 import { PlayerAvatar, PlayerRow } from './PlayerRow';
+import { UsernamePicker } from './UsernamePicker';
+import { profileLinkFor } from '../../utils/username';
 
 interface SocialPanelProps {
   isOpen: boolean;
   onClose: () => void;
   onOpenChat?: (friend: FriendUser) => void;
   onChallengeFriend?: (friend: FriendUser) => void;
+  /** Opens on Find players with this search filled in (from a ?u=name link). */
+  initialSearch?: string;
 }
 
 type Tab = 'friends' | 'requests' | 'find';
 
-export const SocialPanel: React.FC<SocialPanelProps> = ({ isOpen, onClose, onOpenChat }) => {
-  const { user, profile, isGuest, signInWithGoogle, updateProfileDetails } = useAuth();
+export const SocialPanel: React.FC<SocialPanelProps> = ({ isOpen, onClose, onOpenChat, initialSearch }) => {
+  const { user, profile, isGuest, signInWithGoogle } = useAuth();
   const signedIn = !!user && !isGuest && !!profile;
   const graph = useSocialGraph(profile?.uid, isOpen && signedIn);
-  const [tab, setTab] = useState<Tab>('friends');
+  const [tab, setTab] = useState<Tab>(initialSearch ? 'find' : 'friends');
   const [toast, setToast] = useState<{ text: string; ok: boolean } | null>(null);
   const [menuFor, setMenuFor] = useState<string | null>(null);
 
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(initialSearch || '');
   const [results, setResults] = useState<FriendUser[] | null>(null);
   const [searching, setSearching] = useState(false);
   const [suggested, setSuggested] = useState<FriendUser[]>([]);
 
   const [editingName, setEditingName] = useState(false);
-  const [nameInput, setNameInput] = useState('');
-  const [nameState, setNameState] = useState<'idle' | 'checking' | 'free' | 'taken'>('idle');
 
   const notify = (text: string, ok = true) => {
     setToast({ text, ok });
@@ -60,27 +62,14 @@ export const SocialPanel: React.FC<SocialPanelProps> = ({ isOpen, onClose, onOpe
     fetchSuggestedPlayers(profile!.uid, myElo, new Set(excludeKey.split(',').filter(Boolean))).then(setSuggested);
   }, [isOpen, signedIn, excludeKey, profile?.uid]);
 
-  // Username: lets friends find you by @handle.
-  useEffect(() => {
-    const clean = nameInput.trim().toLowerCase().replace(/^@/, '');
-    if (!editingName || clean.length < 3) {
-      setNameState('idle');
-      return;
-    }
-    setNameState('checking');
-    const timer = setTimeout(async () => setNameState((await checkUsernameAvailability(clean, profile?.uid)) ? 'free' : 'taken'), 400);
-    return () => clearTimeout(timer);
-  }, [nameInput, editingName, profile?.uid]);
-
-  const saveUsername = async () => {
-    const clean = nameInput.trim().toLowerCase().replace(/^@/, '');
-    if (nameState !== 'free') return;
+  const copyInviteLink = async () => {
+    if (!profile?.username) return;
+    const link = profileLinkFor(profile.username, window.location.origin);
     try {
-      await updateProfileDetails({ username: clean });
-      setEditingName(false);
-      notify(`Your username is now @${clean}.`);
+      await navigator.clipboard.writeText(link);
+      notify('Link copied. Send it to a friend so they can find you.');
     } catch {
-      notify('Could not save the username.', false);
+      notify(link);
     }
   };
 
@@ -149,33 +138,19 @@ export const SocialPanel: React.FC<SocialPanelProps> = ({ isOpen, onClose, onOpe
             {/* Your handle, so friends can find you. */}
             <div className="px-4 pt-3">
               {editingName ? (
-                <div className="flex items-center gap-2">
-                  <div className="relative flex-1">
-                    <AtSign className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-white/50" />
-                    <input
-                      autoFocus
-                      value={nameInput}
-                      onChange={e => setNameInput(e.target.value)}
-                      onKeyDown={e => e.key === 'Enter' && saveUsername()}
-                      maxLength={20}
-                      placeholder="username"
-                      className="w-full pl-8 pr-3 py-2 rounded-xl bg-black/40 border border-white/10 text-sm text-white focus:outline-none focus:border-[#F5C453]/50"
-                    />
-                  </div>
-                  <button type="button" disabled={nameState !== 'free'} onClick={saveUsername} className="px-3 py-2 rounded-xl bg-[#F5C453] text-black text-[11px] font-black uppercase disabled:opacity-40">
-                    Save
-                  </button>
-                  <button type="button" onClick={() => setEditingName(false)} className="px-2 py-2 text-white/60 text-[11px]">Cancel</button>
-                </div>
+                <UsernamePicker autoFocus onSkip={() => setEditingName(false)}
+                  onDone={name => { setEditingName(false); notify(`Your username is now @${name}.`); }} />
               ) : (
-                <button type="button" onClick={() => { setNameInput(profile!.username || ''); setEditingName(true); }} className="text-[11px] text-white/60 hover:text-white">
-                  {profile!.username ? <>Your username: <span className="font-black text-white">@{profile!.username}</span> (change)</> : 'Set a username so friends can find you'}
-                </button>
-              )}
-              {editingName && nameState !== 'idle' && (
-                <p className={`mt-1 text-[11px] ${nameState === 'free' ? 'text-emerald-400' : nameState === 'taken' ? 'text-rose-400' : 'text-white/50'}`}>
-                  {nameState === 'checking' ? 'Checking…' : nameState === 'free' ? 'Available' : 'Taken or not allowed (3–20 letters, numbers or _)'}
-                </p>
+                <div className="flex items-center justify-between gap-2">
+                  <button type="button" onClick={() => setEditingName(true)} className="text-[11px] text-white/60 hover:text-white text-left">
+                    {profile!.username ? <>Your username: <span className="font-black text-white">@{profile!.username}</span> (change)</> : <span className="inline-flex items-center gap-1"><AtSign className="w-3 h-3" /> Choose a username so friends can find you</span>}
+                  </button>
+                  {profile!.username && (
+                    <button type="button" onClick={copyInviteLink} className="inline-flex items-center gap-1 text-[11px] text-white/60 hover:text-white">
+                      <Link2 className="w-3 h-3" /> Copy my link
+                    </button>
+                  )}
+                </div>
               )}
             </div>
 
