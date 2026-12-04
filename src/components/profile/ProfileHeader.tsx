@@ -4,7 +4,10 @@ import { Camera, Check, LogOut, Share2, Settings, Swords, Users } from 'lucide-r
 
 interface ProfileHeaderProps {
   displayName: string;
+  /** Empty when the player has none yet. */
   username: string;
+  /** Shown in place of a missing username, for signed-in players. */
+  onChooseUsername?: () => void;
   avatar: React.ReactNode;
   onEditAvatar: () => void;
   flag?: string;
@@ -32,7 +35,7 @@ interface ProfileHeaderProps {
  * on a phone, a row from tablet up).
  */
 export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
-  displayName, username, avatar, onEditAvatar, flag, country, memberSince, online, badges, respect, bio,
+  displayName, username, onChooseUsername, avatar, onEditAvatar, flag, country, memberSince, online, badges, respect, bio,
   rating, peak, games, copied, onNewGame, onFriends, onShare, onSettings, onSignOut,
 }) => (
   <header className="pf-card" aria-label="Player profile">
@@ -56,7 +59,12 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
           {badges}
         </div>
         <div className="pf-sub mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
-          <span>@{username}</span>
+          {username ? <span>@{username}</span>
+            : onChooseUsername ? (
+              <button type="button" onClick={onChooseUsername} className="underline underline-offset-2 cursor-pointer" style={{ color: 'var(--ds-accent, #38bdf8)' }}>
+                Choose your @username
+              </button>
+            ) : <span>Guest</span>}
           {(flag || country) && (
             <span className="inline-flex items-center gap-1">
               <span aria-hidden>·</span>
