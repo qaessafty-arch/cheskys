@@ -83,7 +83,7 @@ const ChessClockInner = React.memo<ChessClockProps>(({
     <div
       data-ds-keep
       aria-label={`${playerName}, ${isWhite ? 'white' : 'black'}, ${isUnlimited ? 'no time limit' : `${minutes} minutes ${seconds} seconds left`}${isActive ? ', to move' : ''}`}
-      className="flex items-center gap-3 min-w-0 px-1 py-1"
+      className="flex items-center gap-3 min-w-0 px-1 py-1 short-land:flex-wrap short-land:gap-x-2 short-land:gap-y-1.5"
     >
       <div className="relative shrink-0">
         <div
@@ -122,9 +122,9 @@ const ChessClockInner = React.memo<ChessClockProps>(({
         </div>
       </div>
 
-      <div className="relative shrink-0">
+      <div className="relative shrink-0 short-land:w-full">
         <div
-          className={`min-w-[84px] text-center px-3 py-1.5 rounded-[10px] text-xl font-semibold leading-none tabular-nums transition-colors duration-200 ${clockClass}`}
+          className={`min-w-[84px] short-land:w-full text-center px-3 py-1.5 rounded-[10px] text-xl font-semibold leading-none tabular-nums transition-colors duration-200 ${clockClass}`}
           style={{ fontFamily: 'var(--ds-font-mono, ui-monospace, monospace)' }}
         >
           {formattedTime}

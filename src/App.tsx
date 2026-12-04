@@ -1076,7 +1076,7 @@ export default function App() {
         resultLabel={(activeMode === 'ai' || activeMode === 'pass_and_play') && gameResult ? (gameResult.winner === 'w' ? '1-0' : gameResult.winner === 'b' ? '0-1' : '½-½') : null}
         nav={<AppNavBar active={activeNavId} onSelect={handleNavSelect} hidden={hiddenNav} />} />
 
-      <main className="flex-1 flex flex-col justify-start overflow-y-auto w-full z-10 min-h-0 pb-[calc(56px+env(safe-area-inset-bottom))] lg:pb-0">
+      <main className="flex-1 flex flex-col justify-start overflow-y-auto w-full z-10 min-h-0 pb-[calc(56px+env(safe-area-inset-bottom))] lg:pb-0 short-land:pb-0">
         <Suspense fallback={<ViewFallback variant={skeletonFor(activeMode)} />}>
         <AnimatePresence mode="wait" initial={false}>
           {modeOff ? (
@@ -1171,11 +1171,11 @@ export default function App() {
               <CoachPanel settings={settings} onUpdateSettings={updates => setSettings(s => ({ ...s, ...updates }))} reviewGame={coachReview} autoReview={autoCoachReview} />
             </motion.div>
           ) : (
-            <motion.div key="local-game-view" className="w-full max-w-[1400px] mx-auto px-3 sm:px-6 lg:px-8 py-3 sm:py-5 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(320px,380px)] gap-4 lg:gap-8 items-start justify-center relative z-10">
+            <motion.div key="local-game-view" className="w-full max-w-[1400px] mx-auto px-3 sm:px-6 lg:px-8 py-3 sm:py-5 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(320px,380px)] short-land:grid-cols-[auto_minmax(0,1fr)] short-land:py-2 gap-4 lg:gap-8 items-start justify-center relative z-10">
               <section aria-label="Game board" className="flex flex-col items-center relative min-w-0">
                 {/* The board is sized to the viewport so both player rows stay on screen */}
-                <div className="w-full max-w-[min(760px,calc(100svh-190px))] grid grid-cols-[auto_1fr] gap-x-2 sm:gap-x-3 gap-y-2 items-stretch">
-                  <div className="col-start-2 min-w-0">
+                <div className="w-full max-w-[min(760px,max(250px,calc(100svh-400px)))] lg:max-w-[min(760px,calc(100svh-190px))] grid grid-cols-[auto_1fr] gap-x-2 sm:gap-x-3 gap-y-2 items-stretch short-land:w-auto short-land:max-w-none short-land:grid-cols-[auto_calc(100svh-90px)_130px] short-land:grid-rows-[auto_1fr_auto]">
+                  <div className="col-start-2 min-w-0 short-land:col-start-3 short-land:row-start-1">
                     {renderClock(isBoardFlipped ? 'w' : 'b', (
                       <>
                         <CapturedPieces pieces={isBoardFlipped ? capturedMaterial.capturedByBlack : capturedMaterial.capturedByWhite} pieceTheme={settings.pieceTheme} colorOfCapturedPieces={isBoardFlipped ? 'w' : 'b'} materialAdvantage={isBoardFlipped ? (capturedMaterial.materialDifference < 0 ? Math.abs(capturedMaterial.materialDifference) : 0) : (capturedMaterial.materialDifference > 0 ? capturedMaterial.materialDifference : 0)} />
@@ -1186,11 +1186,11 @@ export default function App() {
                     ))}
                   </div>
                   {settings.showEvalBar && settings.boardView !== '3d' && (
-                    <div className="col-start-1 row-start-2 flex">
+                    <div className="col-start-1 row-start-2 flex short-land:row-start-1 short-land:row-span-3">
                       <div className="w-2.5 sm:w-3 h-full overflow-hidden rounded-full eval-bar-track"><EvalBar score={evalScore} isFlipped={isBoardFlipped} mateIn={activeMode === 'ai' || activeMode === 'pass_and_play' ? evalMate : null} /></div>
                     </div>
                   )}
-                  <div className="col-start-2 row-start-2 flex justify-center min-w-0">
+                  <div className="col-start-2 row-start-2 flex justify-center min-w-0 short-land:row-start-1 short-land:row-span-3">
                     <div className="relative group w-full glass-platform board-stage">
                       <div className="absolute -bottom-8 left-1/2 -translate-x-1/2 w-[90%] h-6 bg-black/40 blur-2xl rounded-full pointer-events-none" />
                       <div className="absolute inset-0 z-[5] pointer-events-none rounded-[2rem] bg-gradient-to-tr from-[#FFD700]/10 via-transparent to-white/10 opacity-50" />
@@ -1203,7 +1203,7 @@ export default function App() {
                       )}
                     </div>
                   </div>
-                  <div className="col-start-2 row-start-3 min-w-0">
+                  <div className="col-start-2 row-start-3 min-w-0 short-land:col-start-3 short-land:row-start-3">
                     {renderClock(isBoardFlipped ? 'b' : 'w', (
                       <>
                         <CapturedPieces pieces={isBoardFlipped ? capturedMaterial.capturedByWhite : capturedMaterial.capturedByBlack} pieceTheme={settings.pieceTheme} colorOfCapturedPieces={isBoardFlipped ? 'b' : 'w'} materialAdvantage={isBoardFlipped ? (capturedMaterial.materialDifference > 0 ? capturedMaterial.materialDifference : 0) : (capturedMaterial.materialDifference < 0 ? Math.abs(capturedMaterial.materialDifference) : 0)} />
@@ -1216,11 +1216,11 @@ export default function App() {
                 </div>
               </section>
               <aside aria-label="Game panel" className="flex flex-col gap-4 w-full max-w-[760px] mx-auto lg:max-w-none min-w-0">
-                <BoardViewToggle className="px-1" />
-                <div>
+                <BoardViewToggle className="px-1 order-2 lg:order-1" />
+                <div className="order-1 lg:order-2">
                   <GameControls onNewGame={() => setIsNewGameModalOpen(true)} onFlipBoard={() => setSettings(s => ({ ...s, flipBoard: !s.flipBoard }))} onUndo={handleUndo} onRedo={handleRedo} onResign={handleResign} onHint={handleGetHint} soundEnabled={settings.sound} onToggleSound={() => setSettings(s => ({ ...s, sound: !s.sound }))} canUndo={moveLogs.length > 0 && !gameResult && !isAiThinking && (activeMode as string) !== 'multiplayer' && (activeMode as string) !== 'puzzle' && (activeMode as string) !== 'online_match'} canRedo={redoStack.length > 0 && !gameResult && !isAiThinking && (activeMode as string) !== 'multiplayer' && (activeMode as string) !== 'puzzle' && (activeMode as string) !== 'online_match'} isAiMode={activeMode === 'ai'} onOpenShortcuts={() => setIsShortcutsModalOpen(true)} />
                 </div>
-                <div className="flex flex-col gap-4 h-full">
+                <div className="flex flex-col gap-4 h-full order-3">
                   <GlassCard className="flex-1 !rounded-[2rem] border-white/10 shadow-2xl overflow-hidden flex flex-col">
                     <div role="tablist" aria-label="Game panel" className="segmented flex items-center gap-0.5 m-2 p-0.5 rounded-[10px] bg-[var(--ds-fill,rgba(255,255,255,0.05))] shrink-0">
                       <button role="tab" aria-selected={activeTacticalTab === 'moves'} onClick={() => setActiveTacticalTab('moves')} className={`flex-1 flex items-center justify-center gap-2 py-1.5 rounded-[8px] text-[13px] font-medium transition-colors relative min-w-0 ${activeTacticalTab === 'moves' ? 'text-[var(--ds-text,#000)]' : 'text-[var(--ds-text-2,#94A3B8)] hover:text-[var(--ds-text,#fff)]'}`}>
@@ -1257,7 +1257,7 @@ export default function App() {
                     <StrategicVisionPanel settings={settings} onUpdateSettings={updates => setSettings(s => ({ ...s, ...updates }))} />
                   </GlassCard>
                 </div>
-                <div className="p-4 obsidian-panel flex items-center justify-between">
+                <div className="p-4 obsidian-panel flex items-center justify-between order-4">
                   <div className="flex items-center gap-3">
                     <div className="w-2.5 h-2.5 rounded-full bg-[var(--secondary-accent)] gold-glow" />
                     <div className="flex flex-col">

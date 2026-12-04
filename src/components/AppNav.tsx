@@ -100,7 +100,7 @@ export const AppTabBar: React.FC<AppNavProps> = ({ active, onSelect, hidden = []
     <nav
       aria-label="Main"
       data-ds-material
-      className="app-tab-bar lg:hidden fixed bottom-0 inset-x-0 z-40 border-t border-[var(--ds-border,rgba(255,255,255,0.1))] bg-[var(--glass-panel)] backdrop-blur-xl pb-[env(safe-area-inset-bottom)]"
+      className="app-tab-bar lg:hidden short-land:hidden fixed bottom-0 inset-x-0 z-40 border-t border-[var(--ds-border,rgba(255,255,255,0.1))] bg-[var(--glass-panel)] backdrop-blur-xl pb-[env(safe-area-inset-bottom)]"
     >
       <div className="max-w-xl mx-auto grid grid-cols-5">
         {ITEMS.filter(item => TAB_BAR_IDS.includes(item.id) && !hidden.includes(item.id)).map(item => {
