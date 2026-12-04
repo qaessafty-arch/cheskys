@@ -1062,7 +1062,7 @@ export default function App() {
         onOpenWorldwideMatch={() => setIsWorldwideMatchModalOpen(true)}
         onOpenLeaderboard={() => setActiveMode('leaderboard')}
         onOpenThemes={() => { setSettingsTab('themes'); setIsSettingsModalOpen(true); }}
-        onOpenSettings={() => { setSettingsTab('themes'); setIsSettingsModalOpen(true); }}
+        onOpenSettings={() => { setSettingsTab('gameplay'); setIsSettingsModalOpen(true); }}
         onOpenAbout={() => setIsAboutUsModalOpen(true)}
         onOpenPro={() => setIsProModalOpen(true)}
         onOpenProfile={() => setActiveMode('profile_page')}
