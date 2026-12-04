@@ -216,7 +216,7 @@ export const CoachModel3D: React.FC<CoachModel3DProps> = ({ coach, model, mood, 
         scene.add(shadow);
 
         head = findBone(character, /head/i, /top|end|nub/i);
-        eyes = [findBone(character, /(left.?eye|eye.?l\b|eye_l|eyeleft)/i), findBone(character, /(right.?eye|eye.?r\b|eye_r|eyeright)/i)].filter(Boolean) as THREE.Object3D[];
+        eyes = [findBone(character, /(left.?eye|eye.?l\b|eye_l|eyeleft|(^|_)L_?Eye$)/i, /blink|lid|brow/i), findBone(character, /(right.?eye|eye.?r\b|eye_r|eyeright|(^|_)R_?Eye$)/i, /blink|lid|brow/i)].filter(Boolean) as THREE.Object3D[];
         const top = box.max.y;
         const framedFrom = tall * 0.5; // the upper half: head, chest and hands
         const visible = top - framedFrom + tall * 0.08;
@@ -249,7 +249,14 @@ export const CoachModel3D: React.FC<CoachModel3DProps> = ({ coach, model, mood, 
             missingFaceShapes: wanted.filter(w => !shapes.has(w)),
             headBone: head?.name ?? null,
             eyeBones: eyes.map(e => e.name),
-            triangles: renderer.info.render.triangles,
+            triangles: (() => {
+              let n = 0;
+              character.traverse(o => {
+                const g = (o as THREE.Mesh).isMesh ? (o as THREE.Mesh).geometry : null;
+                if (g) n += (g.index ? g.index.count : g.attributes.position.count) / 3;
+              });
+              return n;
+            })(),
           };
           console.info('[coach model]', JSON.stringify(report));
           (window as any).__coachModelReport = { ...report, weights: () => Object.fromEntries(weights) };

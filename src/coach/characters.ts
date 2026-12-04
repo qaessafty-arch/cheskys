@@ -90,6 +90,7 @@ export const COACHES: CoachCharacter[] = [
     focus: ['development', 'open lines', 'tactics'],
     emoji: '🎩',
     accent: '#F59E0B',
+    model: { url: '/models/coaches/morphy.glb', mobileUrl: '/models/coaches/morphy-mobile.glb' },
     look: {
       skin: '#E8C4A0',
       hair: '#2B1B12',
@@ -143,6 +144,7 @@ export const COACHES: CoachCharacter[] = [
     focus: ['simplicity', 'endgames', 'piece activity'],
     emoji: '🎓',
     accent: '#38BDF8',
+    model: { url: '/models/coaches/capablanca.glb', mobileUrl: '/models/coaches/capablanca-mobile.glb' },
     look: {
       skin: '#D9A97F',
       hair: '#141414',

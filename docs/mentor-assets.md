@@ -50,6 +50,46 @@ Open the site with `?coachModel=/models/coaches/<file>.glb` and go to Learn. In 
 
 Only same-site paths under `/models/` are accepted.
 
+## The models in use now
+
+Morphy and Capablanca use characters from the [Microsoft Rocketbox Avatar Library](https://github.com/microsoft/Microsoft-Rocketbox) (MIT licence; notice in `public/models/coaches/LICENSE-Rocketbox.txt`). Mamosta Zagros keeps the built-in figure.
+
+| Mentor | Source avatar | Desktop file | Phone file |
+|---|---|---|---|
+| Morphy | `Professions/Business_Male_01` | `morphy.glb`, 6.1 MB (3.7 MB gzipped) | `morphy-mobile.glb`, 3.3 MB (1.7 MB gzipped) |
+| Capablanca | `Professions/Business_Male_03` | `capablanca.glb`, 5.6 MB (3.1 MB gzipped) | `capablanca-mobile.glb`, 3.2 MB (1.5 MB gzipped) |
+
+- **Geometry:** about 7,500–7,800 triangles and an 81-bone skeleton with fingers and eye bones.
+- **Textures:**
+  - Desktop: 1024 px JPEG (colour, normal, roughness), with PNG for the hair cards.
+  - Phone: 512 px of the same.
+- **Face shapes:**
+  - Desktop: 33 (the ARKit set above plus the five visemes).
+  - Phone: 17 (blinks, squints, jaw, smile, frown, brows and the visemes). On phones the eye bones turn the eyes.
+- **Clips:** from the library's motion set, trimmed to 10 s and blended back to the first pose so they loop. Sampled at 15 fps on desktop and 10 fps on phones.
+
+  | Mood | Clip |
+  |---|---|
+  | Idle | `m_idle_breathe_01` |
+  | Explaining (Morphy) | `m_gestic_talk_excited_01` |
+  | Explaining (Capablanca) | `m_gestic_talk_relaxed_01` |
+  | Happy | `m_claphands_01` |
+  | Celebrate | `m_cheer_01` |
+  | Concerned | `m_gestic_talk_sad_01` |
+  | Thinking | `m_idle_scratch_head_01` |
+- **Load:** ready about 2.5 s after the mentor is chosen, in a headless test browser on a local server. Real phones on mobile data will take longer; the built-in figure shows meanwhile.
+
+**What these models are not:**
+- They are generic library characters in modern business suits. They are not likenesses of Morphy or Capablanca, and they don't wear 1850s or 1920s clothing.
+- Both mentors share the same library motion set, apart from their talking clip.
+- They are realistic game-quality characters, not photorealistic.
+
+Period-accurate models still need the artist route below.
+
+**Conversion notes**, for anyone redoing it:
+- FBX UVs have V pointing up, so textures must be exported with `flipY = true`. Otherwise faces sample the wrong part of the texture.
+- FBXLoader gives one vertex per triangle corner. Welding (`mergeVertices`) cut the vertices from 22,305 to 4,707 and the files by about a third.
+
 ## What each file must contain
 
 **Format:** glTF 2.0 binary (`.glb`). Y-up, metres, the character standing on the origin and facing +Z.
