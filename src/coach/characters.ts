@@ -22,6 +22,17 @@ export interface CoachLook {
   sash?: string;
 }
 
+/**
+ * A modelled, rigged character for a coach (see docs/mentor-assets.md). While a
+ * coach has none, or the file fails to load, the built-in procedural figure shows.
+ */
+export interface CoachModelSpec {
+  /** Full-quality GLB, served from public/models/coaches/. */
+  url: string;
+  /** Lighter GLB for phones and low-memory devices. Defaults to url. */
+  mobileUrl?: string;
+}
+
 export interface CoachCharacter {
   id: CoachId;
   name: string;
@@ -36,6 +47,8 @@ export interface CoachCharacter {
   emoji: string;
   accent: string;
   look: CoachLook;
+  /** Set once the character's GLB exists; until then the procedural figure is used. */
+  model?: CoachModelSpec;
   catchphrases: string[];
   lines: {
     greeting: string[];
@@ -77,6 +90,7 @@ export const COACHES: CoachCharacter[] = [
     focus: ['development', 'open lines', 'tactics'],
     emoji: '🎩',
     accent: '#F59E0B',
+    model: { url: '/models/coaches/morphy.glb', mobileUrl: '/models/coaches/morphy-mobile.glb' },
     look: {
       skin: '#E8C4A0',
       hair: '#2B1B12',
@@ -130,6 +144,7 @@ export const COACHES: CoachCharacter[] = [
     focus: ['simplicity', 'endgames', 'piece activity'],
     emoji: '🎓',
     accent: '#38BDF8',
+    model: { url: '/models/coaches/capablanca.glb', mobileUrl: '/models/coaches/capablanca-mobile.glb' },
     look: {
       skin: '#D9A97F',
       hair: '#141414',
@@ -183,6 +198,7 @@ export const COACHES: CoachCharacter[] = [
     focus: ['safety first', 'calm thinking', 'learning from mistakes'],
     emoji: '🏔️',
     accent: '#22C55E',
+    model: { url: '/models/coaches/zagros.glb', mobileUrl: '/models/coaches/zagros-mobile.glb' },
     look: {
       skin: '#C99872',
       hair: '#D9D6CF',
@@ -249,4 +265,19 @@ export function saveCoachId(id: CoachId) {
   } catch {
     // Not remembered; the default coach is used next time.
   }
+}
+
+/**
+ * The model to show for a coach: its own, or a preview file named in the page
+ * address (?coachModel=/models/coaches/name.glb) so a new character can be checked
+ * on a deployed build before it is wired in. Only same-site /models/ paths count.
+ */
+export function coachModelFor(coach: CoachCharacter): CoachModelSpec | undefined {
+  try {
+    const preview = new URLSearchParams(window.location.search).get('coachModel');
+    if (preview && /^\/models\/[\w\-/]+\.glb$/.test(preview)) return { url: preview };
+  } catch {
+    // no window (tests)
+  }
+  return coach.model;
 }

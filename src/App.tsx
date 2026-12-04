@@ -22,6 +22,7 @@ import { useAuth } from './context/AuthContext';
 import { useRoom } from './context/RoomContext';
 import { useSettings } from './context/SettingsContext';
 import { BoardViewToggle } from './components/BoardViewToggle';
+import { Scenery } from './brand/Scenery';
 import { normalizeRoomCode } from './utils/roomResolver';
 import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'motion/react';
@@ -75,6 +76,8 @@ const lazyPreload = <P extends object>(load: () => Promise<{ default: React.Comp
   return Component;
 };
 
+// Screens that show the Obsidian Blue scenery; screens with a board stay plain
+const SCENERY_MODES = new Set<GameMode>(['coach', 'profile_page', 'leaderboard', 'tournament', 'multiplayer', 'login', 'private_room']);
 const AboutUsModal = lazyPreload(() => import('./components/AboutUsModal').then(m => ({ default: m.AboutUsModal })));
 const ProModal = lazyPreload(() => import('./components/ProModal').then(m => ({ default: m.ProModal })));
 const KeyboardShortcutsModal = lazyPreload(() => import('./components/KeyboardShortcutsModal').then(m => ({ default: m.KeyboardShortcutsModal })));
@@ -1076,6 +1079,7 @@ export default function App() {
         resultLabel={(activeMode === 'ai' || activeMode === 'pass_and_play') && gameResult ? (gameResult.winner === 'w' ? '1-0' : gameResult.winner === 'b' ? '0-1' : '½-½') : null}
         nav={<AppNavBar active={activeNavId} onSelect={handleNavSelect} hidden={hiddenNav} />} />
 
+      {SCENERY_MODES.has(activeMode) && <Scenery />}
       <main className="flex-1 flex flex-col justify-start overflow-y-auto w-full z-10 min-h-0 pb-[calc(56px+env(safe-area-inset-bottom))] lg:pb-0 short-land:pb-0">
         <Suspense fallback={<ViewFallback variant={skeletonFor(activeMode)} />}>
         <AnimatePresence mode="wait" initial={false}>

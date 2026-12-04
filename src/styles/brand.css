@@ -474,3 +474,48 @@ html[data-brand='obsidian-blue'][data-ui-style='apple'] .cks-view { animation: c
   html[data-brand='obsidian-blue'] .cks-view { animation: none !important; }
   html[data-brand='obsidian-blue'] .chess-board-piece[data-piece-theme='obsidian'] svg { transition: none; }
 }
+
+/* ------------------------------------------------ scenery (screens without a board) */
+
+.cks-scenery {
+  display: none;
+}
+html[data-brand='obsidian-blue'] .cks-scenery {
+  display: block;
+  position: fixed;
+  inset: -8px; /* room for the parallax shift, so no edge shows */
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 600ms var(--ds-ease-out, ease-out);
+}
+html[data-brand='obsidian-blue'] .cks-scenery.is-ready {
+  opacity: 1;
+}
+.cks-scenery-layer {
+  position: absolute;
+  inset: 0;
+  background-repeat: no-repeat;
+  will-change: transform;
+}
+.cks-scenery-base {
+  background-image: url('/brand/bg/base.webp');
+  background-size: cover;
+  background-position: center top;
+  will-change: auto;
+}
+.cks-scenery-pattern {
+  background-image: url('/brand/bg/pattern.webp');
+  background-size: cover;
+  background-position: center top;
+}
+.cks-scenery-mountains {
+  background-image: url('/brand/bg/mountains.webp');
+  background-size: max(100%, 1200px) auto;
+  background-position: center bottom;
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-brand='obsidian-blue'] .cks-scenery {
+    transition: none;
+  }
+}
