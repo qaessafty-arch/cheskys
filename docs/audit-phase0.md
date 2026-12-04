@@ -29,8 +29,8 @@ Screenshots are in [`docs/audit/`](audit/). The `orig-vs-now-*` images show the 
 | Desktop nav at 1024 px | **Broken.** The nav runs under the logo ("Home" is hidden by the PRO badge) and under the bell ("Profile" can't be clicked). |
 | JavaScript | 4.1 MB in total. Loaded first: `index` 652 KB, `firebase` 714 KB. Also `three` 515 KB and two 370 KB view chunks. |
 | CSS | **884 KB** in one file, mostly the generated theme palettes |
-| Web fonts requested | **9 families:** Cinzel, Space Grotesk, Dancing Script, Inter, JetBrains Mono, Outfit, Playfair Display, Vazirmatn, Noto Symbols |
-| Brand images | `banner-1500x500.png` 1.1 MB, `logo-512.png` 523 KB |
+| Web fonts | The stylesheet lists 9 families, but only 3 font files download on a normal visit (Inter, Space Grotesk, JetBrains Mono: 102 KB). *Corrected after the first version of this audit, which counted the stylesheet.* |
+| Brand images | `banner-1500x500.png` 1.1 MB and `logo-512.png` 523 KB exist, but pages load the WebP versions (10–96 KB). The PNGs are only the install icon and a social banner. *Corrected.* |
 | Code size | 135 components, about 59,000 lines of TypeScript; 25 lazy-loaded imports |
 
 ## 1. What already looks excellent (keep)
@@ -60,7 +60,7 @@ This structure is the strongest part of the product. It stays.
 ## 3. What looks generic or AI-generated
 
 - **The same header on every screen:** an icon tile, a title and a small pill, e.g. "Play Online · Live" and "Daily Puzzle · Puzzles".
-- **Too many fonts:** nine families loaded, but the interface uses three. The rest read as decoration.
+- **Too many fonts listed:** nine families in the stylesheet, three used by the interface. Cinzel, Dancing Script and Playfair are now removed.
 - **Content-free badges:** "PRO" next to the logo, and "Zagros Vanguard" with an emoji shield.
 - **A generic hero:** the landing page (signed-out) is a marketing hero, not checked in this pass.
 - **The "Board Aids" panel:** a stack of identical toggle cards.
@@ -81,9 +81,9 @@ This structure is the strongest part of the product. It stays.
 ## 6. Slow
 
 - **CSS:** 884 KB in one file, loaded before the first paint.
-- **Fonts:** nine font families requested before the text renders.
+- **Fonts:** one 53 KB Google Fonts stylesheet listing nine families blocks the first render; three font files follow.
 - **Startup JS:** `index` and `firebase` together are about 1.4 MB before anything is interactive.
-- **Images:** the brand PNGs are 0.5–1.1 MB where WebP versions already exist.
+- **Images:** fine. Pages already use the WebP versions; the large PNGs are only the install icon and a download.
 - **Lighthouse/Core Web Vitals:** not measured yet (Phase J measures before and after).
 
 ## 7. What breaks on mobile

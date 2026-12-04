@@ -190,7 +190,7 @@ export function glyphTexture(text: string, color: string): THREE.CanvasTexture {
   const [c, ctx] = canvas(128);
   ctx.clearRect(0, 0, 128, 128);
   ctx.fillStyle = color;
-  ctx.font = '600 84px "Playfair Display", Georgia, serif';
+  ctx.font = '600 84px "Space Grotesk", Inter, system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(text, 64, 70);

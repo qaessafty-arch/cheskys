@@ -2,7 +2,7 @@
  * Remaps the hard-coded colour utilities used in src/ onto the theme's semantic
  * tokens (--ds-*, derived and contrast-checked by src/utils/themeTokens.ts),
  * so any theme renders through the same rules.
- * 767 utilities scanned, 4 skipped (unsupported variants).
+ * 766 utilities scanned, 4 skipped (unsupported variants).
  */
 
 /* ---- dark ---- */
@@ -182,7 +182,7 @@
   background-color: color-mix(in srgb, var(--ds-c-blue) 20%, transparent);
 }
 
-[data-ui-style='apple'][data-color-mode='dark'] .bg-\[\#087CFF\]\/25:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
+[data-ui-style='apple'][data-color-mode='dark'] .bg-\[\#2878DB\]\/25:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='dark'] .bg-\[\#52673A\]\/25:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='dark'] .bg-\[\#F5C453\]\/25:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
   background-color: color-mix(in srgb, var(--ds-c-blue) 25%, transparent);
@@ -192,9 +192,9 @@
   background-color: color-mix(in srgb, var(--ds-c-blue) 28%, transparent);
 }
 
-[data-ui-style='apple'][data-color-mode='dark'] .bg-\[\#087CFF\]\/45:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='dark'] .bg-\[\#0A84FF\]\/30:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='dark'] .bg-\[\#0A84FF\]\/45:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
+[data-ui-style='apple'][data-color-mode='dark'] .bg-\[\#2878DB\]\/45:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='dark'] .bg-\[\#52673A\]\/30:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='dark'] .bg-\[\#52673A\]\/40:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='dark'] .bg-\[\#52673A\]\/50:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
@@ -467,6 +467,10 @@
   background-color: color-mix(in srgb, var(--ds-text) 6%, transparent);
 }
 
+[data-ui-style='apple'][data-color-mode='dark'] .bg-white\/\[0\.07\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
+  background-color: color-mix(in srgb, var(--ds-text) 7%, transparent);
+}
+
 [data-ui-style='apple'][data-color-mode='dark'] .bg-white\/\[0\.08\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
   background-color: color-mix(in srgb, var(--ds-text) 8%, transparent);
 }
@@ -480,7 +484,7 @@
   background-color: rgb(0 0 0 / 0.3);
 }
 
-[data-ui-style='apple'][data-color-mode='dark'] .bg-\[\#05070D\]\/35:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
+[data-ui-style='apple'][data-color-mode='dark'] .bg-\[\#080D17\]\/35:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
   background-color: rgb(0 0 0 / 0.35);
 }
 
@@ -544,7 +548,6 @@
 [data-ui-style='apple'][data-color-mode='dark'] .bg-\[\#F5C453\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='dark'] .bg-\[\#FFD700\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='dark'] .bg-blue-400\/75:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
-[data-ui-style='apple'][data-color-mode='dark'] .bg-blue-500:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='dark'] .bg-blue-600:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
   background-color: var(--ds-c-blue);
 }
@@ -585,10 +588,6 @@
 [data-ui-style='apple'][data-color-mode='dark'] .bg-rose-600:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='dark'] .bg-rose-600\/70:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
   background-color: var(--ds-c-pink);
-}
-
-[data-ui-style='apple'][data-color-mode='dark'] .bg-purple-500:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
-  background-color: var(--ds-c-purple);
 }
 
 [data-ui-style='apple'][data-color-mode='dark'] .bg-\[\#8C2425\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
@@ -1107,7 +1106,7 @@
   border-color: color-mix(in srgb, var(--ds-text) 10%, transparent);
 }
 
-[data-ui-style='apple'][data-color-mode='dark'] .border-\[\#05070D\]\/40:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
+[data-ui-style='apple'][data-color-mode='dark'] .border-\[\#080D17\]\/40:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='dark'] .border-\[\#0A0E16\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='dark'] .border-\[\#0B0B0B\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='dark'] .border-\[\#0B0B0B\]\/75:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
@@ -1733,7 +1732,7 @@
   background-color: color-mix(in srgb, var(--ds-c-blue) 20%, transparent);
 }
 
-[data-ui-style='apple'][data-color-mode='light'] .bg-\[\#087CFF\]\/25:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
+[data-ui-style='apple'][data-color-mode='light'] .bg-\[\#2878DB\]\/25:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='light'] .bg-\[\#52673A\]\/25:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='light'] .bg-\[\#F5C453\]\/25:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
   background-color: color-mix(in srgb, var(--ds-c-blue) 25%, transparent);
@@ -1743,9 +1742,9 @@
   background-color: color-mix(in srgb, var(--ds-c-blue) 28%, transparent);
 }
 
-[data-ui-style='apple'][data-color-mode='light'] .bg-\[\#087CFF\]\/45:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='light'] .bg-\[\#0A84FF\]\/30:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='light'] .bg-\[\#0A84FF\]\/45:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
+[data-ui-style='apple'][data-color-mode='light'] .bg-\[\#2878DB\]\/45:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='light'] .bg-\[\#52673A\]\/30:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='light'] .bg-\[\#52673A\]\/40:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='light'] .bg-\[\#52673A\]\/50:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
@@ -1927,10 +1926,11 @@
   background-color: color-mix(in srgb, var(--ds-text) 3%, transparent);
 }
 
-[data-ui-style='apple'][data-color-mode='light'] .bg-\[\#05070D\]\/35:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
+[data-ui-style='apple'][data-color-mode='light'] .bg-\[\#080D17\]\/35:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='light'] .bg-black\/30:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='light'] .bg-slate-900\/35:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
-[data-ui-style='apple'][data-color-mode='light'] .bg-white\/\[0\.06\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
+[data-ui-style='apple'][data-color-mode='light'] .bg-white\/\[0\.06\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
+[data-ui-style='apple'][data-color-mode='light'] .bg-white\/\[0\.07\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
   background-color: color-mix(in srgb, var(--ds-text) 4%, transparent);
 }
 
@@ -1985,7 +1985,6 @@
 [data-ui-style='apple'][data-color-mode='light'] .bg-\[\#F5C453\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='light'] .bg-\[\#FFD700\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='light'] .bg-blue-400\/75:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
-[data-ui-style='apple'][data-color-mode='light'] .bg-blue-500:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='light'] .bg-blue-600:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
   background-color: var(--ds-c-blue);
 }
@@ -2026,10 +2025,6 @@
 [data-ui-style='apple'][data-color-mode='light'] .bg-rose-600:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='light'] .bg-rose-600\/70:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
   background-color: var(--ds-c-pink);
-}
-
-[data-ui-style='apple'][data-color-mode='light'] .bg-purple-500:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
-  background-color: var(--ds-c-purple);
 }
 
 [data-ui-style='apple'][data-color-mode='light'] .bg-\[\#8C2425\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
@@ -2553,7 +2548,7 @@
   border-color: color-mix(in srgb, var(--ds-text) 10%, transparent);
 }
 
-[data-ui-style='apple'][data-color-mode='light'] .border-\[\#05070D\]\/40:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
+[data-ui-style='apple'][data-color-mode='light'] .border-\[\#080D17\]\/40:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='light'] .border-\[\#0A0E16\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='light'] .border-\[\#0B0B0B\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='light'] .border-\[\#0B0B0B\]\/75:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
@@ -3011,7 +3006,6 @@
   .bg-\[\#F5C453\],
   .bg-\[\#FFD700\],
   .bg-blue-400\/75,
-  .bg-blue-500,
   .bg-blue-600,
   .from-\[\#52673A\],
   .from-\[\#52673A\]\/30,
@@ -3037,7 +3031,6 @@
   .bg-\[\#F5C453\],
   .bg-\[\#FFD700\],
   .bg-blue-400\/75,
-  .bg-blue-500,
   .bg-blue-600,
   .from-\[\#52673A\],
   .from-\[\#52673A\]\/30,
@@ -3163,11 +3156,9 @@
 }
 
 [data-ui-style='apple'][data-color-mode] :is(
-  .bg-purple-500,
   .from-purple-500
 ):is(.text-\[\#05070A\], .text-\[\#0B0B0B\], .text-\[\#0B0F19\], .text-\[\#0D1117\], .text-\[\#0b1d3a\], .text-\[\#10140e\], .text-\[\#161c12\], .text-\[\#1C221A\], .text-\[\#435433\], .text-\[\#4A5D43\], .text-\[\#52525b\], .text-\[\#DDE5F0\], .text-\[\#E8EEF5\], .text-\[\#F0E9DA\], .text-\[\#F2F3F5\], .text-\[\#F5F8FF\], .text-\[\#FDFCF7\], .text-\[\#dee3e6\], .text-\[\#e8ebf0\], .text-\[\#eeeed2\], .text-amber-100, .text-black, .text-emerald-100, .text-purple-100, .text-purple-200, .text-red-200, .text-rose-200, .text-sky-100, .text-slate-100, .text-slate-200, .text-slate-600, .text-slate-700, .text-slate-900, .text-slate-950, .text-white, .text-white\/85, .text-white\/90, .text-fuchsia-400, .text-purple-300, .text-purple-400):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode] :is(
-  .bg-purple-500,
   .from-purple-500
 ) :is(.text-\[\#05070A\], .text-\[\#0B0B0B\], .text-\[\#0B0F19\], .text-\[\#0D1117\], .text-\[\#0b1d3a\], .text-\[\#10140e\], .text-\[\#161c12\], .text-\[\#1C221A\], .text-\[\#435433\], .text-\[\#4A5D43\], .text-\[\#52525b\], .text-\[\#DDE5F0\], .text-\[\#E8EEF5\], .text-\[\#F0E9DA\], .text-\[\#F2F3F5\], .text-\[\#F5F8FF\], .text-\[\#FDFCF7\], .text-\[\#dee3e6\], .text-\[\#e8ebf0\], .text-\[\#eeeed2\], .text-amber-100, .text-black, .text-emerald-100, .text-purple-100, .text-purple-200, .text-red-200, .text-rose-200, .text-sky-100, .text-slate-100, .text-slate-200, .text-slate-600, .text-slate-700, .text-slate-900, .text-slate-950, .text-white, .text-white\/85, .text-white\/90, .text-fuchsia-400, .text-purple-300, .text-purple-400):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
   color: var(--ds-c-purple-on);

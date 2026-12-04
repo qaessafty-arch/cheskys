@@ -7,37 +7,39 @@ export const PRESET_THEMES: UITheme[] = [
   {
     id: 'obsidian-blue',
     name: 'Obsidian Blue',
-    description: 'The Cheskys identity: volcanic obsidian, electric blue energy and chrome silver.',
+    description: 'The Cheskys identity: deep obsidian, one clear blue and quiet silver text.',
     category: 'dark',
     colors: {
-      // Electric Blue (#087CFF) lifted to the lightest step that reads as text on obsidian (WCAG AA)
-      primary: '#4A9FFF',
-      primaryHover: '#72B5FF',
-      secondary: '#00C8FF', // Neon Cyan
-      accentGlow: 'rgba(8, 124, 255, 0.32)',
-      appBg: '#05070D', // Obsidian Black
-      mesh1: 'rgba(8, 124, 255, 0.10)',
-      mesh2: 'rgba(0, 200, 255, 0.05)',
-      mesh3: 'rgba(23, 75, 255, 0.08)',
-      cardBg: '#0B1426', // Midnight Blue
-      cardBorder: 'rgba(114, 213, 255, 0.12)', // Ice Blue, faint
-      cardHoverBg: '#101B30', // Elevated Surface
-      cardHoverBorder: 'rgba(114, 213, 255, 0.24)',
-      panelBg: '#090E19', // Deep Obsidian
-      textMain: '#F5F8FF', // Pure White
-      textMuted: '#B8C3D2', // Muted Silver lifted to read on every surface
+      // Blue Obsidian palette. Fills use #2878DB; blue text uses the light step, nudged from
+      // #49A5FF to #4EA8FF and secondary text from #A4B1C4 to #C0C9D6 so both read 4.5:1 on
+      // every surface, hover fills included (WCAG AA)
+      primary: '#4EA8FF',
+      primaryHover: '#74BAFF',
+      secondary: '#4EA8FF',
+      accentGlow: 'rgba(40, 120, 219, 0.32)',
+      appBg: '#080D17',
+      mesh1: 'rgba(40, 120, 219, 0.10)',
+      mesh2: 'rgba(73, 165, 255, 0.05)',
+      mesh3: 'rgba(25, 59, 101, 0.10)',
+      cardBg: '#121D2E',
+      cardBorder: 'rgba(164, 177, 196, 0.12)',
+      cardHoverBg: '#192943',
+      cardHoverBorder: 'rgba(164, 177, 196, 0.24)',
+      panelBg: '#0D1422',
+      textMain: '#E9EFF8',
+      textMuted: '#C0C9D6',
       boardLight: '#C8D2DF', // Muted silver (less glare on obsidian)
       boardDark: '#43617F', // Deep steel
       boardBorder: '#26354A' // Dark Steel
     },
     // Purple and indigo utilities become the brand blues; functional colours from the brand system
     categoryColors: {
-      purple: ['#72D5FF', '#0A6C9C'],
-      indigo: ['#4A9FFF', '#0060DF'],
-      cyan: ['#00C8FF', '#0A6C9C'],
-      green: ['#22C98B', '#1A8A43'],
-      orange: ['#FFB547', '#C2570C'],
-      red: ['#FF4D65', '#D92D20'],
+      purple: ['#49A5FF', '#193B65'],
+      indigo: ['#49A5FF', '#2878DB'],
+      cyan: ['#49A5FF', '#193B65'],
+      green: ['#38C98C', '#1A8A5A'],
+      orange: ['#F2B84B', '#B7791F'],
+      red: ['#EB626E', '#C0392B'],
     }
   },
   {

@@ -85,12 +85,12 @@ const THEME_STYLES: Record<
     lightText: 'text-[#43617F]',
     darkText: 'text-[#C8D2DF]',
     border: 'border-[#26354A]',
-    glow: 'shadow-[0_0_0_1px_rgba(114,213,255,0.16),0_24px_60px_-12px_rgba(8,124,255,0.28)]',
-    marker: 'bg-[#05070D]/35',
-    captureRing: 'border-[#05070D]/40',
-    selected: 'bg-[#087CFF]/45 shadow-[inset_0_0_0_3px_rgba(0,200,255,0.9)]',
-    lastMove: 'bg-[#087CFF]/25',
-    check: 'bg-[radial-gradient(circle,rgba(255,77,101,0.92)_0%,rgba(255,77,101,0.42)_55%,transparent_80%)]'
+    glow: 'shadow-[0_0_0_1px_rgba(164,177,196,0.16),0_24px_60px_-12px_rgba(40,120,219,0.28)]',
+    marker: 'bg-[#080D17]/35',
+    captureRing: 'border-[#080D17]/40',
+    selected: 'bg-[#2878DB]/45 shadow-[inset_0_0_0_3px_rgba(73,165,255,0.9)]',
+    lastMove: 'bg-[#2878DB]/25',
+    check: 'bg-[radial-gradient(circle,rgba(235,98,110,0.92)_0%,rgba(235,98,110,0.42)_55%,transparent_80%)]'
   },
   'apple-midnight': {
     light: 'bg-[#8E97A8]',
