@@ -395,8 +395,10 @@ service cloud.firestore {
      * Collections
      * ---------------------------------------------------------------- */
 
+    // No app code uses this collection. It was open to anyone signed out; now
+    // only the signed-in user whose id it is can read or write a record.
     match /guests/{guestId} {
-      allow read, write: if request.auth == null || request.auth.uid == guestId;
+      allow read, write: if isOwnerOf(guestId);
     }
 
     match /users/{userId} {

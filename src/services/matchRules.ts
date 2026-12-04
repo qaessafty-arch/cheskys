@@ -420,3 +420,46 @@ export function computeTimeoutUpdate(
 }
 
 export const applySessionPatch = applyPatch;
+
+/* ------------------------------------------------------------ matchmaking */
+
+/** Two players are paired only when their ratings are this close. */
+export const MATCH_RATING_WINDOW = 150;
+
+/** Ratings at or above this are the owner and Sky's "infinite" stats; they skip the window. */
+const UNRANKED_FROM = 999999;
+
+const ratingOf = (elo: unknown): number => {
+  const n = Number(elo);
+  return Number.isFinite(n) && n > 0 ? n : 1200;
+};
+
+/** True when two players may be paired: within the rating window, or one of them is unranked. */
+export function withinRatingWindow(a: unknown, b: unknown, window = MATCH_RATING_WINDOW): boolean {
+  const ra = ratingOf(a);
+  const rb = ratingOf(b);
+  if (ra >= UNRANKED_FROM || rb >= UNRANKED_FROM) return true;
+  return Math.abs(ra - rb) <= window;
+}
+
+/**
+ * The waiting ticket to pair with, or null. Only tickets inside the rating
+ * window count; among those, the same time control wins, then the closest rating.
+ */
+export function pickOpponentTicket<T extends { player?: { elo?: unknown }; timeControl?: { id?: string } }>(
+  me: { elo?: unknown; timeControlId?: string },
+  candidates: T[]
+): T | null {
+  const myRating = ratingOf(me.elo);
+  let best: T | null = null;
+  let bestKey: [number, number] = [Infinity, Infinity];
+  for (const c of candidates) {
+    if (!withinRatingWindow(me.elo, c.player?.elo)) continue;
+    const key: [number, number] = [c.timeControl?.id === me.timeControlId ? 0 : 1, Math.abs(ratingOf(c.player?.elo) - myRating)];
+    if (key[0] < bestKey[0] || (key[0] === bestKey[0] && key[1] < bestKey[1])) {
+      best = c;
+      bestKey = key;
+    }
+  }
+  return best;
+}

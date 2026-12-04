@@ -253,6 +253,12 @@ async function main() {
   await check('anyone reads the platform config', () => assertSucceeds(getDoc(doc(env.unauthenticatedContext().firestore(), 'system_configs/platform'))));
   await check('config history cannot be rewritten', () => assertFails(updateDoc(doc(founder, 'config_history/1'), { config: {} })));
 
+  // Guest records: closed to signed-out visitors and to other players.
+  await check('guests: a signed-out visitor cannot read a guest record', () => assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), 'guests/anyone'))));
+  await check('guests: a signed-out visitor cannot write a guest record', () => assertFails(setDoc(doc(env.unauthenticatedContext().firestore(), 'guests/anyone'), { name: 'x' })));
+  await check('guests: a player cannot write someone else\'s guest record', () => assertFails(setDoc(doc(as('alice'), 'guests/bob'), { name: 'x' })));
+  await check('guests: a player can write their own guest record', () => assertSucceeds(setDoc(doc(as('alice'), 'guests/alice'), { name: 'x' })));
+
   // Switches are enforced on the server.
   const off = { matchmaking: false, chat: false, friendRequests: false, registration: false, guestAccess: false, tournaments: false, notifications: false };
   await check('founder turns services off (v2)', async () => { await assertSucceeds(saveConfig(founder, F, 'founder', off).commit()); version = 2; });
