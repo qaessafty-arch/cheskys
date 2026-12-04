@@ -757,7 +757,7 @@ const ChessBoardInner: React.FC<ChessBoardProps> = React.memo(({
     if (rafRef.current === null) {
       rafRef.current = requestAnimationFrame(() => {
         if (dragPieceRef.current) {
-          dragPieceRef.current.style.transform = `translate3d(${dragPosRef.current.x - 32}px, ${dragPosRef.current.y - 32}px, 0px)`;
+          dragPieceRef.current.style.transform = `translate3d(${dragPosRef.current.x - 32}px, ${dragPosRef.current.y - 32}px, 0px) scale(1.1)`;
         }
         rafRef.current = null;
       });
@@ -1278,10 +1278,12 @@ const ChessBoardInner: React.FC<ChessBoardProps> = React.memo(({
       {draggingSquare && (
         <div
           ref={dragPieceRef}
-          className="fixed pointer-events-none z-50 w-16 h-16 scale-110 top-0 left-0 chess-drag-piece chess-board-piece will-change-transform"
+          className="fixed pointer-events-none z-50 w-16 h-16 top-0 left-0 chess-drag-piece chess-board-piece will-change-transform"
           data-piece-color={boardPiecesMap.get(draggingSquare)?.color}
           style={{
-            transform: `translate3d(${dragPosRef.current.x - 32}px, ${dragPosRef.current.y - 32}px, 0px)`
+            // The lift-up scale lives in the same transform, after the move, so it enlarges the piece
+            // around its centre instead of multiplying its screen position.
+            transform: `translate3d(${dragPosRef.current.x - 32}px, ${dragPosRef.current.y - 32}px, 0px) scale(1.1)`
           }}
         >
           {(() => {
