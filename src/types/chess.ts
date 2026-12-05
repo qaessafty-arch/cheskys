@@ -388,6 +388,10 @@ export interface AppSettings {
   spatialRoom?: 'library' | 'hall' | 'terrace' | 'studio';
   /** Light in the 3D room: follows the app's light or dark mode, or is fixed. */
   spatialLight?: 'auto' | 'day' | 'night';
+  /** 3D render quality: 'auto' picks from the device and only steps down if frames are slow. */
+  spatialQuality?: 'auto' | 'low' | 'medium' | 'high';
+  /** Decorative 3D effects (capture pulse). Off removes them entirely. */
+  spatialEffects?: boolean;
   whitePieceTheme?: PieceThemeId;
   blackPieceTheme?: PieceThemeId;
   crossoverEnabled?: boolean;
