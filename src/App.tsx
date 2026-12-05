@@ -78,6 +78,18 @@ const lazyPreload = <P extends object>(load: () => Promise<{ default: React.Comp
 
 // Screens that show the Obsidian Blue scenery; screens with a board stay plain
 const SCENERY_MODES = new Set<GameMode>(['coach', 'profile_page', 'leaderboard', 'tournament', 'multiplayer', 'login', 'private_room']);
+// A refresh keeps the player on the same screen. Only screens that make sense to reopen
+// are remembered: not the login page, a game in progress, rooms or developer tools.
+const REMEMBERED_MODE_KEY = 'chess_last_screen';
+const REMEMBERED_MODES = new Set<GameMode>(['puzzle_practice', 'daily_puzzle', 'puzzle', 'analysis', 'multiplayer', 'tournament', 'leaderboard', 'profile_page', 'coach']);
+function rememberedMode(): GameMode {
+  try {
+    const saved = sessionStorage.getItem(REMEMBERED_MODE_KEY) as GameMode | null;
+    return saved && REMEMBERED_MODES.has(saved) ? saved : 'ai';
+  } catch {
+    return 'ai';
+  }
+}
 const AboutUsModal = lazyPreload(() => import('./components/AboutUsModal').then(m => ({ default: m.AboutUsModal })));
 const ProModal = lazyPreload(() => import('./components/ProModal').then(m => ({ default: m.ProModal })));
 const KeyboardShortcutsModal = lazyPreload(() => import('./components/KeyboardShortcutsModal').then(m => ({ default: m.KeyboardShortcutsModal })));
@@ -166,7 +178,13 @@ export default function App() {
     }
   }, [authProfile]);
 
-  const [activeMode, setActiveMode] = useState<GameMode>('ai');
+  const [activeMode, setActiveMode] = useState<GameMode>(rememberedMode);
+  useEffect(() => {
+    try {
+      if (REMEMBERED_MODES.has(activeMode)) sessionStorage.setItem(REMEMBERED_MODE_KEY, activeMode);
+      else sessionStorage.removeItem(REMEMBERED_MODE_KEY);
+    } catch { /* storage unavailable: refresh starts on the home screen */ }
+  }, [activeMode]);
   const [activeOnlineMatchId, setActiveOnlineMatchId] = useState<string | null>(null);
   const [isSpectatingOnlineMatch, setIsSpectatingOnlineMatch] = useState<boolean>(false);
 
