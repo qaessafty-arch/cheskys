@@ -56,3 +56,58 @@
   -webkit-text-fill-color: #222222 !important;
   color: #222222 !important;
 }
+
+/* The top bar is paper, but some of its labels were written for a dark bar: the account chip,
+   the rating caption and the Elo figure. Give each its own ink so it reads on paper. */
+:root[data-identity='collage'] header.glass-panel button[class*='bg-[var(--glass-bg)]'] {
+  background: #E4DACA !important;
+  border-color: #222222 !important;
+}
+:root[data-identity='collage'] header.glass-panel button[class*='bg-[var(--glass-bg)]'] :is(span, div) {
+  color: #222222 !important;
+}
+:root[data-identity='collage'] header.glass-panel [class*='text-[var(--text-muted)]'] {
+  color: #5C5246 !important;
+}
+:root[data-identity='collage'] header.glass-panel [class*='text-[var(--secondary-accent)]'] {
+  color: #9A3B24 !important;
+}
+/* The chrome wordmark is for dark bars; on this paper bar it prints in ink */
+:root[data-identity='collage'] .brand-wordmark {
+  background: none !important;
+  -webkit-text-fill-color: #222222 !important;
+  color: #222222 !important;
+  filter: none !important;
+}
+
+/* Accent text was tuned for dark panels (neon yellow, cyan, salmon). On paper each hue steps down
+   to an ink of the same family so it still reads. */
+:root[data-identity='collage'] :is(.glass-panel, .glass-card) [class*='text-yellow'],
+:root[data-identity='collage'] :is(.glass-panel, .glass-card) [class*='text-amber'] { color: #6B4B00 !important; }
+:root[data-identity='collage'] :is(.glass-panel, .glass-card) [class*='text-cyan'],
+:root[data-identity='collage'] :is(.glass-panel, .glass-card) [class*='text-teal'],
+:root[data-identity='collage'] :is(.glass-panel, .glass-card) [class*='text-sky'] { color: #0B5A66 !important; }
+:root[data-identity='collage'] :is(.glass-panel, .glass-card) [class*='text-emerald'],
+:root[data-identity='collage'] :is(.glass-panel, .glass-card) [class*='text-green'] { color: #1D6B3B !important; }
+:root[data-identity='collage'] :is(.glass-panel, .glass-card) [class*='text-red'],
+:root[data-identity='collage'] :is(.glass-panel, .glass-card) [class*='text-rose'],
+:root[data-identity='collage'] :is(.glass-panel, .glass-card) [class*='text-orange'],
+:root[data-identity='collage'] :is(.glass-panel, .glass-card) [class*='text-coral'] { color: #9A3B24 !important; }
+:root[data-identity='collage'] :is(.glass-panel, .glass-card) [class*='text-blue'],
+:root[data-identity='collage'] :is(.glass-panel, .glass-card) [class*='text-indigo'] { color: #23479A !important; }
+:root[data-identity='collage'] :is(.glass-panel, .glass-card) [class*='text-violet'],
+:root[data-identity='collage'] :is(.glass-panel, .glass-card) [class*='text-purple'] { color: #5A2E9A !important; }
+
+/* Dark glass chips inside a paper panel (the time-control tiles) become paper plates with ink edges,
+   and the hex gold used for their labels steps down to a readable ink. */
+:root[data-identity='collage'] :is(.glass-panel, .glass-card) [class*='bg-black/'] {
+  background-color: #E4DACA !important;
+  border-color: #222222 !important;
+}
+:root[data-identity='collage'] :is(.glass-panel, .glass-card) [class*='text-[#F5C453]'] { color: #6B4B00 !important; }
+
+/* Tinted status chips (green, blue, red over a faint fill) keep their hue but get an ink that reads on paper */
+:root[data-identity='collage'] [class*='bg-green-500/'][class*='text-green-'] { color: #1D6B3B !important; }
+:root[data-identity='collage'] [class*='bg-blue-500/'][class*='text-blue-'] { color: #23479A !important; }
+:root[data-identity='collage'] [class*='bg-red-500/'][class*='text-red-'] { color: #9A3B24 !important; }
+:root[data-identity='collage'] .text-\[\#F5C453\]:not(.dark-surface) { color: #6B4B00 !important; }
