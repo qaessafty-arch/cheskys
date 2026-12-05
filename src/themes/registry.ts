@@ -58,7 +58,7 @@ export const IDENTITIES: ThemeIdentity[] = [
     elevation: { sm: '2px 2px 0 rgba(0,0,0,0.35)', md: '4px 4px 0 rgba(0,0,0,0.38)', lg: '8px 8px 0 rgba(0,0,0,0.42)' },
     motion: { fast: 110, normal: 170, slow: 240, ease: 'cubic-bezier(0.3, 1.2, 0.4, 1)' },
     chess: { boardTheme: 'custom', pieceTheme: 'vintage',
-      markers: { last: 'rgba(230,90,61,0.42)', selected: 'rgba(211,173,82,0.55)', legal: 'rgba(34,34,34,0.50)', check: '#E65A3D' }
+      markers: { last: 'rgba(150,40,20,0.45)', selected: 'rgba(211,173,82,0.55)', legal: 'rgba(34,34,34,0.50)', check: '#8E1F10' }
     },
     swatches: ['#171719', '#F0E9DC', '#222222', '#E65A3D', '#D3AD52', '#536C9E'],
   },
@@ -86,7 +86,7 @@ export const IDENTITIES: ThemeIdentity[] = [
     elevation: { sm: '0 2px 4px rgba(98,88,74,0.14), inset 0 1px 0 rgba(255,255,255,0.9)', md: '0 6px 14px rgba(98,88,74,0.16), 0 2px 4px rgba(98,88,74,0.10), inset 0 1px 0 rgba(255,255,255,0.9)', lg: '0 16px 32px rgba(98,88,74,0.20), 0 4px 8px rgba(98,88,74,0.10), inset 0 1px 0 rgba(255,255,255,0.9)' },
     motion: { fast: 140, normal: 220, slow: 320, ease: 'cubic-bezier(0.34, 1.4, 0.5, 1)' },
     chess: { boardTheme: 'custom', pieceTheme: 'neo',
-      markers: { last: 'rgba(215,123,87,0.40)', selected: 'rgba(215,123,87,0.55)', legal: 'rgba(41,39,35,0.34)', check: '#C8473A' }
+      markers: { last: 'rgba(150,70,40,0.34)', selected: 'rgba(120,52,30,0.50)', legal: 'rgba(41,39,35,0.40)', check: '#8C2A20' }
     },
     swatches: ['#E9E5DF', '#F8F5F0', '#292723', '#D77B57', '#849C89', '#C9C2B6'],
   },
@@ -114,7 +114,7 @@ export const IDENTITIES: ThemeIdentity[] = [
     elevation: { sm: '0 2px 0 #070A10', md: '0 4px 0 #070A10', lg: '0 6px 0 #070A10' },
     motion: { fast: 80, normal: 120, slow: 160, ease: 'steps(4, end)' },
     chess: { boardTheme: 'custom', pieceTheme: 'pixel',
-      markers: { last: 'rgba(229,185,92,0.55)', selected: 'rgba(100,215,164,0.60)', legal: 'rgba(244,241,232,0.80)', check: '#E66A6A' }
+      markers: { last: 'rgba(176,112,16,0.62)', selected: 'rgba(16,20,29,0.55)', legal: 'rgba(16,20,29,0.62)', check: '#E66A6A' }
     },
     swatches: ['#10141D', '#1C2432', '#F4F1E8', '#64D7A4', '#E5B95C', '#E66A6A'],
   },
@@ -142,7 +142,7 @@ export const IDENTITIES: ThemeIdentity[] = [
     elevation: { sm: 'none', md: '0 1px 0 rgba(25,25,25,0.10)', lg: '0 18px 30px -18px rgba(25,25,25,0.30)' },
     motion: { fast: 140, normal: 200, slow: 280, ease: 'cubic-bezier(0.4, 0, 0.2, 1)' },
     chess: { boardTheme: 'custom', pieceTheme: 'classic',
-      markers: { last: 'rgba(138,51,44,0.26)', selected: 'rgba(138,51,44,0.42)', legal: 'rgba(25,25,25,0.36)', check: '#B3261E' }
+      markers: { last: 'rgba(138,51,44,0.26)', selected: 'rgba(138,51,44,0.42)', legal: 'rgba(25,25,25,0.40)', check: '#6E1410' }
     },
     swatches: ['#F0EEE9', '#FAF9F6', '#191919', '#77736C', '#8A332C', '#202020'],
   },
@@ -170,7 +170,7 @@ export const IDENTITIES: ThemeIdentity[] = [
     elevation: { sm: '0 1px 2px rgba(86,66,40,0.10)', md: '0 4px 12px rgba(86,66,40,0.12)', lg: '0 14px 30px rgba(86,66,40,0.16)' },
     motion: { fast: 150, normal: 240, slow: 340, ease: 'cubic-bezier(0.22, 0.8, 0.3, 1)' },
     chess: { boardTheme: 'custom', pieceTheme: 'vintage',
-      markers: { last: 'rgba(213,183,125,0.60)', selected: 'rgba(166,92,63,0.45)', legal: 'rgba(57,51,41,0.36)', check: '#B8442C' }
+      markers: { last: 'rgba(213,183,125,0.60)', selected: 'rgba(57,51,41,0.40)', legal: 'rgba(40,34,25,0.52)', check: '#7A2412' }
     },
     swatches: ['#F0E8DA', '#FAF4E9', '#393329', '#A65C3F', '#78836A', '#D5B77D'],
   },
@@ -198,7 +198,7 @@ export const IDENTITIES: ThemeIdentity[] = [
     elevation: { sm: '0 1px 0 rgba(255,255,255,0.04) inset', md: '0 8px 24px rgba(0,0,0,0.35)', lg: '0 18px 48px rgba(0,0,0,0.5), 0 0 0 1px rgba(75,220,197,0.10)' },
     motion: { fast: 140, normal: 220, slow: 320, ease: 'cubic-bezier(0.16, 1, 0.3, 1)' },
     chess: { boardTheme: 'custom', pieceTheme: 'obsidian',
-      markers: { last: 'rgba(75,220,197,0.30)', selected: 'rgba(145,119,232,0.55)', legal: 'rgba(75,220,197,0.85)', check: '#FF5C7A' }
+      markers: { last: 'rgba(75,220,197,0.55)', selected: 'rgba(145,119,232,0.55)', legal: 'rgba(242,245,252,0.88)', check: '#E0405F' }
     },
     swatches: ['#080D17', '#111B2B', '#F2F5FC', '#2878DB', '#4BDCC5', '#9177E8'],
   },

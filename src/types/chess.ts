@@ -376,6 +376,8 @@ export interface AppSettings {
   /** Set once these settings have moved onto the Obsidian Blue board and pieces. */
   brandMigrated?: number;
   uiThemeId?: string;
+  /** When the theme was last changed on any device (ms). The newest choice wins across devices. */
+  uiThemeAt?: number;
   customBackground?: CustomBackgroundConfig;
   pieceTheme: PieceThemeId;
   /** '3d' shows the Spatial Chess board in local games; '2d' (the default) is the competitive board. */
