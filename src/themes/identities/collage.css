@@ -8,6 +8,19 @@
   --ds-fill: rgba(34, 34, 34, 0.07);
   --ds-fill-hover: rgba(34, 34, 34, 0.12);
   --ds-accent-text: #9E3A22;
+  /* ...and so do the surfaces, because classes such as bg-[#111827] remap to these tokens */
+  --ds-bg: #E6DECF;
+  --ds-surface: #F0E9DC;
+  --ds-surface-2: #E8E0D0;
+  --ds-elevated: #F7F2E8;
+  --ds-raised: #F7F2E8;
+  --ds-panel: #F0E9DC;
+  --ds-material: #F0E9DC;
+  --ds-border-strong: rgba(34, 34, 34, 0.55);
+  --ds-control-border: rgba(34, 34, 34, 0.55);
+  --ds-accent-soft: rgba(230, 90, 61, 0.16);
+  --ds-text-disabled: #6F6A5E;
+  --ds-disabled-bg: rgba(34, 34, 34, 0.08);
   background: #F0E9DC !important;
   color: #222222;
   border: 2px solid #222222 !important;
@@ -35,4 +48,11 @@
   border: 3px solid #F0E9DC !important;
   box-shadow: 8px 8px 0 #E65A3D !important;
   border-radius: 2px !important;
+}
+
+/* Gradient-filled wordmarks are made for dark bars; on paper they wash out, so they print in ink */
+:root[data-identity='collage'] :is(.glass-panel, .glass-premium) [class*='bg-clip-text'] {
+  background-image: none !important;
+  -webkit-text-fill-color: #222222 !important;
+  color: #222222 !important;
 }

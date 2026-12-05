@@ -43,6 +43,7 @@ import {
   hexToRgba
 } from '../utils/themePresets';
 import { CustomThemeModal } from './CustomThemeModal';
+import { ThemeStudio } from './ThemeStudio';
 import { FeedbackModal } from './FeedbackModal';
 import { DeveloperSettingsModal } from './DeveloperSettingsModal';
 import { DatabaseView } from './DatabaseView';
@@ -321,6 +322,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             {/* TAB 1: UI THEMES */}
             {activeTab === 'themes' && (
               <div className="space-y-6 animate-in fade-in duration-150">
+                <ThemeStudio onApply={patch => { if (patch.uiThemeId) setActiveTheme(patch.uiThemeId); onUpdateSettings(patch); }} />
                 {/* Header with Custom Theme Creator trigger */}
                 <div className="flex items-center justify-between">
                   <div>

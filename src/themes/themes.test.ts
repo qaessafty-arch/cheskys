@@ -1,6 +1,7 @@
 // Run with: npx tsx src/themes/themes.test.ts
 import { IDENTITIES, IDENTITY_IDS, identityById } from './registry';
 import { identityVars } from './engine';
+import { PRESET_THEMES } from '../utils/themePresets';
 import { deriveTokens, MIN_TEXT } from '../utils/themeTokens';
 import { composite, contrast, parseColor } from '../utils/colorMath';
 import { builtinCatalog, loadCatalog, validateCatalog, mergeCatalog, CATALOG_CACHE_KEY, isOutdated } from './catalog';
@@ -21,7 +22,7 @@ const rgb = (c: string) => parseColor(c)!;
 const BRIEF: Record<string, [string, string]> = {
   minimalism: ['#F5F5F2', '#245DCE'], collage: ['#171719', '#E65A3D'], clay: ['#E9E5DF', '#D77B57'],
   pixel: ['#10141D', '#64D7A4'], editorial: ['#F0EEE9', '#8A332C'], bohemian: ['#F0E8DA', '#A65C3F'],
-  aurora: ['#080D17', '#2878DB'], handwritten: ['#F2EBDD', '#A64F3C'],
+  'aurora-night': ['#080D17', '#2878DB'], handwritten: ['#F2EBDD', '#A64F3C'],
 };
 
 (async () => {
@@ -29,6 +30,7 @@ const BRIEF: Record<string, [string, string]> = {
   check('eight identities', IDENTITIES.length === 8 && IDENTITY_IDS.length === 8);
   check('ids are unique', new Set(IDENTITY_IDS).size === 8);
   check('every identity has a stylesheet-scoped id lookup', IDENTITIES.every(i => identityById(i.id) === i));
+  check('no identity id collides with an existing preset id (the old preset would shadow it)', PRESET_THEMES.every(p => !IDENTITY_IDS.includes(p.id as any)));
   check('all built-in identities are free (nothing is paywalled)', IDENTITIES.every(i => i.availability === 'free'));
 
   for (const i of IDENTITIES) {
@@ -37,6 +39,7 @@ const BRIEF: Record<string, [string, string]> = {
     check(`${i.id}: accent comes from the brief (${accent})`, i.swatches.map(s => s.toUpperCase()).includes(accent.toUpperCase()));
 
     // ── Contrast through the existing token engine ──
+    check(`${i.id}: the colour set carries the identity's own id (the engine looks the identity up by it)`, i.ui.id === i.id);
     const d = deriveTokens(i.ui);
     check(`${i.id}: every contrast check passes`, d.checks.every(c => c.pass));
     check(`${i.id}: body text reads ${MIN_TEXT}:1 on the page`, d.checks.find(c => c.id === 'text-bg')!.ratio >= MIN_TEXT);
@@ -76,16 +79,16 @@ const BRIEF: Record<string, [string, string]> = {
 
   const okFetch = (body: unknown, status = 200) => (async () => ({ ok: status < 300, status, json: async () => body })) as unknown as typeof fetch;
   const store = memory();
-  const remote = { themes: [{ id: 'aurora', name: 'Aurora', version: 3, availability: 'pro', description: 'x' }] };
+  const remote = { themes: [{ id: 'aurora-night', name: 'Aurora', version: 3, availability: 'pro', description: 'x' }] };
   const r1 = await loadCatalog({ url: 'https://x/catalog.json', fetchImpl: okFetch(remote), storage: store });
   check('remote catalog is used when reachable', r1.source === 'remote');
-  check('server decides availability and version', r1.entries.find(e => e.id === 'aurora')!.availability === 'pro' && r1.entries.find(e => e.id === 'aurora')!.version === 3);
+  check('server decides availability and version', r1.entries.find(e => e.id === 'aurora-night')!.availability === 'pro' && r1.entries.find(e => e.id === 'aurora-night')!.version === 3);
   check('themes the server omits stay as shipped', r1.entries.find(e => e.id === 'clay')!.availability === 'free' && r1.entries.length === 8);
   check('a valid catalog is cached', !!store.getItem(CATALOG_CACHE_KEY));
 
   const offline = (async () => { throw new Error('offline'); }) as unknown as typeof fetch;
   const r2 = await loadCatalog({ url: 'https://x/catalog.json', fetchImpl: offline, storage: store });
-  check('offline: last valid catalog is kept', r2.source === 'cache' && r2.entries.find(e => e.id === 'aurora')!.availability === 'pro');
+  check('offline: last valid catalog is kept', r2.source === 'cache' && r2.entries.find(e => e.id === 'aurora-night')!.availability === 'pro');
   check('offline: error is reported, not hidden', r2.error === 'offline');
   const r3 = await loadCatalog({ url: 'https://x/catalog.json', fetchImpl: offline, storage: memory() });
   check('offline with no cache: built-in catalog', r3.source === 'builtin' && r3.entries.length === 8);
@@ -101,21 +104,21 @@ const BRIEF: Record<string, [string, string]> = {
   // ── Entitlements ──
   check('no backend configured: unavailable, never "verified"', (await fetchEntitlements({ url: undefined })).status === 'unavailable');
   check('signed out is reported as such', (await fetchEntitlements({ url: 'https://x/e', getToken: async () => null })).status === 'signed-out');
-  const ent = await fetchEntitlements({ url: 'https://x/e', getToken: async () => 'tok', fetchImpl: okFetch({ themes: ['aurora'] }) });
-  check('server-confirmed entitlement is verified', ent.status === 'verified' && ent.themes.includes('aurora'));
+  const ent = await fetchEntitlements({ url: 'https://x/e', getToken: async () => 'tok', fetchImpl: okFetch({ themes: ['aurora-night'] }) });
+  check('server-confirmed entitlement is verified', ent.status === 'verified' && ent.themes.includes('aurora-night'));
   check('a malformed entitlement answer grants nothing', (await fetchEntitlements({ url: 'https://x/e', getToken: async () => 't', fetchImpl: okFetch({ themes: [1] }) })).status === 'unavailable');
   check('a failed entitlement call grants nothing', (await fetchEntitlements({ url: 'https://x/e', getToken: async () => 't', fetchImpl: offline })).status === 'unavailable');
-  const pro = { id: 'aurora', availability: 'pro' as const }, free = { id: 'clay', availability: 'free' as const };
+  const pro = { id: 'aurora-night', availability: 'pro' as const }, free = { id: 'clay', availability: 'free' as const };
   check('free themes are always open', themeAccess(free, NO_ENTITLEMENTS) === 'open' && canApply('open'));
   check('pro theme without verification is unverifiable, not applied', themeAccess(pro, NO_ENTITLEMENTS) === 'unverifiable' && !canApply('unverifiable'));
   check('pro theme is owned only when the server says so', themeAccess(pro, ent) === 'owned' && themeAccess({ id: 'pixel', availability: 'pro' }, ent) === 'locked');
 
   // ── Cross-device persistence: newest choice wins ──
-  check('newer remote choice wins', resolveTheme({ id: 'clay', at: 100 }, { id: 'aurora', at: 200 }) === 'remote');
-  check('newer local choice wins', resolveTheme({ id: 'clay', at: 300 }, { id: 'aurora', at: 200 }) === 'local');
-  check('a tie keeps local (no flip from our own echo)', resolveTheme({ id: 'clay', at: 200 }, { id: 'aurora', at: 200 }) === 'local');
-  check('fresh device takes the account theme', resolveTheme({}, { id: 'aurora', at: 5 }) === 'remote');
-  check('an unstamped legacy account value does not override a stamped local choice', resolveTheme({ id: 'clay', at: 100 }, { id: 'aurora' }) === 'local');
+  check('newer remote choice wins', resolveTheme({ id: 'clay', at: 100 }, { id: 'aurora-night', at: 200 }) === 'remote');
+  check('newer local choice wins', resolveTheme({ id: 'clay', at: 300 }, { id: 'aurora-night', at: 200 }) === 'local');
+  check('a tie keeps local (no flip from our own echo)', resolveTheme({ id: 'clay', at: 200 }, { id: 'aurora-night', at: 200 }) === 'local');
+  check('fresh device takes the account theme', resolveTheme({}, { id: 'aurora-night', at: 5 }) === 'remote');
+  check('an unstamped legacy account value does not override a stamped local choice', resolveTheme({ id: 'clay', at: 100 }, { id: 'aurora-night' }) === 'local');
   check('no remote theme keeps local', resolveTheme({ id: 'clay', at: 1 }, {}) === 'local');
   check('a real change is stamped', stampThemeChange<{ uiThemeId?: string; uiThemeAt?: number }>({ uiThemeId: 'a' }, { uiThemeId: 'b' }, 42).uiThemeAt === 42);
   check('re-applying the same theme is not stamped', stampThemeChange<{ uiThemeId?: string; uiThemeAt?: number }>({ uiThemeId: 'a' }, { uiThemeId: 'a' }, 42).uiThemeAt === undefined);

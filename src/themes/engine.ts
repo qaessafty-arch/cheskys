@@ -18,7 +18,7 @@ const STYLESHEETS: Record<IdentityId, () => Promise<unknown>> = {
   pixel: () => import('./identities/pixel.css'),
   editorial: () => import('./identities/editorial.css'),
   bohemian: () => import('./identities/bohemian.css'),
-  aurora: () => import('./identities/aurora.css'),
+  'aurora-night': () => import('./identities/aurora.css'),
   handwritten: () => import('./identities/handwritten.css'),
 };
 

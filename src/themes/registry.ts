@@ -175,11 +175,11 @@ export const IDENTITIES: ThemeIdentity[] = [
     swatches: ['#F0E8DA', '#FAF4E9', '#393329', '#A65C3F', '#78836A', '#D5B77D'],
   },
   {
-    id: 'aurora', version: 1, name: 'Aurora', tagline: 'Atmospheric, luminous',
+    id: 'aurora-night', version: 1, name: 'Aurora', tagline: 'Atmospheric, luminous',
     description: 'Deep night sky with restrained light: electric blue, cyan and violet used as signals, not decoration.',
     availability: 'free', mode: 'dark',
     ui: {
-      id: 'aurora', name: 'Aurora', description: 'Atmospheric, futuristic, luminous and immersive.', category: 'dark',
+      id: 'aurora-night', name: 'Aurora', description: 'Atmospheric, futuristic, luminous and immersive.', category: 'dark',
       colors: {
         primary: '#4BDCC5', primaryHover: '#6FE6D3', secondary: '#9177E8', accentGlow: 'rgba(75,220,197,0.22)',
         appBg: '#080D17', mesh1: 'rgba(40,120,219,0.12)', mesh2: 'rgba(145,119,232,0.08)', mesh3: 'rgba(75,220,197,0.05)',
