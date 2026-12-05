@@ -17,6 +17,9 @@ async function open(b, { vp, touch = false, settings = {}, reduced = false } = {
   await p.goto(URL, { waitUntil: 'load' });
   await p.waitForSelector(CANVAS, { timeout: 30000 });
   await p.waitForTimeout(2500);
+  // phones start with the controls folded; open them so the tests can reach the buttons
+  const show = p.getByRole('button', { name: 'Show controls' });
+  if (await show.isVisible().catch(() => false)) await show.click();
   return { ctx, p, errs };
 }
 // dz aims at a point inside the square; empty destination squares are aimed at their far side, the part a pawn in front does not hide

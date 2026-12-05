@@ -319,6 +319,8 @@ export const SpatialBoard: React.FC<SpatialBoardProps> = ({
   const [gfxLost, setGfxLost] = useState(false);
   const [view, setView] = useState<CameraView>('player');
   const [isFs, setIsFs] = useState(false);
+  // Controls start folded on small screens so the board gets the room; the player can open them any time.
+  const [panelOpen, setPanelOpen] = useState(() => !(typeof window !== 'undefined' && window.matchMedia?.('(max-width: 639px)').matches));
   const [liveLevel, setLiveLevel] = useState<QualityLevel>('high');
   const propsRef = useRef({ game, disabled, onMove, selected, isFlipped, effectsOn, qualitySetting });
   propsRef.current = { game, disabled, onMove, selected, isFlipped, effectsOn, qualitySetting };
@@ -1025,7 +1027,19 @@ export const SpatialBoard: React.FC<SpatialBoardProps> = ({
       </div>
       <p id="spatial-keys" className="sr-only">{t('board.spatialKeys', 'Arrow keys turn the view, plus and minus zoom, 0 resets, 1 to 5 choose a view.')}</p>
       <div role="status" aria-live="polite" className="sr-only">{status}</div>
-      <div className="mt-3 flex flex-col gap-3">
+      <div className="mt-3 flex items-center justify-between gap-2">
+        <span className="text-[12px] text-[var(--ds-text-3,rgba(255,255,255,0.5))]">{t('board.controls', 'Board controls')}</span>
+        <button
+          type="button"
+          onClick={() => setPanelOpen(o => !o)}
+          aria-expanded={panelOpen}
+          aria-controls="spatial-controls"
+          className={CHIP}
+        >
+          {panelOpen ? t('board.hideControls', 'Hide controls') : t('board.showControls', 'Show controls')}
+        </button>
+      </div>
+      <div id="spatial-controls" className={`mt-3 flex-col gap-3 ${panelOpen ? 'flex' : 'hidden'}`}>
         <ControlGroup label={t('board.view', 'View')}>
           <Segmented
             label={t('board.view', 'View')}
