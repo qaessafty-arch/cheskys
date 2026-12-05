@@ -25,6 +25,8 @@
   color: #222222;
   border: 2px solid #222222 !important;
   box-shadow: var(--ds-shadow-lg) !important;
+}
+:root[data-identity='collage'] :is(.glass-premium, .glass-panel, .glass-card, .glass-interactive, .glass-frost, .glass-platform, .room-glass-card, .obsidian-panel, .pf-card):not(.fixed, .absolute, .sticky) {
   position: relative;
 }
 :root[data-identity='collage'] :is(.glass-premium, .glass-panel, .glass-card, .glass-interactive, .glass-frost, .glass-platform, .room-glass-card, .obsidian-panel, .pf-card)::after {

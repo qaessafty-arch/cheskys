@@ -6,6 +6,11 @@
 :root[data-identity='handwritten'] :is(.glass-premium, .glass-panel, .glass-card, .glass-interactive, .glass-frost, .glass-platform, .room-glass-card, .obsidian-panel, .pf-card) {
   border: 1px solid var(--ds-border) !important;
   box-shadow: var(--ds-shadow) !important;
+}
+/* The margin line is positioned against the panel, but only panels that are in the flow get
+   position: relative. A fixed or sticky panel (the navigation drawer) must keep its own position,
+   or it stops being pinned to the viewport and its scroll area never gets a height. */
+:root[data-identity='handwritten'] :is(.glass-premium, .glass-panel, .glass-card, .glass-interactive, .glass-frost, .glass-platform, .room-glass-card, .obsidian-panel, .pf-card):not(.fixed, .absolute, .sticky) {
   position: relative;
 }
 :root[data-identity='handwritten'] :is(.glass-premium, .glass-panel, .glass-card, .glass-interactive, .glass-frost, .glass-platform, .room-glass-card, .obsidian-panel, .pf-card)::before {

@@ -2,6 +2,8 @@
 :root[data-identity='bohemian'] :is(.glass-premium, .glass-panel, .glass-card, .glass-interactive, .glass-frost, .glass-platform, .room-glass-card, .obsidian-panel, .pf-card) {
   border: 1px solid var(--ds-border) !important;
   box-shadow: var(--ds-shadow) !important;
+}
+:root[data-identity='bohemian'] :is(.glass-premium, .glass-panel, .glass-card, .glass-interactive, .glass-frost, .glass-platform, .room-glass-card, .obsidian-panel, .pf-card):not(.fixed, .absolute, .sticky) {
   position: relative;
 }
 :root[data-identity='bohemian'] :is(.glass-premium, .glass-panel, .glass-card, .glass-interactive, .glass-frost, .glass-platform, .room-glass-card, .obsidian-panel, .pf-card)::before {
