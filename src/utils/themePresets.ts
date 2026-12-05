@@ -2,6 +2,8 @@ import { UITheme } from '../types/theme';
 import { CustomBackgroundConfig } from '../types/chess';
 import { applyTokens, deriveTokens } from './themeTokens';
 import { ensureContrast, mix, parseColor, readableOn, toHex } from './colorMath';
+import { applyIdentityLayer } from '../themes/engine';
+import { IDENTITIES } from '../themes/registry';
 
 export const PRESET_THEMES: UITheme[] = [
   {
@@ -786,6 +788,9 @@ export function applyThemeToDOM(theme: UITheme, background: CustomBackgroundConf
   } else {
     root.style.removeProperty('--app-bg-image');
   }
+
+  // Typography, shape, elevation and motion of the eight art-directed identities (no-op for other themes)
+  applyIdentityLayer(theme.id);
 }
 
 export const LOCAL_STORAGE_KEY_CUSTOM_BG = 'chesskys_custom_bg';
@@ -955,7 +960,7 @@ export function getActiveTheme(): UITheme {
   const activeId = getActiveThemeId();
   const custom = getSavedCustomThemes().find(t => t.id === activeId);
   if (custom) return custom;
-  const preset = PRESET_THEMES.find(t => t.id === activeId);
+  const preset = PRESET_THEMES.find(t => t.id === activeId) ?? IDENTITIES.find(i => i.id === activeId)?.ui;
   return preset || PRESET_THEMES[0];
 }
 

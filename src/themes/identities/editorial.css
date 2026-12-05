@@ -1,0 +1,28 @@
+/* Editorial: a luxury magazine. Hairline rules, a heavy top rule, serif headlines. */
+:root[data-identity='editorial'] :is(.glass-premium, .glass-panel, .glass-card, .glass-interactive, .glass-frost, .glass-platform, .room-glass-card, .obsidian-panel, .pf-card) {
+  border: 0 !important;
+  border-top: 2px solid var(--ds-text) !important;
+  border-bottom: 1px solid var(--ds-border) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+:root[data-identity='editorial'] :is(h1, h2) {
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  line-height: 1.05;
+}
+:root[data-identity='editorial'] h3 { font-weight: 700; letter-spacing: -0.005em; }
+:root[data-identity='editorial'] :is(.uppercase, .tracking-widest, .tracking-wider) {
+  font-size: 0.72em;
+  letter-spacing: 0.16em !important;
+  font-weight: 600;
+}
+:root[data-identity='editorial'] :is(.tabular-nums, .font-mono, [class*='font-mono']) {
+  font-family: var(--ds-font-mono);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+:root[data-identity='editorial'] #chess-board-container {
+  border: 1px solid var(--ds-text) !important;
+  border-radius: 0 !important;
+  box-shadow: 10px 10px 0 -6px var(--ds-border-strong, rgba(25, 25, 25, 0.25)) !important;
+}

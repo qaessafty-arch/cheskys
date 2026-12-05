@@ -86,6 +86,13 @@ const BOARD_THEMES: { id: BoardThemeId; name: string; lightBg: string; darkBg: s
 
 const PIECE_THEMES: { id: PieceThemeId; name: string; tag: string; desc: string; icon: string }[] = [
   {
+    id: 'pixel',
+    name: '▦ Pixel Art',
+    tag: 'RETRO',
+    desc: 'Twelve-pixel pieces with hard edges: cream with an ink outline against navy with a gold one',
+    icon: '▦'
+  },
+  {
     id: 'obsidian',
     name: '♞ Obsidian Blue',
     tag: 'CHESKYS',

@@ -1,0 +1,16 @@
+/* Aurora: a deep night sky. Light is used as a signal, not as decoration. Nothing here animates. */
+:root[data-identity='aurora'] :is(.glass-premium, .glass-panel, .glass-card, .glass-interactive, .glass-frost, .glass-platform, .room-glass-card, .obsidian-panel, .pf-card) {
+  border: 1px solid var(--ds-border) !important;
+  background-image: linear-gradient(180deg, rgba(75, 220, 197, 0.045), rgba(145, 119, 232, 0.03) 60%, transparent) !important;
+  box-shadow: var(--ds-shadow) !important;
+}
+:root[data-identity='aurora'] :is(.glass-premium, .glass-panel, .glass-card, .glass-interactive, .glass-frost, .glass-platform, .room-glass-card, .obsidian-panel, .pf-card):is(:hover, :focus-within) { border-color: rgba(75, 220, 197, 0.38) !important; }
+:root[data-identity='aurora'] :is(h1, h2, h3) { letter-spacing: -0.015em; font-weight: 600; }
+:root[data-identity='aurora'] #chess-board-container {
+  border: 1px solid rgba(75, 220, 197, 0.35) !important;
+  box-shadow: 0 0 0 1px rgba(40, 120, 219, 0.35), 0 24px 60px -12px rgba(0, 0, 0, 0.8), 0 0 48px -12px rgba(75, 220, 197, 0.28) !important;
+}
+/* Legal moves and the selected square read as light */
+:root[data-identity='aurora'] #chess-board-container [class*='rounded-full'] {
+  box-shadow: 0 0 10px 1px var(--ds-board-legal);
+}

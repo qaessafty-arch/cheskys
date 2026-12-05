@@ -1,5 +1,6 @@
 import React from 'react';
 import { PieceType, PieceColor, PieceThemeId } from '../types/chess';
+import { PixelPiece } from '../themes/PixelPiece';
 
 interface ChessPieceProps {
   type: PieceType;
@@ -19,6 +20,7 @@ export const ChessPiece = React.memo<ChessPieceProps>(({
   const isWhite = color === 'w';
 
   const getPieceContent = () => {
+    if (theme === 'pixel') return <PixelPiece type={type} color={color} className={className} />;
     // --- Theme 1: ☀️ Peshmerga Royal (Kurdish) ---
     if (theme === 'peshmerga') {
     const mainBody = isWhite ? '#FDFCF7' : '#1E2818';
