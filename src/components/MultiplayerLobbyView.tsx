@@ -208,7 +208,7 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
     const player: OnlineMatchPlayer = {
       uid,
       displayName: profile?.displayName || user?.displayName || 'Peshmerga Warrior',
-      username: profile?.username || 'peshmerga',
+      username: profile?.username || '',
       elo: Number(profile?.elo) || 1200,
       respectPoints: profile?.respectPoints != null && !Number.isNaN(Number(profile.respectPoints)) ? Number(profile.respectPoints) : 100,
       honorRank: profile?.honorRank || 'Peshmerga Tactician',

@@ -8,7 +8,8 @@ import { doc, getDoc, serverTimestamp, writeBatch } from 'firebase/firestore';
 import { db } from '../utils/firebase';
 import { normalizeUsername, usernameProblem } from '../utils/username';
 
-export type UsernameCheck = 'free' | 'yours' | 'taken' | 'invalid' | 'error';
+/** 'off': the database refuses to read claims, i.e. the username rules are not published. */
+export type UsernameCheck = 'free' | 'yours' | 'taken' | 'invalid' | 'off' | 'error';
 
 const claimRef = (name: string) => doc(db, 'usernames', name);
 
@@ -20,8 +21,21 @@ export async function checkUsername(input: string, myUid?: string, privileged = 
     const snap = await getDoc(claimRef(name));
     if (!snap.exists()) return 'free';
     return snap.data()?.uid === myUid ? 'yours' : 'taken';
-  } catch {
-    return 'error';
+  } catch (e: any) {
+    return e?.code === 'permission-denied' ? 'off' : 'error';
+  }
+}
+
+/**
+ * Whether the server accepts usernames at all (one read). Every signed-in player may
+ * read a claim, so a refusal means the rules are missing; anything else counts as on.
+ */
+export async function usernamesAvailable(): Promise<boolean> {
+  try {
+    await getDoc(claimRef('cheskys'));
+    return true;
+  } catch (e: any) {
+    return e?.code !== 'permission-denied';
   }
 }
 
@@ -87,10 +101,13 @@ export async function claimUsername(uid: string, input: string, previous?: strin
 export async function adoptLegacyUsername(uid: string, current: string | undefined, privileged = false): Promise<string | null> {
   if (!current) return null;
   const name = normalizeUsername(current);
-  if (name !== current || usernameProblem(name, { privileged })) return null;
+  // An old name the new rules don't allow: ask for a new one, once that can be saved.
+  if (name !== current || usernameProblem(name, { privileged })) return (await usernamesAvailable()) ? null : current;
   const state = await checkUsername(name, uid, privileged);
   if (state === 'yours') return name;
-  if (state !== 'free') return state === 'error' ? name : null; // can't tell: leave it alone
+  // Can't tell (offline, or usernames not switched on yet): leave the name alone.
+  if (state === 'error' || state === 'off') return name;
+  if (state !== 'free') return null;
   try {
     const batch = writeBatch(db);
     batch.set(claimRef(name), { uid, createdAt: serverTimestamp() });
