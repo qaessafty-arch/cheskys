@@ -130,6 +130,13 @@ export function pieceParts(type: string): PiecePart[] {
         body(horseHead()),
         // cheek, ears and mane give the head volume beyond the flat extrusion
         body(ball(0.12, 0.27, 0.68, 0, 1.15, 0.95, 1.05)),
+        // muzzle and chin, so the face is a snout and not a flat cut
+        body(ball(0.092, 0.372, 0.705, 0, 1.35, 0.95, 0.92)),
+        body(ball(0.058, 0.318, 0.612, 0, 1.25, 0.9, 0.95)),
+        // brow and a fuller, rounder neck and chest in front of and behind the flat profile
+        body(ball(0.1, 0.2, 0.86, 0, 1.2, 1, 1.15)),
+        body(ball(0.17, -0.02, 0.58, 0, 0.85, 1.55, 1.0)),
+        body(ball(0.19, 0.1, 0.33, 0, 1.05, 1.1, 1.0)),
       ];
       for (const s of [-1, 1]) {
         const ear = new THREE.ConeGeometry(0.045, 0.16, 16);

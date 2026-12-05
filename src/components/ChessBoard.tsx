@@ -286,7 +286,13 @@ const THEME_STYLES: Record<
     lightText: 'text-[var(--board-dark,#769656)]',
     darkText: 'text-[var(--board-light,#eeeed2)]',
     border: 'border-[var(--board-border,#4a6333)]',
-    glow: 'shadow-[0_0_30px_var(--accent-glow,rgba(59,130,246,0.35))]'
+    glow: 'shadow-[0_0_30px_var(--accent-glow,rgba(59,130,246,0.35))]',
+    // Feedback colours come from the active theme's tokens, so each identity can set its own
+    lastMove: 'bg-[var(--ds-board-last,rgba(234,179,8,0.2))]',
+    selected: 'bg-[var(--ds-board-selected,rgba(250,204,21,0.45))] ring-2 ring-inset ring-[var(--ds-accent,#facc15)]',
+    check: 'bg-[var(--ds-board-check,#e11d48)]/70',
+    marker: 'bg-[var(--ds-board-legal,rgba(15,23,42,0.35))]',
+    captureRing: 'border-[var(--ds-board-legal,rgba(15,23,42,0.45))]'
   }
 };
 

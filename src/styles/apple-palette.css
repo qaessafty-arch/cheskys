@@ -2,7 +2,7 @@
  * Remaps the hard-coded colour utilities used in src/ onto the theme's semantic
  * tokens (--ds-*, derived and contrast-checked by src/utils/themeTokens.ts),
  * so any theme renders through the same rules.
- * 771 utilities scanned, 4 skipped (unsupported variants).
+ * 772 utilities scanned, 4 skipped (unsupported variants).
  */
 
 /* ---- dark ---- */
@@ -990,6 +990,7 @@
 [data-ui-style='apple'][data-color-mode='dark'] .border-\[\#10B981\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='dark'] .border-emerald-400:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='dark'] .border-emerald-400\/60:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
+[data-ui-style='apple'][data-color-mode='dark'] .border-emerald-400\/70:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='dark'] .border-emerald-400\/75:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
   border-color: color-mix(in srgb, var(--ds-c-mint) 60%, transparent);
 }
@@ -2458,6 +2459,7 @@
 
 [data-ui-style='apple'][data-color-mode='light'] .border-\[\#10B981\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='light'] .border-emerald-400:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
+[data-ui-style='apple'][data-color-mode='light'] .border-emerald-400\/70:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='light'] .border-emerald-400\/75:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
   border-color: color-mix(in srgb, var(--ds-c-mint) 70%, transparent);
 }

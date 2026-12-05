@@ -61,6 +61,7 @@ export const UsernamePicker: React.FC<Props> = ({ onDone, onSkip, saveLabel = 'S
   else if (state === 'yours') { hint = <span className="inline-flex items-center gap-1"><Check className="w-3 h-3" /> @{name} is already yours</span>; tone = 'text-emerald-400'; }
   else if (state === 'taken') { hint = <span className="inline-flex items-center gap-1"><X className="w-3 h-3" /> @{name} is taken. Try another.</span>; tone = 'text-rose-400'; }
   else if (state === 'invalid') { hint = 'That name is not allowed.'; tone = 'text-amber-300'; }
+  else if (state === 'off') { hint = 'Usernames are not switched on yet. Please try again later.'; tone = 'text-amber-300'; }
 
   return (
     <form onSubmit={save} className="space-y-2" noValidate>
@@ -102,7 +103,7 @@ export const UsernamePicker: React.FC<Props> = ({ onDone, onSkip, saveLabel = 'S
 export function suggestionFrom(source: string): string {
   const s = normalizeUsername(source)
     .normalize('NFKD').replace(/[̀-ͯ]/g, '')
-    .replace(/[\s-]+/g, '_').replace(/[^a-z0-9_.]/g, '')
+    .replace(/[\s-]+/g, '_').replace(/[^a-z0-9_.]/g, '').replace(/_{2,}/g, '_')
     .replace(/\.{2,}/g, '.').replace(/^[._]+|[._]+$/g, '')
     .slice(0, USERNAME_MAX);
   return s.length >= 3 ? s : '';

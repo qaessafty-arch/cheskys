@@ -11,7 +11,7 @@
  * The scene renders only when something changes (a move, a selection, the
  * camera), so an idle board costs nothing.
  */
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -24,7 +24,12 @@ import { buildRoom, Room, RoomKind, RoomMood, ROOM_KINDS } from './SpatialRoom';
 import type { CameraPreset } from './room/kit';
 import { BoardLook, boardLook, mixHex } from '../utils/boardPalette';
 import { glyphTexture, marbleTexture, sunTexture, woodTexture } from './spatialTextures';
-import { PiecePart, pieceParts } from './spatialPieces';
+import { pieceParts } from './spatialPieces';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { ContactShadows, MergedPiece, mergePiece } from './spatial/pieceMesh';
+import { occupancyFromBoard, planTransition, Occupancy } from './spatial/movePlan';
+import { CAMERA_VIEWS, CameraView, LIMITS, Pose, presetPose } from './spatial/cameraPresets';
+import { AdaptiveQuality, PROFILES, QualityLevel, QualitySetting, QUALITY_LEVELS, resolveLevel } from './spatial/quality';
 
 interface SpatialBoardProps {
   game: Chess;
@@ -98,30 +103,36 @@ function buildBoard(look: BoardLook): BoardBuild {
   };
   const mats: [THREE.MeshPhysicalMaterial, THREE.MeshPhysicalMaterial] = [squareMaterial(look.light, 3), squareMaterial(look.dark, 9)];
 
-  const base = new THREE.BoxGeometry(1, 0.1, 1);
-  const squares: THREE.Mesh[] = [];
+  // 64 squares welded into two meshes (light, dark): two draw calls instead of sixty-four.
+  // Each keeps its own slice of the grain and a softly rounded edge that catches the light.
+  const base = new RoundedBoxGeometry(0.996, 0.1, 0.996, 2, 0.014);
+  const lightGeos: THREE.BufferGeometry[] = [];
+  const darkGeos: THREE.BufferGeometry[] = [];
   let n = 0;
   for (let f = 0; f < 8; f++) {
     for (let r = 1; r <= 8; r++) {
       const sq = `${FILES[f]}${r}`;
       const isLight = (f + r) % 2 === 0; // a1 is dark, h1 is light
-      // Each square shows a different part of the grain
-      const geo = own(base.clone());
+      const geo = base.clone();
       const uv = geo.attributes.uv as THREE.BufferAttribute;
       const ox = ((n * 0.37) % 1) * 0.5;
       const oy = ((n * 0.61) % 1) * 0.5;
       for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 0.5 + ox, uv.getY(i) * 0.5 + oy);
       n++;
-      const mesh = new THREE.Mesh(geo, isLight ? mats[0] : mats[1]);
       const [x, z] = squareToXZ(sq);
-      mesh.position.set(x, -0.05, z);
-      mesh.receiveShadow = true;
-      mesh.userData.square = sq;
-      group.add(mesh);
-      squares.push(mesh);
+      geo.translate(x, -0.05, z);
+      (isLight ? lightGeos : darkGeos).push(geo);
     }
   }
   base.dispose();
+  for (const [list, mat] of [[lightGeos, mats[0]], [darkGeos, mats[1]]] as const) {
+    const merged = own(mergeGeometries(list, false)!);
+    list.forEach(g => g.dispose());
+    const mesh = new THREE.Mesh(merged, mat);
+    mesh.receiveShadow = true;
+    group.add(mesh);
+  }
+  const squares: THREE.Mesh[] = [];
 
   // Frame: a raised border and a solid body under the squares
   let frameMap: THREE.Texture | null = null;
@@ -143,35 +154,49 @@ function buildBoard(look: BoardLook): BoardBuild {
   const inlay = new THREE.Mesh(own(ring(8.12, 8.02, 0, 0, 0.03, 0.016)), inlayMat);
   group.add(inlay);
 
-  // Coordinates on all four sides, upright from either player's seat
-  const labelColor = look.inlay;
-  const glyph = (text: string) => own(glyphTexture(text, labelColor));
-  const labelGeo = own(new THREE.PlaneGeometry(0.34, 0.34));
-  const label = (text: string, x: number, z: number, flip: boolean) => {
-    const m = new THREE.Mesh(labelGeo, own(new THREE.MeshBasicMaterial({ map: glyph(text), transparent: true, depthWrite: false })));
-    m.rotation.x = -Math.PI / 2;
-    if (flip) m.rotation.z = Math.PI;
-    m.position.set(x, 0.026, z);
-    group.add(m);
+  // Coordinates on all four sides, upright from either player's seat, drawn once into one texture
+  const LABEL_SIZE = 9.5, ATLAS = 2048, K = ATLAS / LABEL_SIZE;
+  const atlas = document.createElement('canvas');
+  atlas.width = atlas.height = ATLAS;
+  const actx = atlas.getContext('2d')!;
+  actx.fillStyle = look.inlay;
+  actx.font = `600 ${Math.round(0.223 * K)}px "Space Grotesk", Inter, system-ui, sans-serif`;
+  actx.textAlign = 'center';
+  actx.textBaseline = 'middle';
+  const put = (text: string, x: number, z: number, flip: boolean) => {
+    actx.save();
+    actx.translate((x + LABEL_SIZE / 2) * K, (z + LABEL_SIZE / 2) * K);
+    if (flip) actx.rotate(Math.PI);
+    actx.fillText(text, 0, 0.02 * K);
+    actx.restore();
   };
   for (let i = 0; i < 8; i++) {
     const [fx] = squareToXZ(`${FILES[i]}1`);
     const [, rz] = squareToXZ(`a${i + 1}`);
-    label(FILES[i].toUpperCase(), fx, 4.36, false);
-    label(FILES[i].toUpperCase(), fx, -4.36, true);
-    label(String(i + 1), -4.36, rz, false);
-    label(String(i + 1), 4.36, rz, true);
+    put(FILES[i].toUpperCase(), fx, 4.36, false);
+    put(FILES[i].toUpperCase(), fx, -4.36, true);
+    put(String(i + 1), -4.36, rz, false);
+    put(String(i + 1), 4.36, rz, true);
   }
   if (look.emblem === 'sun') {
-    const sun = new THREE.Mesh(own(new THREE.PlaneGeometry(0.56, 0.56)), own(new THREE.MeshBasicMaterial({ map: own(sunTexture(look.inlay)), transparent: true, depthWrite: false })));
-    sun.rotation.x = -Math.PI / 2;
-    sun.position.set(0, 0.026, 4.36);
-    group.add(sun);
-    const sun2 = sun.clone();
-    sun2.rotation.z = Math.PI;
-    sun2.position.set(0, 0.026, -4.36);
-    group.add(sun2);
+    const sunTex = own(sunTexture(look.inlay));
+    const img = sunTex.image as HTMLCanvasElement;
+    const sz = 0.56 * K;
+    for (const flip of [false, true]) {
+      actx.save();
+      actx.translate((LABEL_SIZE / 2) * K, (LABEL_SIZE / 2 + (flip ? -4.36 : 4.36)) * K);
+      if (flip) actx.rotate(Math.PI);
+      actx.drawImage(img, -sz / 2, -sz / 2, sz, sz);
+      actx.restore();
+    }
   }
+  const atlasTex = own(new THREE.CanvasTexture(atlas));
+  atlasTex.colorSpace = THREE.SRGBColorSpace;
+  atlasTex.anisotropy = 8;
+  const labels = new THREE.Mesh(own(new THREE.PlaneGeometry(LABEL_SIZE, LABEL_SIZE)), own(new THREE.MeshBasicMaterial({ map: atlasTex, transparent: true, depthWrite: false })));
+  labels.rotation.x = -Math.PI / 2;
+  labels.position.y = 0.026;
+  group.add(labels);
 
   return { group, squares, dispose: () => disposables.forEach(d => d.dispose()) };
 }
@@ -187,22 +212,38 @@ const PIECE_SCALE = 0.88;
  * Component
  * ------------------------------------------------------------------ */
 
+type Anim = {
+  mesh: THREE.Object3D; from: THREE.Vector3; to: THREE.Vector3; start: number; duration: number; lift: number;
+  kind: 'slide' | 'out' | 'in'; done?: () => void;
+};
+type Pulse = { mesh: THREE.Mesh; start: number; duration: number };
+
 interface SceneRefs {
   renderer: THREE.WebGLRenderer;
   scene: THREE.Scene;
   camera: THREE.PerspectiveCamera;
   controls: OrbitControls;
   board: BoardBuild | null;
+  /** Pieces by the square the engine says they are on. */
   pieces: Map<string, THREE.Group>;
+  /** Every piece mesh still in the scene, including ones fading out. */
+  live: Set<THREE.Object3D>;
   overlays: THREE.Group;
-  materials: { w: THREE.Material; b: THREE.Material; wAccent: THREE.Material; bAccent: THREE.Material; felt: THREE.Material };
-  geometries: Map<string, PiecePart[]>;
+  contact: ContactShadows;
+  materials: { w: THREE.Material; b: THREE.Material; wTrim: THREE.Material; bTrim: THREE.Material };
+  merged: Map<string, MergedPiece>;
   key: THREE.DirectionalLight;
   cameraPreset: CameraPreset;
   /** The room's ceiling parts, hidden while the camera is above them. */
   overhead: Room['overhead'] | null;
   invalidate: () => void;
-  animations: { mesh: THREE.Object3D; from: THREE.Vector3; to: THREE.Vector3; start: number; duration: number; lift: number; remove?: boolean }[];
+  animations: Anim[];
+  pulses: Pulse[];
+  flyTo: (pose: Pose, instant?: boolean) => void;
+  applyLevel: (level: QualityLevel) => void;
+  level: QualityLevel;
+  cancelDrag?: () => void;
+  room?: Room | null;
 }
 
 const DEFAULT_CAMERA: CameraPreset = { y: 8.6, z: 16.2, targetY: 1.8 };
@@ -213,6 +254,25 @@ const ROOM_LABEL_KEYS: Record<RoomKind, [string, string]> = {
   terrace: ['board.roomTerrace', 'Terrace'],
   studio: ['board.roomStudio', 'Studio'],
 };
+
+const VIEW_LABELS: Record<CameraView, [string, string]> = {
+  player: ['board.viewPlayer', 'Your side'],
+  opponent: ['board.viewOpponent', 'Opponent'],
+  top: ['board.viewTop', 'Top'],
+  side: ['board.viewSide', 'Side'],
+  close: ['board.viewClose', 'Close'],
+};
+
+const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
+const easeOut = (t: number) => 1 - (1 - t) ** 3;
+const slideMs = (from: THREE.Vector3, to: THREE.Vector3) => Math.min(560, 190 + 85 * Math.hypot(to.x - from.x, to.z - from.z));
+
+const readReduced = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+const deviceHints = () => ({
+  coarsePointer: window.matchMedia?.('(pointer: coarse)').matches ?? false,
+  deviceMemory: (navigator as unknown as { deviceMemory?: number }).deviceMemory,
+  cores: navigator.hardwareConcurrency,
+});
 
 export const SpatialBoard: React.FC<SpatialBoardProps> = ({
   game,
@@ -229,21 +289,39 @@ export const SpatialBoard: React.FC<SpatialBoardProps> = ({
   const { settings, updateSettings } = useSettings();
   const roomKind: RoomKind = settings.spatialRoom && ROOM_KINDS.includes(settings.spatialRoom) ? settings.spatialRoom : 'library';
   const lightPref = settings.spatialLight ?? 'auto';
-  const readAppMode = () => (document.documentElement.getAttribute('data-color-mode') === 'light' ? 'light' : 'dark');
-  const [appMode, setAppMode] = useState<'light' | 'dark'>(readAppMode);
+  const qualitySetting: QualitySetting = settings.spatialQuality ?? 'auto';
+  const effectsOn = settings.spatialEffects !== false;
+
+  // The room belongs to the 3D scene, not to the app theme. "Auto" light follows the app's own
+  // light/dark switch, but not the eight identities: while one is active Auto means Night, and
+  // the studio backdrop keeps the colour it has with the default board. An explicit Day or Night is always honoured.
+  const readAppState = () => {
+    const root = document.documentElement;
+    const identity = root.hasAttribute('data-identity');
+    return { mode: (!identity && root.getAttribute('data-color-mode') === 'light' ? 'light' : 'dark') as 'light' | 'dark', identity };
+  };
+  const [appState, setAppState] = useState(readAppState);
   useEffect(() => {
-    const observer = new MutationObserver(() => setAppMode(readAppMode()));
-    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-color-mode'] });
+    const observer = new MutationObserver(() => setAppState(prev => { const n = readAppState(); return n.mode === prev.mode && n.identity === prev.identity ? prev : n; }));
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-color-mode', 'data-identity'] });
     return () => observer.disconnect();
   }, []);
-  const mood: RoomMood = lightPref === 'auto' ? (appMode === 'light' ? 'day' : 'night') : lightPref;
+  const mood: RoomMood = lightPref === 'auto' ? (appState.mode === 'light' ? 'day' : 'night') : lightPref;
   const look = React.useMemo(() => boardLook(boardTheme), [boardTheme]);
+  // With an identity active the studio keeps the tint it has with the app's default board, whatever board the identity brings
+  const studioTint = appState.identity ? boardLook('obsidian-blue').dark : look.dark;
+
+  const rootRef = useRef<HTMLDivElement>(null);
   const hostRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<SceneRefs | null>(null);
   const [selected, setSelected] = useState<Square | null>(null);
   const [ready, setReady] = useState(false);
-  const propsRef = useRef({ game, disabled, onMove, selected });
-  propsRef.current = { game, disabled, onMove, selected };
+  const [gfxLost, setGfxLost] = useState(false);
+  const [view, setView] = useState<CameraView>('player');
+  const [isFs, setIsFs] = useState(false);
+  const [liveLevel, setLiveLevel] = useState<QualityLevel>('high');
+  const propsRef = useRef({ game, disabled, onMove, selected, isFlipped, effectsOn, qualitySetting });
+  propsRef.current = { game, disabled, onMove, selected, isFlipped, effectsOn, qualitySetting };
   const fen = game.fen();
 
   // Scene setup, once
@@ -257,11 +335,11 @@ export const SpatialBoard: React.FC<SpatialBoardProps> = ({
       onUnsupported?.();
       return;
     }
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    const hints = deviceHints();
+    let level = resolveLevel(propsRef.current.qualitySetting, hints);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 0.9;
-    renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.domElement.style.display = 'block';
     renderer.domElement.style.touchAction = 'none';
@@ -279,18 +357,19 @@ export const SpatialBoard: React.FC<SpatialBoardProps> = ({
     controls.enableDamping = true;
     controls.dampingFactor = 0.08;
     controls.rotateSpeed = 0.6;
-    controls.minDistance = 10;
-    controls.maxDistance = 21;
-    controls.minPolarAngle = 0.25;
-    controls.maxPolarAngle = 1.25;
+    controls.minDistance = LIMITS.minDistance;
+    controls.maxDistance = LIMITS.maxDistance;
+    controls.minPolarAngle = LIMITS.minPolar;
+    controls.maxPolarAngle = LIMITS.maxPolar;
     controls.target.set(0, 1.8, 0);
+    // One finger turns the view (or drags a piece), two fingers pinch to zoom and twist to turn
+    controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_ROTATE };
 
     // Cinematic studio light: soft key with shadows, cool fill, warm rim
     scene.add(new THREE.HemisphereLight('#ffffff', '#3a3530', 0.3));
     const key = new THREE.DirectionalLight('#fff5e8', 1.7);
     key.position.set(5, 11, 6);
     key.castShadow = true;
-    key.shadow.mapSize.set(1024, 1024);
     key.shadow.camera.left = -6;
     key.shadow.camera.right = 6;
     key.shadow.camera.top = 6;
@@ -307,28 +386,58 @@ export const SpatialBoard: React.FC<SpatialBoardProps> = ({
 
     const overlays = new THREE.Group();
     scene.add(overlays);
+    const contact = new ContactShadows(40, 0.5);
+    scene.add(contact.mesh);
+    // the square under a dragged piece
+    const hoverTile = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.3, depthWrite: false }));
+    hoverTile.rotation.x = -Math.PI / 2;
+    hoverTile.position.y = 0.006;
+    hoverTile.visible = false;
+    scene.add(hoverTile);
 
     const materials = {
       // ivory and ebony: lacquered, with a soft sheen
       w: new THREE.MeshPhysicalMaterial({ color: '#efe6d3', roughness: 0.34, metalness: 0, clearcoat: 0.7, clearcoatRoughness: 0.16 }),
       b: new THREE.MeshPhysicalMaterial({ color: '#1b1918', roughness: 0.26, metalness: 0.08, clearcoat: 1, clearcoatRoughness: 0.08 }),
-      wAccent: new THREE.MeshStandardMaterial({ color: '#3a3128', roughness: 0.5 }),
-      bAccent: new THREE.MeshStandardMaterial({ color: '#d2c5a4', roughness: 0.35, metalness: 0.6 }),
-      felt: new THREE.MeshStandardMaterial({ color: '#2a241e', roughness: 1 }),
+      // trim carries its own colours per vertex (inlays and the felt underside)
+      wTrim: new THREE.MeshStandardMaterial({ color: '#ffffff', vertexColors: true, roughness: 0.5 }),
+      bTrim: new THREE.MeshStandardMaterial({ color: '#ffffff', vertexColors: true, roughness: 0.35, metalness: 0.6 }),
     };
 
     let needsRender = true;
+    let gfxOut = false;
+    const applyLevel = (next: QualityLevel) => {
+      level = next;
+      refs.level = next;
+      const prof = PROFILES[next];
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, prof.dprCap));
+      const shadows = prof.shadowMap > 0;
+      if (renderer.shadowMap.enabled !== shadows) {
+        renderer.shadowMap.enabled = shadows;
+        scene.traverse(o => { const m = (o as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined; (Array.isArray(m) ? m : m ? [m] : []).forEach(x => { x.needsUpdate = true; }); });
+      }
+      key.castShadow = shadows;
+      if (shadows && key.shadow.mapSize.x !== prof.shadowMap) {
+        key.shadow.mapSize.set(prof.shadowMap, prof.shadowMap);
+        key.shadow.map?.dispose();
+        key.shadow.map = null;
+      }
+      contact.mesh.visible = prof.contactShadows;
+      resize();
+      setLiveLevel(next);
+    };
     const refs: SceneRefs = {
-      renderer, scene, camera, controls, board: null, overlays, materials, key, cameraPreset: DEFAULT_CAMERA, overhead: null,
-      pieces: new Map(), geometries: new Map(), animations: [],
+      renderer, scene, camera, controls, board: null, overlays, contact, materials, key, cameraPreset: DEFAULT_CAMERA, overhead: null,
+      pieces: new Map(), live: new Set(), merged: new Map(), animations: [], pulses: [], level,
       invalidate: () => { needsRender = true; },
+      flyTo: () => {}, applyLevel,
     };
     sceneRef.current = refs;
     controls.addEventListener('change', refs.invalidate);
 
-    const resize = () => {
-      const w = host.clientWidth;
-      const h = host.clientHeight;
+    function resize() {
+      const w = host!.clientWidth;
+      const h = host!.clientHeight;
       if (!w || !h) return;
       renderer.setSize(w, h, false);
       renderer.domElement.style.width = `${w}px`;
@@ -336,54 +445,242 @@ export const SpatialBoard: React.FC<SpatialBoardProps> = ({
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       needsRender = true;
-    };
+    }
     const ro = new ResizeObserver(resize);
     ro.observe(host);
-    resize();
 
-    // Tap or click picks a square; a drag rotates the camera instead
+    // ---- camera moves: a short eased flight, cancelled the moment the player touches the view
+    let tween: { fp: THREE.Vector3; tp: THREE.Vector3; ft: THREE.Vector3; tt: THREE.Vector3; start: number; dur: number } | null = null;
+    refs.flyTo = (pose, instant) => {
+      const tp = new THREE.Vector3(...pose.position), tt = new THREE.Vector3(...pose.target);
+      if (instant || readReduced()) {
+        tween = null;
+        camera.position.copy(tp);
+        controls.target.copy(tt);
+        controls.update();
+        needsRender = true;
+        return;
+      }
+      tween = { fp: camera.position.clone(), tp, ft: controls.target.clone(), tt, start: performance.now(), dur: 520 };
+    };
+    const cancelTween = () => { tween = null; };
+    controls.addEventListener('start', cancelTween);
+
+    // ---- picking: pieces first, then the board plane, whichever the ray reaches first
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
-    let downAt: { x: number; y: number } | null = null;
-    const onPointerDown = (e: PointerEvent) => { downAt = { x: e.clientX, y: e.clientY }; };
-    const onPointerUp = (e: PointerEvent) => {
-      if (!downAt) return;
-      const moved = Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y);
-      downAt = null;
-      if (moved > 6) return;
+    const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+    const planePoint = new THREE.Vector3();
+    const setRay = (e: PointerEvent) => {
       const rect = renderer.domElement.getBoundingClientRect();
       pointer.set(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
       raycaster.setFromCamera(pointer, camera);
-      const targets: THREE.Object3D[] = [...(refs.board?.squares ?? []), ...[...refs.pieces.values()]];
-      const hit = raycaster.intersectObjects(targets, true)[0];
-      let obj: THREE.Object3D | null = hit?.object ?? null;
-      while (obj && !obj.userData.square) obj = obj.parent;
-      handlePick((obj?.userData.square as Square | undefined) ?? null);
     };
-    renderer.domElement.addEventListener('pointerdown', onPointerDown);
+    const squareAtPlane = (): { sq: Square; x: number; z: number } | null => {
+      if (!raycaster.ray.intersectPlane(plane, planePoint)) return null;
+      const f = Math.floor(planePoint.x + 4), r = Math.floor(-planePoint.z + 4);
+      if (f < 0 || f > 7 || r < 0 || r > 7) return null;
+      return { sq: `${FILES[f]}${r + 1}` as Square, x: planePoint.x, z: planePoint.z };
+    };
+    const pick = (e: PointerEvent): Square | null => {
+      setRay(e);
+      const hit = raycaster.intersectObjects([...refs.pieces.values()], true)[0];
+      const ground = raycaster.ray.intersectPlane(plane, planePoint) ? raycaster.ray.origin.distanceTo(planePoint) : Infinity;
+      if (hit && hit.distance <= ground + 0.05) {
+        let obj: THREE.Object3D | null = hit.object;
+        while (obj && !obj.userData.square) obj = obj.parent;
+        if (obj) return obj.userData.square as Square;
+      }
+      return squareAtPlane()?.sq ?? null;
+    };
+
+    // ---- tap to move, or drag a piece. The engine decides legality; this only reports squares.
+    type Drag = { sq: Square; mesh: THREE.Group; id: number; x: number; y: number; active: boolean };
+    let drag: Drag | null = null;
+    let tapFrom: { x: number; y: number } | null = null;
+    const returnHome = (mesh: THREE.Object3D, sq: string) => {
+      const [x, z] = squareToXZ(sq);
+      const to = new THREE.Vector3(x, 0, z);
+      refs.animations = refs.animations.filter(a => a.mesh !== mesh);
+      refs.animations.push({ mesh, from: mesh.position.clone(), to, start: performance.now(), duration: readReduced() ? 1 : 200, lift: 0, kind: 'slide' });
+      needsRender = true;
+    };
+    const endDrag = () => {
+      hoverTile.visible = false;
+      controls.enabled = true;
+      drag = null;
+    };
+    const onPointerDown = (e: PointerEvent) => {
+      if (gfxOut) return;
+      tapFrom = { x: e.clientX, y: e.clientY };
+      const { game: g, disabled: off } = propsRef.current;
+      if (off || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      const sq = pick(e);
+      const mesh = sq ? refs.pieces.get(sq) : undefined;
+      if (sq && mesh && mesh.userData.color === g.turn()) {
+        controls.enabled = false; // this finger belongs to the piece, not the camera
+        drag = { sq, mesh, id: e.pointerId, x: e.clientX, y: e.clientY, active: false };
+        try { renderer.domElement.setPointerCapture(e.pointerId); } catch {}
+      }
+    };
+    const onPointerMove = (e: PointerEvent) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      if (!drag.active) {
+        if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 7) return;
+        drag.active = true;
+        if (propsRef.current.selected !== drag.sq) handlePick(drag.sq);
+        refs.animations = refs.animations.filter(a => a.mesh !== drag!.mesh);
+      }
+      setRay(e);
+      const hit = squareAtPlane();
+      const px = hit ? hit.x : planePoint.x, pz = hit ? hit.z : planePoint.z;
+      drag.mesh.position.set(Math.max(-4.3, Math.min(4.3, px)), 0.55, Math.max(-4.3, Math.min(4.3, pz)));
+      if (hit) { const [hx, hz] = squareToXZ(hit.sq); hoverTile.position.set(hx, 0.006, hz); hoverTile.visible = true; } else hoverTile.visible = false;
+      needsRender = true;
+    };
+    const finish = (e: PointerEvent, cancelled: boolean) => {
+      if (drag && e.pointerId === drag.id) {
+        const d = drag;
+        try { renderer.domElement.releasePointerCapture(d.id); } catch {}
+        endDrag();
+        if (!d.active) { if (!cancelled) handlePick(d.sq); tapFrom = null; return; }
+        tapFrom = null;
+        setRay(e);
+        const to = cancelled ? null : squareAtPlane()?.sq ?? null;
+        const { game: g, onMove: move } = propsRef.current;
+        const legal = to && to !== d.sq && (g.moves({ square: d.sq, verbose: true }) as Move[]).some(m => m.to === to);
+        if (legal && to) {
+          const before = g.fen();
+          setSelected(null);
+          move(d.sq, to);
+          // a promotion choice (or a refused move) leaves the position unchanged: put the piece back
+          setTimeout(() => { if (propsRef.current.game.fen() === before && d.mesh.parent) returnHome(d.mesh, d.sq); }, 260);
+        } else {
+          returnHome(d.mesh, d.sq);
+        }
+        return;
+      }
+      if (!tapFrom || cancelled) { tapFrom = null; return; }
+      const moved = Math.hypot(e.clientX - tapFrom.x, e.clientY - tapFrom.y);
+      tapFrom = null;
+      if (moved > 6) return;
+      handlePick(pick(e));
+    };
+    const onPointerUp = (e: PointerEvent) => finish(e, false);
+    const onPointerCancel = (e: PointerEvent) => finish(e, true);
+    // capture phase, so the camera controls see `enabled = false` before they start turning
+    renderer.domElement.addEventListener('pointerdown', onPointerDown, true);
+    renderer.domElement.addEventListener('pointermove', onPointerMove);
     renderer.domElement.addEventListener('pointerup', onPointerUp);
+    renderer.domElement.addEventListener('pointercancel', onPointerCancel);
+    refs.cancelDrag = () => { if (drag) { returnHome(drag.mesh, drag.sq); endDrag(); } };
+
+    // ---- WebGL context loss: say so, keep the game, redraw when the browser gives the context back
+    const onLost = (e: Event) => { e.preventDefault(); gfxOut = true; setGfxLost(true); };
+    const onRestored = () => { gfxOut = false; setGfxLost(false); applyLevel(level); needsRender = true; };
+    renderer.domElement.addEventListener('webglcontextlost', onLost);
+    renderer.domElement.addEventListener('webglcontextrestored', onRestored);
 
     let visible = true;
     const io = new IntersectionObserver(entries => { visible = entries.some(en => en.isIntersecting); if (visible) needsRender = true; });
     io.observe(host);
 
+    // quality: start from the device, and in Auto step down only if frames are slow while redrawing
+    const adaptive = new AdaptiveQuality(level);
+    let lastRenderAt = 0;
+    applyLevel(level);
+    resize();
+
+    // read-only hooks for tests and profiling (no behaviour attached)
+    (window as unknown as { __spatial?: unknown }).__spatial = {
+      info: renderer.info,
+      get level() { return level; },
+      get camera() { return camera.position.toArray(); },
+      get target() { return controls.target.toArray(); },
+      get lost() { return gfxOut; },
+      /** A fingerprint of the room layer (backdrop, fog, light, every object), for the background-preservation test. */
+      get roomSignature() {
+        const r = refs.room;
+        if (!r) return '';
+        const f = (n: number) => n.toFixed(3);
+        const parts: string[] = [
+          `bg:${(scene.background as THREE.Color | null)?.getHexString()}`,
+          `fog:${scene.fog ? (scene.fog as THREE.Fog).color.getHexString() + f((scene.fog as THREE.Fog).near) + f((scene.fog as THREE.Fog).far) : 'none'}`,
+          `exp:${f(renderer.toneMappingExposure)}`,
+          `key:${key.color.getHexString()}${f(key.intensity)}`,
+          `env:${f(scene.environmentIntensity)}`,
+        ];
+        r.group.traverse(o => {
+          const m = o as THREE.Mesh;
+          let line = `${o.type}|${f(o.position.x)},${f(o.position.y)},${f(o.position.z)}|${f(o.scale.x)},${f(o.scale.y)},${f(o.scale.z)}|${f(o.rotation.x)},${f(o.rotation.y)},${f(o.rotation.z)}|${o.visible}`;
+          if (m.isMesh) {
+            const mat = Array.isArray(m.material) ? m.material[0] : m.material;
+            line += `|${m.geometry.attributes.position.count}|${(mat as THREE.MeshStandardMaterial).color?.getHexString?.() ?? ''}|${f((mat as THREE.MeshStandardMaterial).roughness ?? 0)}`;
+          }
+          parts.push(line);
+        });
+        let h = 5381;
+        const text = parts.join('\n');
+        for (let i = 0; i < text.length; i++) h = ((h << 5) + h + text.charCodeAt(i)) | 0;
+        return `${parts.length}:${h >>> 0}`;
+      },
+      get pieceCount() { return refs.pieces.size; },
+      get squares() { return [...refs.pieces.keys()].sort(); },
+      get animating() { return refs.animations.length; },
+      project: (sq: string, height = 0.3, dz = 0) => {
+        const [x, z] = squareToXZ(sq);
+        const v = new THREE.Vector3(x, height, z + dz).project(camera);
+        const r = renderer.domElement.getBoundingClientRect();
+        return { x: r.left + ((v.x + 1) / 2) * r.width, y: r.top + ((1 - v.y) / 2) * r.height };
+      },
+    };
+
+    const tmp = new THREE.Vector3();
     let raf = 0;
     const loop = (now: number) => {
       raf = requestAnimationFrame(loop);
-      if (!visible) return;
+      if (!visible || gfxOut) return;
+      if (tween) {
+        const t = Math.min(1, (now - tween.start) / tween.dur);
+        const e = easeInOut(t);
+        camera.position.lerpVectors(tween.fp, tween.tp, e);
+        controls.target.lerpVectors(tween.ft, tween.tt, e);
+        if (t >= 1) tween = null;
+        needsRender = true;
+      }
       const moving = controls.update();
+      let pieceMoved = false;
       if (refs.animations.length) {
         needsRender = true;
+        pieceMoved = true;
         refs.animations = refs.animations.filter(a => {
           const t = Math.min(1, (now - a.start) / a.duration);
-          const ease = t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
-          a.mesh.position.lerpVectors(a.from, a.to, ease);
-          a.mesh.position.y = a.from.y + Math.sin(Math.PI * t) * a.lift;
-          if (a.remove) a.mesh.scale.setScalar(PIECE_SCALE * (1 - ease));
-          if (t >= 1 && a.remove) a.mesh.removeFromParent();
+          if (a.kind === 'in') {
+            a.mesh.scale.setScalar(PIECE_SCALE * easeOut(t));
+          } else {
+            const ease = easeInOut(t);
+            tmp.lerpVectors(a.from, a.to, ease);
+            a.mesh.position.set(tmp.x, tmp.y + Math.sin(Math.PI * t) * a.lift, tmp.z);
+            if (a.kind === 'out') a.mesh.scale.setScalar(PIECE_SCALE * (1 - ease));
+          }
+          if (t >= 1) {
+            if (a.kind === 'out') { a.mesh.removeFromParent(); refs.live.delete(a.mesh); }
+            a.done?.();
+          }
           return t < 1;
         });
       }
+      if (refs.pulses.length) {
+        needsRender = true;
+        refs.pulses = refs.pulses.filter(p => {
+          const t = Math.min(1, (now - p.start) / p.duration);
+          p.mesh.scale.setScalar(1 + easeOut(t) * 1.5);
+          (p.mesh.material as THREE.MeshBasicMaterial).opacity = 0.7 * (1 - t);
+          if (t >= 1) { p.mesh.removeFromParent(); p.mesh.geometry.dispose(); (p.mesh.material as THREE.Material).dispose(); }
+          return t < 1;
+        });
+      }
+      if (pieceMoved || drag?.active) contact.sync(refs.live);
       if (needsRender || moving) {
         for (const oh of refs.overhead ?? []) {
           let inWay = camera.position.y > oh.y;
@@ -398,28 +695,43 @@ export const SpatialBoard: React.FC<SpatialBoardProps> = ({
         }
         renderer.render(scene, camera);
         needsRender = false;
-      }
+        if (propsRef.current.qualitySetting === 'auto') {
+          if (lastRenderAt) { const drop = adaptive.push(now - lastRenderAt); if (drop) applyLevel(drop); }
+          lastRenderAt = now;
+        }
+      } else lastRenderAt = 0;
     };
     raf = requestAnimationFrame(loop);
     setReady(true);
 
     return () => {
       cancelAnimationFrame(raf);
+      delete (window as unknown as { __spatial?: unknown }).__spatial;
       refs.board?.dispose();
       Object.values(refs.materials).forEach(m => m.dispose());
+      contact.dispose();
+      hoverTile.geometry.dispose();
+      (hoverTile.material as THREE.Material).dispose();
       ro.disconnect();
       io.disconnect();
-      renderer.domElement.removeEventListener('pointerdown', onPointerDown);
+      renderer.domElement.removeEventListener('pointerdown', onPointerDown, true);
+      renderer.domElement.removeEventListener('pointermove', onPointerMove);
       renderer.domElement.removeEventListener('pointerup', onPointerUp);
+      renderer.domElement.removeEventListener('pointercancel', onPointerCancel);
+      renderer.domElement.removeEventListener('webglcontextlost', onLost);
+      renderer.domElement.removeEventListener('webglcontextrestored', onRestored);
+      controls.removeEventListener('start', cancelTween);
       controls.dispose();
       scene.traverse(o => {
         const mesh = o as THREE.Mesh;
+        if (mesh === contact.mesh) return;
         mesh.geometry?.dispose();
         const mat = mesh.material as THREE.Material | THREE.Material[] | undefined;
         if (Array.isArray(mat)) mat.forEach(m => m.dispose());
         else mat?.dispose();
       });
-      refs.geometries.forEach(list => list.forEach(part => part.geo.dispose()));
+      refs.merged.forEach(m => { m.body.dispose(); m.trim.dispose(); });
+      refs.pulses.forEach(p => { p.mesh.geometry.dispose(); (p.mesh.material as THREE.Material).dispose(); });
       envTexture.dispose();
       pmrem.dispose();
       renderer.dispose();
@@ -445,6 +757,14 @@ export const SpatialBoard: React.FC<SpatialBoardProps> = ({
     setSelected(piece && piece.color === g.turn() && sel !== sq ? sq : null);
   };
 
+  // Quality follows the setting
+  useEffect(() => {
+    const refs = sceneRef.current;
+    if (!refs) return;
+    refs.applyLevel(resolveLevel(qualitySetting, deviceHints()));
+    refs.invalidate();
+  }, [qualitySetting, ready]);
+
   // The board is rebuilt in the chosen theme's material, frame and colours
   useEffect(() => {
     const refs = sceneRef.current;
@@ -464,7 +784,7 @@ export const SpatialBoard: React.FC<SpatialBoardProps> = ({
   useEffect(() => {
     const refs = sceneRef.current;
     if (!refs) return;
-    const room: Room = buildRoom(roomKind, mood, { tint: look.dark });
+    const room: Room = buildRoom(roomKind, mood, { tint: studioTint });
     refs.scene.add(room.group);
     refs.scene.fog = room.fog;
     refs.scene.background = room.background;
@@ -474,45 +794,87 @@ export const SpatialBoard: React.FC<SpatialBoardProps> = ({
     refs.scene.environmentIntensity = room.lighting.env;
     refs.cameraPreset = room.camera ?? DEFAULT_CAMERA;
     refs.overhead = room.overhead ?? null;
+    refs.room = room;
     refs.invalidate();
     return () => {
       refs.scene.remove(room.group);
       refs.overhead = null;
+      if (refs.room === room) refs.room = null;
       room.dispose();
     };
-    // the studio backdrop takes the theme's colour; the other rooms ignore it
+    // the studio backdrop takes the board theme's colour (not an app identity's); the other rooms ignore it
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [roomKind, mood, roomKind === 'studio' ? look.dark : '', ready]);
+  }, [roomKind, mood, roomKind === 'studio' ? studioTint ?? '' : '', ready]);
 
   // Camera faces the side at the bottom of the 2D board
   useEffect(() => {
     const refs = sceneRef.current;
     if (!refs) return;
     // High enough to see every piece, low enough to see the room behind the board
-    const { y, z, targetY } = refs.cameraPreset;
-    refs.camera.position.set(0, y, isFlipped ? -z : z);
-    refs.controls.target.set(0, targetY, 0);
-    refs.controls.update();
+    refs.flyTo(presetPose('player', refs.cameraPreset, isFlipped), true);
+    setView('player');
     refs.invalidate();
   }, [isFlipped, roomKind, ready]);
 
-  // Pieces: animate the last move, then make the board match the position
+  const goView = useCallback((v: CameraView) => {
+    const refs = sceneRef.current;
+    if (!refs) return;
+    refs.flyTo(presetPose(v, refs.cameraPreset, propsRef.current.isFlipped));
+    setView(v);
+    refs.invalidate();
+  }, []);
+
+  // Keyboard: arrows turn and tilt the view, + and - zoom, 0 or R resets, 1 to 5 pick a view
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    const refs = sceneRef.current;
+    if (!refs || e.target !== e.currentTarget) return;
+    const { camera, controls } = refs;
+    const off = camera.position.clone().sub(controls.target);
+    const sph = new THREE.Spherical().setFromVector3(off);
+    let handled = true;
+    switch (e.key) {
+      case 'ArrowLeft': sph.theta -= 0.15; break;
+      case 'ArrowRight': sph.theta += 0.15; break;
+      case 'ArrowUp': sph.phi = Math.max(LIMITS.minPolar, sph.phi - 0.08); break;
+      case 'ArrowDown': sph.phi = Math.min(LIMITS.maxPolar, sph.phi + 0.08); break;
+      case '+': case '=': sph.radius = Math.max(LIMITS.minDistance, sph.radius - 1); break;
+      case '-': case '_': sph.radius = Math.min(LIMITS.maxDistance, sph.radius + 1); break;
+      case '0': case 'r': case 'R': goView('player'); return;
+      default: {
+        const n = Number(e.key);
+        if (n >= 1 && n <= CAMERA_VIEWS.length) { goView(CAMERA_VIEWS[n - 1]); return; }
+        handled = false;
+      }
+    }
+    if (!handled) return;
+    e.preventDefault();
+    camera.position.copy(controls.target).add(off.setFromSpherical(sph));
+    controls.update();
+    refs.invalidate();
+  };
+
+  // Pieces: the position is the engine's; the board only animates the difference
   useEffect(() => {
     const refs = sceneRef.current;
     if (!refs) return;
-    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    refs.cancelDrag?.();
+    const reduceMotion = readReduced();
+    const fx = propsRef.current.effectsOn && !reduceMotion;
 
     const makePiece = (type: string, color: 'w' | 'b', sq: string) => {
-      const key = type;
-      if (!refs.geometries.has(key)) refs.geometries.set(key, pieceParts(type));
-      const group = new THREE.Group();
-      for (const { geo, slot } of refs.geometries.get(key)!) {
-        const material = slot === 'felt' ? refs.materials.felt : slot === 'accent' ? (color === 'w' ? refs.materials.wAccent : refs.materials.bAccent) : refs.materials[color];
-        const mesh = new THREE.Mesh(geo, material);
-        mesh.castShadow = true;
-        mesh.receiveShadow = true;
-        group.add(mesh);
+      const mk = `${type}${color}`;
+      if (!refs.merged.has(mk)) {
+        const accent = new THREE.Color(color === 'w' ? '#3a3128' : '#d2c5a4');
+        refs.merged.set(mk, mergePiece(pieceParts(type), { accent, felt: new THREE.Color('#2a241e') }));
       }
+      const m = refs.merged.get(mk)!;
+      const group = new THREE.Group();
+      const body = new THREE.Mesh(m.body, refs.materials[color]);
+      body.castShadow = true;
+      body.receiveShadow = true;
+      const trim = new THREE.Mesh(m.trim, color === 'w' ? refs.materials.wTrim : refs.materials.bTrim);
+      trim.receiveShadow = true;
+      group.add(body, trim);
       // Knights turn three-quarters toward the opponent so their profile reads from either side
       if (type === 'n') group.rotation.y = color === 'w' ? Math.PI / 4 : Math.PI + Math.PI / 4;
       group.scale.setScalar(PIECE_SCALE);
@@ -520,65 +882,69 @@ export const SpatialBoard: React.FC<SpatialBoardProps> = ({
       group.position.set(x, 0, z);
       group.userData = { square: sq, type, color };
       refs.scene.add(group);
+      refs.live.add(group);
       return group;
     };
-
-    const desired = new Map<string, { type: string; color: 'w' | 'b' }>();
-    for (const row of game.board()) for (const cell of row) if (cell) desired.set(cell.square, { type: cell.type, color: cell.color });
-
-    const animate = (mesh: THREE.Object3D, toSq: string, remove = false) => {
+    const drop = (mesh: THREE.Object3D) => { mesh.removeFromParent(); refs.live.delete(mesh); refs.animations = refs.animations.filter(a => a.mesh !== mesh); };
+    const move = (mesh: THREE.Object3D, toSq: string, done?: () => void) => {
       const [x, z] = squareToXZ(toSq);
       const to = new THREE.Vector3(x, 0, z);
-      if (reduceMotion) {
-        if (remove) mesh.removeFromParent();
-        else mesh.position.copy(to);
-        return;
-      }
-      refs.animations.push({ mesh, from: mesh.position.clone(), to: remove ? mesh.position.clone() : to, start: performance.now(), duration: remove ? 220 : 320, lift: remove ? 0 : 0.35, remove });
+      mesh.userData.square = toSq;
+      refs.animations = refs.animations.filter(a => a.mesh !== mesh);
+      refs.animations.push({ mesh, from: mesh.position.clone(), to, start: performance.now(), duration: slideMs(mesh.position, to), lift: mesh.userData.type === 'n' ? 0.45 : 0.12, kind: 'slide', done });
+    };
+    const pulse = (sq: string) => {
+      const mesh = new THREE.Mesh(new THREE.RingGeometry(0.3, 0.38, 40), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.7, depthWrite: false }));
+      const [x, z] = squareToXZ(sq);
+      mesh.rotation.x = -Math.PI / 2;
+      mesh.position.set(x, 0.008, z);
+      refs.scene.add(mesh);
+      refs.pulses.push({ mesh, start: performance.now(), duration: 420 });
     };
 
-    // The piece that moved slides (with a small lift) to its new square
-    if (lastMove && refs.pieces.has(lastMove.from) && desired.has(lastMove.to) && !desired.has(lastMove.from)) {
-      const mover = refs.pieces.get(lastMove.from)!;
-      const target = desired.get(lastMove.to)!;
-      if (mover.userData.color === target.color) {
-        const captured = refs.pieces.get(lastMove.to);
-        if (captured && captured !== mover) animate(captured, lastMove.to, true);
-        refs.pieces.delete(lastMove.from);
-        refs.pieces.set(lastMove.to, mover);
-        mover.userData.square = lastMove.to;
-        animate(mover, lastMove.to);
-        // Castling: the rook comes along
-        if (target.type === 'k' && Math.abs(FILES.indexOf(lastMove.from[0]) - FILES.indexOf(lastMove.to[0])) === 2) {
-          const rank = lastMove.to[1];
-          const [rookFrom, rookTo] = lastMove.to[0] === 'g' ? [`h${rank}`, `f${rank}`] : [`a${rank}`, `d${rank}`];
-          const rook = refs.pieces.get(rookFrom);
-          if (rook) {
-            refs.pieces.delete(rookFrom);
-            refs.pieces.set(rookTo, rook);
-            rook.userData.square = rookTo;
-            animate(rook, rookTo);
-          }
-        }
+    const next: Occupancy = occupancyFromBoard(game.board() as never);
+    const prev: Occupancy = new Map();
+    for (const [sq, mesh] of refs.pieces) prev.set(sq, { type: mesh.userData.type, color: mesh.userData.color });
+    const plan = planTransition(prev, next);
+
+    if (!plan.snap && !reduceMotion) {
+      const moving = plan.slides.map(s => ({ ...s, mesh: refs.pieces.get(s.from)! }));
+      for (const s of moving) refs.pieces.delete(s.from);
+      for (const sq of plan.captures) {
+        const mesh = refs.pieces.get(sq);
+        if (!mesh) continue;
+        refs.pieces.delete(sq);
+        refs.animations.push({ mesh, from: mesh.position.clone(), to: mesh.position.clone(), start: performance.now(), duration: 240, lift: 0, kind: 'out' });
+        if (fx) pulse(sq);
+      }
+      for (const s of moving) { refs.pieces.set(s.to, s.mesh); move(s.mesh, s.to); }
+      for (const pr of plan.promotions) {
+        const pawn = refs.pieces.get(pr.from);
+        if (!pawn) continue;
+        refs.pieces.delete(pr.from);
+        const want = next.get(pr.to)!;
+        const queen = makePiece(want.type, want.color, pr.to);
+        queen.visible = false;
+        refs.pieces.set(pr.to, queen);
+        move(pawn, pr.to, () => { drop(pawn); queen.visible = true; refs.invalidate(); });
+      }
+      for (const sq of plan.appears) {
+        const want = next.get(sq)!;
+        const mesh = makePiece(want.type, want.color, sq);
+        mesh.scale.setScalar(0.001);
+        refs.pieces.set(sq, mesh);
+        refs.animations.push({ mesh, from: mesh.position.clone(), to: mesh.position.clone(), start: performance.now(), duration: 260, lift: 0, kind: 'in' });
       }
     }
 
-    // Everything else (promotion, en passant, undo, jumping through history) snaps
+    // Whatever is left (a jump through history, reduced motion, a first draw) is drawn as it is
     for (const [sq, mesh] of [...refs.pieces]) {
-      const want = desired.get(sq);
-      if (!want || want.type !== mesh.userData.type || want.color !== mesh.userData.color) {
-        if (!refs.animations.some(a => a.mesh === mesh)) mesh.removeFromParent();
-        else if (want) {
-          // a promoted pawn: let the slide finish, then swap the piece
-          setTimeout(() => { mesh.removeFromParent(); refs.pieces.set(sq, makePiece(want.type, want.color, sq)); refs.invalidate(); }, 330);
-          continue;
-        }
-        refs.pieces.delete(sq);
-      }
+      const want = next.get(sq);
+      if (!want || want.type !== mesh.userData.type || want.color !== mesh.userData.color) { drop(mesh); refs.pieces.delete(sq); }
+      else if (reduceMotion || plan.snap) { drop(mesh); refs.pieces.delete(sq); }
     }
-    for (const [sq, want] of desired) {
-      if (!refs.pieces.has(sq)) refs.pieces.set(sq, makePiece(want.type, want.color, sq));
-    }
+    for (const [sq, want] of next) if (!refs.pieces.has(sq)) refs.pieces.set(sq, makePiece(want.type, want.color, sq));
+    contact_sync(refs);
     setSelected(null);
     refs.invalidate();
   }, [fen, ready]);
@@ -593,42 +959,87 @@ export const SpatialBoard: React.FC<SpatialBoardProps> = ({
       (mesh.material as THREE.Material).dispose();
       child.removeFromParent();
     });
-    const tile = (sq: string, color: string, opacity: number) => {
-      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false }));
+    const add = (geo: THREE.BufferGeometry, color: string, opacity: number, sq: string, y: number) => {
+      const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false }));
       const [x, z] = squareToXZ(sq);
       mesh.rotation.x = -Math.PI / 2;
-      mesh.position.set(x, 0.002, z);
+      mesh.position.set(x, y, z);
       refs.overlays.add(mesh);
     };
+    const tile = (sq: string, color: string, opacity: number) => add(new THREE.PlaneGeometry(1, 1), color, opacity, sq, 0.002);
     if (highlightLastMove && lastMove) {
       tile(lastMove.from, '#FFD60A', 0.28);
       tile(lastMove.to, '#FFD60A', 0.38);
     }
     if (game.inCheck()) {
       const king = game.board().flat().find(c => c && c.type === 'k' && c.color === game.turn());
-      if (king) tile(king.square, '#FF453A', 0.55);
+      if (king) {
+        // red tile plus two concentric rings, so the warning is a shape and not only a colour
+        tile(king.square, '#FF453A', 0.55);
+        add(new THREE.RingGeometry(0.3, 0.35, 48), '#FFFFFF', 0.95, king.square, 0.006);
+        add(new THREE.RingGeometry(0.36, game.isCheckmate() ? 0.47 : 0.42, 48), '#A3150E', 0.95, king.square, 0.005);
+      }
     }
     if (selected) {
       tile(selected, '#0A84FF', 0.45);
       if (showLegalMoves) {
         for (const m of game.moves({ square: selected, verbose: true }) as Move[]) {
-          const [x, z] = squareToXZ(m.to);
           const capture = !!m.captured;
           const geo = capture ? new THREE.RingGeometry(0.38, 0.46, 40) : new THREE.CircleGeometry(0.13, 32);
-          const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: '#0A0A0A', transparent: true, opacity: capture ? 0.35 : 0.3, depthWrite: false }));
-          mesh.rotation.x = -Math.PI / 2;
-          mesh.position.set(x, 0.004, z);
-          refs.overlays.add(mesh);
+          add(geo, '#0A0A0A', capture ? 0.35 : 0.3, m.to, 0.004);
         }
       }
     }
     refs.invalidate();
   }, [selected, fen, lastMove, showLegalMoves, highlightLastMove, ready]);
 
+  // Fullscreen
+  useEffect(() => {
+    const onFs = () => setIsFs(document.fullscreenElement === rootRef.current);
+    document.addEventListener('fullscreenchange', onFs);
+    return () => document.removeEventListener('fullscreenchange', onFs);
+  }, []);
+  const toggleFs = () => {
+    if (document.fullscreenElement) void document.exitFullscreen?.();
+    else void rootRef.current?.requestFullscreen?.().catch(() => {});
+  };
+
+  const status = game.isCheckmate() ? t('board.statusMate', 'Checkmate') : game.inCheck() ? t('board.statusCheck', '{{side}} is in check', { side: game.turn() === 'w' ? t('board.white', 'White') : t('board.black', 'Black') }) : '';
+
   return (
-    <div className="relative w-full select-none" data-ds-keep>
-      <div ref={hostRef} className="w-full aspect-[4/3] rounded-[14px] overflow-hidden" role="img" aria-label={t('board.spatialLabel', '3D chess board. Drag to rotate; tap a piece, then a square, to move.')} />
+    <div ref={rootRef} className={`relative w-full select-none ${isFs ? 'bg-black flex flex-col justify-center' : ''}`} data-ds-keep>
+      <div
+        tabIndex={0}
+        role="group"
+        aria-label={t('board.spatialLabel', '3D chess board. Drag to rotate; tap a piece, then a square, to move.')}
+        aria-describedby="spatial-keys"
+        onKeyDown={onKeyDown}
+        className="relative rounded-[14px] outline-none focus-visible:ring-2 focus-visible:ring-[var(--ds-focus,#0A84FF)]"
+      >
+        <div ref={hostRef} className={`w-full overflow-hidden rounded-[14px] ${isFs ? 'h-[calc(100vh-7rem)]' : 'aspect-[4/3]'}`} />
+        {gfxLost && (
+          <div role="status" className="absolute inset-0 flex items-center justify-center rounded-[14px] bg-black/60 text-white text-sm text-center px-6">
+            {t('board.gfxLost', 'The graphics were interrupted by the browser. Your game is safe; the board will come back by itself.')}
+          </div>
+        )}
+      </div>
+      <p id="spatial-keys" className="sr-only">{t('board.spatialKeys', 'Arrow keys turn the view, plus and minus zoom, 0 resets, 1 to 5 choose a view.')}</p>
+      <div role="status" aria-live="polite" className="sr-only">{status}</div>
       <div className="mt-2.5 flex flex-wrap items-center justify-center gap-x-3 gap-y-2">
+        <Segmented
+          label={t('board.view', 'View')}
+          value={view}
+          options={CAMERA_VIEWS.map(v => [v, t(VIEW_LABELS[v][0], VIEW_LABELS[v][1])] as const)}
+          onChange={goView}
+        />
+        <button type="button" onClick={() => goView('player')} className="px-2.5 py-1 min-h-[32px] rounded-[9px] text-[12px] font-medium bg-[var(--ds-fill,rgba(255,255,255,0.06))] text-[var(--ds-text-2,rgba(255,255,255,0.7))] hover:text-[var(--ds-text,#fff)]">
+          {t('board.resetView', 'Reset view')}
+        </button>
+        <button type="button" onClick={toggleFs} aria-pressed={isFs} className="px-2.5 py-1 min-h-[32px] rounded-[9px] text-[12px] font-medium bg-[var(--ds-fill,rgba(255,255,255,0.06))] text-[var(--ds-text-2,rgba(255,255,255,0.7))] hover:text-[var(--ds-text,#fff)]">
+          {isFs ? t('board.exitFullscreen', 'Exit full screen') : t('board.fullscreen', 'Full screen')}
+        </button>
+      </div>
+      <div className="mt-2 flex flex-wrap items-center justify-center gap-x-3 gap-y-2">
         <Segmented
           label={t('board.room', 'Room')}
           value={roomKind}
@@ -645,11 +1056,29 @@ export const SpatialBoard: React.FC<SpatialBoardProps> = ({
           ] as const}
           onChange={light => updateSettings({ spatialLight: light })}
         />
+        <Segmented
+          label={t('board.quality', 'Quality')}
+          value={qualitySetting}
+          options={[['auto', `${t('board.qualityAuto', 'Auto')} · ${liveLevel}`], ...QUALITY_LEVELS.map(l => [l, t(`board.quality_${l}`, l[0].toUpperCase() + l.slice(1))] as const)] as readonly (readonly [QualitySetting, string])[]}
+          onChange={q => updateSettings({ spatialQuality: q })}
+        />
+        <button
+          type="button"
+          role="switch"
+          aria-checked={effectsOn}
+          onClick={() => updateSettings({ spatialEffects: !effectsOn })}
+          className="px-2.5 py-1 min-h-[32px] rounded-[9px] text-[12px] font-medium bg-[var(--ds-fill,rgba(255,255,255,0.06))] text-[var(--ds-text-2,rgba(255,255,255,0.7))] hover:text-[var(--ds-text,#fff)]"
+        >
+          {t('board.effects', 'Effects')}: {effectsOn ? t('board.on', 'On') : t('board.off', 'Off')}
+        </button>
       </div>
-      <p className="mt-2 text-center text-[12px] text-[var(--ds-text-3,rgba(255,255,255,0.45))]">{t('board.spatialHint', 'Drag to rotate · Tap a piece, then a square')}</p>
+      <p className="mt-2 text-center text-[12px] text-[var(--ds-text-3,rgba(255,255,255,0.45))]">{t('board.spatialHint', 'Drag a piece or tap it, then a square · Drag empty space to rotate')}</p>
     </div>
   );
 };
+
+/** Keeps the soft contact shadows under every piece that is on the board. */
+function contact_sync(refs: SceneRefs) { refs.contact.sync(refs.live); }
 
 /** A small segmented control for the room and light pickers. */
 function Segmented<T extends string>({ label, value, options, onChange }: {

@@ -1,0 +1,15 @@
+/* Minimalism: quiet, aligned, almost no decoration. The board is the one loud thing. */
+:root[data-identity='minimalism'] :is(.glass-premium, .glass-panel, .glass-card, .glass-interactive, .glass-frost, .glass-platform, .room-glass-card, .obsidian-panel, .pf-card) {
+  border: 1px solid var(--ds-border) !important;
+  box-shadow: none !important;
+}
+:root[data-identity='minimalism'] :is(h1, h2, h3) {
+  letter-spacing: -0.02em;
+  font-weight: 650;
+}
+:root[data-identity='minimalism'] .uppercase { letter-spacing: 0.04em; }
+:root[data-identity='minimalism'] #chess-board-container {
+  border: 0 !important;
+  box-shadow: 0 0 0 1px var(--ds-border) !important;
+  border-radius: 2px !important;
+}

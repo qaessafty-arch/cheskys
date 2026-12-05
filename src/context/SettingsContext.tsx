@@ -11,6 +11,8 @@ import {
   getActiveTheme,
   applyThemeToDOM,
 } from '../utils/themePresets';
+import { resolveTheme, stampThemeChange } from '../themes/persistence';
+import { setActiveThemeId } from '../utils/themePresets';
 
 interface SettingsContextType {
   settings: AppSettings;
@@ -101,7 +103,8 @@ export const SettingsProvider: React.FC<{ children: ReactNode }> = ({ children }
     if (remoteSettings && typeof remoteSettings === 'object') {
       setSettingsState(prev => {
         // Judge the saved settings on their own: the local defaults already carry the new board
-        const merged = { ...prev, ...withBrandDefaults(remoteSettings as AppSettings) };
+        const { uiThemeId: _rt, uiThemeAt: _ra, ...remoteRest } = remoteSettings as AppSettings;
+        const merged = { ...prev, ...withBrandDefaults(remoteRest as AppSettings) };
         try {
           localStorage.setItem(LOCAL_STORAGE_KEY_SETTINGS, JSON.stringify(merged));
         } catch {}
@@ -110,12 +113,40 @@ export const SettingsProvider: React.FC<{ children: ReactNode }> = ({ children }
     }
   }, [profile?.uid]);
 
+  // The theme is resolved on its own, newest choice wins. It also reacts when the account's
+  // theme changes while this device is open, so another device's switch arrives without a reload.
+  const remoteTheme = (profile as any)?.settings as { uiThemeId?: string; uiThemeAt?: number } | undefined;
+  useEffect(() => {
+    if (!remoteTheme?.uiThemeId) return;
+    setSettingsState(prev => {
+      const winner = resolveTheme(
+        { id: prev.uiThemeId, at: prev.uiThemeAt },
+        { id: remoteTheme.uiThemeId, at: remoteTheme.uiThemeAt }
+      );
+      if (winner === 'local') {
+        // The account is behind this device: send ours up so both converge
+        if (user?.uid && prev.uiThemeId && prev.uiThemeId !== remoteTheme.uiThemeId && (prev.uiThemeAt ?? 0) > (remoteTheme.uiThemeAt ?? 0)) {
+          safeUpdateDoc(doc(db, 'users', user.uid), { settings: prev }).catch(() => {});
+        }
+        return prev;
+      }
+      if (remoteTheme.uiThemeId === prev.uiThemeId) return prev;
+      const next = { ...prev, uiThemeId: remoteTheme.uiThemeId, uiThemeAt: remoteTheme.uiThemeAt };
+      try {
+        setActiveThemeId(remoteTheme.uiThemeId!);
+        applyThemeToDOM(getActiveTheme());
+        localStorage.setItem(LOCAL_STORAGE_KEY_SETTINGS, JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+  }, [remoteTheme?.uiThemeId, remoteTheme?.uiThemeAt, user?.uid]);
+
   // Update Settings Handler. Accepts a patch or an updater that receives the latest
   // settings, so several updates in one event (e.g. theme + board) don't overwrite each other.
   const updateSettings = useCallback(
     (update: Partial<AppSettings> | ((prev: AppSettings) => AppSettings)) => {
       setSettingsState(prev => {
-        const patch = typeof update === 'function' ? update(prev) : update;
+        const patch = stampThemeChange(prev, typeof update === 'function' ? update(prev) : update);
         const next = { ...prev, ...patch };
         try {
           localStorage.setItem(LOCAL_STORAGE_KEY_SETTINGS, JSON.stringify(next));

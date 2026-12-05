@@ -51,7 +51,7 @@ import { RespectLeaderboardEntry, UserRole, UserFeedback, UserPermissions } from
 import { getHonorRank } from '../utils/respectSystem';
 import { establishSecureSession } from '../utils/security';
 import { fetchRankedPlayers } from '../services/leaderboardService';
-import { adoptLegacyUsername, claimUsername } from '../services/usernames';
+import { adoptLegacyUsername, claimUsername, usernamesAvailable } from '../services/usernames';
 
 // Firebase auth error codes mapped to messages a player can act on.
 const AUTH_ERROR_MESSAGES: Record<string, string> = {
@@ -1021,8 +1021,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   useEffect(() => {
     const current = auth.currentUser;
     if (!profile || profile.isGuest || !current || current.uid !== profile.uid) return;
-    if (!profile.username) { setUsernameVerified(false); return; }
     let cancelled = false;
+    if (!profile.username) {
+      // Only ask for a name if the server can actually save one.
+      setUsernameVerified(true);
+      usernamesAvailable().then(on => { if (!cancelled && on) setUsernameVerified(false); });
+      return () => { cancelled = true; };
+    }
     const privileged = !!privilegedAccountOf(current);
     adoptLegacyUsername(profile.uid, profile.username, privileged).then(owned => {
       if (!cancelled) setUsernameVerified(!!owned || privileged);
@@ -1031,7 +1036,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     // Only when the account changes; setUsername updates the flag itself.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [profile?.uid]);
-  const needsUsername = !!profile && !profile.isGuest && !!user && (!profile.username || !usernameVerified);
+  const needsUsername = !!profile && !profile.isGuest && !!user && !usernameVerified;
 
   const updateProfilePhoto = async (photoURL: string) => {
     if (!photoURL) return;

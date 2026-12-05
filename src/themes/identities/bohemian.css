@@ -1,0 +1,21 @@
+/* Bohemian: sun-baked linen, organic corners, a stitched inner line like a woven hem. */
+:root[data-identity='bohemian'] :is(.glass-premium, .glass-panel, .glass-card, .glass-interactive, .glass-frost, .glass-platform, .room-glass-card, .obsidian-panel, .pf-card) {
+  border: 1px solid var(--ds-border) !important;
+  box-shadow: var(--ds-shadow) !important;
+  position: relative;
+}
+:root[data-identity='bohemian'] :is(.glass-premium, .glass-panel, .glass-card, .glass-interactive, .glass-frost, .glass-platform, .room-glass-card, .obsidian-panel, .pf-card)::before {
+  content: '';
+  position: absolute;
+  inset: 5px;
+  border: 1px dashed rgba(166, 92, 63, 0.35);
+  border-radius: calc(var(--ds-radius-card) - 5px);
+  pointer-events: none;
+}
+:root[data-identity='bohemian'] :is(h1, h2, h3) { font-weight: 400; letter-spacing: 0; }
+:root[data-identity='bohemian'] #chess-board-container {
+  border: 8px solid #C8B48F !important;
+  border-radius: 18px 22px 18px 24px / 22px 18px 24px 18px !important;
+  box-shadow: var(--ds-shadow-lg) !important;
+}
+:root[data-identity='bohemian'] .chess-board-piece svg { filter: drop-shadow(0 2px 1px rgba(57, 51, 41, 0.3)); }
