@@ -209,7 +209,7 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
       uid,
       displayName: profile?.displayName || user?.displayName || 'Peshmerga Warrior',
       username: profile?.username || '',
-      elo: Number(profile?.elo) || 1200,
+      elo: Number(profile?.elo) || 800,
       respectPoints: profile?.respectPoints != null && !Number.isNaN(Number(profile.respectPoints)) ? Number(profile.respectPoints) : 100,
       honorRank: profile?.honorRank || 'Peshmerga Tactician',
       rankBadge: profile?.rankBadge || '🌿',
@@ -681,7 +681,7 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
               )}
             </div>
             <div className="text-[10px] text-[#DFD0B0]/60">
-              {t('header.rating', 'Rating')}: <strong className="text-white font-mono">{profile?.elo || 1200} Elo</strong> • {t('lobby.respect', 'Respect')}: <strong className="text-[#F5C453] font-mono">{profile?.respectPoints ?? 100} {t('lobby.pts', 'pts')}</strong>
+              {t('header.rating', 'Rating')}: <strong className="text-white font-mono">{profile?.elo || 800} Elo</strong> • {t('lobby.respect', 'Respect')}: <strong className="text-[#F5C453] font-mono">{profile?.respectPoints ?? 100} {t('lobby.pts', 'pts')}</strong>
             </div>
           </div>
         </div>
@@ -833,7 +833,7 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
                 </li>
                 <li className="flex items-start gap-2">
                   <span className="text-[#F5C453] font-bold">•</span>
-                  <span><strong>{t('lobby.howRespectTitle', 'Respect Points:')}</strong> {t('lobby.howRespect', 'Wins raise your Elo. A checkmate also earns Respect Points.')}</span>
+                  <span><strong>{t('lobby.howRespectTitle', 'Respect Points:')}</strong> {t('lobby.howRespect', 'Everyone starts at 800 Elo. After a checkmate the winner chooses: Execute for the full rating change and +10 Respect, or Spare for 75% of the change on both sides and +25 Respect. A win by resignation gives +5 Respect, a draw +3.')}</span>
                 </li>
                 <li className="flex items-start gap-2">
                   <span className="text-[#F5C453] font-bold">•</span>
@@ -1429,7 +1429,7 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
                   <div>
                     <div className="flex items-center gap-2">
                       <span className="text-xs font-black text-white">{m.whitePlayer?.displayName || 'Host Player'}</span>
-                      <span className="text-[10px] font-mono text-[#F5C453]">{m.whitePlayer?.elo || 1200} Elo</span>
+                      <span className="text-[10px] font-mono text-[#F5C453]">{m.whitePlayer?.elo || 800} Elo</span>
                     </div>
                     <div className="text-[11px] text-[#DFD0B0]/70 font-mono mt-0.5">
                       {m.timeControl?.name || 'Rapid'} • Waiting for opponent

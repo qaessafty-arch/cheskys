@@ -24,6 +24,7 @@ import { Chess } from 'chess.js';
 import { logCompletedGame } from './loggingService';
 import { getOnlineMatchSessionLocal } from './matchService';
 import { BOT_DEFINITIONS } from '../engine/bots';
+import { FATE_SECONDS, RESPECT_FOR } from '../utils/rating';
 import { pickOpponentTicket, withinRatingWindow } from './matchRules';
 
 export interface MatchmakingTicket {
@@ -277,7 +278,7 @@ export const joinWorldwideMatchmaking = async (
             displayName: 'Opponent',
             country: 'Worldwide',
             flag: '🌍',
-            elo: 1200
+            elo: 800
           };
 
           onStatusUpdate?.(`Opponent found: ${realOpponent.displayName}! Starting game...`);
@@ -475,12 +476,14 @@ export const sendOnlineMove = async (
   to: string,
   whiteSeconds: number,
   blackSeconds: number,
-  status: 'in_progress' | 'checkmate' | 'draw' = 'in_progress',
+  status: 'in_progress' | 'checkmate' | 'awaiting_fate' | 'draw' = 'in_progress',
   winner: 'w' | 'b' | 'draw' | null = null,
   reason?: string
 ): Promise<boolean> => {
   const matchDocRef = doc(db, 'online_matches', matchId);
   await safeUpdateDoc(matchDocRef, {
+    // After checkmate the winner has FATE_SECONDS to choose; then either player may finish it as Execute.
+    ...(status === 'awaiting_fate' ? { fateDeadline: Date.now() + FATE_SECONDS * 1000 } : {}),
     fen: newFen,
     pgn: newPgn,
     turn: nextTurn,
@@ -563,7 +566,12 @@ export const finalizeOnlineMatch = async (matchId: string, winner: 'w' | 'b' | '
   }
 };
 
-export const resolveFate = async (matchId: string, choice: 'execute' | 'spare', actingUid: string) => {
+export const resolveFate = async (
+  matchId: string,
+  choice: 'execute' | 'spare',
+  actingUid: string,
+  opts: { auto?: boolean; eloChange?: number } = {},
+) => {
   try {
     const matchRef = doc(db, 'online_matches', matchId);
     const snap = await getDoc(matchRef);
@@ -576,7 +584,10 @@ export const resolveFate = async (matchId: string, choice: 'execute' | 'spare', 
     if (!winnerColor || winnerColor === 'draw') throw new Error('No winner to decide fate');
 
     const winnerUid = winnerColor === 'w' ? session.whitePlayer?.uid : session.blackPlayer?.uid;
-    if (winnerUid !== actingUid) throw new Error('Only the winner can decide fate');
+    // Only the winner chooses; once the time to choose has passed, either player ends it as Execute.
+    const deadline = Number((session as any).fateDeadline) || 0;
+    const timedOut = Boolean(opts.auto) && choice === 'execute' && deadline > 0 && Date.now() >= deadline;
+    if (winnerUid !== actingUid && !timedOut) throw new Error('Only the winner can decide fate');
 
     const finalResult = choice === 'execute' ? 'executed' : 'mercied';
     const finalReason = choice === 'execute' ? 'Executed' : 'Spared';
@@ -587,8 +598,8 @@ export const resolveFate = async (matchId: string, choice: 'execute' | 'spare', 
       updatedAt: new Date().toISOString()
     });
 
-    // Log the execution/mercy
-    await logCompletedGame({
+    // Log the execution/mercy in the winner's history (only the winner can write it).
+    if (winnerUid === actingUid) await logCompletedGame({
       mode: 'online_match',
       opponentName: winnerColor === 'w' ? session.blackPlayer?.displayName || 'Opponent' : session.whitePlayer?.displayName || 'Opponent',
       opponentAvatar: winnerColor === 'w' ? session.blackPlayer?.avatar : session.whitePlayer?.avatar,
@@ -600,9 +611,9 @@ export const resolveFate = async (matchId: string, choice: 'execute' | 'spare', 
       timeControlName: session.timeControl?.name || 'Rapid',
       pgn: session.pgn || '',
       finalFen: session.fen,
-      respectChange: choice === 'execute' ? 35 : 15, // Custom respect values
-      eloChange: 20,
-      userId: actingUid
+      respectChange: choice === 'execute' ? RESPECT_FOR.execute : RESPECT_FOR.spare,
+      eloChange: typeof opts.eloChange === 'number' ? opts.eloChange : 0,
+      userId: winnerUid || actingUid
     });
 
     return true;
@@ -791,7 +802,7 @@ export const joinOnlineMatch = async (
         uid: roomData.creatorId,
         displayName: roomData.creatorName || 'Host',
         avatar: roomData.creatorPhotoURL || null,
-        elo: Number(roomData.creatorElo) || 1200,
+        elo: Number(roomData.creatorElo) || 800,
       };
 
       const preferredSide = roomData.settings?.color || roomData.creatorColor || 'random';
@@ -837,7 +848,7 @@ export const joinOnlineMatch = async (
         opponentId: guestPlayer.uid,
         opponentName: guestPlayer.displayName || 'Challenger',
         opponentPhotoURL: guestPlayer.avatar || guestPlayer.photoURL || null,
-        opponentElo: guestPlayer.elo || 1200,
+        opponentElo: guestPlayer.elo || 800,
         status: 'in_progress',
         gameId: cleanCode,
         updatedAt: serverTimestamp(),
@@ -873,7 +884,7 @@ export const joinOnlineMatch = async (
         uid: roomData.creatorId,
         displayName: roomData.creatorName || 'Host',
         avatar: roomData.creatorPhotoURL || null,
-        elo: Number(roomData.creatorElo) || 1200,
+        elo: Number(roomData.creatorElo) || 800,
       };
 
       const preferredSide = roomData.settings?.color || roomData.creatorColor || 'random';
@@ -917,7 +928,7 @@ export const joinOnlineMatch = async (
         opponentId: guestPlayer.uid,
         opponentName: guestPlayer.displayName || 'Challenger',
         opponentPhotoURL: guestPlayer.avatar || guestPlayer.photoURL || null,
-        opponentElo: guestPlayer.elo || 1200,
+        opponentElo: guestPlayer.elo || 800,
         status: 'in_progress',
         gameId: cleanCode,
         updatedAt: serverTimestamp(),
@@ -948,8 +959,8 @@ export const joinOnlineMatch = async (
             code: data.gameCode || cleanCode,
             hostId: 'host_server',
             guestId: guestPlayer.uid,
-            whitePlayer: data.playerColor === 'white' ? guestPlayer : { uid: 'host_server', displayName: 'Host', elo: 1200 },
-            blackPlayer: data.playerColor === 'black' ? guestPlayer : { uid: 'host_server', displayName: 'Host', elo: 1200 },
+            whitePlayer: data.playerColor === 'white' ? guestPlayer : { uid: 'host_server', displayName: 'Host', elo: 800 },
+            blackPlayer: data.playerColor === 'black' ? guestPlayer : { uid: 'host_server', displayName: 'Host', elo: 800 },
             fen: data.game?.fen || 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
             pgn: data.game?.pgn || '',
             moves: data.game?.moves || [],
@@ -1004,7 +1015,7 @@ export const joinOnlineMatch = async (
         opponentId: guestPlayer.uid,
         opponentName: guestPlayer.displayName || 'Challenger',
         opponentPhotoURL: guestPlayer.avatar || guestPlayer.photoURL || null,
-        opponentElo: guestPlayer.elo || 1200,
+        opponentElo: guestPlayer.elo || 800,
         status: 'in_progress',
         gameId: cleanCode,
         updatedAt: serverTimestamp(),
@@ -1126,14 +1137,14 @@ export const listenToActiveLiveMatches = (
                   whitePlayer: {
                     uid: sm.white?.id || 'p1',
                     displayName: sm.white?.username || 'White',
-                    elo: sm.white?.elo_rating || 1200,
+                    elo: sm.white?.elo_rating || 800,
                     country: 'Worldwide',
                     flag: '🏳️'
                   },
                   blackPlayer: {
                     uid: sm.black?.id || 'p2',
                     displayName: sm.black?.username || 'Black',
-                    elo: sm.black?.elo_rating || 1200,
+                    elo: sm.black?.elo_rating || 800,
                     country: 'Worldwide',
                     flag: '🏴'
                   },

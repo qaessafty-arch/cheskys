@@ -25,14 +25,14 @@ export function getHydratedProfile(profile?: any, user?: any) {
       uid: String(source.uid),
       displayName: source.displayName || source.name || 'Chessky Player',
       photoURL: source.photoURL || source.avatar || null,
-      elo: typeof source.elo === 'number' ? source.elo : 1200,
+      elo: typeof source.elo === 'number' ? source.elo : 800,
     };
   }
   return {
     uid: getLocalPlayerUid(),
     displayName: 'Guest Challenger',
     photoURL: null,
-    elo: 1200,
+    elo: 800,
   };
 }
 

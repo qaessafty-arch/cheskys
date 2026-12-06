@@ -100,6 +100,7 @@ const PuzzlePractice = lazyPreload(() => import('./components/PuzzlePractice').t
 const PuzzleMode = lazyPreload(() => import('./components/PuzzleMode').then(m => ({ default: m.PuzzleMode })));
 const DailyPuzzleView = lazyPreload(() => import('./components/DailyPuzzleView').then(m => ({ default: m.DailyPuzzleView })));
 const AnalysisPanel = lazyPreload(() => import('./components/AnalysisPanel').then(m => ({ default: m.AnalysisPanel })));
+import { gameOutcome, resultMetrics, endingFromReason, STARTING_RATING, type GameEnding } from './utils/rating';
 import type { CoachReviewRequest } from './components/CoachPanel';
 const CoachPanel = lazyPreload(() => import('./components/CoachPanel').then(m => ({ default: m.CoachPanel })));
 const CheckmateJudgmentModal = lazyPreload(() => import('./components/CheckmateJudgmentModal').then(m => ({ default: m.CheckmateJudgmentModal })));
@@ -167,7 +168,7 @@ export default function App() {
     if (authProfile) {
       setRespectProfile({
         respectPoints: Number(authProfile.respectPoints || 0),
-        elo: Number(authProfile.elo || 1200),
+        elo: Number(authProfile.elo || 800),
         executions: Number(authProfile.executions || 0),
         merciesGranted: Number(authProfile.merciesGranted || 0),
         honorRank: authProfile.honorRank || 'Peshmerga Tactician',
@@ -861,17 +862,17 @@ export default function App() {
 
   // Rating change for a finished bot game, using the same rules as rated games in
   // backend/elo.js: K by experience, capped at 50 per game.
-  const botGameEloDelta = (score: 0 | 0.5 | 1): number => {
-    const own = typeof authProfile?.elo === 'number' ? authProfile.elo : 800;
-    const games = authProfile?.gamesPlayed || 0;
-    const k = games < 30 ? 40 : games < 50 ? 30 : 20;
-    const expected = 1 / (1 + 10 ** ((currentBot.elo - own) / 400));
-    return Math.max(-50, Math.min(50, Math.round(k * (score - expected))));
-  };
+  const botGameOutcome = (score: 0 | 0.5 | 1, ending: GameEnding) => gameOutcome({
+    own: typeof authProfile?.elo === 'number' ? authProfile.elo : STARTING_RATING,
+    opponent: currentBot.elo,
+    score,
+    gamesPlayed: authProfile?.gamesPlayed || 0,
+    ending,
+  });
 
   // The player's own rating and record for the clock card: the account's when signed in,
   // otherwise the local profile kept for guests.
-  const playerRating = typeof authProfile?.elo === 'number' ? authProfile.elo : Number(respectProfile.elo) || 1200;
+  const playerRating = typeof authProfile?.elo === 'number' ? authProfile.elo : Number(respectProfile.elo) || STARTING_RATING;
   const playerRecord = authProfile && !authProfile.isGuest
     ? { wins: authProfile.wins || 0, losses: authProfile.losses || 0, draws: authProfile.draws || 0 }
     : {};
@@ -1003,11 +1004,10 @@ export default function App() {
     if (activeMode !== 'ai' || resultRecordedRef.current || moveLogs.length < 2) return;
     resultRecordedRef.current = true;
     const score = gameResult.winner === playerColor ? 1 : gameResult.winner === 'w' || gameResult.winner === 'b' ? 0 : 0.5;
-    const elo = botGameEloDelta(score);
-    lastEloDeltaRef.current = elo;
-    if (score === 1) updateRespectMetrics({ wins: 1, gamesPlayed: 1, elo });
-    else if (score === 0) updateRespectMetrics({ losses: 1, gamesPlayed: 1, elo });
-    else updateRespectMetrics({ draws: 1, gamesPlayed: 1, elo });
+    // How it ended matters: the bot's checkmate is an Execute, a resignation or flag less so.
+    const outcome = botGameOutcome(score, endingFromReason(gameResult.reason));
+    lastEloDeltaRef.current = outcome.elo;
+    updateRespectMetrics(resultMetrics(score, outcome));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gameResult]);
 
@@ -1017,30 +1017,26 @@ export default function App() {
     setRespectProfile(updated);
     // Pass-and-play is two people on one device, so only games against the bot count toward ranked stats.
     resultRecordedRef.current = true;
-    lastEloDeltaRef.current = activeMode === 'ai' ? botGameEloDelta(1) : 0;
-    updateRespectMetrics(activeMode === 'ai' ? { executions: 1, wins: 1, gamesPlayed: 1, elo: lastEloDeltaRef.current } : { executions: 1 });
-    if (pendingCheckmateResult) setGameResult(pendingCheckmateResult);
+    const outcome = botGameOutcome(1, 'execute');
+    lastEloDeltaRef.current = activeMode === 'ai' ? outcome.elo : 0;
+    updateRespectMetrics(activeMode === 'ai' ? resultMetrics(1, outcome) : { executions: 1 });
+    if (pendingCheckmateResult) setGameResult({ ...pendingCheckmateResult, reason: 'by checkmate (executed)' });
   };
 
   const handleMercyJudgment = () => {
     setIsJudgmentModalOpen(false);
     const updated = recordMercy(respectProfile);
     setRespectProfile(updated);
-    // Spare takes back the mating move and play continues, so the game is counted when it really ends.
-    updateRespectMetrics({ respectPoints: 12, merciesGranted: 1 });
+    // Spare ends the game as a win too: a smaller rating change for both sides and more Respect.
+    // Pass-and-play is two people on one device, so it only counts the mercy.
+    resultRecordedRef.current = true;
+    const outcome = botGameOutcome(1, 'spare');
+    lastEloDeltaRef.current = activeMode === 'ai' ? outcome.elo : 0;
+    updateRespectMetrics(activeMode === 'ai' ? resultMetrics(1, outcome) : { merciesGranted: 1 });
+    if (pendingCheckmateResult) setGameResult({ ...pendingCheckmateResult, reason: 'by checkmate (spared)' });
     setPendingCheckmateResult(null);
-    if (moveLogs.length > 0) {
-      const remainingLogs = moveLogs.slice(0, moveLogs.length - 1);
-      const newGame = new Chess();
-      for (const log of remainingLogs) newGame.move({ from: log.from, to: log.to, promotion: log.promotion });
-      setGame(newGame);
-      setMoveLogs(remainingLogs);
-      setViewingMoveIndex(-1);
-      setLastMove(remainingLogs.length > 0 ? { from: remainingLogs[remainingLogs.length - 1].from, to: remainingLogs[remainingLogs.length - 1].to } : null);
-      setEvalScore(evaluateBoard(newGame));
-      soundManager.playVictory();
-    }
   };
+
 
   useEffect(() => {
     if (!gameResult) return;
@@ -1061,7 +1057,7 @@ export default function App() {
       const resultType = isWin ? 'win' : isDraw ? 'draw' : 'loss';
       logCompletedGame({
         userId: user?.uid, mode: activeMode, opponentName: activeMode === 'ai' ? currentBot.name : 'Opponent Player',
-        opponentAvatar: activeMode === 'ai' ? currentBot.avatar : '♚', opponentElo: activeMode === 'ai' ? currentBot.elo : 1200,
+        opponentAvatar: activeMode === 'ai' ? currentBot.avatar : '♚', opponentElo: activeMode === 'ai' ? currentBot.elo : 800,
         playerColor, result: resultType, reason: gameResult.reason, movesCount: moveLogs.length,
         timeControlName: timeControl.name, pgn: exportPgn, finalFen: game.fen(),
         respectChange: 0, eloChange: activeMode === 'ai' ? lastEloDeltaRef.current : 0
@@ -1322,7 +1318,7 @@ export default function App() {
       )}
       <Suspense fallback={null}>
       {isJudgmentModalOpen && (
-        <CheckmateJudgmentModal onExecute={handleExecuteJudgment} onMercy={handleMercyJudgment} onClose={() => { setIsJudgmentModalOpen(false); if (pendingCheckmateResult) setGameResult(pendingCheckmateResult); }} winnerName={activeMode === 'ai' ? undefined : pendingCheckmateResult?.winner === 'w' ? 'White' : 'Black'} opponentName={activeMode === 'ai' ? currentBot.name : pendingCheckmateResult?.winner === 'w' ? 'Black' : 'White'} eloGain={activeMode === 'ai' ? botGameEloDelta(1) : null} />
+        <CheckmateJudgmentModal onExecute={handleExecuteJudgment} onMercy={handleMercyJudgment} onClose={() => { setIsJudgmentModalOpen(false); if (pendingCheckmateResult) setGameResult(pendingCheckmateResult); }} winnerName={activeMode === 'ai' ? undefined : pendingCheckmateResult?.winner === 'w' ? 'White' : 'Black'} opponentName={activeMode === 'ai' ? currentBot.name : pendingCheckmateResult?.winner === 'w' ? 'Black' : 'White'} eloGain={activeMode === 'ai' ? botGameOutcome(1, 'execute').elo : null} spareEloGain={activeMode === 'ai' ? botGameOutcome(1, 'spare').elo : null} />
       )}
       {gameResult && !isJudgmentModalOpen && (activeMode === 'ai' || activeMode === 'pass_and_play') && (
         <GameOverModal

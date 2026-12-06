@@ -270,7 +270,7 @@
     "howClockTitle": "Live Clock:",
     "howClock": "Your clock runs on your turn. Each move adds the time bonus, if there is one.",
     "howRespectTitle": "Respect Points:",
-    "howRespect": "Wins raise your Elo. A checkmate also earns Respect Points.",
+    "howRespect": "Everyone starts at 800 Elo. After a checkmate the winner chooses: Execute for the full rating change and +10 Respect, or Spare for 75% of the change on both sides and +25 Respect. A win by resignation gives +5 Respect, a draw +3.",
     "howWaitTitle": "No Waiting:",
     "howWait": "If no player is free right now, you can play our bot straight away.",
     "minShort": "{{min}} min"

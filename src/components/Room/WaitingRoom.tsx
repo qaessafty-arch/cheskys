@@ -441,7 +441,7 @@ export const WaitingRoom: React.FC<WaitingRoomProps> = ({ onLeave }) => {
             uid: currentRoom.opponentId,
             displayName: currentRoom.opponentName || 'Opponent',
             avatar: currentRoom.opponentPhotoURL,
-            elo: currentRoom.opponentElo || 1200,
+            elo: currentRoom.opponentElo || 800,
           }
         : null;
 
@@ -857,7 +857,7 @@ export const WaitingRoom: React.FC<WaitingRoomProps> = ({ onLeave }) => {
                     </span>
                   </div>
                   <div className="flex items-center gap-2 text-xs text-white/50 font-mono mt-0.5">
-                    <span>⭐ ELO: {currentRoom.opponentElo || 1200}</span>
+                    <span>⭐ ELO: {currentRoom.opponentElo || 800}</span>
                     <span>·</span>
                     <span className="text-emerald-300">
                       {currentRoom.opponentColor === 'white'
@@ -959,7 +959,7 @@ export const WaitingRoom: React.FC<WaitingRoomProps> = ({ onLeave }) => {
                       </div>
                       <div className="text-[10px] text-white/40 font-mono">
                         {isOnline ? 'Online' : 'Offline'} ·{' '}
-                        {friend.elo || 1200} ELO
+                        {friend.elo || 800} ELO
                       </div>
                     </div>
                     <button

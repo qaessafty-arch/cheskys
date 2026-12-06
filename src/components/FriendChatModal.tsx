@@ -176,7 +176,7 @@ export const FriendChatModal: React.FC<FriendChatModalProps> = ({ isOpen, onClos
           displayName: profile.displayName || 'Player',
           username: profile.username,
           photoURL: profile.photoURL || null,
-          elo: typeof profile.elo === 'number' ? profile.elo : parseInt(profile.elo || '1200', 10),
+          elo: typeof profile.elo === 'number' ? profile.elo : parseInt(profile.elo || '800', 10),
           respectPoints: typeof profile.respectPoints === 'number' ? profile.respectPoints : parseInt(profile.respectPoints || '100', 10),
           honorRank: profile.honorRank,
           rankBadge: profile.rankBadge,

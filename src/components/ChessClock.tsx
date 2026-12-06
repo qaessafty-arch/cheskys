@@ -70,7 +70,7 @@ const ChessClockInner = React.memo<ChessClockProps>(({
     ? Math.min(100, Math.max(0, (safeTime / totalTimeSeconds) * 100))
     : 100;
 
-  const rating = isNaN(Number(elo)) ? 1200 : elo;
+  const rating = isNaN(Number(elo)) ? 800 : elo;
   const isImage = !!avatar && /^(https?:|data:|\/)/.test(avatar);
 
   const clockClass = isCritical && isActive

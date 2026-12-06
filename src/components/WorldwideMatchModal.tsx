@@ -149,7 +149,7 @@ export const WorldwideMatchModal: React.FC<WorldwideMatchModalProps> = ({
       displayName: profile?.displayName || user?.displayName || 'Peshmerga Warrior',
       country: profile?.country || 'Kurdistan',
       flag: profile?.flag || '☀️',
-      elo: Number(profile?.elo) || 1200,
+      elo: Number(profile?.elo) || 800,
       honorRank: profile?.honorRank || 'Peshmerga Tactician',
       rankBadge: profile?.rankBadge || '🌿',
       avatar: profile?.photoURL || user?.photoURL || `https://api.dicebear.com/7.x/bottts-neutral/svg?seed=${encodeURIComponent(profile?.uid || 'guest')}&backgroundColor=1b2416`
@@ -435,7 +435,7 @@ export const WorldwideMatchModal: React.FC<WorldwideMatchModalProps> = ({
               </span>
               <span className="flex items-center gap-1 text-[#F5C453]">
                 <Trophy className="w-3.5 h-3.5" />
-                <span>Checkmates earn Respect</span>
+                <span>Execute +10 · Spare +25 Respect</span>
               </span>
             </div>
           </div>

@@ -13,7 +13,7 @@
     "lint": "tsc --noEmit",
     "test": "npm run test:engine && npm run test:themes && npm run test:spatial && npm run test:multiplayer && npm run test:multiplayer-platform && npm run test:phase1 && npm run test:coach && npm run test:rules && npm run test:fairplay && npm run test:pro && npm run test:server && npm run test:system && npm run test:admin && npm run test:brand && npm run theme:check",
     "test:fairplay": "tsx server/security/fairPlay.test.ts",
-    "test:rules": "tsx src/utils/gameRules.test.ts && tsx src/utils/openings.test.ts && tsx src/utils/lichessPuzzle.test.ts",
+    "test:rules": "tsx src/utils/rating.test.ts && tsx src/utils/gameRules.test.ts && tsx src/utils/openings.test.ts && tsx src/utils/lichessPuzzle.test.ts",
     "test:firestore": "tsx tests/firestore.rules.test.ts",
     "test:spatial": "tsx src/components/spatial/movePlan.test.ts && tsx src/components/spatial/spatial.test.ts",
     "test:e2e:spatial": "node tests/spatial.e2e.cjs",

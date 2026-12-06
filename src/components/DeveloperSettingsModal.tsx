@@ -583,7 +583,7 @@ export const DeveloperSettingsModal: React.FC<DeveloperSettingsModalProps> = ({ 
                               </td>
 
                               <td className="p-3">
-                                <span className="font-bold text-white">⚔️ {u.elo ?? 1200}</span>
+                                <span className="font-bold text-white">⚔️ {u.elo ?? 800}</span>
                                 <span className="text-[#DFD0B0]/60 ml-2">✊ {u.respectPoints ?? 100}</span>
                               </td>
 

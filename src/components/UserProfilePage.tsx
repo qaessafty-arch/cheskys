@@ -104,9 +104,9 @@ export const UserProfilePage: React.FC<UserProfilePageProps> = ({ onChallenge, o
   const avatarUrl = profile?.photoURL || user?.photoURL || null;
   const initials = displayName.trim().split(/\s+/).map(w => w.match(/[\p{L}\p{N}]/u)?.[0] ?? '').join('').slice(0, 2).toUpperCase() || '♚';
 
-  // One rating, the profile's own (it may be stored as a string); 1200 for a guest
+  // One rating, the profile's own (it may be stored as a string); 800 (the starting rating) for a guest
   const parsedElo = Number(profile?.elo);
-  const rating = Number.isFinite(parsedElo) && parsedElo > 0 ? Math.round(parsedElo) : 1200;
+  const rating = Number.isFinite(parsedElo) && parsedElo > 0 ? Math.round(parsedElo) : 800;
 
   // Everything below comes from this player's own game log on this device
   const logs = useMemo(() => getLocalGameLogs(), [profile?.gamesPlayed]);

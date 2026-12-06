@@ -115,7 +115,7 @@ export const Header: React.FC<HeaderProps> = ({
   const { notifications, unreadCount, markAsRead, markAllAsRead, deleteNotification } = useNotification();
 
   const currentRespect = profile?.respectPoints ?? respectProfile?.respectPoints ?? 100;
-  const currentElo = profile?.elo ?? respectProfile?.elo ?? 1200;
+  const currentElo = profile?.elo ?? respectProfile?.elo ?? 800;
   const userDisplayName = profile?.displayName || user?.displayName?.split(' ')[0] || (user ? 'Player' : t('players.guest', 'Guest'));
 
   return (

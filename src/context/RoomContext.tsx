@@ -226,7 +226,7 @@ export const RoomProvider: React.FC<{ children: React.ReactNode }> = ({ children
                 },
                 room.settings.color,
                 cleanCode,
-                { uid: room.opponentId || '', displayName: room.opponentName || 'Opponent', elo: room.opponentElo || 1200 }
+                { uid: room.opponentId || '', displayName: room.opponentName || 'Opponent', elo: room.opponentElo || 800 }
               );
 
               await safeUpdateDoc(doc(db, 'rooms', cleanCode), {

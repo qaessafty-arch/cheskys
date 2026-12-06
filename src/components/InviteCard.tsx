@@ -18,7 +18,7 @@ export interface InviteCardProps {
 }
 
 export const InviteCard: React.FC<InviteCardProps> = ({
-  inviteId, roomCode, challengerName, challengerAvatar, challengerElo = 1200, timeControl = '10+0 Rapid', rated = true, gameId, onAccept, onDecline,
+  inviteId, roomCode, challengerName, challengerAvatar, challengerElo = 800, timeControl = '10+0 Rapid', rated = true, gameId, onAccept, onDecline,
 }) => {
   const normalizedCode = normalizeRoomCode(roomCode);
 

@@ -431,7 +431,7 @@ const UNRANKED_FROM = 999999;
 
 const ratingOf = (elo: unknown): number => {
   const n = Number(elo);
-  return Number.isFinite(n) && n > 0 ? n : 1200;
+  return Number.isFinite(n) && n > 0 ? n : 800;
 };
 
 /** True when two players may be paired: within the rating window, or one of them is unranked. */
