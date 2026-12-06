@@ -2,6 +2,7 @@ import { AiAnalysisService, getAiClient } from './src/services/aiAnalysisService
 import express from 'express';
 import path from 'path';
 import cookieParser from 'cookie-parser';
+import { resolveCaller, sessionFromCookie, playsIn } from './server/security/callerIdentity';
 import crypto from 'node:crypto';
 import { createRateLimiter, sweepRateLimits, trustProxySetting } from './server/security/httpRateLimit';
 import { createServer as createViteServer } from 'vite';
@@ -523,6 +524,17 @@ async function startServer() {
     transports: ['websocket', 'polling']
   });
 
+  // Socket.IO handshake: read the same signed session cookie the REST API uses, so the
+  // engine can trust who this connection belongs to (the handshake body is not trusted).
+  io.use((socket, next) => {
+    const req = socket.request as any;
+    cookieParser(SESSION_SECRET)(req, {} as any, () => {
+      const session = sessionFromCookie(req.signedCookies?.chesskys_auth_session);
+      (socket.data as any).verifiedUid = session?.uid ?? null;
+      next();
+    });
+  });
+
   // Initialize Enterprise Matchmaking Engine
   const matchmaking = new MatchmakingEngine(io);
   console.log('[Matchmaking] Enterprise Real-Time Engine Initialized.');
@@ -571,9 +583,11 @@ async function startServer() {
   app.post('/api/games', (req, res) => {
     try {
       const { timeControl, side, playerInfo, customCode } = req.body || {};
+      const who = resolveCaller(req.signedCookies?.chesskys_auth_session, playerInfo);
+      if (!who.ok) return res.status(who.status).json({ error: who.error });
       const game = matchmaking.createCustomRoom({
-        hostUid: playerInfo?.uid || 'host_' + Date.now(),
-        hostName: playerInfo?.displayName || playerInfo?.name || 'Player 1',
+        hostUid: who.caller.uid,
+        hostName: who.caller.name,
         hostRating: playerInfo?.elo || playerInfo?.rating || 1200,
         timeControl,
         side,
@@ -585,8 +599,8 @@ async function startServer() {
         action: 'create',
         room: {
           code: game.gameCode,
-          hostId: playerInfo?.uid || 'unknown',
-          hostName: playerInfo?.displayName || playerInfo?.name || 'Player 1',
+          hostId: who.caller.uid,
+          hostName: who.caller.name,
           timeControl: game.session.timeControl,
           side: side,
           status: 'waiting',
@@ -611,8 +625,13 @@ async function startServer() {
   app.post('/api/games/:id/cancel', (req, res) => {
     try {
       const { id } = req.params;
+      const me = sessionFromCookie(req.signedCookies?.chesskys_auth_session);
+      if (!me) return res.status(401).json({ error: 'Sign in to cancel a game.' });
       const match = matchmaking.getMatch(id);
       if (!match) return res.status(404).json({ error: 'Game not found' });
+      if (!playsIn(match, { uid: me.uid, verified: true })) {
+        return res.status(403).json({ error: 'Only a player in this game can cancel it.' });
+      }
       if (match.status !== 'waiting') {
         return res.status(400).json({ error: 'Only waiting games can be cancelled' });
       }
@@ -634,9 +653,11 @@ async function startServer() {
     try {
       const { id } = req.params;
       const { playerInfo } = req.body || {};
+      const who = resolveCaller(req.signedCookies?.chesskys_auth_session, playerInfo);
+      if (!who.ok) return res.status(who.status).json({ error: who.error });
       const result = matchmaking.joinCustomRoom(id, {
-        uid: playerInfo?.uid || 'guest_' + Date.now(),
-        name: playerInfo?.displayName || playerInfo?.name || 'Player 2',
+        uid: who.caller.uid,
+        name: who.caller.name,
         rating: playerInfo?.elo || playerInfo?.rating || 1200
       });
       res.json({
@@ -677,9 +698,11 @@ async function startServer() {
     try {
       const code = (req.params.code || '').trim().toUpperCase();
       const { playerInfo } = req.body || {};
+      const who = resolveCaller(req.signedCookies?.chesskys_auth_session, playerInfo);
+      if (!who.ok) return res.status(who.status).json({ error: who.error });
       const result = matchmaking.joinCustomRoom(code, {
-        uid: playerInfo?.uid || 'guest_' + Date.now(),
-        name: playerInfo?.displayName || playerInfo?.name || 'Player 2',
+        uid: who.caller.uid,
+        name: who.caller.name,
         rating: playerInfo?.elo || playerInfo?.rating || 1200
       });
       res.json({

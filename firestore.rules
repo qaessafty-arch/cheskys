@@ -617,15 +617,49 @@ service cloud.firestore {
     }
 
     match /matchmaking_queue/{ticketId} {
+      // Players match each other from their browsers, so tickets stay readable. What may be
+      // written is narrowed: an account ticket carries its owner's uid and (within 50 points)
+      // the rating on their profile; a guest ticket can only carry a guest uid. A stranger may
+      // only hand a waiting ticket over as matched, and may not edit or remove account tickets.
+      function isGuestUid(id) {
+        return id is string && id.matches('^guest_[A-Za-z0-9_-]{1,80}$');
+      }
+      function profileElo() {
+        let path = /databases/$(database)/documents/users/$(uid());
+        return exists(path) ? get(path).data.get('elo', 1200) : 1200;
+      }
+      function isHonestTicket(d) {
+        return d.player is map && d.player.elo is number
+          && (isSignedIn()
+            ? (d.player.uid == uid() && math.abs(d.player.elo - profileElo()) <= 50)
+            : (isGuestUid(d.player.uid) && d.player.elo >= 100 && d.player.elo <= 3000));
+      }
+      function isMatchHandOff() {
+        return existing().status == 'waiting' && incoming().status == 'matched'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'matchId', 'matchedOpponent']);
+      }
+      function isGuestHeartbeat() {
+        return request.auth == null && isGuestUid(existing().player.uid)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastPing']);
+      }
+      function isStale() {
+        return existing().get('lastPing', 0) is number
+          && existing().get('lastPing', 0) < request.time.toMillis() - 120000;
+      }
+
       allow read, list: if true;
       allow create: if guestOk() && !blockedFrom('matchmaking')
-        && featureOpen('matchmaking') && featureOpen('onlinePlay') && incoming().status == 'waiting';
-      allow update: if (isSignedIn() || request.auth == null) && !isRestricted() && (
-        isOwnerOf(existing().player.uid) ||
-        (existing().status == 'waiting' && incoming().status == 'matched') ||
-        request.auth == null
+        && featureOpen('matchmaking') && featureOpen('onlinePlay') && incoming().status == 'waiting'
+        && isHonestTicket(incoming());
+      allow update: if !isRestricted() && (
+        (isSignedIn() && isOwnerOf(existing().player.uid))
+        || isMatchHandOff()
+        || isGuestHeartbeat()
       );
-      allow delete: if (isSignedIn() || request.auth == null);
+      allow delete: if (isSignedIn() && isOwnerOf(existing().player.uid))
+        || (request.auth == null && isGuestUid(existing().player.uid))
+        || existing().status == 'matched'
+        || isStale();
     }
 
     match /authored_puzzles/{puzzleId} {
@@ -643,7 +677,30 @@ service cloud.firestore {
     }
 
     match /feedbacks/{feedbackId} {
-      allow create: if true;
+      // Anyone may send feedback (guests too), but only the form's fields, of bounded size,
+      // and a signed-in sender cannot file it under someone else's account.
+      function isValidFeedback(d) {
+        // the feedback form, the appeal form (appealFor) and problem reports (technical, page, userAgent)
+        return d.keys().hasOnly(['category', 'rating', 'title', 'message', 'userId', 'userEmail',
+            'userName', 'userBadge', 'status', 'createdAt', 'appealFor', 'technical', 'page', 'userAgent'])
+          && (d.get('appealFor', '') is string && d.get('appealFor', '').size() <= 64)
+          && (d.get('technical', '') is string && d.get('technical', '').size() <= 2000)
+          && (d.get('page', '') is string && d.get('page', '').size() <= 300)
+          && (d.get('userAgent', '') is string && d.get('userAgent', '').size() <= 300)
+          && d.category in ['feature', 'bug', 'chess_engine', 'theme_lore', 'general']
+          && d.rating is number && d.rating >= 0 && d.rating <= 5
+          && d.title is string && d.title.size() > 0 && d.title.size() <= 200
+          && d.message is string && d.message.size() > 0 && d.message.size() <= 5000
+          && d.userName is string && d.userName.size() <= 100
+          && (d.get('userEmail', null) == null || (d.userEmail is string && d.userEmail.size() <= 254))
+          && (d.get('userBadge', null) == null || (d.userBadge is string && d.userBadge.size() <= 20))
+          && d.status == 'pending'
+          && d.createdAt == request.time
+          && d.userId is string
+          && ((isSignedIn() && d.userId == uid())
+            || d.userId.matches('^guest(_[A-Za-z0-9_-]{1,80})?$'));
+      }
+      allow create: if isValidFeedback(incoming());
       allow read: if isAnyStaff() || (isSignedIn() && resource.data.userId == uid());
       allow update: if isAnyStaff();
       allow delete: if isSuperAdmin();

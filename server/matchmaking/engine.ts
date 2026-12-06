@@ -33,6 +33,8 @@ const LIVE_STATUSES: MatchStatus[] = ['active', 'starting', 'waiting'];
 
 export class MatchmakingEngine {
   private io: Server;
+  /** The identity a connection acts as (see the handshake middleware). */
+  private boundUid!: (socket: Socket, claimed: unknown) => string;
   private queue = new Map<string, QueuePlayer>();
   private activeMatches = new Map<string, MatchSession>();
   private codeToMatchId = new Map<string, string>();
@@ -48,18 +50,29 @@ export class MatchmakingEngine {
 
     // Middleware to extract and validate auth token from handshake
     this.io.use((socket, next) => {
-      const token = socket.handshake.auth?.token;
-      let uid = socket.handshake.auth?.uid || socket.handshake.auth?.username;
-
-      if (!token && !uid) {
+      // A verified sign-in (signed session cookie, read in server.ts) decides the identity.
+      // Without one, only a guest identity may be claimed; an account uid in the handshake
+      // is refused, so nobody can act as another player.
+      const verified = (socket.data as any).verifiedUid as string | null | undefined;
+      const claimed = socket.handshake.auth?.uid || socket.handshake.auth?.username;
+      let uid: string;
+      if (verified) {
+        uid = verified;
+      } else if (typeof claimed === 'string' && claimed) {
+        if (!/^guest_[A-Za-z0-9_-]{1,80}$/.test(claimed)) {
+          return next(new Error('Sign in again to play online.'));
+        }
+        uid = claimed;
+      } else {
         uid = `guest_${socket.id || Math.random().toString(36).substring(2, 9)}`;
       }
-
-      // Attach credentials to socket.data for secure lifecycle use
-      socket.data = { ...socket.data, token, uid };
-      
+      socket.data = { ...socket.data, uid };
       next();
     });
+
+    // The uid a handler acts for: the one bound to this connection, never the message body.
+    this.boundUid = (socket: Socket, claimed: unknown): string =>
+      (socket.data as any)?.uid || (typeof claimed === 'string' ? claimed : '');
 
     this.io.on('connection', (socket) => this.onConnect(socket));
   }
@@ -282,7 +295,7 @@ export class MatchmakingEngine {
     };
 
     socket.emit('reconnect_success', res);
-    socket.to(match.matchId).emit('playerReconnected', { uid: payload.uid, color: payload.color });
+    socket.to(match.matchId).emit('playerReconnected', { uid: this.boundUid(socket, payload.uid), color: payload.color });
     if (typeof cb === 'function') cb(res);
   }
 
@@ -408,7 +421,8 @@ export class MatchmakingEngine {
     data: any,
     cb?: any,
   ): void {
-    const { matchId, gameId, gameCode, uid, session } = data ?? {};
+    const { matchId, gameId, gameCode, uid: claimedUid, session } = data ?? {};
+    const uid = this.boundUid(socket, claimedUid);
     const id = matchId ?? gameId ?? gameCode;
     if (!id) {
       if (typeof cb === 'function')
@@ -496,9 +510,10 @@ export class MatchmakingEngine {
       to,
       promotionPiece,
       promotion,
-      uid,
+      uid: claimedUid,
       fen,
     } = data ?? {};
+    const uid = this.boundUid(socket, claimedUid);
     const id = gameId ?? matchId;
     if (!id) {
       const err = 'Match room not found.';
@@ -510,7 +525,7 @@ export class MatchmakingEngine {
 
     let match = this.getMatch(id);
     if (!match) {
-      match = this.bootstrapMatch(id, data);
+      match = this.bootstrapMatch(id, data, uid);
     }
 
     // Concurrency lock: queue behind any in-flight move for this match.
@@ -534,7 +549,7 @@ export class MatchmakingEngine {
             to: parsed.data.to,
             promotionPiece: parsed.data.promotionPiece ?? parsed.data.promotion,
             promotion: parsed.data.promotion ?? parsed.data.promotionPiece,
-            uid: parsed.data.uid ?? uid,
+            uid,
             fen: parsed.data.fen,
             clientTimestamp: parsed.data.clientTimestamp,
           },
@@ -555,11 +570,16 @@ export class MatchmakingEngine {
   // ---- Resign / draw ----
 
   private handleResign(socket: Socket, data: any): void {
-    const { gameId, matchId, uid } = data ?? {};
+    const { gameId, matchId, uid: claimedUid } = data ?? {};
+    const uid = this.boundUid(socket, claimedUid);
     const match = this.getMatch(gameId ?? matchId);
     if (!match) return;
     if (match.status !== 'active' && match.status !== 'starting')
       return;
+    // Only a player in this game may resign it
+    const isPlayer = socket.id === match.whiteSocketId || socket.id === match.blackSocketId
+      || (!!uid && (uid === match.whiteUid || uid === match.blackUid));
+    if (!isPlayer) return;
 
     const isWhite =
       (uid && uid === match.whiteUid) ||
@@ -569,7 +589,8 @@ export class MatchmakingEngine {
   }
 
   private handleOfferDraw(socket: Socket, data: any): void {
-    const { gameId, matchId, uid, playerName } = data ?? {};
+    const { gameId, matchId, uid: claimedUid, playerName } = data ?? {};
+    const uid = this.boundUid(socket, claimedUid);
     const match = this.getMatch(gameId ?? matchId);
     if (!match || match.status !== 'active') return;
 
@@ -607,7 +628,8 @@ export class MatchmakingEngine {
   // ---- Rematch Handling ----
 
   private handleOfferRematch(socket: Socket, data: any): void {
-    const { gameId, matchId, uid } = data ?? {};
+    const { gameId, matchId, uid: claimedUid } = data ?? {};
+    const uid = this.boundUid(socket, claimedUid);
     const match = this.getMatch(gameId ?? matchId);
     if (!match) return;
 
@@ -728,7 +750,8 @@ export class MatchmakingEngine {
   // ---- Queue ----
 
   private handleJoinQueue(socket: Socket, data: any): void {
-    const { uid, rating, rd, ping, pool, rated, recentColors } = data;
+    const { uid: claimedUid, rating, rd, ping, pool, rated, recentColors } = data;
+    const uid = this.boundUid(socket, claimedUid);
 
     const unbanTime = this.dodgePenalties.get(uid);
     if (unbanTime && Date.now() < unbanTime) {
@@ -756,11 +779,13 @@ export class MatchmakingEngine {
   }
 
   private handleLeaveQueue(socket: Socket, data: any): void {
-    if (data?.uid) this.queue.delete(data.uid);
+    const leaver = this.boundUid(socket, data?.uid);
+    if (leaver) this.queue.delete(leaver);
   }
 
   private handleTabBlur(socket: Socket, data: any): void {
-    const { matchId, uid } = data;
+    const { matchId, uid: claimedUid } = data;
+    const uid = this.boundUid(socket, claimedUid);
     const match = this.getMatch(matchId);
     if (!match || !match.rated) return;
 
@@ -772,7 +797,8 @@ export class MatchmakingEngine {
   }
 
   private handleAbortMatch(socket: Socket, data: any): void {
-    const { matchId, uid } = data;
+    const { matchId, uid: claimedUid } = data;
+    const uid = this.boundUid(socket, claimedUid);
     const match = this.getMatch(matchId);
     if (match) this.doAbort(match, uid);
   }
@@ -843,7 +869,8 @@ export class MatchmakingEngine {
     },
     cb?: any,
   ): Promise<void> {
-    const { from, to, promotionPiece, promotion, uid, fen, clientTimestamp } = data;
+    const { from, to, promotionPiece, promotion, uid: claimedUid, fen, clientTimestamp } = data;
+    const uid = this.boundUid(socket, claimedUid);
 
     socket.join(match.matchId);
     if (match.gameCode) socket.join(match.gameCode);
@@ -884,6 +911,17 @@ export class MatchmakingEngine {
       : isBlack
         ? 'b'
         : null;
+
+    // Once both seats are taken, only those two players may move; a spectator or a stranger may not.
+    const seatsTaken = !!match.whiteUid && !!match.blackUid
+      && match.blackUid !== 'guest_black' && match.blackUid !== match.whiteUid;
+    if (!playerColor && seatsTaken) {
+      const err = 'You are not a player in this game.';
+      socket.emit('move_rejected', { error: err });
+      socket.emit('moveRejected', { error: err });
+      if (typeof cb === 'function') cb({ error: err });
+      return;
+    }
 
     if (playerColor && playerColor !== activeTurn) {
       const isSolo =
@@ -1175,6 +1213,7 @@ export class MatchmakingEngine {
   public bootstrapMatch(
     id: string,
     data?: any,
+    boundUid = '',
   ): MatchSession {
     const sessionData = data?.session;
     const fen =
@@ -1197,7 +1236,7 @@ export class MatchmakingEngine {
     const whiteUid =
       sessionData?.whiteId ??
       sessionData?.whitePlayer?.uid ??
-      (data?.uid ?? '');
+      (boundUid || '');
     const blackUid =
       sessionData?.blackId ??
       sessionData?.blackPlayer?.uid ??

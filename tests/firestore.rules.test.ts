@@ -142,7 +142,7 @@ async function main() {
   const skyToken = (verified: boolean): any => ({ firebase: { sign_in_provider: 'google.com' }, email: 'stargirlllhelin@gmail.com', email_verified: verified });
   const sky = env.authenticatedContext('sky1', skyToken(true)).firestore();
   const unverifiedAdmin = env.authenticatedContext('fake', skyToken(false)).firestore();
-  await check('anyone can send feedback', () => assertSucceeds(setDoc(doc(alice, 'feedbacks/f1'), { userId: 'alice', message: 'bug' })));
+  await check('anyone can send feedback', () => assertSucceeds(setDoc(doc(alice, 'feedbacks/f1'), { category: 'bug', rating: 3, title: 'Bug', message: 'bug', userId: 'alice', userName: 'alice', status: 'pending', createdAt: serverTimestamp() })));
   await check('admin reads any feedback', () => assertSucceeds(getDoc(doc(admin, 'feedbacks/f1'))));
   await check('admin resolves feedback', () => assertSucceeds(updateDoc(doc(admin, 'feedbacks/f1'), { status: 'resolved' })));
   await check('player cannot read others\' feedback', () => assertFails(getDoc(doc(bob, 'feedbacks/f1'))));
@@ -173,8 +173,8 @@ async function main() {
   await check('expired suspension: can send friend request', () => assertSucceeds(setDoc(doc(as('expired1'), 'friend_requests/expired1_bob'), fr('expired1'))));
   await check('warning: can still send friend request', () => assertSucceeds(setDoc(doc(as('warned1'), 'friend_requests/warned1_bob'), fr('warned1'))));
   await check('accepted appeal lifts the ban', () => assertSucceeds(setDoc(doc(as('lifted1'), 'friend_requests/lifted1_bob'), fr('lifted1'))));
-  await check('banned: cannot join matchmaking', () => assertFails(setDoc(doc(as('banned1'), 'matchmaking_queue/t1'), { uid: 'banned1', status: 'waiting' })));
-  await check('player: can join matchmaking', () => assertSucceeds(setDoc(doc(as('warned1'), 'matchmaking_queue/t2'), { uid: 'warned1', status: 'waiting' })));
+  await check('banned: cannot join matchmaking', () => assertFails(setDoc(doc(as('banned1'), 'matchmaking_queue/t1'), { id: 't', player: { uid: 'banned1', displayName: 'banned1', elo: 1200 }, timeControl: { initialSeconds: 300, incrementSeconds: 3 }, status: 'waiting', createdAt: 1, lastPing: 1 })));
+  await check('player: can join matchmaking', () => assertSucceeds(setDoc(doc(as('warned1'), 'matchmaking_queue/t2'), { id: 't', player: { uid: 'warned1', displayName: 'warned1', elo: 800 }, timeControl: { initialSeconds: 300, incrementSeconds: 3 }, status: 'waiting', createdAt: 1, lastPing: 1 })));
   await check('suspended: cannot chat in a match', () => assertFails(setDoc(doc(as('susp1'), 'online_matches/m1/chat/c1'), { senderId: 'susp1', text: 'gg' })));
   await check('player: can chat in a match', () => assertSucceeds(setDoc(doc(as('warned1'), 'online_matches/m1/chat/c2'), { senderId: 'warned1', text: 'gg' })));
   await check('banned: cannot chat in a room', () => assertFails(setDoc(doc(as('banned1'), 'rooms/r1/chat/c1'), { senderId: 'banned1', text: 'hi' })));
@@ -187,7 +187,7 @@ async function main() {
   await check('banned: cannot lift own ban', () => assertFails(updateDoc(doc(as('banned1'), 'users/banned1'), { restriction: null })));
   await check('player: cannot restrict themselves or edit it', () => assertFails(updateDoc(doc(as('warned1'), 'users/warned1'), { restriction: { ...reason, type: 'warning', reason: 'edited' } })));
   await check('new profile cannot carry a restriction', () => assertFails(setDoc(doc(as('newbie'), 'users/newbie'), { ...profile('newbie'), restriction: { type: 'warning' } })));
-  await check('banned: can still send feedback (appeal inbox)', () => assertSucceeds(setDoc(doc(as('banned1'), 'feedbacks/appeal1'), { userId: 'banned1', message: 'appeal' })));
+  await check('banned: can still send feedback (appeal inbox)', () => assertSucceeds(setDoc(doc(as('banned1'), 'feedbacks/appeal1'), { category: 'general', rating: 0, title: 'Appeal: ban', message: 'appeal', appealFor: '2026-12-01T00:00:00.000Z', userId: 'banned1', userEmail: null, userName: 'banned1', status: 'pending', createdAt: serverTimestamp() })));
   await check('admin cannot restrict without an audit entry', () => assertFails(updateDoc(doc(admin, 'users/bob'), { restriction: { ...reason, type: 'warning', expiresAt: null, expiresAtMs: null } })));
   await check('anyone can read maintenance status', () => assertSucceeds(getDoc(doc(env.unauthenticatedContext().firestore(), 'system_configs/maintenance'))));
   await check('only staff can set maintenance', () => assertFails(setDoc(doc(as('warned1'), 'system_configs/maintenance'), { enabled: true })));
@@ -209,6 +209,39 @@ async function main() {
   await check('About Us rejects over-long text', () => assertFails(setDoc(doc(admin, 'system_configs/aboutUs'), page({ tagline: 'x'.repeat(121) }))));
   await check('About Us rejects a forged editor', () => assertFails(setDoc(doc(admin, 'system_configs/aboutUs'), page({ updatedBy: 'someone-else' }))));
   await check('profile admin still cannot set maintenance', () => assertFails(setDoc(doc(as('promoted'), 'system_configs/maintenance'), { enabled: true })));
+
+  /* ---------------- Feedback ---------------- */
+  const fb = (over: Record<string, unknown> = {}) => ({ category: 'bug', rating: 4, title: 'Board', message: 'It froze', userName: 'Guest',
+    userEmail: null, userBadge: 'Guest', status: 'pending', createdAt: serverTimestamp(), userId: 'guest', ...over });
+  const anon = env.unauthenticatedContext().firestore();
+  await check('guest sends feedback', () => assertSucceeds(setDoc(doc(anon, 'feedbacks/fb-g'), fb())));
+  await check('guest with a guest id sends feedback', () => assertSucceeds(setDoc(doc(anon, 'feedbacks/fb-g2'), fb({ userId: 'guest_abc123' }))));
+  await check('signed-in player sends feedback as themselves', () => assertSucceeds(setDoc(doc(alice, 'feedbacks/fb-a'), fb({ userId: 'alice' }))));
+  await check('feedback cannot be filed under another account', () => assertFails(setDoc(doc(anon, 'feedbacks/fb-x'), fb({ userId: 'alice' }))));
+  await check('feedback rejects a huge message', () => assertFails(setDoc(doc(anon, 'feedbacks/fb-big'), fb({ message: 'x'.repeat(5001) }))));
+  await check('feedback rejects unknown fields', () => assertFails(setDoc(doc(anon, 'feedbacks/fb-k'), fb({ developerNote: 'approved' }))));
+  await check('feedback cannot be filed as already resolved', () => assertFails(setDoc(doc(anon, 'feedbacks/fb-s'), fb({ status: 'resolved' }))));
+
+  /* ---------------- Matchmaking tickets ---------------- */
+  await env.withSecurityRulesDisabled(async ctx => {
+    await setDoc(doc(ctx.firestore(), 'users/mmuser'), { uid: 'mmuser', displayName: 'mm', elo: 1400 });
+  });
+  const mm = env.authenticatedContext('mmuser', google('mmuser')).firestore();
+  const ticket = (uid: string, elo: number, over: Record<string, unknown> = {}) => ({ id: `ticket_${uid}`, player: { uid, displayName: uid, elo },
+    timeControl: { initialSeconds: 300, incrementSeconds: 3 }, status: 'waiting', createdAt: Date.now(), lastPing: Date.now(), colorPreference: 'random', ...over });
+  await check('player queues with their own rating', () => assertSucceeds(setDoc(doc(mm, 'matchmaking_queue/t-mm'), ticket('mmuser', 1420))));
+  await check('player cannot queue with a fake rating', () => assertFails(setDoc(doc(mm, 'matchmaking_queue/t-mm2'), ticket('mmuser', 2400))));
+  await check('player cannot queue as another account', () => assertFails(setDoc(doc(mm, 'matchmaking_queue/t-mm3'), ticket('alice', 1400))));
+  await check('guest queues with a guest id', () => assertSucceeds(setDoc(doc(anon, 'matchmaking_queue/t-g'), ticket('guest_q1', 1200))));
+  await check('signed-out caller cannot queue as an account', () => assertFails(setDoc(doc(anon, 'matchmaking_queue/t-g2'), ticket('mmuser', 1400))));
+  await check('guest heartbeat on a guest ticket', () => assertSucceeds(updateDoc(doc(anon, 'matchmaking_queue/t-g'), { lastPing: Date.now() })));
+  await check('stranger cannot edit an account ticket', () => assertFails(updateDoc(doc(anon, 'matchmaking_queue/t-mm'), { lastPing: 1 })));
+  await check('stranger cannot change the player on a ticket', () => assertFails(updateDoc(doc(anon, 'matchmaking_queue/t-mm'), { 'player.elo': 100 })));
+  await check('stranger cannot delete an account ticket', () => assertFails(deleteDoc(doc(anon, 'matchmaking_queue/t-mm'))));
+  await check('another player hands a waiting ticket over as matched', () => assertSucceeds(updateDoc(doc(alice, 'matchmaking_queue/t-g'),
+    { status: 'matched', matchId: 'm1', matchedOpponent: { uid: 'alice', displayName: 'alice', elo: 1200 } })));
+  await check('owner removes their own ticket', () => assertSucceeds(deleteDoc(doc(mm, 'matchmaking_queue/t-mm'))));
+  await check('matched ticket can be cleaned up', () => assertSucceeds(deleteDoc(doc(alice, 'matchmaking_queue/t-g'))));
 
   /* ---------------- Developer command center ---------------- */
   const nowSec = () => Math.floor(Date.now() / 1000);
@@ -259,7 +292,7 @@ async function main() {
 
   // Scoped limit: chat blocked, matchmaking still open.
   await check('chat-limited: cannot chat in a match', () => assertFails(setDoc(doc(as('carol'), 'online_matches/m1/chat/lim1'), { senderId: 'carol', text: 'hi' })));
-  await check('chat-limited: can still queue', () => assertSucceeds(setDoc(doc(as('carol'), 'matchmaking_queue/lim2'), { uid: 'carol', status: 'waiting' })));
+  await check('chat-limited: can still queue', () => assertSucceeds(setDoc(doc(as('carol'), 'matchmaking_queue/lim2'), { id: 't', player: { uid: 'carol', displayName: 'carol', elo: 800 }, timeControl: { initialSeconds: 300, incrementSeconds: 3 }, status: 'waiting', createdAt: 1, lastPing: 1 })));
   await check('moderator lifts the limit', () => assertSucceeds(audited(mod, M, 'users/carol', 'moderation', (b, id) => b.update(doc(mod, 'users/carol'), { restriction: null, auditId: id })).commit()));
 
   // Moderation history is append-only.
@@ -297,7 +330,7 @@ async function main() {
   // Switches are enforced on the server.
   const off = { matchmaking: false, chat: false, friendRequests: false, registration: false, guestAccess: false, tournaments: false, notifications: false };
   await check('founder turns services off (v2)', async () => { await assertSucceeds(saveConfig(founder, F, 'founder', off).commit()); version = 2; });
-  await check('off: player cannot queue', () => assertFails(setDoc(doc(as('warned1'), 'matchmaking_queue/off1'), { uid: 'warned1', status: 'waiting' })));
+  await check('off: player cannot queue', () => assertFails(setDoc(doc(as('warned1'), 'matchmaking_queue/off1'), { id: 't', player: { uid: 'warned1', displayName: 'warned1', elo: 800 }, timeControl: { initialSeconds: 300, incrementSeconds: 3 }, status: 'waiting', createdAt: 1, lastPing: 1 })));
   await check('off: player cannot chat in a match', () => assertFails(setDoc(doc(as('warned1'), 'online_matches/m1/chat/off2'), { senderId: 'warned1', text: 'hi' })));
   await check('off: player cannot send a friend request', () => assertFails(setDoc(doc(as('warned1'), 'friend_requests/warned1_alice'), { ...req, fromUserId: 'warned1', toUserId: 'alice' })));
   await check('off: new accounts cannot register', () => assertFails(setDoc(doc(as('latecomer'), 'users/latecomer'), profile('latecomer'))));
@@ -305,9 +338,9 @@ async function main() {
   await check('off: tournaments cannot be created', () => assertFails(setDoc(doc(as('warned1'), 'tournaments/t1'), { name: 'x', creatorId: 'warned1' })));
   await check('off: notifications cannot be sent', () => assertFails(setDoc(doc(as('warned1'), 'users/alice/notifications/n1'), { text: 'hi' })));
   await check('off: existing players can still update their profile', () => assertSucceeds(updateDoc(doc(as('warned1'), 'users/warned1'), { presence: { status: 'online', lastSeen: new Date().toISOString() } })));
-  await check('off: staff are not affected', () => assertSucceeds(setDoc(doc(founder, 'matchmaking_queue/off3'), { uid: 'founder', status: 'waiting' })));
+  await check('off: staff are not affected', () => assertSucceeds(setDoc(doc(founder, 'matchmaking_queue/off3'), { id: 't', player: { uid: 'founder', displayName: 'founder', elo: 1200 }, timeControl: { initialSeconds: 300, incrementSeconds: 3 }, status: 'waiting', createdAt: 1, lastPing: 1 })));
   await check('rollback turns services back on (v3)', async () => { await assertSucceeds(saveConfig(founder, F, 'founder').commit()); version = 3; });
-  await check('on again: player can queue', () => assertSucceeds(setDoc(doc(as('warned1'), 'matchmaking_queue/on1'), { uid: 'warned1', status: 'waiting' })));
+  await check('on again: player can queue', () => assertSucceeds(setDoc(doc(as('warned1'), 'matchmaking_queue/on1'), { id: 't', player: { uid: 'warned1', displayName: 'warned1', elo: 800 }, timeControl: { initialSeconds: 300, incrementSeconds: 3 }, status: 'waiting', createdAt: 1, lastPing: 1 })));
   await check('on again: new accounts register', () => assertSucceeds(setDoc(doc(as('latecomer'), 'users/latecomer'), profile('latecomer'))));
 
   // Emergency mode needs a fresh sign-in.
@@ -323,8 +356,8 @@ async function main() {
   const oldSession = env.authenticatedContext('warned1', { ...google('warned1'), auth_time: nowSec() - 120 }).firestore();
   const newSession = env.authenticatedContext('warned1', { ...google('warned1'), auth_time: nowSec() + 5 }).firestore();
   await check('revoked session cannot chat', () => assertFails(setDoc(doc(oldSession, 'online_matches/m1/chat/rv1'), { senderId: 'warned1', text: 'hi' })));
-  await check('revoked session cannot queue', () => assertFails(setDoc(doc(oldSession, 'matchmaking_queue/rv2'), { uid: 'warned1', status: 'waiting' })));
-  await check('after signing in again, writes work', () => assertSucceeds(setDoc(doc(newSession, 'matchmaking_queue/rv3'), { uid: 'warned1', status: 'waiting' })));
+  await check('revoked session cannot queue', () => assertFails(setDoc(doc(oldSession, 'matchmaking_queue/rv2'), { id: 't', player: { uid: 'warned1', displayName: 'warned1', elo: 800 }, timeControl: { initialSeconds: 300, incrementSeconds: 3 }, status: 'waiting', createdAt: 1, lastPing: 1 })));
+  await check('after signing in again, writes work', () => assertSucceeds(setDoc(doc(newSession, 'matchmaking_queue/rv3'), { id: 't', player: { uid: 'warned1', displayName: 'warned1', elo: 800 }, timeControl: { initialSeconds: 300, incrementSeconds: 3 }, status: 'waiting', createdAt: 1, lastPing: 1 })));
   await check('player cannot clear their own revocation', () => assertFails(updateDoc(doc(newSession, 'users/warned1'), { sessionsRevokedAt: null })));
 
   // Staff roles.
