@@ -6,7 +6,6 @@
 :root[data-identity='handwritten'] :is(.glass-premium, .glass-panel, .glass-card, .glass-interactive, .glass-frost, .glass-platform, .room-glass-card, .obsidian-panel, .pf-card) {
   border: 1px solid var(--ds-border) !important;
   box-shadow: var(--ds-shadow) !important;
-  position: relative;
 }
 :root[data-identity='handwritten'] :is(.glass-premium, .glass-panel, .glass-card, .glass-interactive, .glass-frost, .glass-platform, .room-glass-card, .obsidian-panel, .pf-card)::before {
   content: '';
@@ -32,4 +31,12 @@
   border: 3px solid #28251F !important;
   border-radius: 3px 5px 4px 6px / 5px 3px 6px 4px !important;
   box-shadow: 3px 4px 0 rgba(40, 37, 31, 0.5) !important;
+}
+/* Panels hold the decoration above, so they need a positioning context. The rule sits in the base
+   layer with no weight, so a panel that is already fixed, sticky or absolute (the side menu, the
+   header, the bottom bar) keeps its own position. */
+@layer base {
+  :where(:root[data-identity='handwritten']) :where(.glass-premium, .glass-panel, .glass-card, .glass-interactive, .glass-frost, .glass-platform, .room-glass-card, .obsidian-panel, .pf-card) {
+    position: relative;
+  }
 }

@@ -25,7 +25,6 @@
   color: #222222;
   border: 2px solid #222222 !important;
   box-shadow: var(--ds-shadow-lg) !important;
-  position: relative;
 }
 :root[data-identity='collage'] :is(.glass-premium, .glass-panel, .glass-card, .glass-interactive, .glass-frost, .glass-platform, .room-glass-card, .obsidian-panel, .pf-card)::after {
   /* a strip of tape; decorative, small, and never over a control */
@@ -55,4 +54,12 @@
   background-image: none !important;
   -webkit-text-fill-color: #222222 !important;
   color: #222222 !important;
+}
+/* Panels hold the decoration above, so they need a positioning context. The rule sits in the base
+   layer with no weight, so a panel that is already fixed, sticky or absolute (the side menu, the
+   header, the bottom bar) keeps its own position. */
+@layer base {
+  :where(:root[data-identity='collage']) :where(.glass-premium, .glass-panel, .glass-card, .glass-interactive, .glass-frost, .glass-platform, .room-glass-card, .obsidian-panel, .pf-card) {
+    position: relative;
+  }
 }
