@@ -244,6 +244,43 @@ async function main() {
   await check('matched ticket can be cleaned up', () => assertSucceeds(deleteDoc(doc(alice, 'matchmaking_queue/t-g'))));
   await check('deleting a ticket that is already gone is allowed', () => assertSucceeds(deleteDoc(doc(mm, 'matchmaking_queue/never-written'))));
 
+  /* ---------------- Online matches ---------------- */
+  const match = (over: Record<string, unknown> = {}) => ({ id: 'x', fen: 'start', status: 'in_progress', turn: 'w',
+    whitePlayer: { uid: 'pw', displayName: 'W' }, blackPlayer: { uid: 'pb', displayName: 'B' }, hostId: 'pw', guestId: 'pb', ...over });
+  await env.withSecurityRulesDisabled(async ctx => {
+    const f = ctx.firestore();
+    await setDoc(doc(f, 'online_matches/live1'), match());
+    await setDoc(doc(f, 'online_matches/glive'), match({ whitePlayer: { uid: 'guest_a1' }, blackPlayer: { uid: 'guest_b2' }, hostId: 'guest_a1', guestId: 'guest_b2' }));
+    await setDoc(doc(f, 'online_matches/open1'), match({ status: 'waiting', blackPlayer: { uid: 'guest_black' }, guestId: 'guest_black' }));
+    await setDoc(doc(f, 'online_matches/open2'), match({ status: 'waiting' }));
+  });
+  const anonDb = env.unauthenticatedContext().firestore();
+  await check('a player can move in their game', () => assertSucceeds(updateDoc(doc(as('pw'), 'online_matches/live1'), { fen: 'after-e4', turn: 'b' })));
+  await check('a player can resign their game', () => assertSucceeds(updateDoc(doc(as('pb'), 'online_matches/live1'), { status: 'resigned', winner: 'w' })));
+  await check('a stranger cannot change a live game', () => assertFails(updateDoc(doc(as('stranger1'), 'online_matches/live1'), { winner: 'b', status: 'completed' })));
+  await check('a signed-out caller cannot change a game between accounts', () => assertFails(updateDoc(doc(anonDb, 'online_matches/live1'), { fen: 'x2' })));
+  await check('a player cannot swap the opponent out of a started game', () => assertFails(updateDoc(doc(as('pw'), 'online_matches/live1'), { 'blackPlayer.uid': 'pw2' })));
+  await check('guests can play their own game', () => assertSucceeds(updateDoc(doc(anonDb, 'online_matches/glive'), { fen: 'g-e4', turn: 'b' })));
+  await check('a signed-in stranger cannot change a guest game', () => assertFails(updateDoc(doc(as('stranger1'), 'online_matches/glive'), { fen: 'x3' })));
+  await check('a player can join a free seat', () => assertSucceeds(updateDoc(doc(as('joiner1'), 'online_matches/open1'), { 'blackPlayer.uid': 'joiner1', guestId: 'joiner1', status: 'in_progress' })));
+  await check('an organizer can attach a tournament to a waiting game', () => assertSucceeds(updateDoc(doc(as('org1'), 'online_matches/open2'), { tournamentId: 't1', tournamentMatchId: 'r1m1' })));
+  await check('an outsider cannot start someone else\'s waiting game', () => assertFails(updateDoc(doc(as('org1'), 'online_matches/open2'), { status: 'in_progress' })));
+
+  /* ---------------- Ratings ---------------- */
+  const raters = ['rw', 'rl', 'rd', 'rbig', 'rnog', 'rwdown', 'rldup', 'rtwo', 'rresp', 'rlossup'];
+  await env.withSecurityRulesDisabled(async ctx => { for (const u of raters) await setDoc(doc(ctx.firestore(), `users/${u}`), profile(u)); });
+  const stat = (uid: string, d: Record<string, number>) => updateDoc(doc(as(uid), `users/${uid}`), { ...d, updatedAt: serverTimestamp() });
+  await check('a won game raises the rating', () => assertSucceeds(stat('rw', { elo: 830, wins: 1, gamesPlayed: 1 })));
+  await check('a lost game lowers the rating', () => assertSucceeds(stat('rl', { elo: 780, losses: 1, gamesPlayed: 1 })));
+  await check('a drawn game may move the rating either way', () => assertSucceeds(stat('rd', { elo: 795, draws: 1, gamesPlayed: 1 })));
+  await check('more than 50 points for one game is refused', () => assertFails(stat('rbig', { elo: 860, wins: 1, gamesPlayed: 1 })));
+  await check('a rating change without a game is refused', () => assertFails(stat('rnog', { elo: 840 })));
+  await check('a win that lowers the rating is refused', () => assertFails(stat('rwdown', { elo: 780, wins: 1, gamesPlayed: 1 })));
+  await check('a loss that raises the rating is refused', () => assertFails(stat('rlossup', { elo: 820, losses: 1, gamesPlayed: 1 })));
+  await check('a result without a game played is refused', () => assertFails(stat('rldup', { wins: 1 })));
+  await check('two results for one game are refused', () => assertFails(stat('rtwo', { wins: 1, losses: 1, gamesPlayed: 1 })));
+  await check('respect points may change without a game', () => assertSucceeds(stat('rresp', { respectPoints: 125 })));
+
   /* ---------------- Developer command center ---------------- */
   const nowSec = () => Math.floor(Date.now() / 1000);
   const tok = (email: string, authAgoSec = 0): any => ({ firebase: { sign_in_provider: 'google.com' }, email, email_verified: true, auth_time: nowSec() - authAgoSec });

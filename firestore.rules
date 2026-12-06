@@ -370,10 +370,31 @@ service cloud.firestore {
         && (!(last is timestamp) || request.time > last + duration.value(5, 's'));
     }
 
+    // How much a counter went up in this write (0 when unchanged or missing).
+    function statStep(field, startValue) {
+      return incoming().get(field, startValue) - existing().get(field, startValue);
+    }
+
+    // A rating change only comes with one finished game: one more game played, exactly one more
+    // win, loss or draw, at most 50 points, never down for a win and never up for a loss.
+    // Respect points and the execution and mercy counters may change without a game.
+    function isConsistentGameResult() {
+      let elo = statStep('elo', 800);
+      let w = statStep('wins', 0);
+      let l = statStep('losses', 0);
+      let d = statStep('draws', 0);
+      let g = statStep('gamesPlayed', 0);
+      return (g == 0 && w == 0 && l == 0 && d == 0 && elo == 0)
+        || (g == 1 && w + l + d == 1
+          && elo >= -50 && elo <= 50
+          && (w == 0 || elo >= 0)
+          && (l == 0 || elo <= 0));
+    }
+
     function isValidStatUpdate() {
       return statsUnchanged() || (
         isPacedStatWrite()
-        && stepWithin('elo', 800, -64, 64)
+        && stepWithin('elo', 800, -50, 50)
         && stepWithin('respectPoints', 100, -50, 50)
         && stepWithin('wins', 0, 0, 1)
         && stepWithin('losses', 0, 0, 1)
@@ -381,6 +402,7 @@ service cloud.firestore {
         && stepWithin('gamesPlayed', 0, 0, 1)
         && stepWithin('executions', 0, 0, 1)
         && stepWithin('merciesGranted', 0, 0, 1)
+        && isConsistentGameResult()
       );
     }
 
@@ -554,15 +576,37 @@ service cloud.firestore {
         );
       }
 
+      // Guests play without a Firebase sign-in, so a signed-out write is only trusted on a match
+      // that has a guest seat ("guest_…", which includes the guest_white / guest_black placeholders).
+      function isGuestSeatId(id) {
+        return id is string && id.matches('^guest_[A-Za-z0-9_-]{1,80}$');
+      }
+      function hasGuestSeat(d) {
+        return isGuestSeatId(d.get(['whitePlayer', 'uid'], '')) || isGuestSeatId(d.get(['blackPlayer', 'uid'], ''))
+          || isGuestSeatId(d.get('guestId', '')) || isGuestSeatId(d.get('hostId', ''))
+          || isGuestSeatId(d.get('whiteId', '')) || isGuestSeatId(d.get('blackId', ''));
+      }
+      function isOpenMatch() {
+        return resource.data.status in ['waiting', 'ready'];
+      }
+      // Once a game has started, nobody can swap a player out of a seat.
+      function seatsKept() {
+        return incoming().get(['whitePlayer', 'uid'], '') == resource.data.get(['whitePlayer', 'uid'], '')
+          && incoming().get(['blackPlayer', 'uid'], '') == resource.data.get(['blackPlayer', 'uid'], '');
+      }
+
       allow read: if true; // Allow spectators to watch live matches
       allow create: if guestOk() && !blockedFrom('matchmaking') && featureOpen('onlinePlay') && isValidOnlineMatch(incoming());
-      allow update: if !isRestricted() && (
-        request.auth == null ||
-        isMatchPlayer() ||
-        isJoiningPlayer() ||
-        isDeveloper() ||
-        resource.data.status in ['waiting', 'ready', 'active', 'in_progress']
-      ) && isValidOnlineMatch(incoming());
+      // Only the two players change a match. Before it starts, a player may also join a free seat,
+      // and a tournament organizer may attach the tournament to it.
+      allow update: if !isRestricted() && isValidOnlineMatch(incoming()) && (
+        isDeveloper()
+        || ((isMatchPlayer() || (request.auth == null && hasGuestSeat(resource.data))) && (isOpenMatch() || seatsKept()))
+        || isJoiningPlayer()
+        || (request.auth == null && isOpenMatch() && hasGuestSeat(incoming()))
+        || (isSignedIn() && isOpenMatch()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['tournamentId', 'tournamentMatchId']))
+      );
       allow delete: if isDeveloper() || (isSignedIn() && isOwnerOf(resource.data.get('hostId', '')) && resource.data.status in ['waiting', 'aborted']);
 
       match /chat/{messageId} {
