@@ -372,15 +372,18 @@ export const RoomProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const inviteFriend = async (roomCode: string, friendUid: string) => {
-    // This would typically involve sending a Firestore notification
-    await safeAddDoc(collection(db, 'notifications'), {
+    // Delivered to the friend's own notifications, where the app listens for invites.
+    const cleanCode = normalizeRoomCode(roomCode);
+    if (!cleanCode || !friendUid) return;
+    const sender = getHydratedProfile(profile, user);
+    await safeAddDoc(collection(db, `users/${friendUid}/notifications`), {
       userId: friendUid,
       type: 'room_invite',
-      title: 'Game Invite',
-      message: `You are invited to a private game in room ${roomCode}`,
-      roomCode: roomCode,
+      title: 'Game invite',
+      message: `${sender.displayName || 'A friend'} invited you to room ${cleanCode}. Accept to join.`,
+      actionData: { roomCode: cleanCode },
       isRead: false,
-      createdAt: serverTimestamp(),
+      createdAt: new Date().toISOString(),
     });
   };
 
@@ -398,7 +401,8 @@ export const RoomProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const declineInvite = async (inviteId: string, roomCode: string) => {
     // Update notification status to read/declined
-    await safeUpdateDoc(doc(db, 'notifications', inviteId), { isRead: true });
+    if (!user?.uid) return;
+    await safeUpdateDoc(doc(db, `users/${user.uid}/notifications`, inviteId), { isRead: true });
   };
 
   const sendChatMessage = async (roomCode: string, message: string) => {
