@@ -242,6 +242,7 @@ async function main() {
     { status: 'matched', matchId: 'm1', matchedOpponent: { uid: 'alice', displayName: 'alice', elo: 1200 } })));
   await check('owner removes their own ticket', () => assertSucceeds(deleteDoc(doc(mm, 'matchmaking_queue/t-mm'))));
   await check('matched ticket can be cleaned up', () => assertSucceeds(deleteDoc(doc(alice, 'matchmaking_queue/t-g'))));
+  await check('deleting a ticket that is already gone is allowed', () => assertSucceeds(deleteDoc(doc(mm, 'matchmaking_queue/never-written'))));
 
   /* ---------------- Developer command center ---------------- */
   const nowSec = () => Math.floor(Date.now() / 1000);

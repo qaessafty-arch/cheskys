@@ -656,7 +656,9 @@ service cloud.firestore {
         || isMatchHandOff()
         || isGuestHeartbeat()
       );
-      allow delete: if (isSignedIn() && isOwnerOf(existing().player.uid))
+      // A ticket that is already gone may be "deleted" again: the matcher cleans up a ticket it never wrote.
+      allow delete: if resource == null
+        || (isSignedIn() && isOwnerOf(existing().player.uid))
         || (request.auth == null && isGuestUid(existing().player.uid))
         || existing().status == 'matched'
         || isStale();
