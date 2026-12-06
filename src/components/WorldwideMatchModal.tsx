@@ -435,7 +435,7 @@ export const WorldwideMatchModal: React.FC<WorldwideMatchModalProps> = ({
               </span>
               <span className="flex items-center gap-1 text-[#F5C453]">
                 <Trophy className="w-3.5 h-3.5" />
-                <span>+30 Respect for a win</span>
+                <span>Checkmates earn Respect</span>
               </span>
             </div>
           </div>

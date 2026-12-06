@@ -77,7 +77,7 @@ export const UserProfilePage: React.FC<UserProfilePageProps> = ({ onChallenge, o
   useEffect(() => {
     if (!user?.uid) return;
     fetch(`/api/leaderboard/rank/${user.uid}?mode=blitz`)
-      .then(r => r.json())
+      .then(r => (r.ok && (r.headers.get('content-type') || '').includes('application/json') ? r.json() : ({} as any)))
       .then(data => {
         if (data.userData?.title && ['GM', 'IM', 'FM', 'NM'].includes(data.userData.title)) setTitleBadge(data.userData.title);
       })

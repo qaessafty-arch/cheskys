@@ -833,7 +833,7 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
                 </li>
                 <li className="flex items-start gap-2">
                   <span className="text-[#F5C453] font-bold">•</span>
-                  <span><strong>{t('lobby.howRespectTitle', 'Respect Points:')}</strong> {t('lobby.howRespect', 'A win gives you +30 Respect Points and +20 Elo.')}</span>
+                  <span><strong>{t('lobby.howRespectTitle', 'Respect Points:')}</strong> {t('lobby.howRespect', 'Wins raise your Elo. A checkmate also earns Respect Points.')}</span>
                 </li>
                 <li className="flex items-start gap-2">
                   <span className="text-[#F5C453] font-bold">•</span>
