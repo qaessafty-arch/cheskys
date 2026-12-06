@@ -5,7 +5,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { assertFails, assertSucceeds, initializeTestEnvironment, RulesTestEnvironment } from '@firebase/rules-unit-testing';
-import { deleteDoc, doc, getDoc, getDocs, collection, setDoc, updateDoc, writeBatch, serverTimestamp } from 'firebase/firestore';
+import { deleteDoc, doc, getDoc, getDocs, collection, setDoc, updateDoc, writeBatch, serverTimestamp, Timestamp } from 'firebase/firestore';
 // The test contexts return the compat Firestore type; the modular functions accept it at runtime.
 type Firestore = any;
 
@@ -265,9 +265,15 @@ async function main() {
   await check('a player can join a free seat', () => assertSucceeds(updateDoc(doc(as('joiner1'), 'online_matches/open1'), { 'blackPlayer.uid': 'joiner1', guestId: 'joiner1', status: 'in_progress' })));
   await check('an organizer can attach a tournament to a waiting game', () => assertSucceeds(updateDoc(doc(as('org1'), 'online_matches/open2'), { tournamentId: 't1', tournamentMatchId: 'r1m1' })));
   await check('an outsider cannot start someone else\'s waiting game', () => assertFails(updateDoc(doc(as('org1'), 'online_matches/open2'), { status: 'in_progress' })));
+  await env.withSecurityRulesDisabled(async ctx => { await setDoc(doc(ctx.firestore(), 'online_matches/fate1'), match()); });
+  await check('a checkmate waits for the winner to choose', () => assertSucceeds(updateDoc(doc(as('pw'), 'online_matches/fate1'),
+    { fen: 'mated', status: 'awaiting_fate', winner: 'w', fateDeadline: Date.now() + 30_000 })));
+  await check('a stranger cannot decide the fate', () => assertFails(updateDoc(doc(as('stranger1'), 'online_matches/fate1'), { status: 'completed', reason: 'Spared' })));
+  await check('the winner spares and the game ends', () => assertSucceeds(updateDoc(doc(as('pw'), 'online_matches/fate1'), { status: 'completed', reason: 'Spared' })));
+  await check('an unknown status is still refused', () => assertFails(updateDoc(doc(as('pw'), 'online_matches/live1'), { status: 'pending_doom' })));
 
   /* ---------------- Ratings ---------------- */
-  const raters = ['rw', 'rl', 'rd', 'rbig', 'rnog', 'rwdown', 'rldup', 'rtwo', 'rresp', 'rlossup'];
+  const raters = ['rw', 'rl', 'rd', 'rbig', 'rnog', 'rwdown', 'rldup', 'rtwo', 'rresp', 'rlossup', 'rexec', 'rspare', 'rspared', 'rpp'];
   await env.withSecurityRulesDisabled(async ctx => { for (const u of raters) await setDoc(doc(ctx.firestore(), `users/${u}`), profile(u)); });
   const stat = (uid: string, d: Record<string, number>) => updateDoc(doc(as(uid), `users/${uid}`), { ...d, updatedAt: serverTimestamp() });
   await check('a won game raises the rating', () => assertSucceeds(stat('rw', { elo: 830, wins: 1, gamesPlayed: 1 })));
@@ -280,6 +286,23 @@ async function main() {
   await check('a result without a game played is refused', () => assertFails(stat('rldup', { wins: 1 })));
   await check('two results for one game are refused', () => assertFails(stat('rtwo', { wins: 1, losses: 1, gamesPlayed: 1 })));
   await check('respect points may change without a game', () => assertSucceeds(stat('rresp', { respectPoints: 125 })));
+  // The stats writes src/utils/rating.ts makes for each ending (profiles start at elo 800, respect 100).
+  await check('an Execute win: full rating, +10 Respect, one execution', () => assertSucceeds(stat('rexec', { elo: 820, wins: 1, gamesPlayed: 1, respectPoints: 110, executions: 1 })));
+  await check('a Spare win: 75% rating, +25 Respect, one mercy', () => assertSucceeds(stat('rspare', { elo: 815, wins: 1, gamesPlayed: 1, respectPoints: 125, merciesGranted: 1 })));
+  await check('the spared player loses less', () => assertSucceeds(stat('rspared', { elo: 785, losses: 1, gamesPlayed: 1 })));
+  await check('a pass-and-play mercy counts only the mercy', () => assertSucceeds(stat('rpp', { merciesGranted: 1 })));
+  // A real profile (every stat present, a timestamp from its last write) used to push a counter-only
+  // write past Firestore's 1000-expression limit, which refused it.
+  await env.withSecurityRulesDisabled(async ctx => {
+    await setDoc(doc(ctx.firestore(), 'users/rreal'), { ...profile('rreal'), executions: 0, merciesGranted: 0, losses: 0, draws: 0,
+      honorRank: 'Zagros Vanguard', rankBadge: 'x', role: 'member', badgeNumber: 18, isOwner: false, isAdmin: false, isDeveloper: false,
+      createdAt: Timestamp.fromMillis(Date.now() - 60_000), updatedAt: Timestamp.fromMillis(Date.now() - 60_000),
+      presence: { status: 'online', lastSeen: new Date().toISOString(), currentMatchId: null } });
+  });
+  // Google sign-ins carry email_verified, which makes the founder check cost more: sign in like that.
+  const asVerified = (id: string) => env.authenticatedContext(id, { ...google(id), email_verified: true, auth_time: Math.floor(Date.now() / 1000) - 60 } as any).firestore();
+  const statVerified = (uid: string, d: Record<string, number>) => updateDoc(doc(asVerified(uid), `users/${uid}`), { ...d, updatedAt: serverTimestamp() });
+  await check('a counter-only write on a full profile stays under the limit', () => assertSucceeds(statVerified('rreal', { merciesGranted: 1, executions: 0, elo: 800, respectPoints: 100, wins: 0, losses: 0, draws: 0, gamesPlayed: 0 })));
 
   /* ---------------- Private rooms ---------------- */
   const room = (over: Record<string, unknown> = {}) => ({ roomId: 'x', roomCode: 'x', creatorId: 'rc1', creatorName: 'C', status: 'waiting', settings: {}, ...over });
