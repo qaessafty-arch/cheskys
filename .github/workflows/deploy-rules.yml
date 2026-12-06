@@ -12,7 +12,8 @@ name: Deploy Firestore rules
 # then paste the file contents into
 #   GitHub → Settings → Secrets and variables → Actions → New repository secret.
 #
-# Until that secret exists the job is skipped, so it never fails the branch.
+# Until that secret exists the deploy step is skipped: the run stays green so the branch is
+# not blocked, but it shows a warning and a summary saying the rules are not live.
 
 on:
   push:
@@ -41,7 +42,9 @@ jobs:
             echo "available=true" >> "$GITHUB_OUTPUT"
           else
             echo "available=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::FIREBASE_SERVICE_ACCOUNT secret is not set — skipping deploy."
+            echo "::warning title=Firestore rules NOT deployed::The FIREBASE_SERVICE_ACCOUNT secret is not set, so firestore.rules on main is not live. Add the secret (see the top of this workflow) or publish the rules by hand: npm run deploy:rules."
+            echo "### Firestore rules were not deployed" >> "$GITHUB_STEP_SUMMARY"
+            echo "The \`FIREBASE_SERVICE_ACCOUNT\` secret is missing, so the rules in this commit are **not live**. Add the secret or run \`npm run deploy:rules\`." >> "$GITHUB_STEP_SUMMARY"
           fi
 
       - name: Write service account key

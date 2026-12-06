@@ -66,7 +66,7 @@ Console actions are small, except exports (one read per document, capped at 50,0
 
 ## Deployment
 
-1. **Rules and indexes.** Merging to `main` runs the "Deploy Firestore rules" workflow (`firebase deploy --only firestore`), which publishes `firestore.rules` and the composite indexes in `firestore.indexes.json` (audit log filters and player history). Index builds take a few minutes; until then those queries show "Firestore needs an index".
+1. **Rules and indexes.** Merging to `main` runs the "Deploy Firestore rules" workflow (`firebase deploy --only firestore`). It needs the repository secret `FIREBASE_SERVICE_ACCOUNT`; without it the deploy is skipped with a warning and the rules are **not** live (publish them with `npm run deploy:rules`). The workflow, which publishes `firestore.rules` and the composite indexes in `firestore.indexes.json` (audit log filters and player history). Index builds take a few minutes; until then those queries show "Firestore needs an index".
 2. **Hosting.** No rewrite is needed: an unknown deep path is served `404.html`, which hands it to the app (`boot.js`), so `/developer/command-center` works on Vercel and on GitHub Pages. `vercel.json` adds `no-store`, `X-Frame-Options: DENY`, `no-referrer` and `noindex` for `/developer/*`.
 3. **First use.** Sign in with a founder account, open Global Controls and save any change. That creates `system_configs/platform` v1; until then everything is on (defaults).
 4. **Staff.** Grant roles in Users → Staff roles (needs a recent sign-in).
