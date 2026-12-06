@@ -282,7 +282,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
             onClick={onClose}
-            className="fixed inset-0 z-40 bg-black/75 backdrop-blur-sm"
+            className="fixed inset-0 z-40 bg-black/75 backdrop-blur-sm overflow-y-auto overscroll-contain"
             aria-hidden="true"
           />
 
@@ -294,7 +294,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             animate={{ x: 0 }}
             exit={{ x: document.documentElement.dir === 'rtl' ? '100%' : '-100%' }}
             transition={{ type: 'spring', stiffness: 320, damping: 26, mass: 0.8 }}
-            className="fixed top-0 bottom-0 start-0 z-50 w-72 sm:w-80 glass-panel !rounded-none border-e border-white/10 shadow-[20px_0_60px_-15px_rgba(0,0,0,0.8)] flex flex-col justify-between select-none"
+            className="fixed top-0 bottom-0 start-0 z-50 w-72 sm:w-80 glass-panel !rounded-none border-e border-white/10 shadow-[20px_0_60px_-15px_rgba(0,0,0,0.8)] flex flex-col justify-between select-none overflow-y-auto overscroll-contain"
             aria-label="Application Main Sidebar"
             style={{ willChange: 'transform' }}
           >
