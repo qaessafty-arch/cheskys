@@ -12,6 +12,7 @@
  * camera), so an idle board costs nothing.
  */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { ChevronDown, Maximize2, Minimize2, RotateCcw, SlidersHorizontal } from 'lucide-react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -315,6 +316,13 @@ export const SpatialBoard: React.FC<SpatialBoardProps> = ({
   const hostRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<SceneRefs | null>(null);
   const [selected, setSelected] = useState<Square | null>(null);
+  // The 3D settings start folded away; the choice is remembered on this device.
+  const [controlsOpen, setControlsOpenState] = useState(readControlsOpen);
+  const setControlsOpen = (next: (open: boolean) => boolean) => setControlsOpenState(open => {
+    const v = next(open);
+    try { localStorage.setItem(CONTROLS_OPEN_KEY, v ? '1' : '0'); } catch { /* storage unavailable */ }
+    return v;
+  });
   const [ready, setReady] = useState(false);
   const [gfxLost, setGfxLost] = useState(false);
   const [view, setView] = useState<CameraView>('player');
@@ -1025,53 +1033,82 @@ export const SpatialBoard: React.FC<SpatialBoardProps> = ({
       </div>
       <p id="spatial-keys" className="sr-only">{t('board.spatialKeys', 'Arrow keys turn the view, plus and minus zoom, 0 resets, 1 to 5 choose a view.')}</p>
       <div role="status" aria-live="polite" className="sr-only">{status}</div>
-      <div className="mt-2.5 flex flex-wrap items-center justify-center gap-x-3 gap-y-2">
-        <Segmented
-          label={t('board.view', 'View')}
-          value={view}
-          options={CAMERA_VIEWS.map(v => [v, t(VIEW_LABELS[v][0], VIEW_LABELS[v][1])] as const)}
-          onChange={goView}
-        />
-        <button type="button" onClick={() => goView('player')} className="px-2.5 py-1 min-h-[32px] rounded-[9px] text-[12px] font-medium bg-[var(--ds-fill,rgba(255,255,255,0.06))] text-[var(--ds-text-2,rgba(255,255,255,0.7))] hover:text-[var(--ds-text,#fff)]">
+      <div className="mt-2.5 flex flex-wrap items-center justify-center gap-2">
+        <button type="button" onClick={() => goView('player')} className={TOOL_BTN}>
+          <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
           {t('board.resetView', 'Reset view')}
         </button>
-        <button type="button" onClick={toggleFs} aria-pressed={isFs} className="px-2.5 py-1 min-h-[32px] rounded-[9px] text-[12px] font-medium bg-[var(--ds-fill,rgba(255,255,255,0.06))] text-[var(--ds-text-2,rgba(255,255,255,0.7))] hover:text-[var(--ds-text,#fff)]">
+        <button type="button" onClick={toggleFs} aria-pressed={isFs} className={TOOL_BTN}>
+          {isFs ? <Minimize2 className="w-3.5 h-3.5" aria-hidden="true" /> : <Maximize2 className="w-3.5 h-3.5" aria-hidden="true" />}
           {isFs ? t('board.exitFullscreen', 'Exit full screen') : t('board.fullscreen', 'Full screen')}
         </button>
-      </div>
-      <div className="mt-2 flex flex-wrap items-center justify-center gap-x-3 gap-y-2">
-        <Segmented
-          label={t('board.room', 'Room')}
-          value={roomKind}
-          options={ROOM_KINDS.map(kind => [kind, t(ROOM_LABEL_KEYS[kind][0], ROOM_LABEL_KEYS[kind][1])] as const)}
-          onChange={kind => updateSettings({ spatialRoom: kind })}
-        />
-        <Segmented
-          label={t('board.light', 'Light')}
-          value={lightPref}
-          options={[
-            ['auto', t('board.lightAuto', 'Auto')],
-            ['day', t('board.lightDay', 'Day')],
-            ['night', t('board.lightNight', 'Night')],
-          ] as const}
-          onChange={light => updateSettings({ spatialLight: light })}
-        />
-        <Segmented
-          label={t('board.quality', 'Quality')}
-          value={qualitySetting}
-          options={[['auto', `${t('board.qualityAuto', 'Auto')} · ${liveLevel}`], ...QUALITY_LEVELS.map(l => [l, t(`board.quality_${l}`, l[0].toUpperCase() + l.slice(1))] as const)] as readonly (readonly [QualitySetting, string])[]}
-          onChange={q => updateSettings({ spatialQuality: q })}
-        />
         <button
           type="button"
-          role="switch"
-          aria-checked={effectsOn}
-          onClick={() => updateSettings({ spatialEffects: !effectsOn })}
-          className="px-2.5 py-1 min-h-[32px] rounded-[9px] text-[12px] font-medium bg-[var(--ds-fill,rgba(255,255,255,0.06))] text-[var(--ds-text-2,rgba(255,255,255,0.7))] hover:text-[var(--ds-text,#fff)]"
+          onClick={() => setControlsOpen(o => !o)}
+          aria-expanded={controlsOpen}
+          aria-controls="spatial-settings"
+          className={`${TOOL_BTN} ${controlsOpen ? '!text-[var(--ds-text,#fff)] !bg-[var(--ds-elevated,rgba(255,255,255,0.14))]' : ''}`}
         >
-          {t('board.effects', 'Effects')}: {effectsOn ? t('board.on', 'On') : t('board.off', 'Off')}
+          <SlidersHorizontal className="w-3.5 h-3.5" aria-hidden="true" />
+          {t('board.settings3d', '3D settings')}
+          <ChevronDown className={`w-3.5 h-3.5 transition-transform ${controlsOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
         </button>
       </div>
+      {controlsOpen && (
+        <div id="spatial-settings" className="mt-2.5 mx-auto max-w-[560px] rounded-[12px] border border-[var(--ds-border,rgba(255,255,255,0.1))] bg-[var(--ds-fill,rgba(255,255,255,0.04))] p-3 space-y-2.5">
+          <SettingRow label={t('board.cameraRow', 'Camera')}>
+            <Segmented
+              label={t('board.view', 'View')}
+              value={view}
+              options={CAMERA_VIEWS.map(v => [v, t(VIEW_LABELS[v][0], VIEW_LABELS[v][1])] as const)}
+              onChange={goView}
+            />
+          </SettingRow>
+          <SettingRow label={t('board.room', 'Room')}>
+            <Segmented
+              label={t('board.room', 'Room')}
+              value={roomKind}
+              options={ROOM_KINDS.map(kind => [kind, t(ROOM_LABEL_KEYS[kind][0], ROOM_LABEL_KEYS[kind][1])] as const)}
+              onChange={kind => updateSettings({ spatialRoom: kind })}
+            />
+          </SettingRow>
+          <SettingRow label={t('board.light', 'Light')}>
+            <Segmented
+              label={t('board.light', 'Light')}
+              value={lightPref}
+              options={[
+                ['auto', t('board.lightAuto', 'Auto')],
+                ['day', t('board.lightDay', 'Day')],
+                ['night', t('board.lightNight', 'Night')],
+              ] as const}
+              onChange={light => updateSettings({ spatialLight: light })}
+            />
+          </SettingRow>
+          <SettingRow label={t('board.quality', 'Quality')}>
+            <Segmented
+              label={t('board.quality', 'Quality')}
+              value={qualitySetting}
+              options={[['auto', `${t('board.qualityAuto', 'Auto')} · ${liveLevel}`], ...QUALITY_LEVELS.map(l => [l, t(`board.quality_${l}`, l[0].toUpperCase() + l.slice(1))] as const)] as readonly (readonly [QualitySetting, string])[]}
+              onChange={q => updateSettings({ spatialQuality: q })}
+            />
+          </SettingRow>
+          <SettingRow label={t('board.effects', 'Effects')}>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={effectsOn}
+              aria-label={t('board.effects', 'Effects')}
+              onClick={() => updateSettings({ spatialEffects: !effectsOn })}
+              className="flex items-center gap-2 min-h-[32px] text-[12px] font-medium text-[var(--ds-text-2,rgba(255,255,255,0.7))] hover:text-[var(--ds-text,#fff)]"
+            >
+              <span className={`switch-track relative w-9 h-5 shrink-0 rounded-full transition-colors ${effectsOn ? 'bg-[var(--ds-success,#38C98C)]' : 'bg-[var(--ds-border,rgba(255,255,255,0.2))]'}`}>
+                <span className={`absolute top-0.5 w-4 h-4 rounded-full bg-white shadow transition-all ${effectsOn ? 'left-[18px]' : 'left-0.5'}`} />
+              </span>
+              {effectsOn ? t('board.effectsOnHint', 'Sparks and moving light') : t('board.off', 'Off')}
+            </button>
+          </SettingRow>
+        </div>
+      )}
       <p className="mt-2 text-center text-[12px] text-[var(--ds-text-3,rgba(255,255,255,0.45))]">{t('board.spatialHint', 'Drag a piece or tap it, then a square · Drag empty space to rotate')}</p>
     </div>
   );
@@ -1079,6 +1116,22 @@ export const SpatialBoard: React.FC<SpatialBoardProps> = ({
 
 /** Keeps the soft contact shadows under every piece that is on the board. */
 function contact_sync(refs: SceneRefs) { refs.contact.sync(refs.live); }
+
+const TOOL_BTN = 'inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-[9px] text-[12px] font-medium bg-[var(--ds-fill,rgba(255,255,255,0.06))] text-[var(--ds-text-2,rgba(255,255,255,0.7))] hover:text-[var(--ds-text,#fff)] transition-colors';
+const CONTROLS_OPEN_KEY = 'cheskys_3d_settings_open';
+function readControlsOpen(): boolean {
+  try { return localStorage.getItem(CONTROLS_OPEN_KEY) === '1'; } catch { return false; }
+}
+
+/** One labelled line in the 3D settings panel: the name on the left (above on a phone), the control beside it. */
+function SettingRow({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-3">
+      <span className="sm:w-16 shrink-0 text-[11px] font-semibold uppercase tracking-wide text-[var(--ds-text-3,rgba(255,255,255,0.5))]">{label}</span>
+      <div className="min-w-0">{children}</div>
+    </div>
+  );
+}
 
 /** A small segmented control for the room and light pickers. */
 function Segmented<T extends string>({ label, value, options, onChange }: {
@@ -1088,7 +1141,7 @@ function Segmented<T extends string>({ label, value, options, onChange }: {
   onChange: (v: T) => void;
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className="flex items-center gap-0.5 p-0.5 rounded-[9px] bg-[var(--ds-fill,rgba(255,255,255,0.06))]">
+    <div role="radiogroup" aria-label={label} className="inline-flex flex-wrap items-center gap-0.5 p-0.5 rounded-[9px] bg-[var(--ds-fill,rgba(255,255,255,0.06))]">
       {options.map(([v, text]) => {
         const on = v === value;
         return (
