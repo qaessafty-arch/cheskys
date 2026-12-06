@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
-import { onlineEloDelta } from '../utils/onlineElo';
+import { gameOutcome, resultMetrics, endingFromReason, baseRatingChange, SPARE_STAKE, RESPECT_FOR, FATE_SECONDS } from '../utils/rating';
 import { GameOverModal } from "./GameOverModal";
 import { PanelContainer } from './PanelContainer';
 import { Chess, Square, Move } from 'chess.js';
@@ -82,6 +82,38 @@ interface OnlineMatchViewProps {
 
 
 
+/**
+ * The game after a move reported by the server: the current game plus that move when it leads to
+ * the reported position (so the move list stays whole), else rebuilt from the record or position.
+ */
+function gameAfterMove(current: Chess, from: string | undefined, to: string | undefined, promotion: string | undefined, fen: string, pgn?: string | null): Chess {
+  if (current.fen() === fen) return gameFromRecord(current.pgn(), current.fen());
+  if (from && to) {
+    try {
+      const g = gameFromRecord(current.pgn(), current.fen());
+      g.move({ from, to, promotion: promotion || 'q' });
+      if (g.fen() === fen) return g;
+    } catch {
+      // not a legal move here: fall through
+    }
+  }
+  return gameFromRecord(pgn, fen);
+}
+
+/** The game with its history when the PGN matches the position, else just the position. */
+function gameFromRecord(pgn: string | undefined | null, fen: string): Chess {
+  if (pgn && pgn.trim()) {
+    try {
+      const g = new Chess();
+      g.loadPgn(pgn);
+      if (g.fen() === fen) return g;
+    } catch {
+      // fall through to the bare position
+    }
+  }
+  return new Chess(fen);
+}
+
 export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
   matchId,
   settings,
@@ -97,6 +129,8 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
   const [ratingChanges, setRatingChanges] = useState<{ whiteDelta: number; blackDelta: number; newWhiteRating: number; newBlackRating: number } | null>(null);
   const loadStateRef = useRef(loadState);
   const [game, setGame] = useState<Chess>(() => new Chess());
+  const gameRef = useRef(game);
+  gameRef.current = game;
   const [lastMove, setLastMove] = useState<{ from: string; to: string | null }>(null);
   const [copiedLink, setCopiedLink] = useState(false);
   const [pendingDraw, setPendingDraw] = useState(false);
@@ -214,27 +248,16 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
     const opponent = myColor === 'w' ? session.blackPlayer : session.whitePlayer;
     const score = winner === 'draw' ? 0.5 : winner === myColor ? 1 : 0;
     const serverDelta = ratingChanges ? (myColor === 'w' ? ratingChanges.whiteDelta : ratingChanges.blackDelta) : null;
-    const elo = onlineEloDelta(
-      typeof profile?.elo === 'number' ? profile.elo : 800,
-      Number(opponent?.elo) || 1200,
+    // How the game ended sets the result: Execute or Spare after checkmate, resignation, time...
+    const outcome = gameOutcome({
+      own: typeof profile?.elo === 'number' ? profile.elo : 800,
+      opponent: Number(opponent?.elo) || 800,
       score,
-      profile?.gamesPlayed || 0,
+      gamesPlayed: profile?.gamesPlayed || 0,
+      ending: endingFromReason(session.reason, session.status),
       serverDelta,
-    );
-    const reason = `${session.status} ${session.reason || ''}`.toLowerCase();
-    if (score === 1) {
-      // Checkmate is an Execute unless the winner chose to spare (respect as in the game history).
-      const spared = reason.includes('spare');
-      const mated = spared || reason.includes('checkmate') || reason.includes('execut');
-      updateRespectMetrics({
-        wins: 1, gamesPlayed: 1, elo,
-        ...(spared ? { merciesGranted: 1, respectPoints: 15 } : mated ? { executions: 1, respectPoints: 35 } : {}),
-      });
-    } else if (score === 0) {
-      updateRespectMetrics({ losses: 1, gamesPlayed: 1, elo });
-    } else {
-      updateRespectMetrics({ draws: 1, gamesPlayed: 1, elo });
-    }
+    });
+    updateRespectMetrics(resultMetrics(score, outcome));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session?.status, session?.winner, session?.reason, matchId, user?.uid, isGameOver]);
   const isGameLive = Boolean(
@@ -266,6 +289,49 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
   );
 
   const isSpectator = Boolean(isSpectatorMode || (!isParticipant && !isSoloTest));
+
+  // Execute or Spare after a checkmate: what each choice is worth, and the time left to choose.
+  const fatePreview = useMemo(() => {
+    const winnerColor = session?.winner === 'w' || session?.winner === 'b' ? session.winner : null;
+    const winnerSide = winnerColor === 'w' ? session?.whitePlayer : session?.blackPlayer;
+    const loserSide = winnerColor === 'w' ? session?.blackPlayer : session?.whitePlayer;
+    const iWon = winnerColor === myColor;
+    // The amount for the viewer: the winner's gain, or (for the loser) the loss.
+    const ownElo = iWon ? (typeof profile?.elo === 'number' ? profile.elo : Number(winnerSide?.elo) || 800) : (Number(winnerSide?.elo) || 800);
+    const oppElo = iWon ? (Number(loserSide?.elo) || 800) : (typeof profile?.elo === 'number' ? profile.elo : Number(loserSide?.elo) || 800);
+    const full = Math.abs(baseRatingChange(ownElo, oppElo, 1, iWon ? profile?.gamesPlayed || 0 : 0));
+    return {
+      rated: Boolean(user && !profile?.isGuest && !session?.vsBot),
+      execute: full,
+      spare: Math.round(full * SPARE_STAKE),
+    };
+  }, [session?.winner, session?.whitePlayer, session?.blackPlayer, session?.vsBot, myColor, profile?.elo, profile?.gamesPlayed, profile?.isGuest, user]);
+
+  const [fateSecondsLeft, setFateSecondsLeft] = useState<number | null>(null);
+  const fateAutoSentRef = useRef(false);
+  useEffect(() => {
+    if (session?.status !== 'awaiting_fate' || !matchId) {
+      setFateSecondsLeft(null);
+      fateAutoSentRef.current = false;
+      return;
+    }
+    const deadline = Number((session as any).fateDeadline) || Date.now() + FATE_SECONDS * 1000;
+    const tick = () => {
+      const left = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+      setFateSecondsLeft(left);
+      // Past the deadline (a little later for the loser, so the winner's own choice lands first).
+      const iWon = session.winner === myColor;
+      if (!isSpectator && !fateAutoSentRef.current && Date.now() >= deadline + (iWon ? 0 : 3000)) {
+        fateAutoSentRef.current = true;
+        resolveFate(matchId, 'execute', myUid, { auto: true, eloChange: iWon ? fatePreview.execute : undefined })
+          .catch(() => { fateAutoSentRef.current = false; });
+      }
+    };
+    tick();
+    const t = setInterval(tick, 1000);
+    return () => clearInterval(t);
+  }, [session?.status, (session as any)?.fateDeadline, session?.winner, matchId, myColor, myUid, isSpectator, fatePreview.execute]);
+
   playersRef.current = {
     white: session?.whitePlayer?.uid || session?.whiteId,
     black: session?.blackPlayer?.uid || session?.blackId,
@@ -305,7 +371,8 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
       try {
         setGame(prevGame => {
           if (prevGame.fen() !== newSession.fen) {
-            const nextGame = new Chess(newSession.fen);
+            // Rebuild from the game record so the move list keeps every move; a bare position has no history.
+            const nextGame = gameFromRecord(newSession.pgn, newSession.fen);
             setMoveHistory(nextGame.history());
             setMoveIndex(nextGame.history().length);
             setEvalScore(evaluateBoard(nextGame));
@@ -368,8 +435,8 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
           ...prev,
           id: data.matchId,
           hostId: data.whitePlayer?.uid || prev?.hostId || '',
-          whitePlayer: { uid: data.whitePlayer?.uid || '', displayName: data.whitePlayer?.name || 'Player 1', elo: data.whitePlayer?.rating || 1200 },
-          blackPlayer: { uid: data.blackPlayer?.uid || '', displayName: data.blackPlayer?.name || 'Player 2', elo: data.blackPlayer?.rating || 1200 },
+          whitePlayer: { uid: data.whitePlayer?.uid || '', displayName: data.whitePlayer?.name || 'Player 1', elo: data.whitePlayer?.rating || 800 },
+          blackPlayer: { uid: data.blackPlayer?.uid || '', displayName: data.blackPlayer?.name || 'Player 2', elo: data.blackPlayer?.rating || 800 },
           fen: data.fen,
           pgn: prev?.pgn || '',
           turn: data.turn,
@@ -390,12 +457,12 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
       const fen = data.fen || data.currentFen || data.boardFen;
       if (!fen) return;
       try {
-        const updatedGame = new Chess(fen);
+        const moveFrom = data.from || data.lastMove?.from || data.move?.from;
+        const moveTo = data.to || data.lastMove?.to || data.move?.to;
+        const updatedGame = gameAfterMove(gameRef.current, moveFrom, moveTo, data.promotion || data.move?.promotion, fen, data.pgn);
         setGame(updatedGame);
         setMoveHistory(updatedGame.history());
         setEvalScore(evaluateBoard(updatedGame));
-        const moveFrom = data.from || data.lastMove?.from || data.move?.from;
-        const moveTo = data.to || data.lastMove?.to || data.move?.to;
         if (moveFrom && moveTo) {
           setLastMove({ from: moveFrom, to: moveTo });
         }
@@ -416,7 +483,7 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
             whiteSecondsRemaining: data.whiteSecondsRemaining ?? prev.whiteSecondsRemaining,
             blackSecondsRemaining: data.blackSecondsRemaining ?? prev.blackSecondsRemaining,
             status: (data.checkmate || updatedGame.isCheckmate())
-              ? 'checkmate'
+              ? (prev.vsBot ? 'checkmate' : 'awaiting_fate')
               : (data.stalemate || data.isDraw || updatedGame.isDraw())
               ? 'draw'
               : prev.status,
@@ -438,7 +505,7 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
     const onBoardState = (data: any) => {
       if (!data || !data.fen) return;
       try {
-        const updatedGame = new Chess(data.fen);
+        const updatedGame = gameAfterMove(gameRef.current, data.lastMove?.from, data.lastMove?.to, data.lastMove?.promotion, data.fen, data.pgn);
         setGame(updatedGame);
         setMoveHistory(updatedGame.history());
         setEvalScore(evaluateBoard(updatedGame));
@@ -484,7 +551,7 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
     };
 
     const onReconnectSuccess = (data: any) => {
-      const g = new Chess(data.fen);
+      const g = gameFromRecord(data.pgn, data.fen);
       setGame(g);
       setMoveHistory(g.history());
       setWhiteTime(data.whiteSecondsRemaining);
@@ -498,7 +565,7 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
         socket.emit('join_match', { matchId, uid: myUid });
       }
       if (data?.currentFen || data?.fen) {
-        setGame(new Chess(data.currentFen || data.fen));
+        setGame(gameFromRecord(data.pgn, data.currentFen || data.fen));
       }
     };
 
@@ -752,7 +819,7 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
     if (opp?.uid?.startsWith('ww_')) {
       const timer = setTimeout(async () => {
         try {
-          const currentG = new Chess(session.fen);
+          const currentG = gameFromRecord(session.pgn, session.fen);
           if (currentG.isGameOver()) return;
           const oppColor = isWhitePlayer ? 'b' : 'w';
           const botMove = getBotMoveForElo(currentG, opp.elo || 1800);
@@ -819,7 +886,7 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
         setPendingPromotion({ from: from as Square, to: to as Square | null });
         return;
       }
-      const tempGame = new Chess(game.fen());
+      const tempGame = gameFromRecord(game.pgn(), game.fen());
       const moveResult = tempGame.move({ from: from as Square, to: to as Square, promotion: 'q' });
       if (!moveResult) return;
       setIsPendingMove(true);
@@ -840,12 +907,13 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
       const nextTurn = tempGame.turn();
       const isCheckmate = tempGame.isCheckmate();
       const isDraw = tempGame.isDraw();
-      let nextStatus: 'in_progress' | 'checkmate' | 'draw' = 'in_progress';
+      let nextStatus: 'in_progress' | 'awaiting_fate' | 'draw' = 'in_progress';
       let nextWinner: 'w' | 'b' | 'draw' | null = null;
       let nextReason: string | undefined = undefined;
       const moveColor = piece?.color || myColor;
       if (isCheckmate) {
-        nextStatus = 'checkmate';
+        // The winner now chooses Execute or Spare.
+        nextStatus = 'awaiting_fate';
         nextWinner = moveColor;
         nextReason = `Checkmate! ${me?.displayName || 'Player'} wins the match.`;
       } else if (isDraw) {
@@ -922,7 +990,7 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
     if (!pendingPromotion || !session) return;
     const { from, to } = pendingPromotion;
     setPendingPromotion(null);
-    const tempGame = new Chess(game.fen());
+    const tempGame = gameFromRecord(game.pgn(), game.fen());
     const moveResult = tempGame.move({ from, to: to as Square, promotion: promoPiece });
     if (!moveResult) return;
     setIsPendingMove(true);
@@ -943,11 +1011,12 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
     const nextTurn = tempGame.turn();
     const isCheckmate = tempGame.isCheckmate();
     const isDraw = tempGame.isDraw();
-    let nextStatus: 'in_progress' | 'checkmate' | 'draw' = 'in_progress';
+    let nextStatus: 'in_progress' | 'awaiting_fate' | 'draw' = 'in_progress';
     let nextWinner: 'w' | 'b' | 'draw' | null = null;
     let nextReason: string | undefined = undefined;
     if (isCheckmate) {
-      nextStatus = 'checkmate';
+      // The winner now chooses Execute or Spare.
+      nextStatus = 'awaiting_fate';
       nextWinner = myColor;
       nextReason = `Checkmate! ${me?.displayName || 'Player'} wins the match.`;
     } else if (isDraw) {
@@ -1289,8 +1358,8 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
                 }
                 elo={
                   isSpectator
-                    ? (manualFlipped ? session?.whitePlayer?.elo || 1200 : session?.blackPlayer?.elo || 1200)
-                    : (opponent?.elo || 1200)
+                    ? (manualFlipped ? session?.whitePlayer?.elo || 800 : session?.blackPlayer?.elo || 800)
+                    : (opponent?.elo || 800)
                 }
               />
               <ReactionChips reactions={floatingEmotes.filter(e => !e.isMe).map(e => ({ id: e.id, emoji: e.emote }))} />
@@ -1378,25 +1447,32 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
                           ? 'You won! Choose what happens to your opponent.'
                           : 'You lost. Your opponent is choosing what happens next...'}
                       </p>
+                      {fateSecondsLeft !== null && (
+                        <p className="text-[11px] text-[#DFD0B0]/60 font-bold">
+                          {fateSecondsLeft > 0 ? `Execute happens on its own in ${fateSecondsLeft}s` : 'Finishing as Execute...'}
+                        </p>
+                      )}
                     </div>
 
                     {session.winner === myUid || (session.winner === 'w' && isWhitePlayer) || (session.winner === 'b' && !isWhitePlayer) ? (
                       <div className="flex flex-col sm:flex-row gap-4 w-full max-w-sm">
                         <button
                           onClick={async () => {
-                            try { await resolveFate(matchId, 'execute', myUid); } catch (e) { console.error(e); }
+                            try { await resolveFate(matchId, 'execute', myUid, { eloChange: fatePreview.execute }); } catch (e) { console.error(e); }
                           }}
                           className="flex-1 py-4 px-6 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-black text-sm uppercase tracking-widest transition-all active:scale-95 shadow-lg shadow-rose-900/40 border border-rose-400/30 cursor-pointer"
                         >
-                          Execute
+                          <span className="block">Execute</span>
+                          {fatePreview.rated && <span className="block mt-1 text-[10px] font-bold normal-case tracking-normal opacity-90">+{fatePreview.execute} Elo · +{RESPECT_FOR.execute} Respect</span>}
                         </button>
                         <button
                           onClick={async () => {
-                            try { await resolveFate(matchId, 'spare', myUid); } catch (e) { console.error(e); }
+                            try { await resolveFate(matchId, 'spare', myUid, { eloChange: fatePreview.spare }); } catch (e) { console.error(e); }
                           }}
                           className="flex-1 py-4 px-6 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-sm uppercase tracking-widest transition-all active:scale-95 shadow-lg shadow-emerald-900/40 border border-emerald-400/30 cursor-pointer"
                         >
-                          Spare
+                          <span className="block">Spare</span>
+                          {fatePreview.rated && <span className="block mt-1 text-[10px] font-bold normal-case tracking-normal opacity-90">+{fatePreview.spare} Elo · +{RESPECT_FOR.spare} Respect</span>}
                         </button>
                       </div>
                     ) : (
@@ -1405,6 +1481,11 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
                         <span className="text-xs font-black text-[#F5C453] uppercase tracking-widest">
                           Waiting for your opponent to choose...
                         </span>
+                        {fatePreview.rated && (
+                          <span className="text-[11px] text-[#DFD0B0]/70 max-w-xs">
+                            If they spare you, you lose {fatePreview.spare} instead of {fatePreview.execute} Elo.
+                          </span>
+                        )}
                       </div>
                     )}
                   </motion.div>
@@ -1561,8 +1642,8 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
                 }
                 elo={
                   isSpectator
-                    ? (manualFlipped ? session?.blackPlayer?.elo || 1200 : session?.whitePlayer?.elo || 1200)
-                    : (Number(profile?.elo) || 1200)
+                    ? (manualFlipped ? session?.blackPlayer?.elo || 800 : session?.whitePlayer?.elo || 800)
+                    : (Number(profile?.elo) || 800)
                 }
               />
               <ReactionChips reactions={floatingEmotes.filter(e => e.isMe).map(e => ({ id: e.id, emoji: e.emote }))} />
