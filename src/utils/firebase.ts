@@ -16,9 +16,26 @@ import {
   SetOptions,
   UpdateData
 } from 'firebase/firestore';
+import { initializeAppCheck, ReCaptchaV3Provider } from 'firebase/app-check';
 import firebaseConfig from '../../firebase-applet-config.json';
 
 export const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
+
+/*
+ * App Check: proves requests come from this site, so a script cannot drain the
+ * database allowance with the public config. Off until VITE_RECAPTCHA_SITE_KEY
+ * (a reCAPTCHA v3 site key registered in Firebase App Check) is set at build time.
+ * Turn on enforcement in the Firebase console only after the site has run with
+ * the key for a while and the console shows its requests as verified.
+ */
+const appCheckSiteKey = import.meta.env?.VITE_RECAPTCHA_SITE_KEY as string | undefined;
+if (appCheckSiteKey && typeof window !== 'undefined') {
+  try {
+    initializeAppCheck(app, { provider: new ReCaptchaV3Provider(appCheckSiteKey), isTokenAutoRefreshEnabled: true });
+  } catch (err) {
+    console.warn('App Check did not start:', (err as Error)?.message);
+  }
+}
 
 export const auth = getAuth(app);
 export { firebaseSignOut };

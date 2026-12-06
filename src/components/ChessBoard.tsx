@@ -78,19 +78,19 @@ const THEME_STYLES: Record<
     lastMove: 'bg-[#FFD60A]/35',
     check: 'bg-[radial-gradient(circle,rgba(255,69,58,0.85)_0%,rgba(255,69,58,0.35)_55%,transparent_80%)]'
   },
-  // The Cheskys board (Obsidian Blue): chrome silver and steel blue squares, blue highlights
+  // The Cheskys board (Blue Obsidian): muted silver and deep steel squares (low glare), blue highlights
   'obsidian-blue': {
-    light: 'bg-[#DDE5F0]',
-    dark: 'bg-[#4A6B96]',
-    lightText: 'text-[#4A6B96]',
-    darkText: 'text-[#DDE5F0]',
+    light: 'bg-[#C8D2DF]',
+    dark: 'bg-[#43617F]',
+    lightText: 'text-[#43617F]',
+    darkText: 'text-[#C8D2DF]',
     border: 'border-[#26354A]',
-    glow: 'shadow-[0_0_0_1px_rgba(114,213,255,0.16),0_24px_60px_-12px_rgba(8,124,255,0.28)]',
-    marker: 'bg-[#05070D]/35',
-    captureRing: 'border-[#05070D]/40',
-    selected: 'bg-[#087CFF]/45 shadow-[inset_0_0_0_3px_rgba(0,200,255,0.9)]',
-    lastMove: 'bg-[#00C8FF]/30',
-    check: 'bg-[radial-gradient(circle,rgba(255,77,101,0.92)_0%,rgba(255,77,101,0.42)_55%,transparent_80%)]'
+    glow: 'shadow-[0_0_0_1px_rgba(164,177,196,0.16),0_24px_60px_-12px_rgba(40,120,219,0.28)]',
+    marker: 'bg-[#080D17]/35',
+    captureRing: 'border-[#080D17]/40',
+    selected: 'bg-[#2878DB]/45 shadow-[inset_0_0_0_3px_rgba(73,165,255,0.9)]',
+    lastMove: 'bg-[#2878DB]/25',
+    check: 'bg-[radial-gradient(circle,rgba(235,98,110,0.92)_0%,rgba(235,98,110,0.42)_55%,transparent_80%)]'
   },
   'apple-midnight': {
     light: 'bg-[#8E97A8]',
@@ -286,11 +286,16 @@ const THEME_STYLES: Record<
     lightText: 'text-[var(--board-dark,#769656)]',
     darkText: 'text-[var(--board-light,#eeeed2)]',
     border: 'border-[var(--board-border,#4a6333)]',
-    glow: 'shadow-[0_0_30px_var(--accent-glow,rgba(59,130,246,0.35))]'
+    glow: 'shadow-[0_0_30px_var(--accent-glow,rgba(59,130,246,0.35))]',
+    // Feedback colours come from the active theme's tokens, so each identity can set its own
+    lastMove: 'bg-[var(--ds-board-last,rgba(234,179,8,0.2))]',
+    selected: 'bg-[var(--ds-board-selected,rgba(250,204,21,0.45))] ring-2 ring-inset ring-[var(--ds-accent,#facc15)]',
+    check: 'bg-[var(--ds-board-check,#e11d48)]/70',
+    marker: 'bg-[var(--ds-board-legal,rgba(15,23,42,0.35))]',
+    captureRing: 'border-[var(--ds-board-legal,rgba(15,23,42,0.45))]'
   }
 };
 
-// Bat-Signal & Gotham Skyline Board Watermark
 
 // Peshmerga Royal Board Watermark
 const PeshmergaBoardWatermark: React.FC = () => {
@@ -313,48 +318,21 @@ const PeshmergaBoardWatermark: React.FC = () => {
   );
 };
 
-const BatmanBoardWatermark: React.FC = () => {
-  const [imgFailed, setImgFailed] = useState(false);
-
-  return (
-    <div className="absolute inset-0 pointer-events-none flex items-center justify-center z-[8] select-none overflow-hidden p-6">
-      <div className="w-[85%] h-[85%] transition-opacity duration-500 flex items-center justify-center relative" style={{ opacity: 'var(--fx-mark, 0.3)' }}>
-        {!imgFailed ? (
-          <img
-            src="https://www.highreshdwallpapers.com/wp-content/uploads/2015/02/Awesome-Batman-Bat-Symbol.jpg"
-            alt="Awesome Batman Bat Symbol"
-            referrerPolicy="no-referrer"
-            className="w-full h-full object-contain mix-blend-screen filter contrast-125 brightness-110 drop-shadow-[0_0_20px_rgba(234,179,8,0.7)]"
-            onError={(e) => {
-              const target = e.currentTarget;
-              if (!target.dataset.tried) {
-                target.dataset.tried = 'true';
-                target.src = 'https://th.bing.com/th/id/R.bf20590eed51d6f6ccf21349f901e9d3?rik=Gn63b87H%2f%2bGKFQ&pid=ImgRaw&r=0';
-              } else {
-                setImgFailed(true);
-              }
-            }}
-          />
-        ) : (
-          <svg viewBox="0 0 100 100" className="w-full h-full" xmlns="http://www.w3.org/2000/svg">
-            <path
-              d="M 5 85 L 5 65 L 12 65 L 12 55 L 18 55 L 18 70 L 25 70 L 25 45 L 32 45 L 32 60 L 38 60 L 38 40 L 44 40 L 44 50 L 52 50 L 52 35 L 58 35 L 58 50 L 65 50 L 65 42 L 72 42 L 72 60 L 78 60 L 78 48 L 85 48 L 85 68 L 95 68 L 95 85 Z"
-              fill="#1E293B"
-              opacity="0.6"
-            />
-            <polygon points="50,90 20,20 80,20" fill="#EAB308" opacity="0.12" />
-            <ellipse cx="50" cy="35" rx="22" ry="14" fill="#EAB308" stroke="#CA8A04" strokeWidth="1.5" opacity="0.85" />
-            <path
-              d="M 37 35 C 37 30 42 31 50 36 C 58 31 63 30 63 35 C 61.5 39 58 41 50 38.5 C 42 41 38.5 39 37 35 Z"
-              fill="#0F172A"
-            />
-            <polygon points="48,27 50,30 52,27" fill="#0F172A" />
-          </svg>
-        )}
-      </div>
+// Night City board: a skyline under a full moon (original artwork).
+const BatmanBoardWatermark: React.FC = () => (
+  <div className="absolute inset-0 pointer-events-none flex items-center justify-center z-[8] select-none overflow-hidden p-6">
+    <div className="w-[85%] h-[85%] transition-opacity duration-500 flex items-center justify-center relative" style={{ opacity: 'var(--fx-mark, 0.3)' }}>
+      <svg viewBox="0 0 100 100" className="w-full h-full" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <circle cx="50" cy="35" r="16" fill="#EAB308" opacity="0.85" />
+        <path
+          d="M 5 85 L 5 65 L 12 65 L 12 55 L 18 55 L 18 70 L 25 70 L 25 45 L 32 45 L 32 60 L 38 60 L 38 40 L 44 40 L 44 50 L 52 50 L 52 35 L 58 35 L 58 50 L 65 50 L 65 42 L 72 42 L 72 60 L 78 60 L 78 48 L 85 48 L 85 68 L 95 68 L 95 85 Z"
+          fill="#1E293B"
+          opacity="0.75"
+        />
+      </svg>
     </div>
-  );
-};
+  </div>
+);
 
 // University of Kurdistan Hewlêr logo, shown through the squares of the UKH board.
 const UkhBoardWatermark: React.FC = () => (
@@ -370,63 +348,22 @@ const UkhBoardWatermark: React.FC = () => (
     />
   </div>
 );
-// Attack on Titan: Wall Maria Battlement & Wings of Freedom Board Watermark
-const AotBoardWatermark: React.FC = () => {
-  const [imgFailed, setImgFailed] = useState(false);
-
-  return (
-    <div className="absolute inset-0 pointer-events-none flex items-center justify-center z-[8] select-none overflow-hidden p-6">
-      <div className="w-[82%] h-[82%] transition-opacity duration-500 flex items-center justify-center relative" style={{ opacity: 'var(--fx-mark, 0.3)' }}>
-        {!imgFailed ? (
-          <img
-            src="https://wallpaperaccess.com/full/279002.jpg"
-            alt="Attack on Titan Wings of Freedom"
-            referrerPolicy="no-referrer"
-            className="w-full h-full object-contain mix-blend-screen filter contrast-125 brightness-110 drop-shadow-[0_0_20px_rgba(37,99,235,0.6)]"
-            onError={(e) => {
-              const target = e.currentTarget;
-              if (!target.dataset.tried) {
-                target.dataset.tried = 'true';
-                target.src = 'https://th.bing.com/th/id/R.f8555069fe528bd92d0f7fe1323bddf1?rik=0syxADwAFinCeQ&pid=ImgRaw&r=0';
-              } else {
-                setImgFailed(true);
-              }
-            }}
-          />
-        ) : (
-          <svg viewBox="0 0 100 100" className="w-full h-full" xmlns="http://www.w3.org/2000/svg">
-            {/* Wall Maria Stone Battlements Silhouette */}
-            <path
-              d="M 10 75 L 10 50 L 18 50 L 18 56 L 26 56 L 26 50 L 34 50 L 34 56 L 42 56 L 42 50 L 58 50 L 58 56 L 66 56 L 66 50 L 74 50 L 74 56 L 82 56 L 82 50 L 90 50 L 90 75 Z"
-              fill="#5D6F54"
-              opacity="0.5"
-            />
-            {/* Crossed ODM Slasher Blades */}
-            <path d="M 15 80 L 85 20 M 85 80 L 15 20" stroke="#CBD5E1" strokeWidth="2.5" strokeLinecap="round" />
-            <path d="M 12 83 L 18 77 M 82 83 L 88 77" stroke="#F59E0B" strokeWidth="4" strokeLinecap="round" />
-            {/* Central Wings of Freedom Shield */}
-            <path
-              d="M 36 30 L 64 30 C 64 30 66 52 50 68 C 34 52 36 30 36 30 Z"
-              fill="#1E293B"
-              stroke="#F59E0B"
-              strokeWidth="2"
-            />
-            {/* Left Wing (Blue) */}
-            <path
-              d="M 43 50 C 41 45 40 38 42 34 C 44 36 46 39 46 42 C 46 38 48 35 49 33 C 50 36 49 42 47 48 Z"
-              fill="#2563EB"
-            />
-            {/* Right Wing (White) */}
-            <path
-              d="M 57 50 C 59 45 60 38 58 34 C 56 36 54 39 54 42 C 54 38 52 35 51 33 C 50 36 51 42 53 48 Z"
-              fill="#F8FAFC"
-            />
-          </svg>
-        )}
-      </div>
+// Iron Wall board: stone battlements and crossed blades (original artwork).
+const AotBoardWatermark: React.FC = () => (
+  <div className="absolute inset-0 pointer-events-none flex items-center justify-center z-[8] select-none overflow-hidden p-6">
+    <div className="w-[82%] h-[82%] transition-opacity duration-500 flex items-center justify-center relative" style={{ opacity: 'var(--fx-mark, 0.3)' }}>
+      <svg viewBox="0 0 100 100" className="w-full h-full" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <path
+          d="M 10 75 L 10 50 L 18 50 L 18 56 L 26 56 L 26 50 L 34 50 L 34 56 L 42 56 L 42 50 L 58 50 L 58 56 L 66 56 L 66 50 L 74 50 L 74 56 L 82 56 L 82 50 L 90 50 L 90 75 Z"
+          fill="#5D6F54"
+          opacity="0.5"
+        />
+        <path d="M 15 80 L 85 20 M 85 80 L 15 20" stroke="#CBD5E1" strokeWidth="2.5" strokeLinecap="round" />
+        <path d="M 12 83 L 18 77 M 82 83 L 88 77" stroke="#F59E0B" strokeWidth="4" strokeLinecap="round" />
+      </svg>
     </div>
-  );
-};
+  </div>
+);
 
 const STATIC_RAIN_DROPS = Array.from({ length: 12 }, (_, i) => ({
   id: i,
@@ -826,7 +763,7 @@ const ChessBoardInner: React.FC<ChessBoardProps> = React.memo(({
     if (rafRef.current === null) {
       rafRef.current = requestAnimationFrame(() => {
         if (dragPieceRef.current) {
-          dragPieceRef.current.style.transform = `translate3d(${dragPosRef.current.x - 32}px, ${dragPosRef.current.y - 32}px, 0px)`;
+          dragPieceRef.current.style.transform = `translate3d(${dragPosRef.current.x - 32}px, ${dragPosRef.current.y - 32}px, 0px) scale(1.1)`;
         }
         rafRef.current = null;
       });
@@ -1103,7 +1040,7 @@ const ChessBoardInner: React.FC<ChessBoardProps> = React.memo(({
                   )
                 )}
 
-                {/* Selected Square Highlight (ODM Gas Glow Aura for AoT, Bat-Signal Yellow for Batman) */}
+                {/* Selected Square Highlight (green glow for Iron Wall, moon yellow for Night City) */}
                 {isSelected && (
                   isAotBoard ? (
                     <div className="absolute inset-0 bg-emerald-500/25 aot-odm-gas-aura border-2 border-emerald-400 shadow-[inset_0_0_18px_rgba(34,197,94,0.7),0_0_24px_rgba(34,197,94,0.5)] z-10 pointer-events-none" />
@@ -1112,7 +1049,7 @@ const ChessBoardInner: React.FC<ChessBoardProps> = React.memo(({
                   ) : isOnePieceBoard ? (
                     <div className="absolute inset-0 bg-purple-500/20 haki-aura-active border-2 border-purple-400 z-10 pointer-events-none overflow-hidden">
                       <div className="absolute inset-0 bg-gradient-to-t from-purple-800/40 via-transparent to-purple-800/20 mix-blend-overlay" />
-                      {/* Conqueror's Haki Lightning Bolts */}
+                      {/* Storm lightning bolts */}
                       <div className="haki-lightning-particle top-1 left-2 h-6" style={{ animationDelay: '0.1s' }} />
                       <div className="haki-lightning-particle top-3 right-3 h-8" style={{ animationDelay: '0.4s' }} />
                       <div className="haki-lightning-particle bottom-2 left-1/2 h-5" style={{ animationDelay: '0.8s' }} />
@@ -1155,7 +1092,7 @@ const ChessBoardInner: React.FC<ChessBoardProps> = React.memo(({
                   )
                 )}
 
-                {/* Legal Move Indicators (ODM Green Vapor for AoT, Bat-Signal Yellow for Batman) */}
+                {/* Legal Move Indicators (green vapour for Iron Wall, moon yellow for Night City) */}
                 {showLegalMoves && isLegalTarget && (
                   <div className="absolute inset-0 flex items-center justify-center z-30 pointer-events-none">
                     {isLegalTarget.isCapture ? (
@@ -1184,7 +1121,7 @@ const ChessBoardInner: React.FC<ChessBoardProps> = React.memo(({
                     {/* Rank label on left column */}
                     {fileIdx === 0 && (
                       <span
-                        className="absolute top-1.5 left-1.5 text-[11px] font-bold select-none leading-none z-15 pointer-events-none uppercase"
+                        className="board-coord board-coord-rank absolute top-1.5 left-1.5 text-[11px] font-bold select-none leading-none z-15 pointer-events-none uppercase"
                         style={{ color: isLight ? coordColors.onLight : coordColors.onDark }}
                       >
                         {rank}
@@ -1193,7 +1130,7 @@ const ChessBoardInner: React.FC<ChessBoardProps> = React.memo(({
                     {/* File label on bottom row */}
                     {rankIdx === 7 && (
                       <span
-                        className="absolute bottom-1.5 right-1.5 text-[11px] font-bold select-none leading-none z-15 pointer-events-none uppercase"
+                        className="board-coord board-coord-file absolute bottom-1.5 right-1.5 text-[11px] font-bold select-none leading-none z-15 pointer-events-none uppercase"
                         style={{ color: isLight ? coordColors.onLight : coordColors.onDark }}
                       >
                         {file}
@@ -1301,14 +1238,13 @@ const ChessBoardInner: React.FC<ChessBoardProps> = React.memo(({
         {/* UKH University Seal Watermark Overlay */}
         {boardTheme === 'ukh' && <UkhBoardWatermark />}
 
-        {/* Attack on Titan Wall Maria & Wings of Freedom Watermark Overlay */}
+        {/* Iron Wall battlements watermark */}
         {isAotBoard && <AotBoardWatermark />}
         {isPeshmergaBoard && <PeshmergaBoardWatermark />}
 
-        {/* Batman Gotham City Skyline & Bat-Signal Watermark Overlay */}
+        {/* Night City skyline watermark */}
         {isBatmanBoard && <BatmanBoardWatermark />}
 
-        {/* One Piece Wano Watermark Overlay */}
 
         <div className="pointer-events-none absolute inset-0 z-20 rounded-xl bg-[radial-gradient(130%_100%_at_50%_-10%,rgba(255,255,255,0.07),transparent_55%)] shadow-[inset_0_0_70px_-20px_rgba(0,0,0,0.85)]" />
       </div>
@@ -1348,10 +1284,12 @@ const ChessBoardInner: React.FC<ChessBoardProps> = React.memo(({
       {draggingSquare && (
         <div
           ref={dragPieceRef}
-          className="fixed pointer-events-none z-50 w-16 h-16 scale-110 top-0 left-0 chess-drag-piece chess-board-piece will-change-transform"
+          className="fixed pointer-events-none z-50 w-16 h-16 top-0 left-0 chess-drag-piece chess-board-piece will-change-transform"
           data-piece-color={boardPiecesMap.get(draggingSquare)?.color}
           style={{
-            transform: `translate3d(${dragPosRef.current.x - 32}px, ${dragPosRef.current.y - 32}px, 0px)`
+            // The lift-up scale lives in the same transform, after the move, so it enlarges the piece
+            // around its centre instead of multiplying its screen position.
+            transform: `translate3d(${dragPosRef.current.x - 32}px, ${dragPosRef.current.y - 32}px, 0px) scale(1.1)`
           }}
         >
           {(() => {

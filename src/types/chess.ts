@@ -2,7 +2,7 @@ export type PieceType = 'p' | 'n' | 'b' | 'r' | 'q' | 'k';
 export type PieceColor = 'w' | 'b';
 
 export type BoardThemeId = 'obsidian-blue' | 'obsidian' | 'one-piece' | 'aot' | 'wall-maria' | 'batman' | 'gotham-city' | 'classic' | 'peshmerga' | 'ukh' | 'emerald' | 'wood' | 'ocean' | 'midnight' | 'marble' | 'custom' | 'premium' | 'brutalist' | 'ivory' | 'apple-midnight' | 'titanium' | 'natural-wood' | 'silver';
-export type PieceThemeId = 'obsidian' | 'one-piece' | 'aot' | 'batman' | 'classic' | 'peshmerga' | 'ukh' | 'crystal_neon' | 'fide_3d' | 'neo' | 'alpha' | 'vintage';
+export type PieceThemeId = 'obsidian' | 'one-piece' | 'aot' | 'batman' | 'classic' | 'peshmerga' | 'ukh' | 'crystal_neon' | 'fide_3d' | 'neo' | 'alpha' | 'vintage' | 'pixel';
 
 export type GameMode = 'puzzle_practice' | 'ai' | 'pass_and_play' | 'daily_puzzle' | 'puzzle' | 'analysis' | 'online_match' | 'multiplayer' | 'authoring' | 'logging' | 'database' | 'dev_panel' | 'login' | 'profile_page' | 'leaderboard' | 'tournament' | 'private_room' | 'coach';
 
@@ -245,6 +245,8 @@ export interface RespectLeaderboardEntry {
   badgeNumber?: number;
   isPublic?: boolean;
   badgeTag?: string;
+  /** The owner or Sky account, pinned to the top of the boards. */
+  pinned?: 'owner' | 'sky';
 }
 
 export interface UserFeedback {
@@ -374,6 +376,8 @@ export interface AppSettings {
   /** Set once these settings have moved onto the Obsidian Blue board and pieces. */
   brandMigrated?: number;
   uiThemeId?: string;
+  /** When the theme was last changed on any device (ms). The newest choice wins across devices. */
+  uiThemeAt?: number;
   customBackground?: CustomBackgroundConfig;
   pieceTheme: PieceThemeId;
   /** '3d' shows the Spatial Chess board in local games; '2d' (the default) is the competitive board. */
@@ -384,6 +388,10 @@ export interface AppSettings {
   spatialRoom?: 'library' | 'hall' | 'terrace' | 'studio';
   /** Light in the 3D room: follows the app's light or dark mode, or is fixed. */
   spatialLight?: 'auto' | 'day' | 'night';
+  /** 3D render quality: 'auto' picks from the device and only steps down if frames are slow. */
+  spatialQuality?: 'auto' | 'low' | 'medium' | 'high';
+  /** Decorative 3D effects (capture pulse). Off removes them entirely. */
+  spatialEffects?: boolean;
   whitePieceTheme?: PieceThemeId;
   blackPieceTheme?: PieceThemeId;
   crossoverEnabled?: boolean;

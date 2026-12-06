@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import SideDot from './SideDot';
 import { PanelContainer } from './PanelContainer';
 import { Chess, Square } from 'chess.js';
 import { AppSettings, PieceColor } from '../types/chess';
@@ -371,7 +372,7 @@ export const DailyPuzzleView: React.FC<DailyPuzzleViewProps> = ({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         {/* Left Column: Interactive Board */}
         <div className="lg:col-span-7 flex flex-col items-center justify-center">
-          <div className="relative p-3 sm:p-4 rounded-3xl bg-[#10140e] border-2 border-[#F5C453]/30 shadow-2xl w-full max-w-[560px] mx-auto">
+          <div className="cks-board-stage relative p-3 sm:p-4 rounded-3xl bg-[#10140e] border-2 border-[#F5C453]/30 shadow-2xl w-full max-w-[560px] mx-auto">
             <ChessBoard
               game={puzzleGame}
               isFlipped={dailyPuzzle.playerColor === 'b'}
@@ -455,9 +456,9 @@ export const DailyPuzzleView: React.FC<DailyPuzzleViewProps> = ({
             )}
 
             {/* Move Instruction / Step Progress Chip */}
-            <div className="mt-3 px-4 py-2.5 rounded-2xl bg-black/80 backdrop-blur-md border border-[#F5C453]/30 flex items-center justify-between text-xs">
+            <div className="cks-board-caption mt-3 px-4 py-2.5 rounded-2xl bg-black/80 backdrop-blur-md border border-[#F5C453]/30 flex items-center justify-between text-xs">
               <div className="flex items-center gap-2">
-                <span className="text-base">{dailyPuzzle.playerColor === 'w' ? '⚪' : '⚫'}</span>
+                <SideDot color={dailyPuzzle.playerColor === 'w' ? 'w' : 'b'} />
                 <span className="font-black text-white">
                   {dailyPuzzle.playerColor === 'w' ? 'White to move and win' : 'Black to move and win'}
                 </span>

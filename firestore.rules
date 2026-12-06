@@ -111,18 +111,19 @@ service cloud.firestore {
       return isSignedIn() && request.auth.token.auth_time * 1000 > request.time.toMillis() - 900000;
     }
 
-    // Admin accounts, matching ADMIN_EMAILS in src/context/AuthContext.tsx.
-    // They get admin rights without the founder badge.
+    // Admin accounts, matching ADMIN_EMAILS in src/context/AuthContext.tsx (none at the
+    // moment). They get admin rights without owner powers.
     function isAdminAccount() {
       return request.auth.token.get('email_verified', false) == true
-        && request.auth.token.get('email', '') in ['stargirlllhelin@gmail.com'];
+        && request.auth.token.get('email', '') in [];
     }
 
-    // Founder accounts, matching DEVELOPER_EMAILS in src/context/AuthContext.tsx.
+    // Owner accounts: the founders (DEVELOPER_EMAILS) and the Sky account (SKY_EMAILS)
+    // in src/context/AuthContext.tsx.
     function isFounder() {
       return isSignedIn()
         && request.auth.token.get('email_verified', false) == true
-        && request.auth.token.get('email', '') in ['qaessafty@gmail.com', 'qayssafty@gmail.com'];
+        && request.auth.token.get('email', '') in ['qaessafty@gmail.com', 'qayssafty@gmail.com', 'stargirlllhelin@gmail.com'];
     }
 
     function isPrivileged() {
@@ -131,6 +132,51 @@ service cloud.firestore {
 
     function isOwnerOf(targetUid) {
       return isSignedIn() && (uid() == targetUid || isDeveloper());
+    }
+
+    /* ---- Usernames ----------------------------------------------------------
+     * Mirrors src/utils/username.ts. A taken name has a claim document
+     * usernames/<name> = { uid, createdAt }; a profile may only carry a username its
+     * owner has claimed, so names are unique. Super admins are exempt (seeded samples
+     * and the owner accounts), and only they may take reserved names.
+     */
+    function isValidUsername(name) {
+      return name is string && name.size() >= 3 && name.size() <= 20
+        && name.matches('^[a-z0-9_]+([.][a-z0-9_]+)*$');
+    }
+
+    function isReservedUsername(name) {
+      return name in ['admin', 'administrator', 'cheskys', 'cheskyspro', 'support', 'help',
+        'moderator', 'mod', 'owner', 'founder', 'developer', 'dev', 'staff', 'system', 'official',
+        'root', 'security', 'sky', 'q.brz', 'qbrz', 'q_brz', 'peshmerga', 'guest', 'anonymous',
+        'null', 'undefined'];
+    }
+
+    function usernameClaimedBy(name, userId) {
+      return isValidUsername(name)
+        && getAfter(/databases/$(database)/documents/usernames/$(name)).data.uid == userId;
+    }
+
+    // Changing name gives the old one back in the same batch, so nobody can hoard names.
+    function releasesOldUsername(userId) {
+      let old = existing().get('username', null);
+      return old == null || !isValidUsername(old)
+        || !existsAfter(/databases/$(database)/documents/usernames/$(old))
+        || getAfter(/databases/$(database)/documents/usernames/$(old)).data.uid != userId;
+    }
+
+    // On a profile update: the username is unchanged, or this player claimed the new one
+    // (or removed it) and released the old one.
+    function usernameUpdateOk(userId) {
+      let name = incoming().get('username', null);
+      return fieldUnchanged('username') || isSuperAdmin()
+        || ((name == null || usernameClaimedBy(name, userId)) && releasesOldUsername(userId));
+    }
+
+    // On a new profile: no username yet, or one this player claimed in the same batch.
+    function usernameCreateOk(userId) {
+      let name = incoming().get('username', null);
+      return isSuperAdmin() || name == null || usernameClaimedBy(name, userId);
     }
 
     /* ---------------------------------------------------------------- *
@@ -374,8 +420,9 @@ service cloud.firestore {
     }
 
     /* New accounts are created with Google sign-in only. */
-    function isGoogleAccount() {
-      return isSignedIn() && request.auth.token.firebase.sign_in_provider == 'google.com';
+    // A real account (Google, Apple, email or phone), not an anonymous guest session.
+    function isRegisteredAccount() {
+      return isSignedIn() && request.auth.token.firebase.sign_in_provider != 'anonymous';
     }
 
     /* A friendship exists only after one of the two players accepted the other's request.
@@ -393,16 +440,35 @@ service cloud.firestore {
      * Collections
      * ---------------------------------------------------------------- */
 
+    // No app code uses this collection. It was open to anyone signed out; now
+    // only the signed-in user whose id it is can read or write a record.
     match /guests/{guestId} {
-      allow read, write: if request.auth == null || request.auth.uid == guestId;
+      allow read, write: if isOwnerOf(guestId);
+    }
+
+    // Username claims (see isValidUsername above). Anyone signed in can check whether a
+    // name is taken; nobody can list them all. A claim is made together with the profile
+    // update that uses it, never edited, and released only once the profile has moved on.
+    match /usernames/{name} {
+      allow get: if isSignedIn();
+      allow list: if false;
+      allow create: if isSignedIn() && isValidUsername(name)
+        && (!isReservedUsername(name) || isSuperAdmin())
+        && incoming().keys().hasOnly(['uid', 'createdAt'])
+        && incoming().uid == uid()
+        && incoming().createdAt == request.time
+        && getAfter(/databases/$(database)/documents/users/$(uid())).data.get('username', '') == name;
+      allow update: if false;
+      allow delete: if isSuperAdmin() || (isSignedIn() && existing().uid == uid()
+        && getAfter(/databases/$(database)/documents/users/$(uid())).data.get('username', '') != name);
     }
 
     match /users/{userId} {
       allow read: if isSignedIn();
-      allow create: if isOwnerOf(userId) && isValidUserProfile(incoming())
-        && (isPrivileged() || (isGoogleAccount() && isValidNewProfileStats(incoming())
+      allow create: if isOwnerOf(userId) && isValidUserProfile(incoming()) && usernameCreateOk(userId)
+        && (isPrivileged() || (isRegisteredAccount() && isValidNewProfileStats(incoming())
           && switchOn('registration')));
-      allow update: if isSignedIn() && isValidUserProfile(incoming()) && (
+      allow update: if isSignedIn() && isValidUserProfile(incoming()) && usernameUpdateOk(userId) && (
         // Super admins: anything on their own profile; on another's, with an audit entry,
         // and ending someone's sessions needs a recent sign-in.
         (isSuperAdmin() && isValidRestriction(incoming().get('restriction', null))

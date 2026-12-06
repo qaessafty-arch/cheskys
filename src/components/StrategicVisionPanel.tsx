@@ -30,14 +30,17 @@ export const StrategicVisionPanel: React.FC<StrategicVisionPanelProps> = ({
         {/* Territory Vision Toggle */}
         <button
           onClick={() => onUpdateSettings({ showTerritory: !settings.showTerritory })}
+          type="button"
+          role="switch"
+          aria-checked={!!settings.showTerritory}
           className={`flex items-center justify-between p-3 rounded-2xl border transition-all ${
             settings.showTerritory
-              ? 'bg-emerald-500/10 border-emerald-500/40 text-emerald-300'
+              ? 'bg-white/[0.07] border-white/20 text-white'
               : 'bg-white/5 border-white/5 text-white/70 hover:text-white'
           }`}
         >
           <div className="flex items-center gap-3 min-w-0">
-            <div className={`p-2 rounded-xl ${settings.showTerritory ? 'bg-emerald-500/20' : 'bg-black/40'}`}>
+            <div className={`p-2 rounded-xl ${settings.showTerritory ? 'bg-white/10' : 'bg-black/40'}`}>
               <Map className="w-4 h-4" />
             </div>
             <div className="text-start min-w-0">
@@ -45,7 +48,7 @@ export const StrategicVisionPanel: React.FC<StrategicVisionPanelProps> = ({
               <div className="text-[10px] opacity-60">{t('aids.squareControlDesc', 'Shows which side controls each square')}</div>
             </div>
           </div>
-          <div className={`w-8 h-4 shrink-0 ms-3 rounded-full relative transition-colors ${settings.showTerritory ? 'bg-emerald-500' : 'bg-white/10'}`}>
+          <div className={`switch-track w-8 h-4 shrink-0 ms-3 rounded-full relative transition-colors ${settings.showTerritory ? 'bg-[var(--ds-success,#38C98C)]' : 'bg-white/10'}`}>
             <div className={`absolute top-0.5 w-3 h-3 rounded-full bg-white transition-all ${settings.showTerritory ? 'right-0.5' : 'left-0.5'}`} />
           </div>
         </button>
@@ -53,14 +56,17 @@ export const StrategicVisionPanel: React.FC<StrategicVisionPanelProps> = ({
         {/* Dynamic Weather Toggle */}
         <button
           onClick={() => onUpdateSettings({ showWeather: !settings.showWeather })}
+          type="button"
+          role="switch"
+          aria-checked={!!settings.showWeather}
           className={`flex items-center justify-between p-3 rounded-2xl border transition-all ${
             settings.showWeather
-              ? 'bg-amber-500/10 border-amber-500/40 text-amber-300'
+              ? 'bg-white/[0.07] border-white/20 text-white'
               : 'bg-white/5 border-white/5 text-white/70 hover:text-white'
           }`}
         >
           <div className="flex items-center gap-3 min-w-0">
-            <div className={`p-2 rounded-xl ${settings.showWeather ? 'bg-amber-500/20' : 'bg-black/40'}`}>
+            <div className={`p-2 rounded-xl ${settings.showWeather ? 'bg-white/10' : 'bg-black/40'}`}>
               <CloudSun className="w-4 h-4" />
             </div>
             <div className="text-start min-w-0">
@@ -68,7 +74,7 @@ export const StrategicVisionPanel: React.FC<StrategicVisionPanelProps> = ({
               <div className="text-[10px] opacity-60">{t('aids.weatherDesc', 'Animated weather on the board')}</div>
             </div>
           </div>
-          <div className={`w-8 h-4 shrink-0 ms-3 rounded-full relative transition-colors ${settings.showWeather ? 'bg-amber-500' : 'bg-white/10'}`}>
+          <div className={`switch-track w-8 h-4 shrink-0 ms-3 rounded-full relative transition-colors ${settings.showWeather ? 'bg-[var(--ds-success,#38C98C)]' : 'bg-white/10'}`}>
             <div className={`absolute top-0.5 w-3 h-3 rounded-full bg-white transition-all ${settings.showWeather ? 'right-0.5' : 'left-0.5'}`} />
           </div>
         </button>
@@ -76,14 +82,17 @@ export const StrategicVisionPanel: React.FC<StrategicVisionPanelProps> = ({
         {/* Eval Bar Toggle */}
         <button
           onClick={() => onUpdateSettings({ showEvalBar: !settings.showEvalBar })}
+          type="button"
+          role="switch"
+          aria-checked={!!settings.showEvalBar}
           className={`flex items-center justify-between p-3 rounded-2xl border transition-all ${
             settings.showEvalBar
-              ? 'bg-blue-500/10 border-blue-500/40 text-blue-300'
+              ? 'bg-white/[0.07] border-white/20 text-white'
               : 'bg-white/5 border-white/5 text-white/70 hover:text-white'
           }`}
         >
           <div className="flex items-center gap-3 min-w-0">
-            <div className={`p-2 rounded-xl ${settings.showEvalBar ? 'bg-blue-500/20' : 'bg-black/40'}`}>
+            <div className={`p-2 rounded-xl ${settings.showEvalBar ? 'bg-white/10' : 'bg-black/40'}`}>
               <BarChart2 className="w-4 h-4" />
             </div>
             <div className="text-start min-w-0">
@@ -91,7 +100,7 @@ export const StrategicVisionPanel: React.FC<StrategicVisionPanelProps> = ({
               <div className="text-[10px] opacity-60">{t('aids.evalBarDesc', 'Shows who is winning')}</div>
             </div>
           </div>
-          <div className={`w-8 h-4 shrink-0 ms-3 rounded-full relative transition-colors ${settings.showEvalBar ? 'bg-blue-500' : 'bg-white/10'}`}>
+          <div className={`switch-track w-8 h-4 shrink-0 ms-3 rounded-full relative transition-colors ${settings.showEvalBar ? 'bg-[var(--ds-success,#38C98C)]' : 'bg-white/10'}`}>
             <div className={`absolute top-0.5 w-3 h-3 rounded-full bg-white transition-all ${settings.showEvalBar ? 'right-0.5' : 'left-0.5'}`} />
           </div>
         </button>
@@ -99,14 +108,17 @@ export const StrategicVisionPanel: React.FC<StrategicVisionPanelProps> = ({
         {/* Move Arrows Toggle */}
         <button
           onClick={() => onUpdateSettings({ showMoveArrows: !settings.showMoveArrows })}
+          type="button"
+          role="switch"
+          aria-checked={!!settings.showMoveArrows}
           className={`flex items-center justify-between p-3 rounded-2xl border transition-all ${
             settings.showMoveArrows
-              ? 'bg-purple-500/10 border-purple-500/40 text-purple-300'
+              ? 'bg-white/[0.07] border-white/20 text-white'
               : 'bg-white/5 border-white/5 text-white/70 hover:text-white'
           }`}
         >
           <div className="flex items-center gap-3 min-w-0">
-            <div className={`p-2 rounded-xl ${settings.showMoveArrows ? 'bg-purple-500/20' : 'bg-black/40'}`}>
+            <div className={`p-2 rounded-xl ${settings.showMoveArrows ? 'bg-white/10' : 'bg-black/40'}`}>
               <ArrowUpRight className="w-4 h-4" />
             </div>
             <div className="text-start min-w-0">
@@ -114,7 +126,7 @@ export const StrategicVisionPanel: React.FC<StrategicVisionPanelProps> = ({
               <div className="text-[10px] opacity-60">{t('aids.arrowsDesc', 'Arrows for threats and best moves')}</div>
             </div>
           </div>
-          <div className={`w-8 h-4 shrink-0 ms-3 rounded-full relative transition-colors ${settings.showMoveArrows ? 'bg-purple-500' : 'bg-white/10'}`}>
+          <div className={`switch-track w-8 h-4 shrink-0 ms-3 rounded-full relative transition-colors ${settings.showMoveArrows ? 'bg-[var(--ds-success,#38C98C)]' : 'bg-white/10'}`}>
             <div className={`absolute top-0.5 w-3 h-3 rounded-full bg-white transition-all ${settings.showMoveArrows ? 'right-0.5' : 'left-0.5'}`} />
           </div>
         </button>

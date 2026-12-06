@@ -11,9 +11,9 @@
  *   - `bookVarietyPlies` keeps the opening fresh instead of always repeating
  *
  * The listed `elo` values follow measured results: scripts/bot-ladder.ts plays
- * the bots against each other, and Luffy, Batman, Joker and Rook were relisted
- * after 10-14 game matches put them in a different order (Joker drew Knight
- * Errant 6/12; Batman beat Rook and Luffy about three games in four). They are
+ * the bots against each other, and Corsair, Warden, Trickster and Rook were relisted
+ * after 10-14 game matches put them in a different order (Trickster drew Knight
+ * Errant 6/12; Warden beat Rook and Corsair about three games in four). They are
  * strengths relative to each other, not ratings measured against people.
  */
 
@@ -47,10 +47,10 @@ export interface BotDefinition {
 export const BOT_DEFINITIONS: BotDefinition[] = [
   {
     id: 'bot-luffy',
-    name: 'Luffy',
-    title: 'Pirate King',
+    name: 'Corsair',
+    title: 'Storm Raider',
     elo: 1700,
-    avatar: '🍖',
+    avatar: '⚓',
     description: 'Ultra-aggressive sacrificial style. Loves complex positions and wild attacks.',
     style: 'Berserker',
     badgeColor: 'bg-red-500/20 text-red-400 border-red-500/30',
@@ -67,8 +67,8 @@ export const BOT_DEFINITIONS: BotDefinition[] = [
   },
   {
     id: 'bot-levi',
-    name: 'Levi',
-    title: 'Assassin',
+    name: 'Shade',
+    title: 'Silent Blade',
     elo: 2200,
     avatar: '⚔️',
     description: 'Quiet positional assassin. Clinical and precise. Punishes every mistake ruthlessly.',
@@ -87,10 +87,10 @@ export const BOT_DEFINITIONS: BotDefinition[] = [
   },
   {
     id: 'bot-batman',
-    name: 'Batman',
-    title: 'Dark Knight',
+    name: 'Warden',
+    title: 'Iron Guardian',
     elo: 1950,
-    avatar: '🦇',
+    avatar: '🛡️',
     description: 'Defensive fortress. Focuses on solid setups and unbreakable defense. Counter-attacks only when safe.',
     style: 'Fortress',
     badgeColor: 'bg-slate-500/20 text-slate-400 border-slate-500/30',
@@ -107,10 +107,10 @@ export const BOT_DEFINITIONS: BotDefinition[] = [
   },
   {
     id: 'bot-joker',
-    name: 'Joker',
-    title: 'Agent of Chaos',
+    name: 'Trickster',
+    title: 'Wild Card',
     elo: 1100,
-    avatar: '🤡',
+    avatar: '🃏',
     description: 'Chaotic unpredictable. Makes random sacrifices and bizarre moves just to confuse you.',
     style: 'Chaotic',
     badgeColor: 'bg-fuchsia-500/20 text-fuchsia-400 border-fuchsia-500/30',

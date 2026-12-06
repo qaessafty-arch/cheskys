@@ -2,42 +2,46 @@ import { UITheme } from '../types/theme';
 import { CustomBackgroundConfig } from '../types/chess';
 import { applyTokens, deriveTokens } from './themeTokens';
 import { ensureContrast, mix, parseColor, readableOn, toHex } from './colorMath';
+import { applyIdentityLayer } from '../themes/engine';
+import { IDENTITIES } from '../themes/registry';
 
 export const PRESET_THEMES: UITheme[] = [
   {
     id: 'obsidian-blue',
     name: 'Obsidian Blue',
-    description: 'The Cheskys identity: volcanic obsidian, electric blue energy and chrome silver.',
+    description: 'The Cheskys identity: deep obsidian, one clear blue and quiet silver text.',
     category: 'dark',
     colors: {
-      // Electric Blue (#087CFF) lifted to the lightest step that reads as text on obsidian (WCAG AA)
-      primary: '#4A9FFF',
-      primaryHover: '#72B5FF',
-      secondary: '#00C8FF', // Neon Cyan
-      accentGlow: 'rgba(8, 124, 255, 0.32)',
-      appBg: '#05070D', // Obsidian Black
-      mesh1: 'rgba(8, 124, 255, 0.10)',
-      mesh2: 'rgba(0, 200, 255, 0.05)',
-      mesh3: 'rgba(23, 75, 255, 0.08)',
-      cardBg: '#0B1426', // Midnight Blue
-      cardBorder: 'rgba(114, 213, 255, 0.12)', // Ice Blue, faint
-      cardHoverBg: '#101B30', // Elevated Surface
-      cardHoverBorder: 'rgba(114, 213, 255, 0.24)',
-      panelBg: '#090E19', // Deep Obsidian
-      textMain: '#F5F8FF', // Pure White
-      textMuted: '#B8C3D2', // Muted Silver lifted to read on every surface
-      boardLight: '#DDE5F0', // Chrome Silver
-      boardDark: '#4A6B96', // Steel blue
+      // Blue Obsidian palette. Fills use #2878DB; blue text uses the light step, nudged from
+      // #49A5FF to #4EA8FF and secondary text from #A4B1C4 to #C0C9D6 so both read 4.5:1 on
+      // every surface, hover fills included (WCAG AA)
+      primary: '#4EA8FF',
+      primaryHover: '#74BAFF',
+      secondary: '#4EA8FF',
+      accentGlow: 'rgba(40, 120, 219, 0.32)',
+      appBg: '#080D17',
+      mesh1: 'rgba(40, 120, 219, 0.10)',
+      mesh2: 'rgba(73, 165, 255, 0.05)',
+      mesh3: 'rgba(25, 59, 101, 0.10)',
+      cardBg: '#121D2E',
+      cardBorder: 'rgba(164, 177, 196, 0.12)',
+      cardHoverBg: '#192943',
+      cardHoverBorder: 'rgba(164, 177, 196, 0.24)',
+      panelBg: '#0D1422',
+      textMain: '#E9EFF8',
+      textMuted: '#C0C9D6',
+      boardLight: '#C8D2DF', // Muted silver (less glare on obsidian)
+      boardDark: '#43617F', // Deep steel
       boardBorder: '#26354A' // Dark Steel
     },
     // Purple and indigo utilities become the brand blues; functional colours from the brand system
     categoryColors: {
-      purple: ['#72D5FF', '#0A6C9C'],
-      indigo: ['#4A9FFF', '#0060DF'],
-      cyan: ['#00C8FF', '#0A6C9C'],
-      green: ['#22C98B', '#1A8A43'],
-      orange: ['#FFB547', '#C2570C'],
-      red: ['#FF4D65', '#D92D20'],
+      purple: ['#49A5FF', '#193B65'],
+      indigo: ['#49A5FF', '#2878DB'],
+      cyan: ['#49A5FF', '#193B65'],
+      green: ['#38C98C', '#1A8A5A'],
+      orange: ['#F2B84B', '#B7791F'],
+      red: ['#EB626E', '#C0392B'],
     }
   },
   {
@@ -178,16 +182,16 @@ export const PRESET_THEMES: UITheme[] = [
   },
   {
     id: 'one-piece',
-    name: '🏴‍☠️ One Piece (Straw Hats vs World Government)',
-    description: 'Thousand Sunny Wood (#d4a359), Deep Ocean Navy (#0b1d3a), and Purple Conquerors Haki lightning (#a855f7)',
+    name: '🏴‍☠️ Corsair Seas',
+    description: 'Sun-warmed deck wood (#d4a359), deep ocean navy (#0b1d3a) and violet storm lightning (#a855f7)',
     category: 'vibrant',
     colors: {
-      primary: '#d4a359', // Thousand Sunny wood (the accent; navy is the page, so it cannot be)
+      primary: '#d4a359', // Deck wood (the accent; navy is the page, so it cannot be)
       primaryHover: '#e2b877',
-      secondary: '#C186F9', // Purple Haki
-      accentGlow: 'rgba(168, 85, 247, 0.40)', // Purple Haki glow
+      secondary: '#C186F9', // Storm violet
+      accentGlow: 'rgba(168, 85, 247, 0.40)', // Storm violet glow
       appBg: '#050c18', // Deepest Navy
-      mesh1: 'rgba(168, 85, 247, 0.22)', // Haki ambient
+      mesh1: 'rgba(168, 85, 247, 0.22)', // Storm ambient
       mesh2: 'rgba(239, 68, 68, 0.18)', // Flame ambient
       mesh3: 'rgba(212, 163, 89, 0.15)', // Wood ambient
       cardBg: 'rgba(212, 163, 89, 0.05)',
@@ -200,23 +204,22 @@ export const PRESET_THEMES: UITheme[] = [
       boardLight: '#d4a359',
       boardDark: '#0b1d3a',
       boardBorder: '#a855f7'
-    },
-    backgroundImage: 'https://images3.alphacoders.com/217/217311.jpg'
+    }
   },
   {
     id: 'aot',
-    name: '⚔️ Attack on Titan (Wall Maria & Titans)',
-    description: 'Survey Corps Green (#5d6f54), Weathered Wall Maria Dark Stone (#1f232b), ODM Gas Emerald Glow (#22c55e), and Colossal Steam Crimson (#ef4444)',
+    name: '⚔️ Iron Wall',
+    description: 'Rampart green (#5d6f54), weathered dark stone (#1f232b), emerald glow (#22c55e) and ember crimson (#ef4444)',
     category: 'vibrant',
     colors: {
-      primary: '#92A589', // Survey Corps Green
+      primary: '#92A589', // Rampart green
       primaryHover: '#4b5b44',
-      secondary: '#F47C7C', // Titan Steam Crimson
-      accentGlow: 'rgba(34, 197, 94, 0.40)', // ODM Gas Glow
-      appBg: '#0d0f14', // Wall Maria Night
-      mesh1: 'rgba(93, 111, 84, 0.32)', // Survey Corps ambient
-      mesh2: 'rgba(239, 68, 68, 0.22)', // Colossal steam ambient
-      mesh3: 'rgba(34, 197, 94, 0.18)', // ODM gas ambient
+      secondary: '#F47C7C', // Ember crimson
+      accentGlow: 'rgba(34, 197, 94, 0.40)', // Emerald glow
+      appBg: '#0d0f14', // Rampart night
+      mesh1: 'rgba(93, 111, 84, 0.32)', // Rampart ambient
+      mesh2: 'rgba(239, 68, 68, 0.22)', // Ember ambient
+      mesh3: 'rgba(34, 197, 94, 0.18)', // Emerald ambient
       cardBg: 'rgba(93, 111, 84, 0.08)',
       cardBorder: 'rgba(74, 222, 128, 0.28)',
       cardHoverBg: 'rgba(93, 111, 84, 0.18)',
@@ -224,7 +227,7 @@ export const PRESET_THEMES: UITheme[] = [
       panelBg: 'rgba(15, 18, 24, 0.92)',
       textMain: '#F8FAFC',
       textMuted: '#C1C5C9',
-      boardLight: '#5d6f54', // Survey Corps Green
+      boardLight: '#5d6f54', // Rampart green
       boardDark: '#1f232b',  // Weathered Dark Stone
       boardBorder: '#3f4a38' // Wall Iron Rim
     }
@@ -785,6 +788,9 @@ export function applyThemeToDOM(theme: UITheme, background: CustomBackgroundConf
   } else {
     root.style.removeProperty('--app-bg-image');
   }
+
+  // Typography, shape, elevation and motion of the eight art-directed identities (no-op for other themes)
+  applyIdentityLayer(theme.id);
 }
 
 export const LOCAL_STORAGE_KEY_CUSTOM_BG = 'chesskys_custom_bg';
@@ -954,7 +960,7 @@ export function getActiveTheme(): UITheme {
   const activeId = getActiveThemeId();
   const custom = getSavedCustomThemes().find(t => t.id === activeId);
   if (custom) return custom;
-  const preset = PRESET_THEMES.find(t => t.id === activeId);
+  const preset = PRESET_THEMES.find(t => t.id === activeId) ?? IDENTITIES.find(i => i.id === activeId)?.ui;
   return preset || PRESET_THEMES[0];
 }
 

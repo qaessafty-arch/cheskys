@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useAuth, DEVELOPER_EMAILS, ADMIN_EMAILS } from '../context/AuthContext';
+import { useAuth, DEVELOPER_EMAILS, SKY_EMAILS, ADMIN_EMAILS } from '../context/AuthContext';
 import { resolveStaffRole, type StaffRole } from './roles';
 import { getStaffDocRole } from './staff';
 import type { Actor } from './audit';
@@ -13,7 +13,7 @@ export function useStaffActor(): { actor: Actor | null; role: StaffRole | null; 
     let alive = true;
     getStaffDocRole(user.uid).then(staffDocRole => {
       if (!alive) return;
-      setState({ role: resolveStaffRole({ email: user.email, emailVerified: user.emailVerified, staffDocRole, founderEmails: DEVELOPER_EMAILS, adminEmails: ADMIN_EMAILS }), loading: false });
+      setState({ role: resolveStaffRole({ email: user.email, emailVerified: user.emailVerified, staffDocRole, founderEmails: [...DEVELOPER_EMAILS, ...SKY_EMAILS], adminEmails: ADMIN_EMAILS }), loading: false });
     });
     return () => { alive = false; };
   }, [user?.uid]);
@@ -24,6 +24,6 @@ export function useStaffActor(): { actor: Actor | null; role: StaffRole | null; 
 /** Same, outside React (for context functions). */
 export async function currentActor(user: { uid: string; email: string | null; emailVerified: boolean; displayName?: string | null } | null): Promise<Actor | null> {
   if (!user) return null;
-  const role = resolveStaffRole({ email: user.email, emailVerified: user.emailVerified, staffDocRole: await getStaffDocRole(user.uid), founderEmails: DEVELOPER_EMAILS, adminEmails: ADMIN_EMAILS });
+  const role = resolveStaffRole({ email: user.email, emailVerified: user.emailVerified, staffDocRole: await getStaffDocRole(user.uid), founderEmails: [...DEVELOPER_EMAILS, ...SKY_EMAILS], adminEmails: ADMIN_EMAILS });
   return role ? { uid: user.uid, email: user.email || '', role, displayName: user.displayName || undefined } : null;
 }

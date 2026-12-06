@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { doc, onSnapshot } from 'firebase/firestore';
-import { db } from '../utils/firebase';
+import { useStickerUrls } from '../hooks/useStickerUrls';
 import { RefreshCw } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 
@@ -10,24 +9,9 @@ interface StickerPickerProps {
 }
 
 export const StickerPicker: React.FC<StickerPickerProps> = ({ onSelect, onClose }) => {
-  const [stickers, setStickers] = useState<string[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { urls: stickers, loading } = useStickerUrls();
   const pickerRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    const unsub = onSnapshot(doc(db, 'system_configs', 'stickers'), (docSnap) => {
-      if (docSnap.exists()) {
-        setStickers(docSnap.data().urls || []);
-      } else {
-        setStickers([]);
-      }
-      setLoading(false);
-    }, (err) => {
-      console.error(err);
-      setLoading(false);
-    });
-    return () => unsub();
-  }, []);
 
   // Close when clicking outside
   useEffect(() => {

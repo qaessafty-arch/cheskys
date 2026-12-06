@@ -1,4 +1,6 @@
+import { friendlyOnlineError } from '../system/errors';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import SideDot from './SideDot';
 import { brandUrl } from '../brand/Brand';
 import { KurdishFlag } from './KurdishFlag';
 import { PanelContainer } from './PanelContainer';
@@ -206,7 +208,7 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
     const player: OnlineMatchPlayer = {
       uid,
       displayName: profile?.displayName || user?.displayName || 'Peshmerga Warrior',
-      username: profile?.username || 'peshmerga',
+      username: profile?.username || '',
       elo: Number(profile?.elo) || 1200,
       respectPoints: profile?.respectPoints != null && !Number.isNaN(Number(profile.respectPoints)) ? Number(profile.respectPoints) : 100,
       honorRank: profile?.honorRank || 'Peshmerga Tactician',
@@ -453,7 +455,7 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
       onStartMatch(cleanId);
     } catch (e: any) {
       console.error('Join room error:', e);
-      setJoinError(e?.message || 'Match not found or already completed.');
+      setJoinError(friendlyOnlineError(e, 'Match not found or already completed.'));
       setIsJoining(false);
     }
   };
@@ -547,7 +549,8 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
               <h2 className="text-xl sm:text-2xl font-black font-heading text-white tracking-tight">
                 {t('lobby.title', 'Play Online')}
               </h2>
-              <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-[#8C2425] text-white border border-[#F5C453]/40 uppercase tracking-wider">
+              <span className="inline-flex items-center gap-1.5 text-[10px] font-black px-2 py-0.5 rounded-full text-[#DFD0B0] border border-white/10 uppercase tracking-wider">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" aria-hidden />
                 {t('lobby.live', 'Live')}
               </span>
             </div>
@@ -666,7 +669,7 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
       <div className="glass-panel p-3.5 rounded-2xl border border-white/10 flex items-center justify-between gap-4 flex-wrap">
         <div className="flex items-center gap-3">
           <div className="w-9 h-9 rounded-full bg-[#52673A] border border-[#F5C453] flex items-center justify-center font-black text-white text-xs">
-            {profile?.displayName?.charAt(0) || '👑'}
+            {(profile?.displayName || 'Guest').charAt(0).toUpperCase()}
           </div>
           <div>
             <div className="text-xs font-black text-white flex items-center gap-1.5">
@@ -923,7 +926,7 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
                         : 'bg-black/40 text-white/70 border-white/10'
                     }`}
                   >
-                    ⚪ White
+                    <span className="inline-flex items-center gap-2"><SideDot color="w" />White</span>
                   </button>
                   <button
                     type="button"
@@ -934,7 +937,7 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
                         : 'bg-black/40 text-white/70 border-white/10'
                     }`}
                   >
-                    ⚫ Black
+                    <span className="inline-flex items-center gap-2"><SideDot color="b" />Black</span>
                   </button>
                   <button
                     type="button"

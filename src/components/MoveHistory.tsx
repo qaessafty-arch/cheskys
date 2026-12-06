@@ -172,7 +172,7 @@ export const MoveHistory: React.FC<MoveHistoryProps> = ({
             return (
               <div
                 key={pair.turnNumber}
-                className={`grid grid-cols-12 items-center px-2 py-1 rounded-xl transition-all duration-300 ${
+                className={`move-row grid grid-cols-12 items-center px-2 py-1 rounded-xl transition-all duration-300 ${
                   pair.turnNumber % 2 === 0 ? 'bg-[#0B0F19]/20' : 'bg-transparent'
                 } ${hasLatestMove ? 'ring-1 ring-amber-400/20 bg-amber-500/[0.04]' : ''}`}
               >
@@ -188,7 +188,9 @@ export const MoveHistory: React.FC<MoveHistoryProps> = ({
                         if (isWhiteLatest) latestMoveRef.current = el;
                       }}
                       onClick={() => onSelectMoveIndex(pair.white!.index)}
-                      className={`w-full flex items-center justify-between gap-1.5 px-3 py-1.5 rounded-lg text-left font-black text-[11px] transition-all duration-200 interactive-btn relative overflow-hidden ${
+                      data-active={isWhiteActive || undefined}
+                      aria-current={isWhiteActive ? 'step' : undefined}
+                      className={`move-cell w-full flex items-center justify-between gap-1.5 px-3 py-1.5 rounded-lg text-left font-black text-[11px] transition-all duration-200 interactive-btn relative overflow-hidden ${
                         isWhiteActive
                           ? 'bg-[#F59E0B] text-[#0B0F19] shadow-lg shadow-[#F59E0B]/20 scale-[1.02]'
                           : isWhiteLatest
@@ -226,7 +228,9 @@ export const MoveHistory: React.FC<MoveHistoryProps> = ({
                         if (isBlackLatest) latestMoveRef.current = el;
                       }}
                       onClick={() => onSelectMoveIndex(pair.black!.index)}
-                      className={`w-full flex items-center justify-between gap-1.5 px-3 py-1.5 rounded-lg text-left font-black text-[11px] transition-all duration-200 interactive-btn relative overflow-hidden ${
+                      data-active={isBlackActive || undefined}
+                      aria-current={isBlackActive ? 'step' : undefined}
+                      className={`move-cell w-full flex items-center justify-between gap-1.5 px-3 py-1.5 rounded-lg text-left font-black text-[11px] transition-all duration-200 interactive-btn relative overflow-hidden ${
                         isBlackActive
                           ? 'bg-[#F59E0B] text-[#0B0F19] shadow-lg shadow-[#F59E0B]/20 scale-[1.02]'
                           : isBlackLatest

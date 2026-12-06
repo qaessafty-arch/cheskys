@@ -22,11 +22,12 @@ import { useAuth } from './context/AuthContext';
 import { useRoom } from './context/RoomContext';
 import { useSettings } from './context/SettingsContext';
 import { BoardViewToggle } from './components/BoardViewToggle';
+import { Scenery } from './brand/Scenery';
 import { normalizeRoomCode } from './utils/roomResolver';
 import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'motion/react';
 
-import { MessageSquare, Layers } from 'lucide-react';
+import { MessageSquare, Layers, Lightbulb, FlipVertical2, Flag, Crown, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { Header } from './components/Header';
 import { Sidebar } from './components/Sidebar';
@@ -75,10 +76,23 @@ const lazyPreload = <P extends object>(load: () => Promise<{ default: React.Comp
   return Component;
 };
 
+// Screens that show the Obsidian Blue scenery; screens with a board stay plain
+const SCENERY_MODES = new Set<GameMode>(['coach', 'profile_page', 'leaderboard', 'tournament', 'multiplayer', 'login', 'private_room']);
+// A refresh keeps the player on the same screen. Only screens that make sense to reopen
+// are remembered: not the login page, a game in progress, rooms or developer tools.
+const REMEMBERED_MODE_KEY = 'chess_last_screen';
+const REMEMBERED_MODES = new Set<GameMode>(['puzzle_practice', 'daily_puzzle', 'puzzle', 'analysis', 'multiplayer', 'tournament', 'leaderboard', 'profile_page', 'coach']);
+function rememberedMode(): GameMode {
+  try {
+    const saved = sessionStorage.getItem(REMEMBERED_MODE_KEY) as GameMode | null;
+    return saved && REMEMBERED_MODES.has(saved) ? saved : 'ai';
+  } catch {
+    return 'ai';
+  }
+}
 const AboutUsModal = lazyPreload(() => import('./components/AboutUsModal').then(m => ({ default: m.AboutUsModal })));
 const ProModal = lazyPreload(() => import('./components/ProModal').then(m => ({ default: m.ProModal })));
 const KeyboardShortcutsModal = lazyPreload(() => import('./components/KeyboardShortcutsModal').then(m => ({ default: m.KeyboardShortcutsModal })));
-const ThemeSelectorModal = lazyPreload(() => import('./components/ThemeSelectorModal').then(m => ({ default: m.ThemeSelectorModal })));
 const GameOverModal = lazyPreload(() => import('./components/GameOverModal').then(m => ({ default: m.GameOverModal })));
 const NewGameModal = lazyPreload(() => import('./components/NewGameModal').then(m => ({ default: m.NewGameModal })));
 const SettingsModal = lazyPreload(() => import('./components/SettingsModal').then(m => ({ default: m.SettingsModal })));
@@ -103,11 +117,15 @@ const DevPanel = lazyPreload(() => import('./components/DevPanel').then(m => ({ 
 const MultiplayerLobbyView = lazyPreload(() => import('./components/MultiplayerLobbyView').then(m => ({ default: m.MultiplayerLobbyView })));
 const PrivateRoom = lazyPreload(() => import('./components/PrivateRoom').then(m => ({ default: m.PrivateRoom })));
 const LoginPage = lazyPreload(() => import('./components/LoginPage').then(m => ({ default: m.LoginPage })));
+const UsernamePrompt = lazy(() => import('./components/social/UsernamePrompt').then(m => ({ default: m.UsernamePrompt })));
 const SpatialBoard = lazyPreload(() => import('./components/SpatialBoard').then(m => ({ default: m.SpatialBoard })));
 const UserProfilePage = lazyPreload(() => import('./components/UserProfilePage').then(m => ({ default: m.UserProfilePage })));
 
 export default function App() {
-  const { user, profile: authProfile, updateRespectMetrics, isGuest: isGuestSession } = useAuth();
+  const { user, profile: authProfile, updateRespectMetrics, isGuest: isGuestSession, needsUsername } = useAuth();
+  // Players without a username are asked once per visit (the login page asks on its own).
+  const [usernamePromptDismissed, setUsernamePromptDismissed] = useState(() => sessionStorage.getItem('chess_username_later') === '1');
+  const dismissUsernamePrompt = () => { sessionStorage.setItem('chess_username_later', '1'); setUsernamePromptDismissed(true); };
   // Friends see you as online while the app is open (real accounts only).
   usePresence(authProfile?.uid, !!user && !isGuestSession && !!authProfile);
   const { currentRoom, activeGameId, acceptInvite, declineInvite, joinRoom, joinRoomWithContext } = useRoom();
@@ -134,7 +152,6 @@ export default function App() {
       NewGameModal.preload();
       GameOverModal.preload();
       SettingsModal.preload();
-      ThemeSelectorModal.preload();
       KeyboardShortcutsModal.preload();
     };
     const idle = window.requestIdleCallback;
@@ -161,7 +178,13 @@ export default function App() {
     }
   }, [authProfile]);
 
-  const [activeMode, setActiveMode] = useState<GameMode>('ai');
+  const [activeMode, setActiveMode] = useState<GameMode>(rememberedMode);
+  useEffect(() => {
+    try {
+      if (REMEMBERED_MODES.has(activeMode)) sessionStorage.setItem(REMEMBERED_MODE_KEY, activeMode);
+      else sessionStorage.removeItem(REMEMBERED_MODE_KEY);
+    } catch { /* storage unavailable: refresh starts on the home screen */ }
+  }, [activeMode]);
   const [activeOnlineMatchId, setActiveOnlineMatchId] = useState<string | null>(null);
   const [isSpectatingOnlineMatch, setIsSpectatingOnlineMatch] = useState<boolean>(false);
 
@@ -275,13 +298,23 @@ export default function App() {
   const [blackTime, setBlackTime] = useState<number>(timeControl.initialSeconds);
   const [isClockRunning, setIsClockRunning] = useState<boolean>(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-  const [isThemeModalOpen, setIsThemeModalOpen] = useState(false);
   const [isNewGameModalOpen, setIsNewGameModalOpen] = useState(false);
   const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false);
   const [settingsTab, setSettingsTab] = useState<SettingsTab>('themes');
   const [isLeaderboardModalOpen, setIsLeaderboardModalOpen] = useState(false);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
-  const [isFriendsModalOpen, setIsFriendsModalOpen] = useState(false);
+  // A shared link (?u=name) opens Find players with that name searched.
+  const [friendSearchFromLink, setFriendSearchFromLink] = useState(() => {
+    const u = new URLSearchParams(window.location.search).get('u');
+    return u ? u.replace(/[^a-zA-Z0-9_.@]/g, '').slice(0, 21) : '';
+  });
+  const [isFriendsModalOpen, setIsFriendsModalOpen] = useState(() => !!friendSearchFromLink);
+  useEffect(() => {
+    if (!friendSearchFromLink) return;
+    const url = new URL(window.location.href);
+    url.searchParams.delete('u');
+    window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [isWorldwideMatchModalOpen, setIsWorldwideMatchModalOpen] = useState(false);
   const [isShortcutsModalOpen, setIsShortcutsModalOpen] = useState(false);
   const [isAboutUsModalOpen, setIsAboutUsModalOpen] = useState(false);
@@ -655,7 +688,7 @@ export default function App() {
         if (!res.bestMove || currentFenRef.current !== fen) return;
         const move = new Chess(fen).move({ from: res.bestMove.slice(0, 2), to: res.bestMove.slice(2, 4), promotion: res.bestMove[4] as PieceType | undefined });
         soundManager.playCheck();
-        setHintMessage(`💡 Hint: Play ${move.san} (${move.from} to ${move.to})`);
+        setHintMessage(`Hint: Play ${move.san} (${move.from} to ${move.to})`);
         setTimeout(() => setHintMessage(null), 5000);
       })
       .catch(() => {});
@@ -723,7 +756,6 @@ export default function App() {
         setIsShortcutsModalOpen(false);
         setIsNewGameModalOpen(false);
         setIsSettingsModalOpen(false);
-        setIsThemeModalOpen(false);
         setIsAboutUsModalOpen(false);
         setIsLeaderboardModalOpen(false);
         setIsProfileModalOpen(false);
@@ -745,7 +777,7 @@ export default function App() {
         const nextFlip = !settingsRef.current.flipBoard;
         setSettings(s => ({ ...s, flipBoard: nextFlip }));
         toast.info(nextFlip ? 'Board flipped (Black at the bottom)' : 'Board reset (White at the bottom)', {
-          icon: '🔄',
+          icon: <FlipVertical2 className="w-4 h-4" aria-hidden />,
           duration: 1600
         });
         return;
@@ -758,9 +790,9 @@ export default function App() {
         setSettings(s => ({ ...s, sound: nextSound }));
         if (nextSound) {
           soundManager.playMove();
-          toast.success('Sound effects enabled 🔊', { duration: 1500 });
+          toast.success('Sound effects on', { duration: 1500 });
         } else {
-          toast.info('Sound effects muted 🔇', { duration: 1500 });
+          toast.info('Sound effects muted', { duration: 1500 });
         }
         return;
       }
@@ -771,9 +803,9 @@ export default function App() {
         if (['ai', 'pass_and_play'].includes(activeModeRef.current)) {
           if (gameResultRef.current || isJudgmentModalOpenRef.current) return;
           handleResignRef.current();
-          toast.error('Match resigned', { icon: '🏳️', duration: 2500 });
+          toast.error('Match resigned', { icon: <Flag className="w-4 h-4" aria-hidden />, duration: 2500 });
         } else {
-          toast.info('Use the Resign button in online games', { icon: '🏳️', duration: 2000 });
+          toast.info('Use the Resign button in online games', { icon: <Flag className="w-4 h-4" aria-hidden />, duration: 2000 });
         }
         return;
       }
@@ -783,7 +815,7 @@ export default function App() {
         if (!gameResultRef.current && !isJudgmentModalOpenRef.current && ['ai', 'pass_and_play'].includes(activeModeRef.current)) {
           e.preventDefault();
           toast.warning('Press Shift + R to resign the match', {
-            icon: '🏳️',
+            icon: <Flag className="w-4 h-4" aria-hidden />,
             duration: 2500
           });
           return;
@@ -803,7 +835,7 @@ export default function App() {
       if (code === 'KeyN' || key.toLowerCase() === 'n') {
         e.preventDefault();
         setIsNewGameModalOpen(true);
-        toast.info('New Game', { icon: '♟️', duration: 1200 });
+        toast.info('New Game', { icon: <Crown className="w-4 h-4" aria-hidden />, duration: 1200 });
         return;
       }
 
@@ -880,7 +912,8 @@ export default function App() {
         isWhite={isWhite}
         playerName={isBot ? currentBot.name : isPlayer ? t('players.you', 'Player (You)') : isWhite ? t('players.white', 'White Player') : t('players.black', 'Black Player')}
         playerTitle={isBot ? currentBot.title : undefined}
-        avatar={isBot ? currentBot.avatar : isWhite ? '♔' : '♚'}
+        // Bots show a monogram in the player bar (their emoji stays in the bot picker)
+        avatar={isBot ? currentBot.name.charAt(0).toUpperCase() : isWhite ? '♔' : '♚'}
         elo={isBot ? currentBot.elo : playerRating}
         {...(isPlayer ? playerRecord : {})}
         isUnlimited={timeControl.category === 'unlimited'}
@@ -1046,8 +1079,9 @@ export default function App() {
       {hintMessage && (
         <div className="fixed top-16 left-1/2 -translate-x-1/2 z-50 animate-in slide-in-from-top-2 duration-300">
           <div className="flex items-center gap-2.5 px-4 py-2 rounded-2xl bg-black/90 border border-[#F5C453] text-[#F5C453] text-xs font-bold shadow-2xl backdrop-blur-xl">
-            <span>{hintMessage}</span>
-            <GlassButton onClick={() => setHintMessage(null)} variant="ghost" size="sm" className="!px-2 !py-1 ml-2 text-xs">✕</GlassButton>
+            <Lightbulb className="w-4 h-4 flex-shrink-0" aria-hidden />
+            <span role="status">{hintMessage}</span>
+            <GlassButton onClick={() => setHintMessage(null)} variant="ghost" size="sm" className="!px-2 !py-1 ml-2 text-xs" ariaLabel="Dismiss hint"><X className="w-3.5 h-3.5" aria-hidden /></GlassButton>
           </div>
         </div>
       )}
@@ -1063,8 +1097,8 @@ export default function App() {
         onOpenFriends={() => setIsFriendsModalOpen(true)}
         onOpenWorldwideMatch={() => setIsWorldwideMatchModalOpen(true)}
         onOpenLeaderboard={() => setActiveMode('leaderboard')}
-        onOpenThemes={() => setIsThemeModalOpen(true)}
-        onOpenSettings={() => { setSettingsTab('themes'); setIsSettingsModalOpen(true); }}
+        onOpenThemes={() => { setSettingsTab('themes'); setIsSettingsModalOpen(true); }}
+        onOpenSettings={() => { setSettingsTab('gameplay'); setIsSettingsModalOpen(true); }}
         onOpenAbout={() => setIsAboutUsModalOpen(true)}
         onOpenPro={() => setIsProModalOpen(true)}
         onOpenProfile={() => setActiveMode('profile_page')}
@@ -1078,7 +1112,8 @@ export default function App() {
         resultLabel={(activeMode === 'ai' || activeMode === 'pass_and_play') && gameResult ? (gameResult.winner === 'w' ? '1-0' : gameResult.winner === 'b' ? '0-1' : '½-½') : null}
         nav={<AppNavBar active={activeNavId} onSelect={handleNavSelect} hidden={hiddenNav} />} />
 
-      <main className="flex-1 flex flex-col justify-start overflow-y-auto w-full z-10 min-h-0 pb-[calc(56px+env(safe-area-inset-bottom))] lg:pb-0">
+      {SCENERY_MODES.has(activeMode) && <Scenery />}
+      <main className="flex-1 flex flex-col justify-start overflow-y-auto w-full z-10 min-h-0 pb-[calc(56px+env(safe-area-inset-bottom))] lg:pb-0 short-land:pb-0">
         <Suspense fallback={<ViewFallback variant={skeletonFor(activeMode)} />}>
         <AnimatePresence mode="wait" initial={false}>
           {modeOff ? (
@@ -1173,11 +1208,11 @@ export default function App() {
               <CoachPanel settings={settings} onUpdateSettings={updates => setSettings(s => ({ ...s, ...updates }))} reviewGame={coachReview} autoReview={autoCoachReview} />
             </motion.div>
           ) : (
-            <motion.div key="local-game-view" className="w-full max-w-[1400px] mx-auto px-3 sm:px-6 lg:px-8 py-3 sm:py-5 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(320px,380px)] gap-4 lg:gap-8 items-start justify-center relative z-10">
+            <motion.div key="local-game-view" className="w-full max-w-[1400px] mx-auto px-3 sm:px-6 lg:px-8 py-3 sm:py-5 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(320px,380px)] short-land:grid-cols-[auto_minmax(0,1fr)] short-land:py-2 gap-4 lg:gap-8 items-start justify-center relative z-10">
               <section aria-label="Game board" className="flex flex-col items-center relative min-w-0">
                 {/* The board is sized to the viewport so both player rows stay on screen */}
-                <div className="w-full max-w-[min(760px,calc(100svh-190px))] grid grid-cols-[auto_1fr] gap-x-2 sm:gap-x-3 gap-y-2 items-stretch">
-                  <div className="col-start-2 min-w-0">
+                <div className="w-full max-w-[min(760px,max(250px,calc(100svh-400px)))] lg:max-w-[min(760px,calc(100svh-190px))] grid grid-cols-[auto_1fr] gap-x-2 sm:gap-x-3 gap-y-2 items-stretch short-land:w-auto short-land:max-w-none short-land:grid-cols-[auto_calc(100svh-90px)_130px] short-land:grid-rows-[auto_1fr_auto]">
+                  <div className="col-start-2 min-w-0 short-land:col-start-3 short-land:row-start-1">
                     {renderClock(isBoardFlipped ? 'w' : 'b', (
                       <>
                         <CapturedPieces pieces={isBoardFlipped ? capturedMaterial.capturedByBlack : capturedMaterial.capturedByWhite} pieceTheme={settings.pieceTheme} colorOfCapturedPieces={isBoardFlipped ? 'w' : 'b'} materialAdvantage={isBoardFlipped ? (capturedMaterial.materialDifference < 0 ? Math.abs(capturedMaterial.materialDifference) : 0) : (capturedMaterial.materialDifference > 0 ? capturedMaterial.materialDifference : 0)} />
@@ -1188,11 +1223,11 @@ export default function App() {
                     ))}
                   </div>
                   {settings.showEvalBar && settings.boardView !== '3d' && (
-                    <div className="col-start-1 row-start-2 flex">
+                    <div className="col-start-1 row-start-2 flex short-land:row-start-1 short-land:row-span-3">
                       <div className="w-2.5 sm:w-3 h-full overflow-hidden rounded-full eval-bar-track"><EvalBar score={evalScore} isFlipped={isBoardFlipped} mateIn={activeMode === 'ai' || activeMode === 'pass_and_play' ? evalMate : null} /></div>
                     </div>
                   )}
-                  <div className="col-start-2 row-start-2 flex justify-center min-w-0">
+                  <div className="col-start-2 row-start-2 flex justify-center min-w-0 short-land:row-start-1 short-land:row-span-3">
                     <div className="relative group w-full glass-platform board-stage">
                       <div className="absolute -bottom-8 left-1/2 -translate-x-1/2 w-[90%] h-6 bg-black/40 blur-2xl rounded-full pointer-events-none" />
                       <div className="absolute inset-0 z-[5] pointer-events-none rounded-[2rem] bg-gradient-to-tr from-[#FFD700]/10 via-transparent to-white/10 opacity-50" />
@@ -1205,7 +1240,7 @@ export default function App() {
                       )}
                     </div>
                   </div>
-                  <div className="col-start-2 row-start-3 min-w-0">
+                  <div className="col-start-2 row-start-3 min-w-0 short-land:col-start-3 short-land:row-start-3">
                     {renderClock(isBoardFlipped ? 'b' : 'w', (
                       <>
                         <CapturedPieces pieces={isBoardFlipped ? capturedMaterial.capturedByWhite : capturedMaterial.capturedByBlack} pieceTheme={settings.pieceTheme} colorOfCapturedPieces={isBoardFlipped ? 'b' : 'w'} materialAdvantage={isBoardFlipped ? (capturedMaterial.materialDifference > 0 ? capturedMaterial.materialDifference : 0) : (capturedMaterial.materialDifference < 0 ? Math.abs(capturedMaterial.materialDifference) : 0)} />
@@ -1218,11 +1253,11 @@ export default function App() {
                 </div>
               </section>
               <aside aria-label="Game panel" className="flex flex-col gap-4 w-full max-w-[760px] mx-auto lg:max-w-none min-w-0">
-                <BoardViewToggle className="px-1" />
-                <div>
+                <BoardViewToggle className="px-1 order-2 lg:order-1" />
+                <div className="order-1 lg:order-2">
                   <GameControls onNewGame={() => setIsNewGameModalOpen(true)} onFlipBoard={() => setSettings(s => ({ ...s, flipBoard: !s.flipBoard }))} onUndo={handleUndo} onRedo={handleRedo} onResign={handleResign} onHint={handleGetHint} soundEnabled={settings.sound} onToggleSound={() => setSettings(s => ({ ...s, sound: !s.sound }))} canUndo={moveLogs.length > 0 && !gameResult && !isAiThinking && (activeMode as string) !== 'multiplayer' && (activeMode as string) !== 'puzzle' && (activeMode as string) !== 'online_match'} canRedo={redoStack.length > 0 && !gameResult && !isAiThinking && (activeMode as string) !== 'multiplayer' && (activeMode as string) !== 'puzzle' && (activeMode as string) !== 'online_match'} isAiMode={activeMode === 'ai'} onOpenShortcuts={() => setIsShortcutsModalOpen(true)} />
                 </div>
-                <div className="flex flex-col gap-4 h-full">
+                <div className="flex flex-col gap-4 h-full order-3">
                   <GlassCard className="flex-1 !rounded-[2rem] border-white/10 shadow-2xl overflow-hidden flex flex-col">
                     <div role="tablist" aria-label="Game panel" className="segmented flex items-center gap-0.5 m-2 p-0.5 rounded-[10px] bg-[var(--ds-fill,rgba(255,255,255,0.05))] shrink-0">
                       <button role="tab" aria-selected={activeTacticalTab === 'moves'} onClick={() => setActiveTacticalTab('moves')} className={`flex-1 flex items-center justify-center gap-2 py-1.5 rounded-[8px] text-[13px] font-medium transition-colors relative min-w-0 ${activeTacticalTab === 'moves' ? 'text-[var(--ds-text,#000)]' : 'text-[var(--ds-text-2,#94A3B8)] hover:text-[var(--ds-text,#fff)]'}`}>
@@ -1259,7 +1294,7 @@ export default function App() {
                     <StrategicVisionPanel settings={settings} onUpdateSettings={updates => setSettings(s => ({ ...s, ...updates }))} />
                   </GlassCard>
                 </div>
-                <div className="p-4 obsidian-panel flex items-center justify-between">
+                <div className="p-4 obsidian-panel flex items-center justify-between order-4">
                   <div className="flex items-center gap-3">
                     <div className="w-2.5 h-2.5 rounded-full bg-[var(--secondary-accent)] gold-glow" />
                     <div className="flex flex-col">
@@ -1317,11 +1352,8 @@ export default function App() {
       {isWorldwideMatchModalOpen && (
         <WorldwideMatchModal isOpen={isWorldwideMatchModalOpen} onClose={() => setIsWorldwideMatchModalOpen(false)} onMatchFound={matchId => { setIsWorldwideMatchModalOpen(false); setActiveOnlineMatchId(matchId); setActiveMode('online_match'); }} />
       )}
-      {isThemeModalOpen && (
-        <ThemeSelectorModal isOpen={isThemeModalOpen} onClose={() => setIsThemeModalOpen(false)} settings={settings} onUpdateSettings={newS => setSettings(prev => ({ ...prev, ...newS }))} />
-      )}
       {isSettingsModalOpen && (
-        <SettingsModal isOpen={isSettingsModalOpen} onClose={() => setIsSettingsModalOpen(false)} settings={settings} onUpdateSettings={newS => setSettings(prev => ({ ...prev, ...newS }))} onThemeChange={theme => { setSettings(prev => ({ ...prev, uiThemeId: theme.id })); }} onOpenAnalysisWithFen={fen => { try { const g = new Chess(fen); setGame(g); setIsSettingsModalOpen(false); setActiveMode('analysis'); } catch {} }} />
+        <SettingsModal isOpen={isSettingsModalOpen} initialTab={settingsTab} onClose={() => setIsSettingsModalOpen(false)} settings={settings} onUpdateSettings={newS => setSettings(prev => ({ ...prev, ...newS }))} onThemeChange={theme => { setSettings(prev => ({ ...prev, uiThemeId: theme.id })); }} onOpenAnalysisWithFen={fen => { try { const g = new Chess(fen); setGame(g); setIsSettingsModalOpen(false); setActiveMode('analysis'); } catch {} }} />
       )}
       {isLeaderboardModalOpen && (
         <LeaderboardModal profile={respectProfile} onClose={() => setIsLeaderboardModalOpen(false)} />
@@ -1329,8 +1361,11 @@ export default function App() {
       {isProfileModalOpen && (
         <ProfileModal isOpen={isProfileModalOpen} onClose={() => setIsProfileModalOpen(false)} />
       )}
+      {needsUsername && !usernamePromptDismissed && activeMode !== 'login' && (
+        <Suspense fallback={null}><UsernamePrompt onClose={dismissUsernamePrompt} /></Suspense>
+      )}
       {isFriendsModalOpen && (
-        <FriendsModal isOpen={isFriendsModalOpen} onClose={() => setIsFriendsModalOpen(false)} onOpenChat={friend => { setIsFriendsModalOpen(false); setActiveChatFriend(friend); }} onChallengeFriend={friend => { setIsFriendsModalOpen(false); setActiveChatFriend(friend); }} />
+        <FriendsModal isOpen={isFriendsModalOpen} initialSearch={friendSearchFromLink || undefined} onClose={() => { setIsFriendsModalOpen(false); setFriendSearchFromLink(''); }} onOpenChat={friend => { setIsFriendsModalOpen(false); setActiveChatFriend(friend); }} onChallengeFriend={friend => { setIsFriendsModalOpen(false); setActiveChatFriend(friend); }} />
       )}
       {activeChatFriend && (
         <FriendChatModal isOpen={!!activeChatFriend} onClose={() => setActiveChatFriend(null)} friend={activeChatFriend} onStartOnlineMatch={matchId => { setActiveChatFriend(null); setActiveOnlineMatchId(matchId); setActiveMode('online_match'); }} />

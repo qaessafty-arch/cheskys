@@ -19,6 +19,7 @@ import { detectOpening } from '../utils/openings';
 import type { FriendUser } from '../types/chess';
 import '../styles/profile.css';
 import { copyText } from '../utils/clipboard';
+import { UsernamePrompt } from './social/UsernamePrompt';
 
 interface UserProfilePageProps {
   onChallenge?: () => void;
@@ -66,6 +67,7 @@ export const UserProfilePage: React.FC<UserProfilePageProps> = ({ onChallenge, o
   };
   const [activeTab, setActiveTab] = useState<TabId>('overview');
   const [copied, setCopied] = useState(false);
+  const [choosingUsername, setChoosingUsername] = useState(false);
   const [avatarOpen, setAvatarOpen] = useState(false);
   const [failedAvatar, setFailedAvatar] = useState<string | null>(null);
   const [titleBadge, setTitleBadge] = useState<string | null>(null);
@@ -96,7 +98,9 @@ export const UserProfilePage: React.FC<UserProfilePageProps> = ({ onChallenge, o
   }, [user?.uid]);
 
   const displayName = profile?.displayName || user?.displayName || 'Guest';
-  const username = profile?.username || 'guest';
+  // Guests have no username; a signed-in player without one is offered to choose it.
+  const signedInPlayer = !!user && !!profile && !profile.isGuest;
+  const username = profile?.username || '';
   const avatarUrl = profile?.photoURL || user?.photoURL || null;
   const initials = displayName.trim().split(/\s+/).map(w => w.match(/[\p{L}\p{N}]/u)?.[0] ?? '').join('').slice(0, 2).toUpperCase() || '♚';
 
@@ -206,6 +210,7 @@ export const UserProfilePage: React.FC<UserProfilePageProps> = ({ onChallenge, o
       <ProfileHeader
         displayName={displayName}
         username={username}
+        onChooseUsername={signedInPlayer ? () => setChoosingUsername(true) : undefined}
         avatar={avatar}
         onEditAvatar={() => setAvatarOpen(true)}
         flag={profile?.flag || undefined}
@@ -239,6 +244,7 @@ export const UserProfilePage: React.FC<UserProfilePageProps> = ({ onChallenge, o
       </div>
 
       <ChessAvatarModal isOpen={avatarOpen} onClose={() => setAvatarOpen(false)} />
+      {choosingUsername && <UsernamePrompt onClose={() => setChoosingUsername(false)} />}
     </PanelContainer>
   );
 };

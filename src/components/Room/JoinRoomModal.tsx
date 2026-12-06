@@ -1,3 +1,4 @@
+import { friendlyOnlineError } from '../../system/errors';
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { X, ArrowRight, AlertCircle } from 'lucide-react';
@@ -29,7 +30,7 @@ export const JoinRoomModal: React.FC<JoinRoomModalProps> = ({ isOpen, onClose })
       toast.success('Joined the room!');
       onClose();
     } catch (err: any) {
-      setError(err?.message || 'Match room not found or already full.');
+      setError(friendlyOnlineError(err, 'Match room not found or already full.'));
     } finally {
       setIsJoining(false);
     }
