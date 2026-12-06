@@ -743,6 +743,8 @@ export const SpatialBoard: React.FC<SpatialBoardProps> = ({
       envTexture.dispose();
       pmrem.dispose();
       renderer.dispose();
+      // Hand the GPU context back now: browsers keep only ~16 and drop the oldest.
+      renderer.forceContextLoss();
       renderer.domElement.remove();
       sceneRef.current = null;
     };
