@@ -9,6 +9,9 @@ import { FriendUser } from '../types/chess';
 import { useSocialGraph } from '../hooks/useSocialGraph';
 import { fetchSuggestedPlayers } from '../services/friendService';
 import { PlayerRow, RelationButton } from './social/PlayerRow';
+
+/** A JSON reply from the ranking server (absent on static hosting, where /api returns a page). */
+const isJson = (r: Response) => r.ok && (r.headers.get('content-type') || '').includes('application/json');
 import { TableRowsSkeleton } from '../system/Skeleton';
 
 interface LeaderboardUser {
@@ -146,7 +149,8 @@ export const WorldwideLeaderboardView: React.FC<{ onOpenChat?: (friend: FriendUs
         }
         
         const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
-        const data = await res.json();
+        // Static hosting has no ranking server: skip straight to the direct read below.
+        const data = isJson(res) ? await res.json() : {};
         
         if (Array.isArray(data.data) && data.data.length > 0 && scope !== 'friends') {
           let formattedPlayers = data.data.map((p: any) => ({
@@ -234,13 +238,13 @@ export const WorldwideLeaderboardView: React.FC<{ onOpenChat?: (friend: FriendUs
     const fetchMeta = async () => {
       try {
         const histData = await fetch(`/api/leaderboard/distribution?mode=${activeMode}`, { signal: AbortSignal.timeout(8000) })
-          .then(r => r.json())
+          .then(r => (isJson(r) ? r.json() : null))
           .catch(() => null);
         if (Array.isArray(histData) && histData.length > 0) setHistogramData(histData);
         
         if (user?.uid) {
           const rankRes = await fetch(`/api/leaderboard/rank/${user.uid}?mode=${activeMode}`);
-          if (rankRes.ok) {
+          if (isJson(rankRes)) {
             const rankData = await rankRes.json();
             if (rankData.userData) {
               setMyRankData({

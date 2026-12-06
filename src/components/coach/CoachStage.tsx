@@ -19,7 +19,10 @@ const speakingMs = (text: string) => Math.min(9000, 600 + text.length * 45);
 const hasWebGL = () => {
   try {
     const canvas = document.createElement('canvas');
-    return !!(canvas.getContext('webgl2') || canvas.getContext('webgl'));
+    const gl = (canvas.getContext('webgl2') || canvas.getContext('webgl')) as WebGLRenderingContext | null;
+    // Only a probe: release the context so it does not count against the browser's limit.
+    gl?.getExtension('WEBGL_lose_context')?.loseContext();
+    return !!gl;
   } catch {
     return false;
   }

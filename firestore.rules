@@ -370,10 +370,31 @@ service cloud.firestore {
         && (!(last is timestamp) || request.time > last + duration.value(5, 's'));
     }
 
+    // How much a counter went up in this write (0 when unchanged or missing).
+    function statStep(field, startValue) {
+      return incoming().get(field, startValue) - existing().get(field, startValue);
+    }
+
+    // A rating change only comes with one finished game: one more game played, exactly one more
+    // win, loss or draw, at most 50 points, never down for a win and never up for a loss.
+    // Respect points and the execution and mercy counters may change without a game.
+    function isConsistentGameResult() {
+      let elo = statStep('elo', 800);
+      let w = statStep('wins', 0);
+      let l = statStep('losses', 0);
+      let d = statStep('draws', 0);
+      let g = statStep('gamesPlayed', 0);
+      return (g == 0 && w == 0 && l == 0 && d == 0 && elo == 0)
+        || (g == 1 && w + l + d == 1
+          && elo >= -50 && elo <= 50
+          && (w == 0 || elo >= 0)
+          && (l == 0 || elo <= 0));
+    }
+
     function isValidStatUpdate() {
       return statsUnchanged() || (
         isPacedStatWrite()
-        && stepWithin('elo', 800, -64, 64)
+        && stepWithin('elo', 800, -50, 50)
         && stepWithin('respectPoints', 100, -50, 50)
         && stepWithin('wins', 0, 0, 1)
         && stepWithin('losses', 0, 0, 1)
@@ -381,6 +402,7 @@ service cloud.firestore {
         && stepWithin('gamesPlayed', 0, 0, 1)
         && stepWithin('executions', 0, 0, 1)
         && stepWithin('merciesGranted', 0, 0, 1)
+        && isConsistentGameResult()
       );
     }
 
@@ -491,7 +513,16 @@ service cloud.firestore {
 
       match /notifications/{notificationId} {
         allow read: if isOwnerOf(userId);
-        allow create: if isSignedIn() && featureOpen('notifications');
+        // A short message to another player who has not blocked the sender. It arrives unread.
+        allow create: if isSignedIn() && featureOpen('notifications') && !isRestricted()
+          && !exists(/databases/$(database)/documents/users/$(userId)/blocked/$(uid()))
+          && incoming().keys().hasOnly(['userId', 'type', 'title', 'message', 'actionData', 'isRead', 'createdAt', 'senderId'])
+          && incoming().get('userId', userId) == userId
+          && incoming().type is string && incoming().type.size() <= 40
+          && incoming().title is string && incoming().title.size() <= 200
+          && incoming().message is string && incoming().message.size() <= 1000
+          && incoming().isRead == false
+          && (incoming().get('actionData', null) == null || incoming().actionData is map);
         allow update: if isOwnerOf(userId);
         allow delete: if isOwnerOf(userId);
       }
@@ -554,15 +585,37 @@ service cloud.firestore {
         );
       }
 
+      // Guests play without a Firebase sign-in, so a signed-out write is only trusted on a match
+      // that has a guest seat ("guest_…", which includes the guest_white / guest_black placeholders).
+      function isGuestSeatId(id) {
+        return id is string && id.matches('^guest_[A-Za-z0-9_-]{1,80}$');
+      }
+      function hasGuestSeat(d) {
+        return isGuestSeatId(d.get(['whitePlayer', 'uid'], '')) || isGuestSeatId(d.get(['blackPlayer', 'uid'], ''))
+          || isGuestSeatId(d.get('guestId', '')) || isGuestSeatId(d.get('hostId', ''))
+          || isGuestSeatId(d.get('whiteId', '')) || isGuestSeatId(d.get('blackId', ''));
+      }
+      function isOpenMatch() {
+        return resource.data.status in ['waiting', 'ready'];
+      }
+      // Once a game has started, nobody can swap a player out of a seat.
+      function seatsKept() {
+        return incoming().get(['whitePlayer', 'uid'], '') == resource.data.get(['whitePlayer', 'uid'], '')
+          && incoming().get(['blackPlayer', 'uid'], '') == resource.data.get(['blackPlayer', 'uid'], '');
+      }
+
       allow read: if true; // Allow spectators to watch live matches
       allow create: if guestOk() && !blockedFrom('matchmaking') && featureOpen('onlinePlay') && isValidOnlineMatch(incoming());
-      allow update: if !isRestricted() && (
-        request.auth == null ||
-        isMatchPlayer() ||
-        isJoiningPlayer() ||
-        isDeveloper() ||
-        resource.data.status in ['waiting', 'ready', 'active', 'in_progress']
-      ) && isValidOnlineMatch(incoming());
+      // Only the two players change a match. Before it starts, a player may also join a free seat,
+      // and a tournament organizer may attach the tournament to it.
+      allow update: if !isRestricted() && isValidOnlineMatch(incoming()) && (
+        isDeveloper()
+        || ((isMatchPlayer() || (request.auth == null && hasGuestSeat(resource.data))) && (isOpenMatch() || seatsKept()))
+        || isJoiningPlayer()
+        || (request.auth == null && isOpenMatch() && hasGuestSeat(incoming()))
+        || (isSignedIn() && isOpenMatch()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['tournamentId', 'tournamentMatchId']))
+      );
       allow delete: if isDeveloper() || (isSignedIn() && isOwnerOf(resource.data.get('hostId', '')) && resource.data.status in ['waiting', 'aborted']);
 
       match /chat/{messageId} {
@@ -577,9 +630,39 @@ service cloud.firestore {
     }
 
     match /tournaments/{tournamentId} {
+      function tournamentFixed() {
+        return incoming().creatorId == existing().creatorId
+          && incoming().get('name', '') == existing().get('name', '')
+          && incoming().maxPlayers == existing().maxPlayers
+          && incoming().get('timeControl', null) == existing().get('timeControl', null);
+      }
+      // Joining: the list only grows by the caller, up to the size of the bracket.
+      function joinsTournament() {
+        let before = existing().players;
+        let after = incoming().players;
+        return existing().status == 'registration'
+          && after.size() == before.size() + 1 && after.size() <= existing().maxPlayers
+          && after[0:before.size()] == before
+          && after[before.size()].uid == uid()
+          && incoming().status in ['registration', 'in_progress'];
+      }
+      // Once it starts, the players stay; the bracket moves on, and it can only finish.
+      function playsTournament() {
+        return existing().status == 'in_progress'
+          && incoming().players == existing().players
+          && incoming().status in ['in_progress', 'completed']
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['matches', 'status', 'winnerId']);
+      }
+
       allow read: if true;
-      allow create: if isSignedIn() && !blockedFrom('tournaments') && featureOpen('tournaments');
-      allow update: if isSignedIn() && !blockedFrom('tournaments') && featureOpen('tournaments'); // joining
+      allow create: if isSignedIn() && !blockedFrom('tournaments') && featureOpen('tournaments')
+        && incoming().creatorId == uid() && incoming().status == 'registration'
+        && incoming().maxPlayers in [2, 4, 8, 16, 32, 64]
+        && incoming().players is list && incoming().players.size() == 1
+        && incoming().players[0].uid == uid()
+        && incoming().name is string && incoming().name.size() > 0 && incoming().name.size() <= 100;
+      allow update: if isDeveloper() || (isSignedIn() && !blockedFrom('tournaments') && featureOpen('tournaments')
+        && tournamentFixed() && (joinsTournament() || playsTournament()));
       allow delete: if isDeveloper() || isOwnerOf(resource.data.creatorId);
     }
 
@@ -656,7 +739,9 @@ service cloud.firestore {
         || isMatchHandOff()
         || isGuestHeartbeat()
       );
-      allow delete: if (isSignedIn() && isOwnerOf(existing().player.uid))
+      // A ticket that is already gone may be "deleted" again: the matcher cleans up a ticket it never wrote.
+      allow delete: if resource == null
+        || (isSignedIn() && isOwnerOf(existing().player.uid))
         || (request.auth == null && isGuestUid(existing().player.uid))
         || existing().status == 'matched'
         || isStale();
@@ -833,47 +918,48 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
-    // Private Rooms - accessible to authenticated users & guest challenges
+    // Private rooms. Anyone may look one up by its code. Only the creator and the opponent
+    // change a room; anyone else may only take the free opponent seat. Guests have no
+    // account, so a signed-out caller can only act on a room that has a guest in it.
     match /rooms/{roomId} {
-      function isRoomParticipant() {
-        return isSignedIn() && (
-          resource.data.creatorId == uid() ||
-          resource.data.opponentId == uid() ||
-          incoming().creatorId == uid() ||
-          incoming().opponentId == uid() ||
-          isDeveloper()
-        );
+      function isGuestRoomUid(id) {
+        return id is string && id.matches('^guest_[A-Za-z0-9_-]{1,80}$');
       }
-
-      function isAtomicGameOrStatusUpdate() {
-        // Allows authenticated users to perform atomic updates to room documents for 'gameId' and 'status' fields
-        return isSignedIn() && (
-          request.resource.data.diff(resource.data).affectedKeys().hasAny(['gameId', 'status'])
-        );
+      function roomCreator() {
+        return resource.data.get('creatorId', '');
+      }
+      function roomOpponent() {
+        return resource.data.get('opponentId', '');
+      }
+      function isRoomMember() {
+        return (isSignedIn() && (roomCreator() == uid() || roomOpponent() == uid()))
+          || (request.auth == null && (isGuestRoomUid(roomCreator()) || isGuestRoomUid(roomOpponent())));
+      }
+      // The caller as the seat they claim: their own uid, or a guest id when signed out.
+      function isMeAsPlayer(id) {
+        return (isSignedIn() && id == uid()) || (request.auth == null && isGuestRoomUid(id));
+      }
+      function takesFreeSeat() {
+        return roomOpponent() in ['', null] && isMeAsPlayer(incoming().get('opponentId', ''));
       }
 
       allow read: if true;
-      allow create: if guestOk() && !blockedFrom('matchmaking') && featureOpen('onlinePlay');
+      // A room is opened by its creator, or recreated from an invite by the player joining it.
+      allow create: if guestOk() && !blockedFrom('matchmaking') && featureOpen('onlinePlay')
+        && (isMeAsPlayer(incoming().get('creatorId', '')) || isMeAsPlayer(incoming().get('opponentId', '')));
       allow update: if !isRestricted() && (
-        request.auth == null ||
-        (isSignedIn() && (
-          isRoomParticipant() ||
-          isAtomicGameOrStatusUpdate() ||
-          resource.data.status in ['waiting', 'ready', 'in_progress'] ||
-          isDeveloper()
-        ))
+        isDeveloper()
+        || (incoming().get('creatorId', '') == roomCreator() && (isRoomMember() || takesFreeSeat()))
       );
-      allow delete: if (
-        request.auth == null ||
-        (isSignedIn() && (
-          (resource.data.creatorId == uid() && resource.data.status == 'waiting') ||
-          isDeveloper()
-        ))
-      );
+      allow delete: if isDeveloper()
+        || (isSignedIn() && roomCreator() == uid())
+        || (request.auth == null && isGuestRoomUid(roomCreator()));
 
+      // Written only by the room's creator (the app itself only reads these).
       match /invites/{inviteId} {
         allow read: if true;
-        allow write: if !isRestricted();
+        allow write: if !isRestricted() && (isDeveloper() || (isSignedIn()
+          && get(/databases/$(database)/documents/rooms/$(roomId)).data.get('creatorId', '') == uid()));
       }
 
       match /chat/{chatId} {
@@ -888,9 +974,10 @@ service cloud.firestore {
     }
 
     // User invites - for notifications and direct room invites
+    // No app code uses this collection; it was open to anyone, even signed out.
     match /user_invites/{inviteId} {
-      allow read: if true;
-      allow write: if true;
+      allow read: if isSignedIn();
+      allow write: if isDeveloper();
     }
   }
 }

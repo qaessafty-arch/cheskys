@@ -281,6 +281,8 @@ export const joinWorldwideMatchmaking = async (
           };
 
           onStatusUpdate?.(`Opponent found: ${realOpponent.displayName}! Starting game...`);
+          // The ticket has done its job; remove it so the queue does not fill up with finished tickets.
+          safeDeleteDoc(ticketDocRef).catch(() => {});
           onMatched(data.matchId, realOpponent, false);
         }
       }

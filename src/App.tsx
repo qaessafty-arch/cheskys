@@ -753,6 +753,7 @@ export default function App() {
 
       // 3. Escape: dismiss open modals
       if (code === 'Escape' || key === 'Escape') {
+        setIsSidebarOpen(false);
         setIsShortcutsModalOpen(false);
         setIsNewGameModalOpen(false);
         setIsSettingsModalOpen(false);

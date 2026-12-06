@@ -242,6 +242,95 @@ async function main() {
     { status: 'matched', matchId: 'm1', matchedOpponent: { uid: 'alice', displayName: 'alice', elo: 1200 } })));
   await check('owner removes their own ticket', () => assertSucceeds(deleteDoc(doc(mm, 'matchmaking_queue/t-mm'))));
   await check('matched ticket can be cleaned up', () => assertSucceeds(deleteDoc(doc(alice, 'matchmaking_queue/t-g'))));
+  await check('deleting a ticket that is already gone is allowed', () => assertSucceeds(deleteDoc(doc(mm, 'matchmaking_queue/never-written'))));
+
+  /* ---------------- Online matches ---------------- */
+  const match = (over: Record<string, unknown> = {}) => ({ id: 'x', fen: 'start', status: 'in_progress', turn: 'w',
+    whitePlayer: { uid: 'pw', displayName: 'W' }, blackPlayer: { uid: 'pb', displayName: 'B' }, hostId: 'pw', guestId: 'pb', ...over });
+  await env.withSecurityRulesDisabled(async ctx => {
+    const f = ctx.firestore();
+    await setDoc(doc(f, 'online_matches/live1'), match());
+    await setDoc(doc(f, 'online_matches/glive'), match({ whitePlayer: { uid: 'guest_a1' }, blackPlayer: { uid: 'guest_b2' }, hostId: 'guest_a1', guestId: 'guest_b2' }));
+    await setDoc(doc(f, 'online_matches/open1'), match({ status: 'waiting', blackPlayer: { uid: 'guest_black' }, guestId: 'guest_black' }));
+    await setDoc(doc(f, 'online_matches/open2'), match({ status: 'waiting' }));
+  });
+  const anonDb = env.unauthenticatedContext().firestore();
+  await check('a player can move in their game', () => assertSucceeds(updateDoc(doc(as('pw'), 'online_matches/live1'), { fen: 'after-e4', turn: 'b' })));
+  await check('a player can resign their game', () => assertSucceeds(updateDoc(doc(as('pb'), 'online_matches/live1'), { status: 'resigned', winner: 'w' })));
+  await check('a stranger cannot change a live game', () => assertFails(updateDoc(doc(as('stranger1'), 'online_matches/live1'), { winner: 'b', status: 'completed' })));
+  await check('a signed-out caller cannot change a game between accounts', () => assertFails(updateDoc(doc(anonDb, 'online_matches/live1'), { fen: 'x2' })));
+  await check('a player cannot swap the opponent out of a started game', () => assertFails(updateDoc(doc(as('pw'), 'online_matches/live1'), { 'blackPlayer.uid': 'pw2' })));
+  await check('guests can play their own game', () => assertSucceeds(updateDoc(doc(anonDb, 'online_matches/glive'), { fen: 'g-e4', turn: 'b' })));
+  await check('a signed-in stranger cannot change a guest game', () => assertFails(updateDoc(doc(as('stranger1'), 'online_matches/glive'), { fen: 'x3' })));
+  await check('a player can join a free seat', () => assertSucceeds(updateDoc(doc(as('joiner1'), 'online_matches/open1'), { 'blackPlayer.uid': 'joiner1', guestId: 'joiner1', status: 'in_progress' })));
+  await check('an organizer can attach a tournament to a waiting game', () => assertSucceeds(updateDoc(doc(as('org1'), 'online_matches/open2'), { tournamentId: 't1', tournamentMatchId: 'r1m1' })));
+  await check('an outsider cannot start someone else\'s waiting game', () => assertFails(updateDoc(doc(as('org1'), 'online_matches/open2'), { status: 'in_progress' })));
+
+  /* ---------------- Ratings ---------------- */
+  const raters = ['rw', 'rl', 'rd', 'rbig', 'rnog', 'rwdown', 'rldup', 'rtwo', 'rresp', 'rlossup'];
+  await env.withSecurityRulesDisabled(async ctx => { for (const u of raters) await setDoc(doc(ctx.firestore(), `users/${u}`), profile(u)); });
+  const stat = (uid: string, d: Record<string, number>) => updateDoc(doc(as(uid), `users/${uid}`), { ...d, updatedAt: serverTimestamp() });
+  await check('a won game raises the rating', () => assertSucceeds(stat('rw', { elo: 830, wins: 1, gamesPlayed: 1 })));
+  await check('a lost game lowers the rating', () => assertSucceeds(stat('rl', { elo: 780, losses: 1, gamesPlayed: 1 })));
+  await check('a drawn game may move the rating either way', () => assertSucceeds(stat('rd', { elo: 795, draws: 1, gamesPlayed: 1 })));
+  await check('more than 50 points for one game is refused', () => assertFails(stat('rbig', { elo: 860, wins: 1, gamesPlayed: 1 })));
+  await check('a rating change without a game is refused', () => assertFails(stat('rnog', { elo: 840 })));
+  await check('a win that lowers the rating is refused', () => assertFails(stat('rwdown', { elo: 780, wins: 1, gamesPlayed: 1 })));
+  await check('a loss that raises the rating is refused', () => assertFails(stat('rlossup', { elo: 820, losses: 1, gamesPlayed: 1 })));
+  await check('a result without a game played is refused', () => assertFails(stat('rldup', { wins: 1 })));
+  await check('two results for one game are refused', () => assertFails(stat('rtwo', { wins: 1, losses: 1, gamesPlayed: 1 })));
+  await check('respect points may change without a game', () => assertSucceeds(stat('rresp', { respectPoints: 125 })));
+
+  /* ---------------- Private rooms ---------------- */
+  const room = (over: Record<string, unknown> = {}) => ({ roomId: 'x', roomCode: 'x', creatorId: 'rc1', creatorName: 'C', status: 'waiting', settings: {}, ...over });
+  await env.withSecurityRulesDisabled(async ctx => {
+    const f = ctx.firestore();
+    await setDoc(doc(f, 'rooms/ROOMA'), room());
+    await setDoc(doc(f, 'rooms/ROOMB'), room({ opponentId: 'ro1', status: 'ready' }));
+    await setDoc(doc(f, 'rooms/ROOMG'), room({ creatorId: 'guest_host1' }));
+    await setDoc(doc(f, 'rooms/ROOMD'), room());
+  });
+  await check('a creator opens a room as themselves', () => assertSucceeds(setDoc(doc(as('rc2'), 'rooms/ROOMN'), room({ creatorId: 'rc2' }))));
+  await check('nobody opens a room in someone else\'s name', () => assertFails(setDoc(doc(as('rc2'), 'rooms/ROOMX'), room({ creatorId: 'rc1' }))));
+  await check('a player takes the free seat', () => assertSucceeds(updateDoc(doc(as('rj1'), 'rooms/ROOMA'), { opponentId: 'rj1', opponentName: 'J', status: 'ready' })));
+  await check('a stranger cannot take a filled seat', () => assertFails(updateDoc(doc(as('rj2'), 'rooms/ROOMB'), { opponentId: 'rj2' })));
+  await check('a stranger cannot change a room', () => assertFails(updateDoc(doc(as('rj2'), 'rooms/ROOMB'), { status: 'in_progress', gameId: 'evil' })));
+  await check('the creator starts the game', () => assertSucceeds(updateDoc(doc(as('rc1'), 'rooms/ROOMB'), { status: 'in_progress', gameId: 'g1' })));
+  await check('the opponent can leave', () => assertSucceeds(updateDoc(doc(as('rj1'), 'rooms/ROOMA'), { opponentId: null, status: 'waiting' })));
+  await check('nobody can take over as creator', () => assertFails(updateDoc(doc(as('ro1'), 'rooms/ROOMB'), { creatorId: 'ro1' })));
+  await check('a signed-out caller cannot change a room between accounts', () => assertFails(updateDoc(doc(anonDb, 'rooms/ROOMB'), { status: 'waiting' })));
+  await check('a signed-out caller cannot delete a room between accounts', () => assertFails(deleteDoc(doc(anonDb, 'rooms/ROOMD'))));
+  await check('a guest can join a guest room', () => assertSucceeds(updateDoc(doc(anonDb, 'rooms/ROOMG'), { opponentId: 'guest_j9', status: 'ready' })));
+  await check('a stranger cannot delete a room', () => assertFails(deleteDoc(doc(as('rj2'), 'rooms/ROOMD'))));
+  await check('the creator can close their room', () => assertSucceeds(deleteDoc(doc(as('rc1'), 'rooms/ROOMD'))));
+  await check('only the creator writes room invites', () => assertFails(setDoc(doc(as('rj2'), 'rooms/ROOMB/invites/i1'), { status: 'pending' })));
+  await check('anyone could write user_invites before; now they cannot', () => assertFails(setDoc(doc(anonDb, 'user_invites/u1'), { x: 1 })));
+
+  /* ---------------- Notifications ---------------- */
+  const note = (over: Record<string, unknown> = {}) => ({ userId: 'bob', type: 'room_invite', title: 'Game invite', message: 'join ABC', actionData: { roomCode: 'ABC' }, isRead: false, createdAt: new Date().toISOString(), ...over });
+  await check('a player can invite another player', () => assertSucceeds(setDoc(doc(alice, 'users/bob/notifications/n1'), note())));
+  await check('a notification must arrive unread', () => assertFails(setDoc(doc(alice, 'users/bob/notifications/n2'), note({ isRead: true }))));
+  await check('a notification cannot carry extra fields', () => assertFails(setDoc(doc(alice, 'users/bob/notifications/n3'), note({ role: 'owner' }))));
+  await check('a huge notification is refused', () => assertFails(setDoc(doc(alice, 'users/bob/notifications/n4'), note({ message: 'x'.repeat(2000) }))));
+  await env.withSecurityRulesDisabled(async ctx => { await setDoc(doc(ctx.firestore(), 'users/bob/blocked/carol'), { at: 1 }); });
+  await check('a blocked player cannot notify', () => assertFails(setDoc(doc(carol, 'users/bob/notifications/n5'), note())));
+  await check('signed-out callers cannot notify', () => assertFails(setDoc(doc(anonDb, 'users/bob/notifications/n6'), note())));
+
+  /* ---------------- Tournaments ---------------- */
+  const tp = (uid: string) => ({ uid, displayName: uid, elo: 800 });
+  const tourn = (over: Record<string, unknown> = {}) => ({ id: 'T', name: 'Cup', creatorId: 'tc1', creatorName: 'tc1', status: 'registration', maxPlayers: 4,
+    players: [tp('tc1')], timeControl: { id: 'r', initialSeconds: 600, incrementSeconds: 0 }, matches: [], createdAt: 'now', ...over });
+  await check('a player creates a tournament', () => assertSucceeds(setDoc(doc(as('tc1'), 'tournaments/T1'), tourn({ id: 'T1' }))));
+  await check('nobody creates a tournament in someone else\'s name', () => assertFails(setDoc(doc(as('tc2'), 'tournaments/T2'), tourn({ id: 'T2' }))));
+  await check('a player joins a tournament', () => assertSucceeds(updateDoc(doc(as('tj1'), 'tournaments/T1'), { players: [tp('tc1'), tp('tj1')] })));
+  await check('nobody adds someone else to a tournament', () => assertFails(updateDoc(doc(as('tj2'), 'tournaments/T1'), { players: [tp('tc1'), tp('tj1'), tp('tjx')] })));
+  await check('nobody removes players from a tournament', () => assertFails(updateDoc(doc(as('tj2'), 'tournaments/T1'), { players: [tp('tj2')] })));
+  await check('nobody renames someone else\'s tournament', () => assertFails(updateDoc(doc(as('tj1'), 'tournaments/T1'), { name: 'Mine now' })));
+  await env.withSecurityRulesDisabled(async ctx => {
+    await setDoc(doc(ctx.firestore(), 'tournaments/T3'), tourn({ id: 'T3', status: 'in_progress', maxPlayers: 2, players: [tp('tc1'), tp('tj1')], matches: [{ id: 'm_1' }] }));
+  });
+  await check('a started tournament can record a result', () => assertSucceeds(updateDoc(doc(as('tj1'), 'tournaments/T3'), { matches: [{ id: 'm_1', winnerId: 'tj1' }], winnerId: 'tj1', status: 'completed' })));
+  await check('a finished tournament cannot be reopened', () => assertFails(updateDoc(doc(as('tj1'), 'tournaments/T3'), { status: 'registration' })));
 
   /* ---------------- Developer command center ---------------- */
   const nowSec = () => Math.floor(Date.now() / 1000);
