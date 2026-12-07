@@ -38,7 +38,8 @@
     "test:fx": "tsx src/fx/fx.test.ts",
     "brand:build": "tsx scripts/brand/build-brand.ts",
     "brand:photo": "python3 scripts/brand/photo_brand.py",
-    "test:server": "tsx server/security/httpRateLimit.test.ts && tsx server/security/callerIdentity.test.ts && tsx src/services/aiAnalysisService.test.ts"
+    "test:server": "tsx server/security/httpRateLimit.test.ts && tsx server/security/callerIdentity.test.ts && tsx server/security/serverHardening.test.ts && tsx src/services/aiAnalysisService.test.ts",
+    "migrate:private-emails": "node scripts/migrate-private-emails.mjs"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",

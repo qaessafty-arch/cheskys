@@ -101,6 +101,7 @@ const POPUP_FALLBACK_CODES = new Set([
   'auth/cancelled-popup-request',
 ]);
 
+import { loadContactEmails, syncPrivateContact, withoutEmail } from '../services/privateContact';
 import { DEVELOPER_EMAILS, SKY_EMAILS, INFINITE_STAT, emailIn, privilegedAccountForEmail, privilegedAccountOf, type PrivilegedAccount } from '../config/privilegedAccounts';
 export { DEVELOPER_EMAILS, SKY_EMAILS, INFINITE_STAT, privilegedAccountForEmail, privilegedAccountOf, type PrivilegedAccount };
 
@@ -517,8 +518,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             const effectiveBadgeNumber = isDev ? 0 : (data.badgeNumber !== undefined ? data.badgeNumber : 10);
             const effectivePhoto = data.photoURL || cachedUserAvatar || currentUser.photoURL || (isDev ? DEVELOPER_PROFILE_DEFAULT.photoURL : '');
 
+            // The email stays on this device and in the private contact document only.
+            syncPrivateContact(currentUser.uid, currentUser.email, data as unknown as Record<string, unknown>).catch(() => {});
+
             const updatedProfile: UserProfileData = {
               ...data,
+              email: currentUser.email || null,
               photoURL: effectivePhoto,
               honorRank: rank.title,
               rankBadge: rank.badge,
@@ -585,7 +590,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
               updatedAt: serverTimestamp()
             };
 
-            await safeSetDoc(userDocRef, newProfile);
+            // Every signed-in account can read public profiles, so the email is kept apart.
+            await safeSetDoc(userDocRef, withoutEmail(newProfile));
+            syncPrivateContact(currentUser.uid, currentUser.email).catch(() => {});
             setProfile(applyPrivilegedAccount(newProfile, privileged));
           }
         } catch (err: any) {
@@ -1151,9 +1158,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     try {
       const q = query(collection(db, 'users'), limit(100));
       const querySnap = await getDocs(q);
+      // Staff can read the private contact documents; for anyone else the map stays empty.
+      const emails = await loadContactEmails().catch(() => new Map<string, string>());
       const list: UserProfileData[] = [];
       querySnap.forEach(docSnap => {
-        list.push(docSnap.data() as UserProfileData);
+        const data = docSnap.data() as UserProfileData;
+        list.push({ ...data, email: emails.get(docSnap.id) ?? data.email ?? null });
       });
       return list;
     } catch (e) {

@@ -8,7 +8,7 @@ import type express from 'express';
  * let any client pick a new "address" per request and skip every limit.
  * Expired windows are swept so the stores do not grow without bound.
  */
-export type RateLimitCategory = 'auth' | 'chat' | 'friend' | 'move' | 'telemetry' | 'ai';
+export type RateLimitCategory = 'auth' | 'chat' | 'friend' | 'move' | 'telemetry' | 'ai' | 'aiAccount';
 
 interface RateLimitBucket {
   count: number;
@@ -22,15 +22,22 @@ export const rateLimitStores: Record<RateLimitCategory, Map<string, RateLimitBuc
   move: new Map(),
   telemetry: new Map(),
   ai: new Map(),
+  aiAccount: new Map(),
 };
 
 export function clientKey(req: express.Request): string {
   return req.ip || req.socket?.remoteAddress || 'unknown';
 }
 
-export function createRateLimiter(category: RateLimitCategory, maxRequests: number, windowMs: number, now: () => number = Date.now) {
+export function createRateLimiter(
+  category: RateLimitCategory,
+  maxRequests: number,
+  windowMs: number,
+  now: () => number = Date.now,
+  keyOf: (req: express.Request) => string = clientKey,
+) {
   return (req: express.Request, res: express.Response, next: express.NextFunction) => {
-    const key = clientKey(req);
+    const key = keyOf(req);
     const store = rateLimitStores[category];
     const t = now();
 

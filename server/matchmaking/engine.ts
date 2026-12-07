@@ -252,8 +252,18 @@ export class MatchmakingEngine {
       return;
     }
 
+    // A ticket only resumes the seat of the player it was issued to, and only for a player
+    // who is in that match. A copied ticket is no use to anyone else's connection.
+    if (payload.uid !== this.boundUid(socket, undefined)) {
+      const err = { success: false, reason: 'This reconnect ticket belongs to another player' };
+      socket.emit('reconnect_failed', err);
+      if (typeof cb === 'function') cb(err);
+      return;
+    }
+
     const match = this.activeMatches.get(payload.matchId);
-    if (!match || !LIVE_STATUSES.includes(match.status)) {
+    const seatUid = match ? (payload.color === 'w' ? match.whiteUid : match.blackUid) : undefined;
+    if (!match || !LIVE_STATUSES.includes(match.status) || seatUid !== payload.uid) {
       const err = { success: false, reason: 'Match terminated or not found' };
       socket.emit('reconnect_failed', err);
       if (typeof cb === 'function') cb(err);

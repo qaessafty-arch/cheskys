@@ -8,7 +8,7 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-chess_user}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-chess_secure_pass_2026}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
       POSTGRES_DB: ${POSTGRES_DB:-chess_db}
     ports:
       - "5432:5432"
@@ -28,13 +28,13 @@ services:
     image: redis:7-alpine
     container_name: chess_redis
     restart: unless-stopped
-    command: ["redis-server", "--appendonly", "yes", "--requirepass", "${REDIS_PASSWORD:-chess_redis_secret}"]
+    command: ["redis-server", "--appendonly", "yes", "--requirepass", "${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}"]
     ports:
       - "6379:6379"
     volumes:
       - redisdata:/data
     healthcheck:
-      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD:-chess_redis_secret}", "ping"]
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}", "ping"]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -56,10 +56,10 @@ services:
     environment:
       PORT: 5000
       NODE_ENV: production
-      DATABASE_URL: postgres://${POSTGRES_USER:-chess_user}:${POSTGRES_PASSWORD:-chess_secure_pass_2026}@postgres:5432/${POSTGRES_DB:-chess_db}
-      REDIS_URL: redis://:${REDIS_PASSWORD:-chess_redis_secret}@redis:6379
-      JWT_SECRET: ${JWT_SECRET:-super_secret_jwt_chess_key_2026}
-      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-refresh_secret_jwt_chess_key_2026}
+      DATABASE_URL: postgres://${POSTGRES_USER:-chess_user}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-chess_db}
+      REDIS_URL: redis://:${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}@redis:6379
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?Set JWT_REFRESH_SECRET in .env}
       CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3000,http://localhost:80}
     ports:
       - "5000:5000"

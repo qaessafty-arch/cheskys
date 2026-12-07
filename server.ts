@@ -148,6 +148,9 @@ const friendRateLimit = createRateLimiter('friend', 10, 60 * 1000); // 10 friend
 const moveRateLimit = createRateLimiter('move', 180, 60 * 1000); // 180 moves / min
 const telemetryRateLimit = createRateLimiter('telemetry', 20, 60 * 1000); // 20 client signals / min
 const aiRateLimit = createRateLimiter('ai', 10, 10 * 60 * 1000); // 10 AI requests / 10 min (each costs tokens)
+// AI calls cost money, so they need a signed-in session (requireAiSession, below) and are limited
+// per account as well as per address: one account cannot spend more by switching networks.
+const aiAccountRateLimit = createRateLimiter('aiAccount', 30, 24 * 60 * 60 * 1000, Date.now, req => `uid:${(req as any).aiUid}`); // 30 / day / account
 // A 300-move game is about 4k characters of PGN; anything far larger is not a real game.
 const MAX_AI_PGN_CHARS = 20_000;
 setInterval(() => sweepRateLimits(), 60 * 1000).unref();
@@ -347,6 +350,14 @@ function sessionUid(req: express.Request): string | null {
     // unsigned, tampered or malformed cookie
   }
   return null;
+}
+
+/** AI endpoints: signed-in players only (they cost money per call). */
+function requireAiSession(req: express.Request, res: express.Response, next: express.NextFunction) {
+  const uid = sessionUid(req);
+  if (!uid) return res.status(401).json({ error: 'Sign in to use AI features.', signInRequired: true });
+  (req as any).aiUid = uid;
+  next();
 }
 
 // Client signals: weak evidence, stored for context only.
@@ -762,7 +773,7 @@ async function startServer() {
   });
 
   // AI Live Coach Endpoint
-  app.post('/api/ai/coach', aiRateLimit, async (req, res) => {
+  app.post('/api/ai/coach', aiRateLimit, requireAiSession, aiAccountRateLimit, async (req, res) => {
     try {
       const { fen, pgn } = req.body ?? {};
       if (typeof fen !== 'string' || !fen) return res.status(400).json({ error: 'FEN required' });
@@ -779,7 +790,7 @@ async function startServer() {
   });
 
   // AI Game Recap Endpoint
-  app.post('/api/gemini/recap', aiRateLimit, async (req, res) => {
+  app.post('/api/gemini/recap', aiRateLimit, requireAiSession, aiAccountRateLimit, async (req, res) => {
     try {
       const { pgn } = req.body ?? {};
       if (typeof pgn !== 'string' || !pgn.trim()) {

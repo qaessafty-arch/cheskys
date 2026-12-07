@@ -5,7 +5,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { assertFails, assertSucceeds, initializeTestEnvironment, RulesTestEnvironment } from '@firebase/rules-unit-testing';
-import { deleteDoc, doc, getDoc, getDocs, collection, setDoc, updateDoc, writeBatch, serverTimestamp, Timestamp } from 'firebase/firestore';
+import { deleteDoc, doc, getDoc, getDocs, collection, collectionGroup, deleteField, increment, setDoc, updateDoc, writeBatch, serverTimestamp, Timestamp } from 'firebase/firestore';
 // The test contexts return the compat Firestore type; the modular functions accept it at runtime.
 type Firestore = any;
 
@@ -176,9 +176,10 @@ async function main() {
   await check('banned: cannot join matchmaking', () => assertFails(setDoc(doc(as('banned1'), 'matchmaking_queue/t1'), { id: 't', player: { uid: 'banned1', displayName: 'banned1', elo: 1200 }, timeControl: { initialSeconds: 300, incrementSeconds: 3 }, status: 'waiting', createdAt: 1, lastPing: 1 })));
   await check('player: can join matchmaking', () => assertSucceeds(setDoc(doc(as('warned1'), 'matchmaking_queue/t2'), { id: 't', player: { uid: 'warned1', displayName: 'warned1', elo: 800 }, timeControl: { initialSeconds: 300, incrementSeconds: 3 }, status: 'waiting', createdAt: 1, lastPing: 1 })));
   await check('suspended: cannot chat in a match', () => assertFails(setDoc(doc(as('susp1'), 'online_matches/m1/chat/c1'), { senderId: 'susp1', text: 'gg' })));
-  await check('player: can chat in a match', () => assertSucceeds(setDoc(doc(as('warned1'), 'online_matches/m1/chat/c2'), { senderId: 'warned1', text: 'gg' })));
+  await check('player: can chat in a match', () => assertSucceeds(setDoc(doc(as('warned1'), 'online_matches/m1/chat/c2'), { senderUid: 'warned1', senderName: 'Warned', text: 'gg', type: 'text', timestamp: serverTimestamp() })));
   await check('banned: cannot chat in a room', () => assertFails(setDoc(doc(as('banned1'), 'rooms/r1/chat/c1'), { senderId: 'banned1', text: 'hi' })));
-  await check('player: can chat in a room', () => assertSucceeds(setDoc(doc(as('warned1'), 'rooms/r1/chat/c2'), { senderId: 'warned1', text: 'hi' })));
+  // Room chat goes through the game server's socket; players never write these documents.
+  await check('player: cannot write room chat documents', () => assertFails(setDoc(doc(as('warned1'), 'rooms/r1/chat/c2'), { senderId: 'warned1', text: 'hi' })));
   await check('banned: cannot rename themselves', () => assertFails(updateDoc(doc(as('banned1'), 'users/banned1'), { displayName: 'new name' })));
   await check('banned: presence still updates', () => assertSucceeds(updateDoc(doc(as('banned1'), 'users/banned1'), { presence: { status: 'online', lastSeen: new Date().toISOString() } })));
   await check('banned: can file an appeal', () => assertSucceeds(updateDoc(doc(as('banned1'), 'users/banned1'), { restrictionAppeal: { submittedAt: new Date().toISOString(), message: 'I did not use an engine, please review my games.' } })));
@@ -503,6 +504,69 @@ async function main() {
 
   // system_health is read-only now.
   await check('anonymous cannot write system_health', () => assertFails(setDoc(doc(env.unauthenticatedContext().firestore(), 'system_health/x'), { x: 1 })));
+
+  // ---- vibe-security audit -------------------------------------------------------------
+  const signedOut = env.unauthenticatedContext().firestore();
+
+  // Emails: never on public profiles (every signed-in account can list those); kept in
+  // users/{uid}/private/contact for the player and staff.
+  const erin = env.authenticatedContext('erin', google('erin')).firestore();
+  await check('new profile cannot carry an email', () => assertFails(setDoc(doc(erin, 'users/erin'), { ...profile('erin'), email: 'erin@example.com' })));
+  await check('new profile without an email is fine', () => assertSucceeds(setDoc(doc(erin, 'users/erin'), profile('erin'))));
+  await check('player cannot add an email to their profile', () => assertFails(updateDoc(doc(erin, 'users/erin'), { email: 'erin@example.com' })));
+  await env.withSecurityRulesDisabled(async ctx => {
+    await setDoc(doc(ctx.firestore(), 'users/legacy'), { ...profile('legacy'), email: 'legacy@example.com' });
+  });
+  const legacy = env.authenticatedContext('legacy', google('legacy')).firestore();
+  await check('older profile with an email still saves other changes', () => assertSucceeds(updateDoc(doc(legacy, 'users/legacy'), { presence: { status: 'online', lastSeen: new Date().toISOString() } })));
+  await check('older profile cannot change its email', () => assertFails(updateDoc(doc(legacy, 'users/legacy'), { email: 'other@example.com' })));
+  await check('older profile removes its email', () => assertSucceeds(updateDoc(doc(legacy, 'users/legacy'), { email: deleteField() })));
+  await check('player keeps own email privately', () => assertSucceeds(setDoc(doc(erin, 'users/erin/private/contact'), { email: 'erin@example.com', updatedAt: serverTimestamp() })));
+  await check('private email must be the signed-in email', () => assertFails(setDoc(doc(erin, 'users/erin/private/contact'), { email: 'someone@example.com', updatedAt: serverTimestamp() })));
+  await check('player cannot write another player\'s contact', () => assertFails(setDoc(doc(bob, 'users/erin/private/contact'), { email: 'bob@example.com', updatedAt: serverTimestamp() })));
+  await check('player reads own private email', () => assertSucceeds(getDoc(doc(erin, 'users/erin/private/contact'))));
+  await check('other player cannot read a private email', () => assertFails(getDoc(doc(bob, 'users/erin/private/contact'))));
+  await check('anonymous account cannot read a private email', () => assertFails(getDoc(doc(anonGuest, 'users/erin/private/contact'))));
+  await check('player cannot list private emails', () => assertFails(getDocs(collectionGroup(bob, 'private'))));
+  await check('staff reads a private email', () => assertSucceeds(getDoc(doc(admin, 'users/erin/private/contact'))));
+  await check('staff lists private emails', () => assertSucceeds(getDocs(collectionGroup(admin, 'private'))));
+
+  // Match chat: posted once, as its sender, with bounded text.
+  const chatMsg = (senderUid: string, text = 'gg') => ({ senderUid, senderName: 'x', text, type: 'text', timestamp: serverTimestamp() });
+  await check('player chats as themselves', () => assertSucceeds(setDoc(doc(alice, 'online_matches/vm1/chat/a1'), chatMsg('alice'))));
+  await check('player cannot chat as another player', () => assertFails(setDoc(doc(alice, 'online_matches/vm1/chat/a2'), chatMsg('bob', 'I resign'))));
+  await check('signed-out caller cannot chat as a real account', () => assertFails(setDoc(doc(signedOut, 'online_matches/vm1/chat/a3'), chatMsg('alice'))));
+  await check('oversized chat message refused', () => assertFails(setDoc(doc(alice, 'online_matches/vm1/chat/a4'), chatMsg('alice', 'x'.repeat(501)))));
+  await check('chat message with extra fields refused', () => assertFails(setDoc(doc(alice, 'online_matches/vm1/chat/a5'), { ...chatMsg('alice'), html: '<b>x</b>' })));
+  await check('chat message cannot be edited', () => assertFails(updateDoc(doc(alice, 'online_matches/vm1/chat/a1'), { text: 'edited' })));
+  await check('player cannot delete match chat', () => assertFails(deleteDoc(doc(bob, 'online_matches/vm1/chat/a1'))));
+
+  // Typing: your own id only, two fields.
+  await check('player sets own typing status', () => assertSucceeds(setDoc(doc(alice, 'online_matches/vm1/typing/alice'), { isTyping: true, updatedAt: serverTimestamp() })));
+  await check('player cannot set another player\'s typing', () => assertFails(setDoc(doc(bob, 'online_matches/vm1/typing/alice'), { isTyping: true, updatedAt: serverTimestamp() })));
+  await check('signed-out caller cannot set a player\'s typing', () => assertFails(setDoc(doc(signedOut, 'online_matches/vm1/typing/alice'), { isTyping: true, updatedAt: serverTimestamp() })));
+  await check('typing document with extra data refused', () => assertFails(setDoc(doc(alice, 'online_matches/vm1/typing/alice'), { isTyping: true, updatedAt: serverTimestamp(), junk: 'x'.repeat(1000) })));
+
+  // Room chat: written by staff only (the app sends it over the socket).
+  await env.withSecurityRulesDisabled(async ctx => {
+    await setDoc(doc(ctx.firestore(), 'rooms/vr1/chat/m1'), { senderId: 'alice', text: 'hello' });
+  });
+  await check('player cannot edit room chat', () => assertFails(updateDoc(doc(bob, 'rooms/vr1/chat/m1'), { text: 'edited' })));
+  await check('player cannot delete room chat', () => assertFails(deleteDoc(doc(bob, 'rooms/vr1/chat/m1'))));
+
+  // Authored puzzles: in your own name, known fields; others add one like at a time.
+  const puzzle = (authorUid: string) => ({ id: 'vp1', title: 'Back rank', description: 'Mate in one', theme: 'mate', difficulty: 'Easy', rating: 900,
+    fen: '6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1', playerColor: 'w', solutionMoves: ['d1d8'], hints: ['Back rank'], authorUid, authorName: 'Alice',
+    authorBadge: '☀️', createdAt: new Date().toISOString(), likesCount: 0, solvesCount: 0, isPublished: true });
+  await check('player publishes a puzzle', () => assertSucceeds(setDoc(doc(alice, 'authored_puzzles/vp1'), puzzle('alice'))));
+  await check('puzzle in another player\'s name refused', () => assertFails(setDoc(doc(alice, 'authored_puzzles/vp2'), { ...puzzle('bob'), id: 'vp2' })));
+  await check('puzzle with unknown fields refused', () => assertFails(setDoc(doc(alice, 'authored_puzzles/vp3'), { ...puzzle('alice'), id: 'vp3', html: '<img src=x onerror=alert(1)>' })));
+  await check('puzzle cannot start with likes', () => assertFails(setDoc(doc(alice, 'authored_puzzles/vp4'), { ...puzzle('alice'), id: 'vp4', likesCount: 500 })));
+  await check('author edits own puzzle', () => assertSucceeds(updateDoc(doc(alice, 'authored_puzzles/vp1'), { title: 'Back rank mate' })));
+  await check('other player likes a puzzle', () => assertSucceeds(updateDoc(doc(bob, 'authored_puzzles/vp1'), { likesCount: increment(1) })));
+  await check('other player cannot add many likes', () => assertFails(updateDoc(doc(bob, 'authored_puzzles/vp1'), { likesCount: 50 })));
+  await check('other player cannot edit a puzzle', () => assertFails(updateDoc(doc(bob, 'authored_puzzles/vp1'), { title: 'mine now' })));
+  await check('other player cannot delete a puzzle', () => assertFails(deleteDoc(doc(bob, 'authored_puzzles/vp1'))));
 
   await env.cleanup();
   console.log(`\nResults: ${passed} passed, ${failed} failed.`);

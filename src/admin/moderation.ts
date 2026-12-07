@@ -2,6 +2,7 @@ import {
   collection, doc, getDoc, getDocs, limit, orderBy, query, serverTimestamp, where, type WriteBatch,
 } from 'firebase/firestore';
 import { db } from '../utils/firebase';
+import { contactRef, loadContactEmails } from '../services/privateContact';
 import { auditedBatch, type Actor } from './audit';
 import type { AccountRestriction, RestrictionCategory } from '../system/restrictions';
 
@@ -85,9 +86,16 @@ export async function searchPlayers(term: string): Promise<PlayerSummary[]> {
   if (/^[A-Za-z0-9_-]{6,128}$/.test(t)) {
     tasks.push(getDoc(doc(db, 'users', t)).then(s => { if (s.exists()) found.set(s.id, toPlayer(s.id, s.data())); }).catch(() => {}));
   }
+  // Emails are in each player's private contact document (staff can read them), not on profiles.
   if (t.includes('@')) {
-    tasks.push(getDocs(query(users, where('email', '==', t.toLowerCase()), limit(5)))
-      .then(s => s.forEach(d => found.set(d.id, toPlayer(d.id, d.data())))).catch(() => {}));
+    const wanted = t.toLowerCase();
+    tasks.push(loadContactEmails().then(async emails => {
+      const uids = [...emails].filter(([, e]) => e.toLowerCase() === wanted).map(([uid]) => uid).slice(0, 5);
+      await Promise.all(uids.map(async uid => {
+        const s = await getDoc(doc(db, 'users', uid));
+        if (s.exists()) found.set(s.id, toPlayer(s.id, s.data()));
+      }));
+    }).catch(() => {}));
   }
   const prefixes = Array.from(new Set([t, t.charAt(0).toUpperCase() + t.slice(1)]));
   for (const p of prefixes) {
@@ -95,12 +103,26 @@ export async function searchPlayers(term: string): Promise<PlayerSummary[]> {
       .then(s => s.forEach(d => found.set(d.id, toPlayer(d.id, d.data())))).catch(() => {}));
   }
   await Promise.all(tasks);
-  return [...found.values()].slice(0, 25);
+  const players = [...found.values()].slice(0, 25);
+  await Promise.all(players.map(withContactEmail));
+  return players;
+}
+
+/** Fills in a player's email from their private contact document (readable by staff). */
+async function withContactEmail(p: PlayerSummary): Promise<PlayerSummary> {
+  try {
+    const c = await getDoc(contactRef(p.uid));
+    const email = c.exists() ? c.data().email : null;
+    if (typeof email === 'string') p.email = email;
+  } catch {
+    // not staff, or no contact document yet
+  }
+  return p;
 }
 
 export async function getPlayer(uid: string): Promise<PlayerSummary | null> {
   const s = await getDoc(doc(db, 'users', uid));
-  return s.exists() ? toPlayer(s.id, s.data()) : null;
+  return s.exists() ? withContactEmail(toPlayer(s.id, s.data())) : null;
 }
 
 export async function listModerationEvents(targetUid: string, max = 50): Promise<ModerationEvent[]> {

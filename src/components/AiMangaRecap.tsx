@@ -22,7 +22,9 @@ export const AiMangaRecap: React.FC<AiMangaRecapProps> = ({ pgn }) => {
         body: JSON.stringify({ pgn })
       });
       const data = res.ok ? await res.json() : null;
-      if (data?.recap) setRecap(data.recap);
+      if (res.status === 401) setError('Sign in to get an AI recap of your games.');
+      else if (res.status === 429) setError('You have used your AI recaps for now. Try again later.');
+      else if (data?.recap) setRecap(data.recap);
       else setError('The recap service is not available right now. Try again later.');
     } catch {
       setError('The recap service is not available right now. Try again later.');

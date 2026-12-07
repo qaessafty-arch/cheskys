@@ -3,6 +3,7 @@ import { NodeStreamableHTTPServerTransport, localhostOriginValidation } from '@m
 import * as z from 'zod/v4';
 import type { ToolAnnotations } from '@modelcontextprotocol/server';
 import type { Application } from 'express';
+import { randomUUID, timingSafeEqual } from 'node:crypto';
 
 // ---------------------------------------------------------------------------
 // Chesskys PRO MCP server
@@ -453,15 +454,34 @@ export function mountMcp(app: Application, options: { pathPrefix?: string; allow
   const pathPrefix = options.pathPrefix || '/mcp';
   const allowedOrigins = options.allowedOrigins || ['http://localhost:3001', 'http://127.0.0.1:3001'];
 
+  // Access: a bearer token (MCP_TOKEN) is required whenever one is set. Without one, the
+  // endpoint is only mounted outside production and only answers this machine. The Origin
+  // header is checked as well, so a web page cannot drive the endpoint through a browser.
+  const token = process.env.MCP_TOKEN || '';
+  if (!token && process.env.NODE_ENV === 'production') {
+    console.warn('[MCP] MCP_TOKEN is not set, so the MCP endpoint is not mounted in production.');
+    return;
+  }
+  const tokenMatches = (header: unknown): boolean => {
+    if (typeof header !== 'string' || !header.startsWith('Bearer ')) return false;
+    const given = Buffer.from(header.slice(7));
+    const expected = Buffer.from(token);
+    return given.length === expected.length && timingSafeEqual(given, expected);
+  };
+  const isLoopback = (addr: string | undefined) => !!addr && /^(127\.|::1$|::ffff:127\.)/.test(addr);
+
   app.use(pathPrefix, (req, res, next) => {
+    const authorised = token ? tokenMatches(req.headers.authorization) : isLoopback(req.socket?.remoteAddress);
+    if (!authorised) {
+      res.status(401).json({ error: token ? 'MCP token required' : 'MCP endpoint answers this machine only' });
+      return;
+    }
     const origin = req.headers.origin || req.headers.referer || '';
-    const originAllowed = allowedOrigins.some(o => origin.startsWith(o.split('/').slice(0, 3).join('/')));
-    if (process.env.NODE_ENV !== 'production' || originAllowed) {
+    const originAllowed = !origin || allowedOrigins.some(o => origin.startsWith(o.split('/').slice(0, 3).join('/')));
+    if (originAllowed) {
       next();
       return;
     }
-    res.set('Access-Control-Allow-Origin', allowedOrigins[0]);
-    res.set('Access-Control-Allow-Credentials', 'true');
     res.status(403).json({ error: 'Origin not allowed for MCP endpoint' });
   });
 
@@ -471,7 +491,7 @@ export function mountMcp(app: Application, options: { pathPrefix?: string; allow
   app.use(pathPrefix, (req, res) => {
     if (!started) {
       transport = new NodeStreamableHTTPServerTransport({
-        sessionIdGenerator: options.sessionIdGenerator || (() => require('crypto').randomUUID()),
+        sessionIdGenerator: options.sessionIdGenerator || (() => randomUUID()),
       });
       server.connect(transport).then(() => { started = true; }).catch((err) => {
         console.error('[MCP] Failed to start Chesskys MCP server:', err);
