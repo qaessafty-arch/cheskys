@@ -363,6 +363,15 @@ async function main() {
   const founderStale = env.authenticatedContext('founder', tok('qaessafty@gmail.com', 3600)).firestore();
   const helin = { uid: 'helin', email: 'staff-admin@example.com', role: 'admin' };
   const F = { uid: 'founder', email: 'qaessafty@gmail.com', role: 'super_admin' };
+  // Thrones: the leaderboard crowns profiles whose role is 'owner'.
+  await env.withSecurityRulesDisabled(async ctx => {
+    await setDoc(doc(ctx.firestore(), 'users/founder'), { ...profile('founder'), elo: 1200, role: 'member' });
+    await setDoc(doc(ctx.firestore(), 'users/throneclimber'), { ...profile('throneclimber'), role: 'member' });
+  });
+  await check('a founder takes their throne', () => assertSucceeds(updateDoc(doc(founder, 'users/founder'), { role: 'owner', throneSeat: 1, updatedAt: serverTimestamp() })));
+  await check('a player cannot crown themselves', () => assertFails(updateDoc(doc(as('throneclimber'), 'users/throneclimber'), { role: 'owner', throneSeat: 1, updatedAt: serverTimestamp() })));
+  await check('a player cannot start with an owner profile', () => assertFails(setDoc(doc(as('newthrone'), 'users/newthrone'), { ...profile('newthrone'), role: 'owner', throneSeat: 2 })));
+
   let n = 0;
   type Actor = { uid: string; email: string; role: string };
   const audited = (db: Firestore, actor: Actor, target: string, category: string, write: (b: ReturnType<typeof writeBatch>, id: string) => void, auditPatch: any = {}) => {

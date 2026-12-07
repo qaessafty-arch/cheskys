@@ -238,11 +238,15 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({ profile, onC
                 {leaderboard.map((entry) => {
                   const isTop3 = Number(entry.rank) <= 3;
                   const isCelestial = entry.pinned === 'sky' || entry.id === 'sky_celestial_account_uid';
+                  // A founder on their throne: crowned, above the numbered ranks.
+                  const isThrone = entry.pinned === 'owner';
                   return (
                     <div
                       key={entry.id}
                       className={`flex items-center justify-between p-4 rounded-2xl border transition-all ${
-                        isCelestial
+                        isThrone
+                          ? 'bg-gradient-to-r from-[#F5C453]/15 to-[#8C2425]/15 border-[#F5C453]/60 shadow-xl shadow-[#F5C453]/20'
+                          : isCelestial
                           ? 'bg-gradient-to-r from-purple-500/10 to-sky-500/10 border-purple-400/50 shadow-xl shadow-purple-500/20'
                           : entry.isCurrentUser
                             ? 'bg-[var(--glass-bg)] border-[var(--secondary-accent)] shadow-xl'
@@ -250,15 +254,17 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({ profile, onC
                       }`}
                     >
                       <div className="flex items-center gap-4">
-                        <div className={`w-8 h-8 rounded-lg flex items-center justify-center font-black text-xs ${
-                          isCelestial
+                        <div aria-label={isThrone ? 'Founder throne' : undefined} className={`w-8 h-8 rounded-lg flex items-center justify-center font-black text-xs ${
+                          isThrone
+                            ? 'bg-gradient-to-b from-[#FCE7A8] to-[#8A6418] text-[var(--app-bg)] shadow-lg'
+                            : isCelestial
                             ? 'bg-gradient-to-r from-purple-500 to-sky-500 text-white shadow-lg'
                             : entry.rank === 1 ? 'bg-[var(--secondary-accent)] text-[var(--app-bg)]' :
                             entry.rank === 2 ? 'bg-slate-300 text-[var(--app-bg)]' :
                             entry.rank === 3 ? 'bg-amber-700 text-white' :
                             'bg-[var(--glass-bg)] text-[var(--text-muted)] border border-[var(--glass-border)]'
                         }`}>
-                          {entry.rank}
+                          {isThrone ? '👑' : entry.rank}
                         </div>
                         <div className="relative">
                           <img
@@ -281,7 +287,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({ profile, onC
                           </div>
                           <div className="flex items-center gap-2 text-[10px] font-black uppercase text-[var(--text-muted)] tracking-widest">
                             <span className={isCelestial ? 'text-purple-300' : 'text-[var(--secondary-accent)]'}>
-                              {isCelestial ? '🦋 CELESTIAL' : entry.title}
+                              {isCelestial ? '🦋 CELESTIAL' : isThrone ? '👑 FOUNDER' : entry.title}
                             </span>
                             <span>•</span>
                             <span>{showStat(entry.elo)} ELO</span>
