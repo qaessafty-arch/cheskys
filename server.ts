@@ -126,7 +126,8 @@ async function getCachedLeaderboard(mode: string, period: string = 'all', userId
 
 
 const app = express();
-const PORT = 3000;
+// Hosts such as Render set PORT and expect the app to listen on it; 3000 stays the local default.
+const PORT = Number(process.env.PORT) || 3000;
 
 // Client addresses: X-Forwarded-For is honoured only from loopback/private peers
 // (the nginx container) unless TRUST_PROXY says otherwise.
