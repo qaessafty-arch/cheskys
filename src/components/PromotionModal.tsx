@@ -15,7 +15,7 @@ interface PromotionModalProps {
 }
 
 const PIECES: { type: PieceType; name: string; role: string; key: string }[] = [
-  { type: 'q', name: 'Queen', role: 'Moves any distance in any line', key: 'Q' },
+  { type: 'q', name: 'Queen', role: 'Any line, any distance', key: 'Q' },
   { type: 'r', name: 'Rook', role: 'Ranks and files', key: 'R' },
   { type: 'b', name: 'Bishop', role: 'Diagonals', key: 'B' },
   { type: 'n', name: 'Knight', role: 'Jumps in an L', key: 'N' },

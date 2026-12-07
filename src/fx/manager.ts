@@ -173,7 +173,9 @@ export class ChessEventManager {
   /** Forgets what was played: a new game starts (the same opening position can play again). */
   reset() {
     this.seen.clear();
-    this.feeds.clear();
+    // Feeds are kept: a new game's first position differs in length from the last one seen, so it
+    // is recorded silently, and the first move then plays. (Clearing them made that first move
+    // silent whenever the new game began from the position already on screen.)
     this.sound.stopAll();
     this.skip();
   }
@@ -275,3 +277,8 @@ export class ChessEventManager {
 }
 
 export const chessEvents = new ChessEventManager();
+
+// Development builds only: lets end-to-end tests read what was played. Not in production bundles.
+if (import.meta.env?.DEV && typeof window !== 'undefined') {
+  (window as unknown as { __fx?: unknown }).__fx = { events: chessEvents, sound: chessSound };
+}

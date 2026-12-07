@@ -158,6 +158,16 @@ const mk = () => {
 }
 
 {
+  // A new game started from the position already on screen: its first move must still play.
+  const { m, s } = mk();
+  m.ingestGame('app', new Chess());
+  m.reset();
+  const g = new Chess(); // same opening position, so the screen's feed does not run again
+  g.move('e4'); m.ingestGame('app', g);
+  check('manager: first move of a new game from the same position plays', s.played.join() === 'move', s.played);
+}
+
+{
   const { m, s, got } = mk();
   m.setGameContext({ pov: 'w' });
   const ev = m.ingestResult({ winner: 'b', reason: 'Executed' }, mate);
