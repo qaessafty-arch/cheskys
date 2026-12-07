@@ -37,7 +37,12 @@ dotenv.config();
 const PORT = process.env.PORT || 5000;
 const JWT_SECRET = process.env.JWT_SECRET;
 const JWT_REFRESH_SECRET = process.env.JWT_REFRESH_SECRET;
-const DATABASE_URL = process.env.DATABASE_URL || 'postgres://chess_user:chess_secure_pass_2026@localhost:5432/chess_db';
+// No built-in password: production must name its database; local runs fall back to a local
+// database reached with the standard PG* variables.
+const DATABASE_URL = process.env.DATABASE_URL || (process.env.NODE_ENV === 'production' ? '' : 'postgres://localhost:5432/chess_db');
+if (!DATABASE_URL) {
+  throw new Error('DATABASE_URL must be set in production');
+}
 const REDIS_URL = process.env.REDIS_URL || 'redis://localhost:6379';
 
 if (!JWT_SECRET || !JWT_REFRESH_SECRET) {

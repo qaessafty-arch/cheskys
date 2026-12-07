@@ -462,6 +462,60 @@ service cloud.firestore {
 
     // No app code uses this collection. It was open to anyone signed out; now
     // only the signed-in user whose id it is can read or write a record.
+    /* ---- Chat, typing and puzzles ------------------------------------------- */
+    function isGuestId(id) {
+      return id is string && id.matches('^guest_[A-Za-z0-9_-]{1,80}$');
+    }
+
+    // A signed-in player speaks as their own uid; a signed-out guest only as a guest id.
+    function speaksAs(senderUid) {
+      return (isSignedIn() && senderUid == uid()) || (!isSignedIn() && isGuestId(senderUid));
+    }
+
+    function isValidMatchChat(d) {
+      return d.keys().hasOnly(['senderUid', 'senderName', 'text', 'type', 'timestamp'])
+        && speaksAs(d.get('senderUid', ''))
+        && d.text is string && d.text.size() > 0 && d.text.size() <= 500
+        && d.get('senderName', '') is string && d.get('senderName', '').size() <= 60
+        && d.get('type', 'text') in ['text', 'canned', 'emote']
+        && d.get('timestamp', request.time) == request.time;
+    }
+
+    function isOwnTypingId(id) {
+      return (isSignedIn() && id == uid()) || (!isSignedIn() && isGuestId(id) && switchOn('guestAccess'));
+    }
+
+    function isValidAuthoredPuzzle(d, puzzleId) {
+      return d.keys().hasOnly(['id', 'title', 'description', 'theme', 'difficulty', 'rating', 'fen',
+          'playerColor', 'solutionMoves', 'hints', 'authorUid', 'authorName', 'authorBadge',
+          'createdAt', 'likesCount', 'solvesCount', 'isPublished'])
+        && d.get('authorUid', '') == uid()
+        && d.get('id', puzzleId) == puzzleId
+        && d.title is string && d.title.size() > 0 && d.title.size() <= 120
+        && d.get('description', '') is string && d.get('description', '').size() <= 1000
+        && d.get('theme', '') is string && d.get('theme', '').size() <= 60
+        && d.get('difficulty', 'Easy') in ['Easy', 'Medium', 'Hard', 'Master']
+        && d.get('rating', 0) is number
+        && d.fen is string && d.fen.size() <= 100
+        && d.get('playerColor', 'w') in ['w', 'b']
+        && d.solutionMoves is list && d.solutionMoves.size() <= 60
+        && d.get('hints', []) is list && d.get('hints', []).size() <= 10
+        && d.get('authorName', '') is string && d.get('authorName', '').size() <= 100
+        && d.get('authorBadge', '') is string && d.get('authorBadge', '').size() <= 20
+        && d.get('createdAt', '') is string && d.get('createdAt', '').size() <= 40
+        && d.get('likesCount', 0) is number && d.get('solvesCount', 0) is number;
+    }
+
+    function countsUpByOne(field) {
+      return incoming().diff(existing()).affectedKeys().hasOnly([field])
+        && incoming().get(field, 0) == existing().get(field, 0) + 1;
+    }
+
+    // Staff look players up by email across every users/{uid}/private/contact document.
+    match /{path=**}/private/{docId} {
+      allow read: if isAnyStaff();
+    }
+
     match /guests/{guestId} {
       allow read, write: if isOwnerOf(guestId);
     }
@@ -484,11 +538,16 @@ service cloud.firestore {
     }
 
     match /users/{userId} {
+      // Every signed-in account (anonymous guests too) can read and list profiles, so a
+      // profile never carries an email: it lives in users/{uid}/private/contact. A write may
+      // keep an email an older version of the app stored, or remove it, never add or change one.
       allow read: if isSignedIn();
-      allow create: if isOwnerOf(userId) && isValidUserProfile(incoming()) && usernameCreateOk(userId)
+      allow create: if isOwnerOf(userId) && !incoming().keys().hasAny(['email'])
+        && isValidUserProfile(incoming()) && usernameCreateOk(userId)
         && (isPrivileged() || (isRegisteredAccount() && isValidNewProfileStats(incoming())
           && switchOn('registration')));
-      allow update: if isSignedIn() && isValidUserProfile(incoming()) && usernameUpdateOk(userId) && (
+      allow update: if isSignedIn() && isValidUserProfile(incoming()) && usernameUpdateOk(userId)
+        && (!incoming().keys().hasAny(['email']) || fieldUnchanged('email')) && (
         // Super admins: anything on their own profile; on another's, with an audit entry,
         // and ending someone's sessions needs a recent sign-in.
         (isSuperAdmin() && isValidRestriction(incoming().get('restriction', null))
@@ -501,6 +560,16 @@ service cloud.firestore {
         || (uid() != userId && isModerationWrite(userId))
       );
       allow delete: if false;
+
+      // The player's own email, readable by the player and staff only.
+      match /private/{docId} {
+        allow read: if isOwnerOf(userId) || isAnyStaff();
+        allow create, update: if isSignedIn() && uid() == userId && docId == 'contact'
+          && incoming().keys().hasOnly(['email', 'updatedAt'])
+          && incoming().email is string && incoming().email == request.auth.token.get('email', '')
+          && incoming().get('updatedAt', request.time) == request.time;
+        allow delete: if isOwnerOf(userId);
+      }
 
       match /friends/{friendId} {
         allow read: if isOwnerOf(userId) || isOwnerOf(friendId);
@@ -616,14 +685,22 @@ service cloud.firestore {
       );
       allow delete: if isDeveloper() || (isSignedIn() && isOwnerOf(resource.data.get('hostId', '')) && resource.data.status in ['waiting', 'aborted']);
 
+      // A message is posted once, as its sender: a signed-in player as their own uid, a
+      // signed-out guest only as a guest id. Nobody edits or deletes another's message.
       match /chat/{messageId} {
         allow read: if true;
-        allow create: if guestOk() && !blockedFrom('chat') && featureOpen('chat');
+        allow create: if guestOk() && !blockedFrom('chat') && featureOpen('chat')
+          && isValidMatchChat(incoming());
+        allow update: if false;
+        allow delete: if isDeveloper();
       }
 
       match /typing/{typingUserId} {
         allow read: if true;
-        allow write: if isOwnerOf(typingUserId) || request.auth == null;
+        allow create, update: if isOwnTypingId(typingUserId)
+          && incoming().keys().hasOnly(['isTyping', 'updatedAt'])
+          && incoming().isTyping is bool && incoming().get('updatedAt', request.time) == request.time;
+        allow delete: if isOwnTypingId(typingUserId);
       }
     }
 
@@ -745,11 +822,21 @@ service cloud.firestore {
         || isStale();
     }
 
+    // Published in the author's own name, with known fields of bounded size. Other players
+    // may only add one like or one solve at a time.
     match /authored_puzzles/{puzzleId} {
       allow read: if true;
-      allow create: if isSignedIn();
-      allow update: if isOwnerOf(existing().authorUid) || isDeveloper();
-      allow delete: if isOwnerOf(existing().authorUid) || isDeveloper();
+      allow create: if isDeveloper() || (isSignedIn() && !isRestricted()
+        && isValidAuthoredPuzzle(incoming(), puzzleId)
+        && incoming().get('likesCount', 0) == 0 && incoming().get('solvesCount', 0) == 0);
+      allow update: if isDeveloper()
+        || (isSignedIn() && existing().get('authorUid', '') == uid() && !isRestricted()
+          && isValidAuthoredPuzzle(incoming(), puzzleId)
+          && incoming().get('likesCount', 0) <= existing().get('likesCount', 0)
+          && incoming().get('solvesCount', 0) <= existing().get('solvesCount', 0))
+        || (isSignedIn() && countsUpByOne('likesCount'))
+        || (isSignedIn() && countsUpByOne('solvesCount'));
+      allow delete: if isOwnerOf(existing().get('authorUid', '')) || isDeveloper();
     }
 
     match /game_logs/{logId} {
@@ -960,14 +1047,16 @@ service cloud.firestore {
           && get(/databases/$(database)/documents/rooms/$(roomId)).data.get('creatorId', '') == uid()));
       }
 
+      // Room chat travels over the game server's socket; the app only reads these. Anyone
+      // could edit or delete other players' messages here before, so only staff write now.
       match /chat/{chatId} {
         allow read: if true;
-        allow write: if guestOk() && !blockedFrom('chat') && featureOpen('chat');
+        allow write: if isDeveloper();
       }
 
       match /messages/{messageId} {
         allow read: if true;
-        allow write: if guestOk() && !blockedFrom('chat') && featureOpen('chat');
+        allow write: if isDeveloper();
       }
     }
 

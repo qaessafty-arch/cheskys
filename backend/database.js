@@ -21,7 +21,7 @@ const isProduction = process.env.NODE_ENV === 'production';
 
 // Connection configuration
 const poolConfig = {
-  connectionString: process.env.DATABASE_URL || 'postgresql://postgres:postgres@localhost:5432/chessdb',
+  connectionString: process.env.DATABASE_URL || (isProduction ? undefined : 'postgresql://localhost:5432/chessdb'),
   max: 20, // Max concurrent connections in pool
   idleTimeoutMillis: 30000,
   connectionTimeoutMillis: 2000,
