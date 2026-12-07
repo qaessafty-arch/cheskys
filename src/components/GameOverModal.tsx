@@ -9,6 +9,7 @@ import confetti from 'canvas-confetti';
 import { AiMangaRecap } from './AiMangaRecap';
 import { useTranslation } from 'react-i18next';
 import { translateReason } from '../utils/resultReasons';
+import { useOptionalSettings } from '../context/SettingsContext';
 
 interface GameOverModalProps {
   result: GameResult;
@@ -86,17 +87,19 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
   const lost = hasPov && !isDraw && !!result.winner && result.winner !== playerColor;
   const [showRecap, setShowRecap] = useState(false);
   const delta = useCountUp(ratingChange?.delta ?? 0);
+  // Confetti is opt-in (Settings > Animations): the board's own victory animation is the default.
+  const confettiOn = useOptionalSettings()?.celebrationConfetti === true;
 
   useEffect(() => {
     // Celebrate a win, quietly; never a loss, never for reduced-motion users
     const celebrate = hasPov ? won : !!result.winner && !isDraw;
-    if (!celebrate || prefersReducedMotion()) return;
+    if (!confettiOn || !celebrate || prefersReducedMotion()) return;
     try {
       confetti({ particleCount: 60, spread: 60, startVelocity: 32, origin: { y: 0.55 }, colors: ['#0A84FF', '#30D158', '#FFD60A', '#F5F5F7'], disableForReducedMotion: true });
     } catch {
       // confetti is decoration only
     }
-  }, [result.winner, hasPov, won, isDraw]);
+  }, [result.winner, hasPov, won, isDraw, confettiOn]);
 
   const title = hasPov
     ? (won ? t('result.victory', 'Victory') : lost ? t('result.defeat', 'Defeat') : t('result.draw', 'Draw'))

@@ -1,6 +1,9 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { gameOutcome, resultMetrics, endingFromReason, baseRatingChange, SPARE_STAKE, RESPECT_FOR, FATE_SECONDS } from '../utils/rating';
 import { GameOverModal } from "./GameOverModal";
+import { chessEvents } from "../fx/manager";
+import { useChessEventFeed } from "../fx/useChessEventFeed";
+import { useOnlineStatus } from "../system/SystemBanners";
 import { PanelContainer } from './PanelContainer';
 import { Chess, Square, Move } from 'chess.js';
 import { AppSettings, OnlineMatchSession, PieceColor, PieceType } from '../types/chess';
@@ -339,6 +342,48 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
   };
 
   const isMyTurn = !isSpectator && isGameLive && (isSoloTest || currentTurn === myColor);
+
+  // The recorded result, with the winner in one form ('w' | 'b' | 'draw') for every screen.
+  const sessionWinner: 'w' | 'b' | 'draw' = !session ? 'draw'
+    : session.winner === 'w' || session.winner === 'b' || session.winner === 'draw' ? session.winner
+    : session.winner === 'white' ? 'w'
+    : session.winner === 'black' ? 'b'
+    : Boolean(session.winner) && (session.winner === session.whitePlayer?.uid || session.winner === session.whiteId) ? 'w'
+    : Boolean(session.winner) && (session.winner === session.blackPlayer?.uid || session.winner === session.blackId) ? 'b'
+    : 'draw';
+  const matchOver = isGameOver();
+
+  // Cinematic events: every move the board shows, the recorded result, and connection changes.
+  // Purely visual and audible: nothing here writes to the match or delays a move.
+  useEffect(() => { chessEvents.reset(); }, [matchId]);
+  const onlineResultReady = useChessEventFeed('online', game, game.fen(), {
+    enabled: true,
+    result: matchOver && session ? { winner: sessionWinner, reason: session.reason || '', status: session.status } : null,
+    context: () => ({
+      pov: isSpectator ? null : myColor,
+      names: { w: session?.whitePlayer?.displayName || 'White', b: session?.blackPlayer?.displayName || 'Black' },
+      ratingChange: ratingChanges
+        ? (myColor === 'w' ? { delta: ratingChanges.whiteDelta, after: ratingChanges.newWhiteRating } : { delta: ratingChanges.blackDelta, after: ratingChanges.newBlackRating })
+        : null,
+    }),
+  });
+
+  // Disconnection is never a result: the side goes dim with a reconnecting notice, and comes back
+  // when the connection does. Only during a live game, and only for a real opponent.
+  const opponentIsBot = Boolean(session?.vsBot || (isWhitePlayer ? session?.blackPlayer?.uid : session?.whitePlayer?.uid)?.startsWith('ww_'));
+  const browserOnline = useOnlineStatus();
+  const selfOnline = browserOnline && (socketStatus === 'connected' || socketStatus === 'connecting');
+  useEffect(() => {
+    if (!isGameLive || isSpectator) return;
+    const ply = game.history().length;
+    if (!opponentIsBot) chessEvents.emitConnection(myColor === 'w' ? 'b' : 'w', isOpponentPresent, game.fen(), ply);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpponentPresent, isGameLive, isSpectator, opponentIsBot, myColor]);
+  useEffect(() => {
+    if (!isGameLive || isSpectator) return;
+    chessEvents.emitConnection(myColor, selfOnline, game.fen(), game.history().length);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selfOnline, isGameLive, isSpectator, myColor]);
   const capturedMaterial = getCapturedMaterial(game);
 
   const opponent = isSpectator
@@ -493,10 +538,7 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
           };
         });
 
-        if (updatedGame.isCheckmate()) soundManager.playVictory();
-        else if (updatedGame.inCheck()) soundManager.playCheck();
-        else if (data.san && typeof data.san === 'string' && data.san.includes('x')) soundManager.playCapture('p', 'w');
-        else soundManager.playMove('p', 'w');
+        // Sounds for moves and results come from the cinematic event manager (fed below), once per move.
       } catch (e) {
         console.error('Error processing socket move:', e);
       }
@@ -541,9 +583,7 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
 
     const onGameOver = (data: { reason: string, winner: string, result?: string, ratingChanges?: { whiteDelta: number; blackDelta: number; newWhiteRating: number; newBlackRating: number } | null }) => {
       setRatingChanges(data.ratingChanges ?? null);
-      if (data.result === 'aborted' || !data.winner || data.winner === 'draw') return;
-      if (data.winner === myColor) soundManager.playVictory();
-      else soundManager.playDefeat();
+      // The result's sound and animation play when the session records it (see the event feed).
     };
 
     const onMatchAborted = (data: { reason: string }) => {
@@ -830,10 +870,7 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
             promotion: botMove.promotion || 'q'
           });
           if (!moveResult) return;
-          if (currentG.isCheckmate()) soundManager.playDefeat();
-          else if (currentG.inCheck()) soundManager.playCheck();
-          else if (moveResult.captured) soundManager.playCapture(moveResult.piece, moveResult.color);
-          else soundManager.playMove(moveResult.piece, moveResult.color);
+          // Its sound plays when the position arrives through the session (event feed).
 
           let nextStatus: 'in_progress' | 'checkmate' | 'draw' = 'in_progress';
           let nextWinner: 'w' | 'b' | 'draw' | null = null;
@@ -897,10 +934,7 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
       setMoveIndex(tempGame.history().length);
       setEvalScore(evaluateBoard(tempGame));
 
-      if (tempGame.isCheckmate()) soundManager.playVictory();
-      else if (tempGame.inCheck()) soundManager.playCheck();
-      else if (moveResult.captured) soundManager.playCapture(moveResult.piece, moveResult.color);
-      else soundManager.playMove(moveResult.piece, moveResult.color);
+      // The move's sound and animation come from the event feed when the board updates.
 
       const newFen = tempGame.fen();
       const newPgn = tempGame.pgn();
@@ -1001,10 +1035,7 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
     setMoveIndex(tempGame.history().length);
     setEvalScore(evaluateBoard(tempGame));
 
-    if (tempGame.isCheckmate()) soundManager.playVictory();
-    else if (tempGame.inCheck()) soundManager.playCheck();
-    else if (moveResult.captured) soundManager.playCapture(moveResult.piece, moveResult.color);
-    else soundManager.playMove(moveResult.piece, moveResult.color);
+    // The move's sound and animation come from the event feed when the board updates.
 
     const newFen = tempGame.fen();
     const newPgn = tempGame.pgn();
@@ -1802,21 +1833,10 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
               </div>
             )}
 
-            {isGameOver() && (
+            {matchOver && onlineResultReady && (
               <GameOverModal
                 result={{
-                  winner:
-                    session.winner === 'w' || session.winner === 'b' || session.winner === 'draw'
-                      ? session.winner
-                      : session.winner === 'white'
-                      ? 'w'
-                      : session.winner === 'black'
-                      ? 'b'
-                      : Boolean(session.winner) && (session.winner === session.whitePlayer?.uid || session.winner === session.whiteId)
-                      ? 'w'
-                      : Boolean(session.winner) && (session.winner === session.blackPlayer?.uid || session.winner === session.blackId)
-                      ? 'b'
-                      : 'draw',
+                  winner: sessionWinner,
                   reason: session.reason || 'Game Over'
                 }}
                 pgn={session.pgn || game.pgn() || ''}

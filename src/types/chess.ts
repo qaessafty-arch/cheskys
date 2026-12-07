@@ -392,6 +392,24 @@ export interface AppSettings {
   spatialQuality?: 'auto' | 'low' | 'medium' | 'high';
   /** Decorative 3D effects (capture pulse). Off removes them entirely. */
   spatialEffects?: boolean;
+  /** Board animations for chess events (check, captures, promotions, outcomes). Default on. */
+  fxAnimations?: boolean;
+  /** Cinematic outcomes (darkening, the king's reaction, title cards). Off keeps only the title. Default on. */
+  fxCinematic?: boolean;
+  /** A different removal for each captured piece. Default on. */
+  fxCaptures?: boolean;
+  /** The winner's pieces light up and the loser's dim at the end. Default on. */
+  fxVictory?: boolean;
+  /** Each theme's own colours, motion and sound pack. Off uses the standard look. Default on. */
+  fxThemeEffects?: boolean;
+  /** How strong the board animations are (movement, particles, light). Default 'balanced'. */
+  fxAnimIntensity?: 'subtle' | 'balanced' | 'expressive';
+  /** How a checkmate is shown when nobody chose Execute or Spare. Default 'random'. */
+  checkmateStyle?: 'execution' | 'mercy' | 'random' | 'classic';
+  /** Per-event sound levels (0 to 1) by event id; missing events use their defaults. */
+  fxEventVolumes?: Partial<Record<string, number>>;
+  /** Confetti when a game is won. Default off. */
+  celebrationConfetti?: boolean;
   whitePieceTheme?: PieceThemeId;
   blackPieceTheme?: PieceThemeId;
   crossoverEnabled?: boolean;

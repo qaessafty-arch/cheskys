@@ -9,6 +9,7 @@ import { toast } from 'sonner';
 import { useSettings } from '../context/SettingsContext';
 import { BoardViewToggle, preloadSpatialBoard } from './BoardViewToggle';
 import { coordinateColors } from '../utils/boardPalette';
+import { BoardFxLayer } from '../fx/BoardFxLayer';
 
 // three.js loads only when someone picks the 3D view
 const SpatialBoard = React.lazy(() => preloadSpatialBoard().then(m => ({ default: m.SpatialBoard })));
@@ -400,10 +401,19 @@ const ChessBoardInner: React.FC<ChessBoardProps> = React.memo(({
 }) => {
   const [selectedSquare, setSelectedSquare] = useState<Square | null>(null);
   const [draggingSquare, setDraggingSquare] = useState<Square | null>(null);
+  const { settings: fxSettings } = useSettings();
+  // With board animations on, the event system shows the outcome (title card and cinematic);
+  // the plain overlay below is kept for players who turn animations off.
+  const fxOn = fxSettings.fxAnimations !== false;
+  const renderFxPiece = useCallback(
+    (type: PieceType, color: PieceColor) => <ChessPiece type={type} color={color} theme={color === 'w' ? (whitePieceTheme || pieceTheme) : (blackPieceTheme || pieceTheme)} />,
+    [pieceTheme, whitePieceTheme, blackPieceTheme]
+  );
 
-  // Checkmate celebration confetti (only if moves were actually played in this game)
+  // Checkmate celebration confetti (only if moves were actually played in this game). Off by
+  // default: wins are shown by the board itself; confetti is an option in Settings.
   useEffect(() => {
-    if (showGameOverOverlay && game.isCheckmate() && game.history().length > 0) {
+    if (fxSettings.celebrationConfetti && showGameOverOverlay && game.isCheckmate() && game.history().length > 0) {
       // Loaded on demand: it is only needed at checkmate, not for the first paint.
       import('canvas-confetti').then(({ default: confetti }) => confetti({
         particleCount: 75,
@@ -412,7 +422,7 @@ const ChessBoardInner: React.FC<ChessBoardProps> = React.memo(({
         colors: ['#F5C453', '#6C63FF', '#4ECDC4', '#FF6B6B']
       })).catch(() => {});
     }
-  }, [game.isGameOver(), showGameOverOverlay]);
+  }, [game.isGameOver(), showGameOverOverlay, fxSettings.celebrationConfetti]);
 
   const boardRef = useRef<HTMLDivElement>(null);
   const dragPieceRef = useRef<HTMLDivElement>(null);
@@ -1145,7 +1155,7 @@ const ChessBoardInner: React.FC<ChessBoardProps> = React.memo(({
 
         {/* Checkmate / Draw Overlays */}
         <AnimatePresence>
-          {showGameOverOverlay && game.isGameOver() && game.history().length > 0 && (
+          {showGameOverOverlay && !fxOn && game.isGameOver() && game.history().length > 0 && (
             <motion.div
               initial={{ opacity: 0, scale: 0.9 }}
               animate={{ opacity: 1, scale: 1 }}
@@ -1222,6 +1232,7 @@ const ChessBoardInner: React.FC<ChessBoardProps> = React.memo(({
                   <div
                     className="chess-board-piece w-[85%] h-[85%] flex items-center justify-center pointer-events-none select-none"
                     data-piece-color={p.color}
+                    data-square={p.square}
                   >
                     <ChessPiece
                       type={p.type}
@@ -1234,6 +1245,9 @@ const ChessBoardInner: React.FC<ChessBoardProps> = React.memo(({
             })}
           </AnimatePresence>
         </div>
+
+        {/* Chess event effects: check, captures, promotions, outcomes (src/fx) */}
+        <BoardFxLayer fen={fen} isFlipped={isFlipped} boardRef={boardRef} renderPiece={renderFxPiece} />
 
         {/* UKH University Seal Watermark Overlay */}
         {boardTheme === 'ukh' && <UkhBoardWatermark />}

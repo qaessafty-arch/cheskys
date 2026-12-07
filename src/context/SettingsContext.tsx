@@ -208,6 +208,9 @@ export const SettingsProvider: React.FC<{ children: ReactNode }> = ({ children }
   );
 };
 
+/** The settings when a provider is mounted, else undefined (for components also used standalone). */
+export const useOptionalSettings = () => useContext(SettingsContext)?.settings;
+
 export const useSettings = (): SettingsContextType => {
   const context = useContext(SettingsContext);
   if (!context) {

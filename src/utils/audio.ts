@@ -36,6 +36,21 @@ class ChessSoundSystem {
     this.currentTheme = theme;
   }
   
+  /**
+   * The shared audio context for other synthesizers (the chess event sounds), created on demand.
+   * Browsers only let it start after a user gesture; until then it stays suspended and silent.
+   */
+  public getAudio(): { ctx: AudioContext; enabled: boolean; volume: number; theme: string } | null {
+    if (!this.soundEnabled) return null;
+    this.initCtx();
+    if (!this.ctx) return null;
+    return { ctx: this.ctx, enabled: this.soundEnabled, volume: this.volume, theme: this.currentTheme };
+  }
+
+  public isEnabled() {
+    return this.soundEnabled;
+  }
+
   public setLastMoveInfo(piece: string, color: string) {
     this.lastMovedPiece = piece;
     this.lastMovedColor = color;

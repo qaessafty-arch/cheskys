@@ -15,6 +15,8 @@ import {
 import { BOT_PROFILES, TIME_CONTROLS, getBotMove, evaluateBoard, getCapturedMaterial, classifyMove } from './utils/chessEngine';
 import { detectOpening } from './utils/openings';
 import { soundManager } from './utils/audio';
+import { chessEvents } from './fx/manager';
+import { useChessEventFeed, useFxSettingsSync } from './fx/useChessEventFeed';
 import { AntiCheatEngine } from "./utils/security";
 import { getActiveTheme, applyThemeToDOM } from './utils/themePresets';
 import { getRespectProfile, recordVictory, recordMercy } from './utils/respectSystem';
@@ -360,6 +362,8 @@ export default function App() {
     return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
   }, [activeMode, activeOnlineMatchId, user]);
 
+  useFxSettingsSync(settings);
+
   useEffect(() => {
     soundManager.setEnabled(settings.sound);
     soundManager.setVolume(settings.volume);
@@ -433,12 +437,11 @@ export default function App() {
         setGameResult(canStillMate(game, 'b')
           ? { winner: 'b', reason: 'White ran out of time' }
           : { winner: 'draw', reason: 'White ran out of time, but Black has no mating material' });
-        soundManager.playDefeat();
+        // The time-out sound and animation come from the event manager when the result is recorded.
       } else {
         setGameResult(canStillMate(game, 'w')
           ? { winner: 'w', reason: 'Black ran out of time' }
           : { winner: 'draw', reason: 'Black ran out of time, but White has no mating material' });
-        soundManager.playVictory();
       }
     };
     let flagged = false;
@@ -484,10 +487,14 @@ export default function App() {
         const moveResult = newGame.move({ from, to, promotion: promotionPiece || 'q' });
         if (!moveResult) return false;
         soundManager.setLastMoveInfo(moveResult.piece, moveResult.color);
-        if (newGame.isCheckmate()) soundManager.playVictory();
-        else if (newGame.inCheck()) soundManager.playCheck();
-        else if (moveResult.captured) soundManager.playCapture();
-        else soundManager.playMove();
+        // Games against the bot and pass-and-play get their move sounds from the event manager
+        // (one sound per move, chosen with the animation); other modes keep the direct sounds.
+        if (activeMode !== 'ai' && activeMode !== 'pass_and_play') {
+          if (newGame.isCheckmate()) soundManager.playVictory();
+          else if (newGame.inCheck()) soundManager.playCheck();
+          else if (moveResult.captured) soundManager.playCapture();
+          else soundManager.playMove();
+        }
 
         if (timeControl.incrementSeconds > 0) {
           isWhiteTurn ? setWhiteTime(t => t + timeControl.incrementSeconds) : setBlackTime(t => t + timeControl.incrementSeconds);
@@ -616,6 +623,8 @@ export default function App() {
     setCurrentBot(config.bot);
     setPlayerColor(resolvedColor);
     setTimeControl(config.timeControl);
+    // A new game: the same opening position may play its events again.
+    chessEvents.reset();
     setGame(new Chess());
     setLastMove(null);
     setMoveLogs([]);
@@ -636,7 +645,7 @@ export default function App() {
     const resigningColor = game.turn();
     const winningColor = resigningColor === 'w' ? 'b' : 'w';
     setGameResult({ winner: winningColor, reason: `${resigningColor === 'w' ? 'White' : 'Black'} resigned` });
-    soundManager.playDefeat();
+    if (activeMode !== 'ai' && activeMode !== 'pass_and_play') soundManager.playDefeat();
     setIsClockRunning(false);
   };
 
@@ -648,6 +657,7 @@ export default function App() {
     const undoneLogs = moveLogs.slice(Math.max(0, moveLogs.length - undoCount));
     const newGame = new Chess();
     for (const log of remainingLogs) newGame.move({ from: log.from, to: log.to, promotion: log.promotion });
+    chessEvents.silence('app', newGame);
     setGame(newGame);
     setMoveLogs(remainingLogs);
     setRedoStack(prev => [...undoneLogs, ...prev]);
@@ -665,6 +675,7 @@ export default function App() {
     const nextLogs = [...moveLogs, ...movesToRedo];
     const newGame = new Chess();
     for (const log of nextLogs) newGame.move({ from: log.from, to: log.to, promotion: log.promotion });
+    chessEvents.silence('app', newGame);
     setGame(newGame);
     setMoveLogs(nextLogs);
     setRedoStack(prev => prev.slice(redoCount));
@@ -1011,6 +1022,21 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gameResult]);
 
+  // Feeds the bot and pass-and-play games to the cinematic event system. Declared after the
+  // rating effect so a result's animation carries the rating change just recorded for it.
+  const gameFeedOn = activeMode === 'ai' || activeMode === 'pass_and_play';
+  const resultPanelReady = useChessEventFeed('app', game, game.fen(), {
+    enabled: gameFeedOn,
+    result: gameFeedOn && !isJudgmentModalOpen ? gameResult : null,
+    context: () => ({
+      pov: activeMode === 'ai' ? playerColor : null,
+      names: activeMode === 'ai'
+        ? { [playerColor]: authProfile?.displayName || 'You', [playerColor === 'w' ? 'b' : 'w']: currentBot.name }
+        : { w: 'White', b: 'Black' },
+      ratingChange: activeMode === 'ai' && resultRecordedRef.current ? { delta: lastEloDeltaRef.current } : null,
+    }),
+  });
+
   const handleExecuteJudgment = () => {
     setIsJudgmentModalOpen(false);
     const updated = recordVictory(respectProfile);
@@ -1320,7 +1346,7 @@ export default function App() {
       {isJudgmentModalOpen && (
         <CheckmateJudgmentModal onExecute={handleExecuteJudgment} onMercy={handleMercyJudgment} onClose={() => { setIsJudgmentModalOpen(false); if (pendingCheckmateResult) setGameResult(pendingCheckmateResult); }} winnerName={activeMode === 'ai' ? undefined : pendingCheckmateResult?.winner === 'w' ? 'White' : 'Black'} opponentName={activeMode === 'ai' ? currentBot.name : pendingCheckmateResult?.winner === 'w' ? 'Black' : 'White'} eloGain={activeMode === 'ai' ? botGameOutcome(1, 'execute').elo : null} spareEloGain={activeMode === 'ai' ? botGameOutcome(1, 'spare').elo : null} />
       )}
-      {gameResult && !isJudgmentModalOpen && (activeMode === 'ai' || activeMode === 'pass_and_play') && (
+      {gameResult && !isJudgmentModalOpen && resultPanelReady && (activeMode === 'ai' || activeMode === 'pass_and_play') && (
         <GameOverModal
           result={gameResult}
           pgn={exportPgn}

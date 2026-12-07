@@ -3,6 +3,7 @@ import { motion } from 'motion/react';
 import { Shield, Sword, HeartHandshake, X } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { RESPECT_FOR, SPARE_STAKE } from '../utils/rating';
+import { useOptionalSettings } from '../context/SettingsContext';
 
 interface CheckmateJudgmentModalProps {
   onExecute: () => void;
@@ -30,7 +31,10 @@ export const CheckmateJudgmentModal: React.FC<CheckmateJudgmentModalProps> = ({
 }) => {
   const rated = eloGain !== null;
   const spareShare = Math.round(SPARE_STAKE * 100);
+  const confettiOn = useOptionalSettings()?.celebrationConfetti === true;
   const triggerConfetti = (colors: string[]) => {
+    // Opt-in (Settings > Animations): the board plays the Execute or Spare cinematic instead.
+    if (!confettiOn) return;
     try {
       confetti({
         particleCount: 70,
