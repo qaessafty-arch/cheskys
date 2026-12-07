@@ -1,6 +1,6 @@
 import { collection, query, orderBy, limit, getDocs, where, getCountFromServer } from 'firebase/firestore';
 import { db } from '../utils/firebase';
-import { DEVELOPER_EMAILS, SKY_EMAILS, INFINITE_STAT } from '../config/privilegedAccounts';
+import { INFINITE_STAT } from '../config/privilegedAccounts';
 
 // Real leaderboard rows built from `users` documents. Nothing here is generated:
 // a player appears only if their profile exists in Firestore, with the stats it holds.
@@ -33,6 +33,8 @@ export interface RankedPlayer {
   isCurrentUser?: boolean;
   /** The owner or Sky account, pinned to the top with infinite stats. */
   pinned?: 'owner' | 'sky';
+  /** A founder's throne, 1 or 2. */
+  throneSeat?: number;
 }
 
 const finite = (v: unknown): number | null => {
@@ -92,9 +94,14 @@ export function toRankedPlayer(uid: string, d: any, mode: string = 'blitz'): Ran
 
 export const SKY_ROW_UID = 'sky_celestial_account_uid';
 const OWNER_ROW_UID = 'developer_qayssafty_uid';
+/** The Sky profile's badge number; with its role, it tells the real Sky profile apart. */
+const SKY_BADGE_NUMBER = 999;
+/** Two founders, two thrones. */
+export const THRONE_COUNT = 2;
 
 function pinnedRow(uid: string, d: any, kind: 'owner' | 'sky'): RankedPlayer {
   const sky = kind === 'sky';
+  const seat = finite(d.throneSeat);
   return {
     uid,
     displayName: sky ? 'sky' : (d.displayName || d.username || 'q.brz'),
@@ -119,37 +126,76 @@ function pinnedRow(uid: string, d: any, kind: 'owner' | 'sky'): RankedPlayer {
     honorRank: sky ? 'CELESTIAL IMMORTAL 🦋' : 'SUPREME OWNER & CREATOR 👑',
     role: sky ? 'grandmaster' : 'owner',
     pinned: kind,
+    ...(sky ? {} : { throneSeat: seat !== null && seat > 0 ? seat : undefined }),
   };
 }
 
 /**
- * The owner and Sky accounts for the top of the boards: their profiles when they have
- * signed in, otherwise the built-in q.brz and sky entries.
+ * Splits profiles into the founders' thrones and the Sky entry. A founder is a profile
+ * whose role is 'owner' and Sky the 'grandmaster' profile with Sky's badge number: players
+ * cannot set either field on themselves (firestore.rules keepsPrivilegedFields), so nobody
+ * can climb onto a throne. Thrones are ordered by seat, at most THRONE_COUNT of them.
  */
-export async function fetchPinnedPlayers(): Promise<{ owners: RankedPlayer[]; sky: RankedPlayer[] }> {
+export function pickPinned(docs: { id: string; data: any }[]): { owners: RankedPlayer[]; sky: RankedPlayer[] } {
   const owners: RankedPlayer[] = [];
   const sky: RankedPlayer[] = [];
-  const lower = (list: string[]) => list.map(e => e.toLowerCase());
+  for (const { id, data } of docs) {
+    if (!data) continue;
+    if (data.role === 'owner') owners.push(pinnedRow(id, data, 'owner'));
+    else if (data.role === 'grandmaster' && (data.badgeNumber === SKY_BADGE_NUMBER || id === SKY_ROW_UID)) {
+      sky.push(pinnedRow(id, data, 'sky'));
+    }
+  }
+  const seatOf = (r: RankedPlayer) => r.throneSeat ?? THRONE_COUNT + 1;
+  owners.sort((a, b) => seatOf(a) - seatOf(b) || a.uid.localeCompare(b.uid));
+  // The seeded Sky profile first, so a single Sky row shows whichever exists.
+  sky.sort((a, b) => Number(b.uid === SKY_ROW_UID) - Number(a.uid === SKY_ROW_UID));
+  return {
+    owners: owners.slice(0, THRONE_COUNT).map((row, i) => ({ ...row, throneSeat: i + 1 })),
+    sky: sky.slice(0, 1),
+  };
+}
+
+/**
+ * The founders for the thrones and Sky for the top of the boards: their profiles when
+ * the board can read them, otherwise the built-in q.brz and sky entries.
+ */
+export async function fetchPinnedPlayers(): Promise<{ owners: RankedPlayer[]; sky: RankedPlayer[] }> {
+  let owners: RankedPlayer[] = [];
+  let sky: RankedPlayer[] = [];
   try {
-    const emails = [...DEVELOPER_EMAILS, ...SKY_EMAILS];
-    const snap = await getDocs(query(collection(db, 'users'), where('email', 'in', emails)));
-    snap.forEach(docSnap => {
-      const d = docSnap.data();
-      const email = String(d.email || '').toLowerCase();
-      if (lower(SKY_EMAILS).includes(email)) sky.push(pinnedRow(docSnap.id, d, 'sky'));
-      else if (lower(DEVELOPER_EMAILS).includes(email)) owners.push(pinnedRow(docSnap.id, d, 'owner'));
-    });
+    const snap = await getDocs(query(collection(db, 'users'), where('role', 'in', ['owner', 'grandmaster'])));
+    ({ owners, sky } = pickPinned(snap.docs.map(d => ({ id: d.id, data: d.data() }))));
   } catch {
     // Unreadable (signed out or offline): the built-in entries below still show.
   }
-  if (owners.length === 0) owners.push(pinnedRow(OWNER_ROW_UID, { displayName: 'q.brz', username: 'q.brz' }, 'owner'));
-  if (sky.length === 0) sky.push(pinnedRow(SKY_ROW_UID, {}, 'sky'));
+  if (owners.length === 0) owners = [{ ...pinnedRow(OWNER_ROW_UID, { displayName: 'q.brz', username: 'q.brz' }, 'owner'), throneSeat: 1 }];
+  if (sky.length === 0) sky = [pinnedRow(SKY_ROW_UID, {}, 'sky')];
   return { owners, sky };
 }
 
 /**
- * Top players straight from Firestore, ranked 1..n. Rating boards only list players who
- * have finished at least one game, so untouched starting ratings do not fill the table.
+ * Orders a board: the founders on their thrones first (rank 0, shown as a crown, not a
+ * number), then Sky and the players, ranked 1..n.
+ */
+export function arrangeBoard(
+  rows: RankedPlayer[],
+  owners: RankedPlayer[],
+  sky: RankedPlayer[],
+  max: number,
+  currentUid?: string
+): RankedPlayer[] {
+  const pinnedIds = new Set([...owners, ...sky].map(p => p.uid));
+  const ranked = [...sky, ...rows.filter(r => !pinnedIds.has(r.uid))]
+    .slice(0, Math.max(0, max - owners.length))
+    .map((row, i) => ({ ...row, rank: i + 1 }));
+  return [...owners.map(o => ({ ...o, rank: 0 })), ...ranked]
+    .map(row => ({ ...row, isCurrentUser: !!currentUid && row.uid === currentUid }));
+}
+
+/**
+ * Top players straight from Firestore. Rating boards only list players who have
+ * finished at least one game, so untouched starting ratings do not fill the table.
  */
 export async function fetchRankedPlayers(
   sortBy: LeaderboardSort = 'elo',
@@ -168,12 +214,8 @@ export async function fetchRankedPlayers(
     rows.push(row);
   });
   rows.sort((a, b) => (sortBy === 'elo' ? b.elo - a.elo : b.respectPoints - a.respectPoints));
-  // The owner leads the Elo board and Sky the respect board; both are above everyone else.
   const { owners, sky } = await fetchPinnedPlayers();
-  const pinned = sortBy === 'elo' ? [...owners, ...sky] : [...sky, ...owners];
-  const pinnedIds = new Set(pinned.map(p => p.uid));
-  const ranked = [...pinned, ...rows.filter(r => !pinnedIds.has(r.uid))];
-  return ranked.slice(0, max).map((row, i) => ({ ...row, rank: i + 1, isCurrentUser: !!currentUid && row.uid === currentUid }));
+  return arrangeBoard(rows, owners, sky, max, currentUid);
 }
 
 /**

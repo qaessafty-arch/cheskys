@@ -13,6 +13,7 @@ import { PlayerRow, RelationButton } from './social/PlayerRow';
 /** A JSON reply from the ranking server (absent on static hosting, where /api returns a page). */
 const isJson = (r: Response) => r.ok && (r.headers.get('content-type') || '').includes('application/json');
 import { TableRowsSkeleton } from '../system/Skeleton';
+import { ThroneHall, type ThronePlayer } from './ThroneHall';
 
 interface LeaderboardUser {
   uid: string;
@@ -115,6 +116,8 @@ export const WorldwideLeaderboardView: React.FC<{ onOpenChat?: (friend: FriendUs
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [players, setPlayers] = useState<LeaderboardUser[]>([]);
+  // The founders, shown on their thrones above the numbered board.
+  const [thrones, setThrones] = useState<ThronePlayer[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [needsSignIn, setNeedsSignIn] = useState(false);
   // Rows read directly from Firestore when the server ranking is unavailable.
@@ -157,12 +160,14 @@ export const WorldwideLeaderboardView: React.FC<{ onOpenChat?: (friend: FriendUs
             ...p,
             isCurrentUser: p.uid === user?.uid
           }));
-          // The owner and Sky lead the board, as in the direct read below.
+          // The founders take the thrones and Sky leads the board, as in the direct read below.
+          const { owners, sky } = await fetchPinnedPlayers();
+          const ownerIds = new Set(owners.map(p => p.uid));
+          setThrones(owners.map(p => ({ ...p, isCurrentUser: p.uid === user?.uid })));
+          formattedPlayers = formattedPlayers.filter((p: any) => !ownerIds.has(p.uid));
           if (page === 1 && scope === 'global' && !debouncedSearch.trim()) {
-            const { owners, sky } = await fetchPinnedPlayers();
-            const pinned = [...owners, ...sky];
-            const ids = new Set(pinned.map(p => p.uid));
-            formattedPlayers = [...pinned, ...formattedPlayers.filter((p: any) => !ids.has(p.uid))]
+            const skyIds = new Set(sky.map(p => p.uid));
+            formattedPlayers = [...sky, ...formattedPlayers.filter((p: any) => !skyIds.has(p.uid))]
               .map((p: any, i: number) => ({ ...p, rank: i + 1, isCurrentUser: p.uid === user?.uid }));
           }
           setPlayers(formattedPlayers);
@@ -178,6 +183,7 @@ export const WorldwideLeaderboardView: React.FC<{ onOpenChat?: (friend: FriendUs
       // signed-in players read the same users collection directly. Guests cannot read it.
       if (!user?.uid) {
         setPlayers([]);
+        setThrones([]);
         setTotalPages(1);
         setNeedsSignIn(true);
         setIsLoading(false);
@@ -189,7 +195,9 @@ export const WorldwideLeaderboardView: React.FC<{ onOpenChat?: (friend: FriendUs
         if (directRowsRef.current?.key !== key) {
           directRowsRef.current = { key, rows: await fetchRankedPlayers('elo', 500, user.uid, activeMode) };
         }
-        let rows = directRowsRef.current.rows;
+        const allRows = directRowsRef.current.rows;
+        setThrones(allRows.filter(p => p.pinned === 'owner'));
+        let rows = allRows.filter(p => p.pinned !== 'owner');
         const term = debouncedSearch.trim().toLowerCase().replace('@', '');
         if (term) rows = rows.filter(p => p.displayName.toLowerCase().includes(term) || p.username.toLowerCase().includes(term));
         if (scope === 'country' && profile?.country) rows = rows.filter(p => p.country === profile.country);
@@ -398,6 +406,9 @@ export const WorldwideLeaderboardView: React.FC<{ onOpenChat?: (friend: FriendUs
         {/* Left Column: Podium & Table */}
         <div className="xl:col-span-8 flex flex-col gap-6">
           
+          {/* The founders' thrones, above every ranked player */}
+          {page === 1 && !search && scope === 'global' && <ThroneHall thrones={thrones} />}
+
           {/* Top 3 Podium Hero */}
           {page === 1 && !search && podiumPlayers.length > 0 && (
             <div className="glass-panel p-6 sm:p-8 rounded-3xl border border-[#F5C453]/20 flex items-end justify-center gap-4 sm:gap-8 h-[240px]">
@@ -558,7 +569,7 @@ export const WorldwideLeaderboardView: React.FC<{ onOpenChat?: (friend: FriendUs
                     <tr>
                       <td className="p-4 text-center w-16">
                         <div className="flex justify-center text-[#F5C453] font-bold text-xs whitespace-nowrap">
-                          {myRankData.rank ? `#${myRankData.rank}` : 'Unranked — Play a rated game to appear'}
+                          {myRankData.pinned === 'owner' ? '👑 Throne' : myRankData.rank ? `#${myRankData.rank}` : 'Unranked — Play a rated game to appear'}
                         </div>
                       </td>
                       <td className="p-4">

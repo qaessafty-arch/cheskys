@@ -24,6 +24,17 @@ export const emailIn = (list: string[], email?: string | null) => {
   return list.some(e => e.toLowerCase() === lower);
 };
 
+/**
+ * The founder's throne on the leaderboard: 1 or 2, by their place in DEVELOPER_EMAILS,
+ * or 0 for any other address. Stored on the founder's profile so the board can order
+ * the two thrones without reading anyone's email.
+ */
+export function founderSeat(email?: string | null): number {
+  if (!email) return 0;
+  const lower = email.toLowerCase().trim();
+  return DEVELOPER_EMAILS.findIndex(e => e.toLowerCase() === lower) + 1;
+}
+
 export type PrivilegedAccount = 'founder' | 'sky';
 
 /** Which privileged account an email belongs to, whether or not it is verified yet. */

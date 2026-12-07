@@ -102,7 +102,7 @@ const POPUP_FALLBACK_CODES = new Set([
 ]);
 
 import { loadContactEmails, syncPrivateContact, withoutEmail } from '../services/privateContact';
-import { DEVELOPER_EMAILS, SKY_EMAILS, INFINITE_STAT, emailIn, privilegedAccountForEmail, privilegedAccountOf, type PrivilegedAccount } from '../config/privilegedAccounts';
+import { DEVELOPER_EMAILS, SKY_EMAILS, INFINITE_STAT, emailIn, privilegedAccountForEmail, privilegedAccountOf, founderSeat, type PrivilegedAccount } from '../config/privilegedAccounts';
 export { DEVELOPER_EMAILS, SKY_EMAILS, INFINITE_STAT, privilegedAccountForEmail, privilegedAccountOf, type PrivilegedAccount };
 
 // Admin accounts: admin role without owner powers. None at the moment; staff roles are
@@ -209,6 +209,8 @@ export interface UserProfileData {
   rankBadge: string;
   role: UserRole;
   badgeNumber: number;
+  /** A founder's throne on the leaderboard (1 or 2). */
+  throneSeat?: number;
   customBadge?: string;
   customStatus?: string;
   isPublic?: boolean;
@@ -521,6 +523,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             // The email stays on this device and in the private contact document only.
             syncPrivateContact(currentUser.uid, currentUser.email, data as unknown as Record<string, unknown>).catch(() => {});
 
+            // The leaderboard finds the founders' thrones by role, which players cannot set
+            // on themselves; founders may write it on their own profile.
+            const seat = isDev ? founderSeat(currentUser.email) : 0;
+            if (isDev && (data.role !== 'owner' || data.throneSeat !== seat)) {
+              safeUpdateDoc(userDocRef, { role: 'owner', throneSeat: seat, updatedAt: serverTimestamp() })
+                .catch(err => console.warn('Founder throne sync notice:', err));
+            }
+
             const updatedProfile: UserProfileData = {
               ...data,
               email: currentUser.email || null,
@@ -580,6 +590,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
               honorRank: rank.title,
               rankBadge: rank.badge,
               role: isDev ? 'owner' : 'member',
+              ...(isDev ? { throneSeat: founderSeat(currentUser.email) } : {}),
               badgeNumber: assignedBadgeNumber,
               customBadge: isDev ? '👑 FOUNDER #0' : `#${assignedBadgeNumber}`,
               customStatus: isDev ? '👑 Peshmerga Chess Architect & Master of the Realm' : 'Defending the mountain passes with honor',
