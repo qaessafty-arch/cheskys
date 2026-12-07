@@ -150,7 +150,7 @@ export const CoachPanel: React.FC<CoachPanelProps> = ({
   const accountId = user?.uid || profile?.uid || 'guest';
   // Same source as the header's rating: the account's Elo, else the local profile kept for guests.
   const localElo = getRespectProfile().elo;
-  const rating = typeof profile?.elo === 'number' ? profile.elo : typeof localElo === 'number' ? localElo : 1200;
+  const rating = typeof profile?.elo === 'number' ? profile.elo : typeof localElo === 'number' ? localElo : 800;
 
   const [analysisGame, setAnalysisGame] = useState<Chess>(() => {
     const g = new Chess();

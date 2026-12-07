@@ -162,7 +162,7 @@ export const InviteFriendModal: React.FC<InviteFriendModalProps> = ({ isOpen, on
                       )}
                     </div>
                     <span className="text-[11px] text-white/40 font-mono">
-                      ELO: {friend.elo || 1200}
+                      ELO: {friend.elo || 800}
                     </span>
                   </div>
 

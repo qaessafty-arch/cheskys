@@ -52,6 +52,7 @@ import { AuthoringView } from './AuthoringView';
 import { BackgroundSettings } from './Settings/BackgroundSettings';
 import { useAuth } from '../context/AuthContext';
 import { useTranslation } from 'react-i18next';
+import { AnimationSettings } from '../fx/AnimationSettings';
 
 export type SettingsTab = 'themes' | 'background' | 'board' | 'gameplay' | 'database' | 'logs' | 'authoring' | 'developer' | 'feedback';
 
@@ -754,6 +755,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     />
                   </button>
                 </div>
+
+                <AnimationSettings settings={settings} onUpdateSettings={onUpdateSettings} />
               </div>
             )}
 

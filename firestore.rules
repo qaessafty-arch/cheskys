@@ -351,17 +351,14 @@ service cloud.firestore {
       return incoming().get(field, null) == existing().get(field, null);
     }
 
-    function stepWithin(field, startValue, lo, hi) {
+    // A field this write leaves alone passes; a changed one must be a number that moved by lo..hi.
+    // Kept cheap on purpose: a profile update runs close to Firestore's 1000-expression limit per
+    // request, and going over it refuses the write (counter-only writes used to hit it).
+    function stepWithin(changed, field, startValue, lo, hi) {
       let before = existing().get(field, startValue);
       let after = incoming().get(field, startValue);
-      return fieldUnchanged(field)
+      return !changed.hasAny([field])
         || (after is number && before is number && after - before >= lo && after - before <= hi);
-    }
-
-    function statsUnchanged() {
-      return fieldUnchanged('elo') && fieldUnchanged('respectPoints')
-        && fieldUnchanged('wins') && fieldUnchanged('losses') && fieldUnchanged('draws')
-        && fieldUnchanged('gamesPlayed') && fieldUnchanged('executions') && fieldUnchanged('merciesGranted');
     }
 
     function isPacedStatWrite() {
@@ -392,16 +389,17 @@ service cloud.firestore {
     }
 
     function isValidStatUpdate() {
-      return statsUnchanged() || (
+      let changed = incoming().diff(existing()).affectedKeys();
+      return !changed.hasAny(['elo', 'respectPoints', 'wins', 'losses', 'draws', 'gamesPlayed', 'executions', 'merciesGranted']) || (
         isPacedStatWrite()
-        && stepWithin('elo', 800, -50, 50)
-        && stepWithin('respectPoints', 100, -50, 50)
-        && stepWithin('wins', 0, 0, 1)
-        && stepWithin('losses', 0, 0, 1)
-        && stepWithin('draws', 0, 0, 1)
-        && stepWithin('gamesPlayed', 0, 0, 1)
-        && stepWithin('executions', 0, 0, 1)
-        && stepWithin('merciesGranted', 0, 0, 1)
+        && stepWithin(changed, 'elo', 800, -50, 50)
+        && stepWithin(changed, 'respectPoints', 100, -50, 50)
+        && stepWithin(changed, 'wins', 0, 0, 1)
+        && stepWithin(changed, 'losses', 0, 0, 1)
+        && stepWithin(changed, 'draws', 0, 0, 1)
+        && stepWithin(changed, 'gamesPlayed', 0, 0, 1)
+        && stepWithin(changed, 'executions', 0, 0, 1)
+        && stepWithin(changed, 'merciesGranted', 0, 0, 1)
         && isConsistentGameResult()
       );
     }
@@ -427,7 +425,7 @@ service cloud.firestore {
     function isValidOnlineMatch(data) {
       return data.keys().hasAll(['id', 'fen', 'status', 'turn'])
         && data.id is string && data.id.size() <= 128
-        && data.status in ['waiting', 'ready', 'active', 'in_progress', 'completed', 'aborted', 'checkmate', 'resigned', 'draw', 'timeout', 'abandoned']
+        && data.status in ['waiting', 'ready', 'active', 'in_progress', 'completed', 'aborted', 'checkmate', 'resigned', 'draw', 'timeout', 'abandoned', 'awaiting_fate']
         && data.turn in ['w', 'b'];
     }
 

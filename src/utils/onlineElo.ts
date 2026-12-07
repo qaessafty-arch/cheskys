@@ -1,9 +1,11 @@
-// Elo change recorded after an online game.
+// Elo change recorded after an online game. Kept for callers that only need the number;
+// src/utils/rating.ts holds the rules (including how the ending changes the result).
+import { baseRatingChange, MAX_RATING_CHANGE, type GameScore } from './rating';
 
-/** Elo change for an online game: the server's figure when it sent one, else standard Elo. Kept within ±50 (the rules allow ±64). */
-export function onlineEloDelta(own: number, opponent: number, score: 0 | 0.5 | 1, gamesPlayed: number, serverDelta: number | null): number {
-  if (typeof serverDelta === 'number' && Number.isFinite(serverDelta)) return Math.max(-50, Math.min(50, Math.round(serverDelta)));
-  const k = gamesPlayed < 30 ? 40 : gamesPlayed < 50 ? 30 : 20;
-  const expected = 1 / (1 + 10 ** ((opponent - own) / 400));
-  return Math.max(-50, Math.min(50, Math.round(k * (score - expected))));
+/** The server's figure when it sent one, else standard Elo. Kept within ±50. */
+export function onlineEloDelta(own: number, opponent: number, score: GameScore, gamesPlayed: number, serverDelta: number | null): number {
+  if (typeof serverDelta === 'number' && Number.isFinite(serverDelta)) {
+    return Math.max(-MAX_RATING_CHANGE, Math.min(MAX_RATING_CHANGE, Math.round(serverDelta)));
+  }
+  return baseRatingChange(own, opponent, score, gamesPlayed);
 }

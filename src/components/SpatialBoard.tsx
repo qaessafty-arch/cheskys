@@ -31,6 +31,9 @@ import { ContactShadows, MergedPiece, mergePiece } from './spatial/pieceMesh';
 import { occupancyFromBoard, planTransition, Occupancy } from './spatial/movePlan';
 import { CAMERA_VIEWS, CameraView, LIMITS, Pose, presetPose } from './spatial/cameraPresets';
 import { AdaptiveQuality, PROFILES, QualityLevel, QualitySetting, QUALITY_LEVELS, resolveLevel } from './spatial/quality';
+import { SpatialFxPlayer } from '../fx/spatialFx';
+import { chessEvents } from '../fx/manager';
+import { BoardFxLayer } from '../fx/BoardFxLayer';
 
 interface SpatialBoardProps {
   game: Chess;
@@ -240,6 +243,9 @@ interface SceneRefs {
   invalidate: () => void;
   animations: Anim[];
   pulses: Pulse[];
+  /** Chess event effects (src/fx): each returns false once it has finished. */
+  fxTicks: ((now: number) => boolean)[];
+  fx?: SpatialFxPlayer;
   flyTo: (pose: Pose, instant?: boolean) => void;
   applyLevel: (level: QualityLevel) => void;
   level: QualityLevel;
@@ -436,7 +442,7 @@ export const SpatialBoard: React.FC<SpatialBoardProps> = ({
     };
     const refs: SceneRefs = {
       renderer, scene, camera, controls, board: null, overlays, contact, materials, key, cameraPreset: DEFAULT_CAMERA, overhead: null,
-      pieces: new Map(), live: new Set(), merged: new Map(), animations: [], pulses: [], level,
+      pieces: new Map(), live: new Set(), merged: new Map(), animations: [], pulses: [], fxTicks: [], level,
       invalidate: () => { needsRender = true; },
       flyTo: () => {}, applyLevel,
     };
@@ -633,6 +639,10 @@ export const SpatialBoard: React.FC<SpatialBoardProps> = ({
         return `${parts.length}:${h >>> 0}`;
       },
       get pieceCount() { return refs.pieces.size; },
+      /** Chess event effects running or holding in the scene. */
+      get fxActive() { return refs.fx?.active ?? 0; },
+      /** Rotation of the piece on a square (for the event effect tests). */
+      pieceTilt: (sq: string) => { const m = refs.pieces.get(sq); return m ? [m.rotation.x, m.rotation.z, m.scale.x] : null; },
       get squares() { return [...refs.pieces.keys()].sort(); },
       get animating() { return refs.animations.length; },
       project: (sq: string, height = 0.3, dz = 0) => {
@@ -688,6 +698,11 @@ export const SpatialBoard: React.FC<SpatialBoardProps> = ({
           return t < 1;
         });
       }
+      if (refs.fxTicks.length) {
+        needsRender = true;
+        pieceMoved = true;
+        refs.fxTicks = refs.fxTicks.filter(f => f(now));
+      }
       if (pieceMoved || drag?.active) contact.sync(refs.live);
       if (needsRender || moving) {
         for (const oh of refs.overhead ?? []) {
@@ -715,6 +730,7 @@ export const SpatialBoard: React.FC<SpatialBoardProps> = ({
     return () => {
       cancelAnimationFrame(raf);
       delete (window as unknown as { __spatial?: unknown }).__spatial;
+      refs.fx?.dispose();
       refs.board?.dispose();
       Object.values(refs.materials).forEach(m => m.dispose());
       contact.dispose();
@@ -863,10 +879,65 @@ export const SpatialBoard: React.FC<SpatialBoardProps> = ({
     refs.invalidate();
   };
 
+  // Chess event effects (src/fx/spatialFx): the same plans as the 2D board, drawn in the scene
+  const fxFenRef = useRef(fen);
+  useEffect(() => {
+    const refs = sceneRef.current;
+    if (!refs || !ready) return;
+    const ghostMats: THREE.Material[] = [];
+    const player = new SpatialFxPlayer({
+      scene: refs.scene,
+      squareToXZ,
+      pieceAt: sq => refs.pieces.get(sq),
+      sideMaterials: side => (side === 'w' ? [refs.materials.w, refs.materials.wTrim] : [refs.materials.b, refs.materials.bTrim]),
+      ghostPiece: (type, color) => {
+        const mk = `${type}${color}`;
+        if (!refs.merged.has(mk)) {
+          const accent = new THREE.Color(color === 'w' ? '#3a3128' : '#d2c5a4');
+          refs.merged.set(mk, mergePiece(pieceParts(type), { accent, felt: new THREE.Color('#2a241e') }));
+        }
+        const m = refs.merged.get(mk)!;
+        const group = new THREE.Group();
+        for (const geo of [m.body, m.trim]) {
+          const mat = new THREE.MeshBasicMaterial({ color: color === 'w' ? '#f3ead8' : '#4a4038', transparent: true, opacity: 0, depthWrite: false });
+          ghostMats.push(mat);
+          group.add(new THREE.Mesh(geo, mat));
+        }
+        if (type === 'n') group.rotation.y = color === 'w' ? Math.PI / 4 : Math.PI + Math.PI / 4;
+        group.scale.setScalar(PIECE_SCALE);
+        return group;
+      },
+      addTicker: fn => { refs.fxTicks.push(fn); refs.invalidate(); },
+      isMoving: obj => refs.animations.some(a => a.mesh === obj),
+      invalidate: () => refs.invalidate(),
+      get particleScale() { return refs.level === 'low' ? 0.5 : refs.level === 'medium' ? 0.75 : 1; },
+      get decorative() { return propsRef.current.effectsOn; },
+    });
+    refs.fx = player;
+    let n = 0;
+    const unsub = chessEvents.subscribe(({ event, plan }) => {
+      if (!plan || event.fen !== fxFenRef.current) return;
+      const conn = event.type === 'disconnect' || event.type === 'reconnect';
+      const group = conn ? `conn:${(event as { side: string }).side}` : `${plan.event}:${++n}`;
+      if (conn) player.clear(g => g === group);
+      if (plan.cinematic) player.clear(g => !g.startsWith('conn:'));
+      player.play(group, plan);
+    });
+    return () => {
+      unsub();
+      player.dispose();
+      ghostMats.forEach(m => m.dispose());
+      if (refs.fx === player) refs.fx = undefined;
+    };
+  }, [ready]);
+
   // Pieces: the position is the engine's; the board only animates the difference
   useEffect(() => {
     const refs = sceneRef.current;
     if (!refs) return;
+    fxFenRef.current = fen;
+    // A new position ends the effects that held on the old one, and puts their pieces back first
+    refs.fx?.clear(g => !g.startsWith('conn:'));
     refs.cancelDrag?.();
     const reduceMotion = readReduced();
     const fx = propsRef.current.effectsOn && !reduceMotion;
@@ -1027,6 +1098,7 @@ export const SpatialBoard: React.FC<SpatialBoardProps> = ({
         className="relative rounded-[14px] outline-none focus-visible:ring-2 focus-visible:ring-[var(--ds-focus,#0A84FF)]"
       >
         <div ref={hostRef} className={`w-full overflow-hidden rounded-[14px] ${isFs ? 'h-[calc(100vh-7rem)]' : 'aspect-[4/3]'}`} />
+        <BoardFxLayer fen={fen} isFlipped={isFlipped} mode="overlay" />
         {gfxLost && (
           <div role="status" className="absolute inset-0 flex items-center justify-center rounded-[14px] bg-black/60 text-white text-sm text-center px-6">
             {t('board.gfxLost', 'The graphics were interrupted by the browser. Your game is safe; the board will come back by itself.')}

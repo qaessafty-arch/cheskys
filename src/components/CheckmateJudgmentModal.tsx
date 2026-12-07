@@ -2,6 +2,8 @@ import React from 'react';
 import { motion } from 'motion/react';
 import { Shield, Sword, HeartHandshake, X } from 'lucide-react';
 import confetti from 'canvas-confetti';
+import { RESPECT_FOR, SPARE_STAKE } from '../utils/rating';
+import { useOptionalSettings } from '../context/SettingsContext';
 
 interface CheckmateJudgmentModalProps {
   onExecute: () => void;
@@ -10,9 +12,13 @@ interface CheckmateJudgmentModalProps {
   /** Set for a two-player game on one device, where neither side is "you". */
   winnerName?: string;
   opponentName?: string;
-  /** Rating change for taking the win, or null when the game is unrated. */
+  /** Rating change for Execute, or null when the game is unrated. */
   eloGain?: number | null;
+  /** Rating change for Spare (smaller), or null when the game is unrated. */
+  spareEloGain?: number | null;
 }
+
+const signed = (n: number) => `${n >= 0 ? '+' : ''}${n}`;
 
 export const CheckmateJudgmentModal: React.FC<CheckmateJudgmentModalProps> = ({
   onExecute,
@@ -20,9 +26,15 @@ export const CheckmateJudgmentModal: React.FC<CheckmateJudgmentModalProps> = ({
   onClose,
   winnerName,
   opponentName = 'Opponent',
-  eloGain = null
+  eloGain = null,
+  spareEloGain = null
 }) => {
+  const rated = eloGain !== null;
+  const spareShare = Math.round(SPARE_STAKE * 100);
+  const confettiOn = useOptionalSettings()?.celebrationConfetti === true;
   const triggerConfetti = (colors: string[]) => {
+    // Opt-in (Settings > Animations): the board plays the Execute or Spare cinematic instead.
+    if (!confettiOn) return;
     try {
       confetti({
         particleCount: 70,
@@ -76,7 +88,7 @@ export const CheckmateJudgmentModal: React.FC<CheckmateJudgmentModalProps> = ({
           {winnerName ? `${winnerName} wins. Choose an ending` : 'You won. Choose an ending'}
         </h2>
         <p className="text-[11px] font-black text-[#94A3B8] uppercase tracking-[0.2em] mb-8 opacity-70 max-w-sm mx-auto leading-relaxed">
-          <strong className="text-white">{opponentName}</strong> is checkmated. Take the win, or take back the mating move and play on.
+          <strong className="text-white">{opponentName}</strong> is checkmated. Both endings count as your win: Execute takes the full result, Spare softens it for both sides and earns more Respect.
         </p>
 
         {/* Dual Choice Grid */}
@@ -93,19 +105,22 @@ export const CheckmateJudgmentModal: React.FC<CheckmateJudgmentModalProps> = ({
                   <Sword className="w-5 h-5" />
                 </span>
                 <span className="text-[10px] font-black text-[#EF4444] bg-[#EF4444]/10 px-2 py-0.5 rounded-lg border border-[#EF4444]/20">
-                  {eloGain !== null ? 'Rated win' : 'Win'}
+                  {rated ? 'Full result' : 'Win'}
                 </span>
               </div>
               <h3 className="font-black text-xs text-white group-hover:text-[#EF4444] transition-colors uppercase tracking-wider">
                 Execute
               </h3>
               <p className="text-[10px] font-black text-[#94A3B8] mt-1 leading-normal uppercase opacity-60">
-                End the game as a win by checkmate.
+                Finish them. A full win: the most rating for you, the full loss for them.
               </p>
             </div>
             <div className="w-full mt-4 pt-3 border-t border-[#1F293D] flex items-center justify-between text-[10px] font-black uppercase tracking-tighter">
               <span className="text-[#94A3B8]">Reward</span>
-              <span className="text-[#EF4444]">{eloGain !== null ? `${eloGain >= 0 ? '+' : ''}${eloGain} Elo` : 'Unrated'}</span>
+              <span className="text-right">
+                <span className="text-[#EF4444]">{rated ? `${signed(eloGain as number)} Elo` : 'Unrated'}</span>
+                {rated && <span className="text-[#F59E0B]"> · +{RESPECT_FOR.execute} Respect</span>}
+              </span>
             </div>
           </button>
 
@@ -121,19 +136,23 @@ export const CheckmateJudgmentModal: React.FC<CheckmateJudgmentModalProps> = ({
                   <HeartHandshake className="w-5 h-5" />
                 </span>
                 <span className="text-[10px] font-black text-[#10B981] bg-[#10B981]/10 px-2 py-0.5 rounded-lg border border-[#10B981]/20">
-                  MORE RESPECT
+                  {rated ? `${spareShare}% result` : 'More respect'}
                 </span>
               </div>
               <h3 className="font-black text-xs text-white group-hover:text-[#10B981] transition-colors uppercase tracking-wider">
-                Show Mercy
+                Spare
               </h3>
               <p className="text-[10px] font-black text-[#94A3B8] mt-1 leading-normal uppercase opacity-60">
-                Take back the mating move and keep playing.
+                {rated ? `Still your win, at ${spareShare}% for both: you gain less, they lose less.` : 'Still your win, ended with honour.'}
               </p>
             </div>
             <div className="w-full mt-4 pt-3 border-t border-[#1F293D] flex items-center justify-between text-[10px] font-black uppercase tracking-tighter">
-              <span className="text-[#94A3B8]">Bonus</span>
-              <span className="text-[#F59E0B]">+12 Respect</span>
+              <span className="text-[#94A3B8]">Reward</span>
+              <span className="text-right">
+                {rated && spareEloGain !== null
+                  ? <><span className="text-[#10B981]">{signed(spareEloGain)} Elo</span><span className="text-[#F59E0B]"> · +{RESPECT_FOR.spare} Respect</span></>
+                  : <span className="text-[#10B981]">Unrated</span>}
+              </span>
             </div>
           </button>
         </div>

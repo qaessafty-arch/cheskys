@@ -467,7 +467,7 @@ function playAll(
   check('1200 vs 1350 pairs (edge)', withinRatingWindow(1200, 1350));
   check('1200 vs 1351 does not pair', !withinRatingWindow(1200, 1351));
   check('1500 vs 1349 does not pair', !withinRatingWindow(1500, 1349));
-  check('a missing rating counts as 1200', withinRatingWindow(undefined, 1300) && !withinRatingWindow(undefined, 1400));
+  check('a missing rating counts as the starting 800', withinRatingWindow(undefined, 900) && !withinRatingWindow(undefined, 1000));
   check('infinite-stat accounts pair with anyone', withinRatingWindow(999999, 800) && withinRatingWindow(1500, 999999));
   const t = (elo: number, tc: string, id: string) => ({ id, player: { elo }, timeControl: { id: tc } });
   const queue = [t(1600, 'blitz-5', 'far'), t(1290, 'rapid-10', 'close-other-tc'), t(1340, 'blitz-5', 'same-tc'), t(1210, 'blitz-5', 'closest-same-tc')];

@@ -1,4 +1,5 @@
 import { RespectProfile, RespectLeaderboardEntry } from '../types/chess';
+import { RESPECT_FOR, STARTING_RATING, STARTING_RESPECT } from './rating';
 
 const RESPECT_STORAGE_KEY = 'chesskys_respect_profile_v1';
 
@@ -51,24 +52,39 @@ export function getHonorRank(respectPoints: number | string): { title: string; b
   };
 }
 
+/** A new player's local profile: the same start as a new account, with no games yet. */
+function freshProfile(): RespectProfile {
+  const rank = getHonorRank(STARTING_RESPECT);
+  return {
+    elo: STARTING_RATING,
+    respectPoints: STARTING_RESPECT,
+    executions: 0,
+    merciesGranted: 0,
+    gamesPlayed: 0,
+    wins: 0,
+    honorRank: rank.title,
+    rankBadge: rank.badge
+  };
+}
+
+// Earlier versions seeded every new device with made-up history. Those exact numbers are replaced
+// by a fresh profile; a profile that has really been played on keeps its numbers.
+const isOldSeed = (p: any) =>
+  p && p.elo === 1200 && p.respectPoints === 85 && p.executions === 7 &&
+  p.merciesGranted === 5 && p.gamesPlayed === 12 && p.wins === 9;
+
 export function getRespectProfile(): RespectProfile {
-  if (typeof window === 'undefined') {
-    return {
-      elo: 1200,
-      respectPoints: 100,
-      executions: 8,
-      merciesGranted: 4,
-      gamesPlayed: 14,
-      wins: 10,
-      honorRank: 'Peshmerga Guardian',
-      rankBadge: '🌿'
-    };
-  }
+  if (typeof window === 'undefined') return freshProfile();
 
   try {
     const saved = localStorage.getItem(RESPECT_STORAGE_KEY);
     if (saved) {
       const parsed = JSON.parse(saved);
+      if (isOldSeed(parsed)) {
+        const fresh = freshProfile();
+        saveRespectProfile(fresh);
+        return fresh;
+      }
       const rank = getHonorRank(parsed.respectPoints || 0);
       return {
         ...parsed,
@@ -80,16 +96,7 @@ export function getRespectProfile(): RespectProfile {
     console.error('Failed to load respect profile', e);
   }
 
-  const initial: RespectProfile = {
-    elo: 1200,
-    respectPoints: 85,
-    executions: 7,
-    merciesGranted: 5,
-    gamesPlayed: 12,
-    wins: 9,
-    honorRank: 'Zagros Vanguard',
-    rankBadge: '🛡️'
-  };
+  const initial = freshProfile();
   saveRespectProfile(initial);
   return initial;
 }
@@ -103,17 +110,16 @@ export function saveRespectProfile(profile: RespectProfile): void {
   }
 }
 
-// Honor and Elo are separate. Judgments only move honor points. Rating changes only in rated
-// games, and the server sets them, so a local judgment can never change a player's Elo.
+// This is the on-device record. Both judgments end the game as a win and earn Respect
+// (Spare more than Execute); the rating itself only moves on the player's account.
 export function recordExecution(customProfile?: RespectProfile): RespectProfile {
   const current = customProfile || getRespectProfile();
   const isInfinite = current.isImmortal || current.respectPoints === '∞' || current.elo === '∞';
 
-  const numRespect = typeof current.respectPoints === 'number' ? current.respectPoints : 100;
+  const numRespect = typeof current.respectPoints === 'number' ? current.respectPoints : STARTING_RESPECT;
   const numExecutions = typeof current.executions === 'number' ? current.executions : 0;
 
-  // Execute: no honor gain (cold, decisive).
-  const updatedRespect = isInfinite ? '∞' : numRespect;
+  const updatedRespect = isInfinite ? '∞' : numRespect + RESPECT_FOR.execute;
   const rank = getHonorRank(updatedRespect);
 
   const updated: RespectProfile = {
@@ -134,17 +140,19 @@ export function recordMercy(customProfile?: RespectProfile): RespectProfile {
   const current = customProfile || getRespectProfile();
   const isInfinite = current.isImmortal || current.respectPoints === '∞' || current.elo === '∞';
 
-  const numRespect = typeof current.respectPoints === 'number' ? current.respectPoints : 100;
+  const numRespect = typeof current.respectPoints === 'number' ? current.respectPoints : STARTING_RESPECT;
   const numMercies = typeof current.merciesGranted === 'number' ? current.merciesGranted : 0;
 
-  // Spare: honorific gain only.
-  const updatedRespect = isInfinite ? '∞' : numRespect + 12;
+  const updatedRespect = isInfinite ? '∞' : numRespect + RESPECT_FOR.spare;
   const rank = getHonorRank(updatedRespect);
 
   const updated: RespectProfile = {
     ...current,
     respectPoints: updatedRespect,
     merciesGranted: isInfinite ? '∞' : numMercies + 1,
+    // Spare ends the game as a win too.
+    gamesPlayed: typeof current.gamesPlayed === 'number' ? current.gamesPlayed + 1 : 1,
+    wins: typeof current.wins === 'number' ? current.wins + 1 : 1,
     honorRank: isInfinite ? 'IMMORTAL' : rank.title,
     rankBadge: isInfinite ? '☀️' : rank.badge
   };

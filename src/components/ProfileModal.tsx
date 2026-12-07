@@ -193,7 +193,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, onO
   if (!isOpen) return null;
 
   const currentRespect = profile?.respectPoints ?? 100;
-  const currentElo = profile?.elo ?? 1200;
+  const currentElo = profile?.elo ?? 800;
   const currentRank = getHonorRank(currentRespect);
 
   const badgeNumber = profile?.badgeNumber ?? (isOwner || isDeveloper ? 0 : 10);
