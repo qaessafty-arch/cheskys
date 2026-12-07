@@ -1,0 +1,23 @@
+# Render Blueprint for the Cheskys game server (Express + Socket.IO, serves the built web app).
+# Secrets are generated or entered in the Render dashboard, never stored in this file.
+services:
+  - type: web
+    name: cheskys
+    runtime: node
+    plan: starter            # always-on; the free plan sleeps and drops live games
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: RECONNECT_SECRET
+        generateValue: true
+      - key: MCP_TOKEN
+        generateValue: true
+      - key: GEMINI_API_KEY
+        sync: false          # optional; entered in the dashboard
