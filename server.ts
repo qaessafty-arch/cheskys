@@ -12,6 +12,8 @@ import fsSync from 'fs';
 import Redis from 'ioredis-mock';
 import { initializeApp, getApps, getApp } from 'firebase/app';
 import { getFirestore, collection, getDocs, doc, getDoc, setLogLevel } from 'firebase/firestore';
+import { initializeApp as initAdminApp, getApps as getAdminApps, cert as adminCert } from 'firebase-admin/app';
+import { getFirestore as getAdminFirestore, type Firestore as AdminFirestore } from 'firebase-admin/firestore';
 
 // Silence expected gRPC idle stream disconnect warnings
 try {
@@ -25,12 +27,25 @@ const fbApp = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
 const db = getFirestore(fbApp, firebaseConfig.firestoreDatabaseId);
 const redis = new Redis();
 
+// The leaderboard reads every profile and friend list. Firestore rules refuse those reads to
+// anonymous clients, so the server reads through the Admin SDK with a service account kept in
+// the host's secrets (FIREBASE_SERVICE_ACCOUNT_JSON). The response is still a fixed field list.
+let adminFirestore: AdminFirestore | null = null;
+function leaderboardDb(): AdminFirestore {
+  if (adminFirestore) return adminFirestore;
+  const raw = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
+  if (!raw) throw Object.assign(new Error('Leaderboard unavailable: FIREBASE_SERVICE_ACCOUNT_JSON is not set on the server.'), { status: 503 });
+  const app = getAdminApps().length > 0 ? getAdminApps()[0] : initAdminApp({ credential: adminCert(JSON.parse(raw)) });
+  adminFirestore = getAdminFirestore(app, firebaseConfig.firestoreDatabaseId);
+  return adminFirestore;
+}
+
 async function getCachedLeaderboard(mode: string, period: string = 'all', userIdForFriends?: string) {
   const cacheKey = `leaderboard:${mode}:${period}:${userIdForFriends || 'global'}`;
   const cached = await redis.get(cacheKey);
   if (cached) return JSON.parse(cached);
 
-  const usersSnap = await getDocs(collection(db, 'users'));
+  const usersSnap = await leaderboardDb().collection('users').get();
   const allUsers = usersSnap.docs.map(d => ({ id: d.id, ...d.data() } as any));
 
   const eloField = mode === 'blitz' ? 'elo' : `elo${mode.charAt(0).toUpperCase() + mode.slice(1)}`;
@@ -39,7 +54,7 @@ async function getCachedLeaderboard(mode: string, period: string = 'all', userId
   let friendUids: Set<string> | null = null;
   if (userIdForFriends) {
     try {
-      const friendsSnap = await getDocs(collection(db, `users/${userIdForFriends}/friends`));
+      const friendsSnap = await leaderboardDb().collection(`users/${userIdForFriends}/friends`).get();
       friendUids = new Set(friendsSnap.docs.map(d => d.id));
     } catch (e) {
       console.warn('Failed to fetch friends list for leaderboard:', e);
@@ -432,7 +447,8 @@ import { fairPlay, isFairPlayReviewer } from './server/security/fairPlayService'
 // Firestore refuses unauthenticated leaderboard reads by design; that is a 403, not a server fault.
 function sendLeaderboardError(res: express.Response, e: any) {
   const denied = e?.code === 'permission-denied' || /insufficient permissions/i.test(e?.message || '');
-  res.status(denied ? 403 : 500).json({ error: denied ? 'Sign in to see the leaderboard.' : (e?.message || 'Leaderboard unavailable') });
+  const status = denied ? 403 : (e?.status === 503 ? 503 : 500);
+  res.status(status).json({ error: denied ? 'Sign in to see the leaderboard.' : (e?.message || 'Leaderboard unavailable') });
 }
 
 app.get('/api/leaderboard', async (req, res) => {
