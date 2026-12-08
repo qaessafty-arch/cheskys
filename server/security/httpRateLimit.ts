@@ -1,4 +1,5 @@
 import type express from 'express';
+import { clientIpHeader, forwardedClientIp } from './gameServerAccess';
 
 /**
  * Fixed-window per-client rate limiting for the HTTP API.
@@ -25,8 +26,14 @@ export const rateLimitStores: Record<RateLimitCategory, Map<string, RateLimitBuc
   aiAccount: new Map(),
 };
 
-export function clientKey(req: express.Request): string {
-  return req.ip || req.socket?.remoteAddress || 'unknown';
+const forwardedHeader = clientIpHeader();
+
+/**
+ * The player's address. Behind Vercel's rewrite the connection comes from Vercel,
+ * so the address Vercel forwards is used (see gameServerAccess.clientIpHeader).
+ */
+export function clientKey(req: express.Request, headerName: string | null = forwardedHeader): string {
+  return forwardedClientIp(req.headers, headerName) || req.ip || req.socket?.remoteAddress || 'unknown';
 }
 
 export function createRateLimiter(

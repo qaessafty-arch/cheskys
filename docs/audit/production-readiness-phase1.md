@@ -125,3 +125,30 @@ Fixes that do not need a decision and can go ahead within the current architectu
 - H1, H3 and H4: use `matchRules` for clocks and timeouts, and write moves in a transaction that checks the previous position;
 - a Firestore presence heartbeat for H2;
 - M1 to M5, M7 and L1.
+
+## 6. Update: connecting cheskys.online to the game server
+
+You chose to keep Vercel for the site and connect it to the server on Render (option A, first half). The connection is built in this pull request and is **not live until it is merged and both sides are deployed**.
+
+How it works:
+- `vercel.json` forwards `/api/*` to `https://cheskys.onrender.com/api/*`. The browser still talks to cheskys.online, so the sign-in cookie stays on the site's own domain.
+- The live connection (Socket.IO) goes straight from the browser to `cheskys.onrender.com`, because Vercel cannot forward it. Only the site's own addresses may open it (`ALLOWED_ORIGINS` overrides the list). A signed-in player proves who they are with their Firebase sign-in token, which the server checks with Firebase. Guests connect as before.
+- Behind Vercel every request comes from Vercel's network, so the server reads the player's real address from Vercel's `x-vercel-forwarded-for` header for its rate limits. Trade-off: someone calling `cheskys.onrender.com` directly can set that header themselves and dodge the per-address limits. The limits it affects guard cheap checks, sign-in (which still needs a valid Firebase token) and the AI coach (which also has a per-account daily cap). `CLIENT_IP_HEADER=none` turns it off.
+
+Problems found while testing it with two separate browsers (Verified):
+
+**N1 (HIGH, fixed here). "Create Room" in the lobby never saved the room.** The room was written with an empty (`undefined`) value for the colour the host was not playing. Firestore refuses that, and `safeSetDoc` hides the error, so the friend got "room not found". Once `/api` works, the join code falls back to the server and builds a game with a placeholder "Host" player, which made the real host a spectator in their own game (N4). Fixed by writing only the host's own seat.
+
+**N2 (HIGH, fixed here). The server never treated browser-started games as live.** It copied the browser's status word `in_progress`, which is not one of its own. So disconnect notices, the abandon and abort timers and the server clock never ran for any real online game. Now such a game starts as `starting` (or `active` mid-game), and the first move starts the clock.
+
+**N3 (fixed here).** The game screen copied the server's status into its own state, so after N2 the board froze on "Match STARTING". The match document now owns the status; the server's word only fills a missing status, translated.
+
+**N4 (MEDIUM, not fixed).** When the joiner cannot find a room in Firestore but the server knows it, the join code writes a game with a made-up "Host" player (`host_server`). With N1 fixed this only happens if the host's own save failed, but the result is always a broken game. Better to show "room not found".
+
+**N5 (HIGH, not fixed, needs Phase 2).** In the Firestore emulator with this repository's rules, profile writes to `users/{uid}` are refused with "maximum of 1000 expressions to evaluate has been reached" (rules lines 545 and 549). Whether live players are affected depends on which rules are live (H5).
+
+Effect on the earlier findings: H1 improves (clocks now count down during online games, driven by the server), and H2 is fixed while the server is reachable. Losing on time is still not recorded in the match document.
+
+Tested locally (two separate Chromium processes, two Firebase accounts on the emulators, the production server build, a proxy playing Vercel's part):
+- 29 checks on the connection: sign-in through the proxy, cookie on the site, socket to the server, moves relayed both ways, impersonation refused, other websites refused, forged and missing tokens refused, guests allowed, separate rate limits per player, disconnect notice.
+- 13 checks through the real lobby UI: create room, join by code, both players seated correctly, moves both ways, clocks running, no page errors.

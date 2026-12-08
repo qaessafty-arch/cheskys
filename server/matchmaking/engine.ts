@@ -31,6 +31,13 @@ import { fairPlay } from '../security/fairPlayService.js';
  *  handling. */
 const LIVE_STATUSES: MatchStatus[] = ['active', 'starting', 'waiting'];
 
+const START_PLACEMENT = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w';
+
+/** Server status for a game rebuilt from a browser's record (see bootstrapMatch). */
+export function bootstrapStatus(fen: string): MatchStatus {
+  return fen.startsWith(START_PLACEMENT) ? 'starting' : 'active';
+}
+
 export class MatchmakingEngine {
   private io: Server;
   /** The identity a connection acts as (see the handshake middleware). */
@@ -1268,7 +1275,11 @@ export class MatchmakingEngine {
       pool: 'custom',
       rated: false,
       timeControl: tc,
-      status: (sessionData?.status === 'in_progress' || sessionData?.status === 'active') ? sessionData.status : 'in_progress',
+      // The browser's record says 'in_progress', which is not a server status: copying it
+      // left every such game outside LIVE_STATUSES, so disconnects, abandonment and the
+      // server clock never ran. At the opening position the game is 'starting' (the first
+      // move makes it 'active' and starts the clock); from a later position it is 'active'.
+      status: bootstrapStatus(chessInstance.fen()),
       createdAt: Date.now(),
       lastMoveAt: Date.now(),
       whiteSecondsRemaining:

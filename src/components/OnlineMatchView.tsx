@@ -36,6 +36,7 @@ import { VoiceMoveDictator } from './VoiceMoveDictator';
 import { LiveHypeMeter } from './LiveHypeMeter';
 import { soundManager } from '../utils/audio';
 import { socketService } from '../utils/socket';
+import { sessionStatusFromServer } from '../utils/serverMatchStatus';
 import { getLocalPlayerUid } from '../utils/identity';
 import { resolveSeat } from '../utils/seat';
 import {
@@ -456,7 +457,7 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
           fen: data.fen,
           pgn: prev?.pgn || '',
           turn: data.turn,
-          status: data.status,
+          status: sessionStatusFromServer(data.status, prev?.status),
           winner: prev?.winner || null,
           timeControl: prev?.timeControl || { name: 'Rapid', initialSeconds: data.whiteSecondsRemaining, incrementSeconds: 0 },
           whiteSecondsRemaining: data.whiteSecondsRemaining,
@@ -534,7 +535,7 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
             fen: data.fen,
             pgn: data.pgn || prev.pgn,
             turn: data.turn || updatedGame.turn(),
-            status: data.status || prev.status,
+            status: sessionStatusFromServer(data.status, prev.status),
             whiteSecondsRemaining: data.whiteSecondsRemaining ?? prev.whiteSecondsRemaining,
             blackSecondsRemaining: data.blackSecondsRemaining ?? prev.blackSecondsRemaining,
           };
