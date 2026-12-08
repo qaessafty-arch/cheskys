@@ -255,7 +255,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             <button
               id="landing-play-now-btn"
               onClick={() => onOpenMultiplayer()}
-              className="relative group px-8 py-4 rounded-2xl bg-gradient-to-r from-[var(--primary-accent)] to-[var(--secondary-accent)] text-white font-black text-lg shadow-[0_0_40px_rgba(108,99,255,0.45)] hover:shadow-[0_0_60px_rgba(255,107,107,0.6)] hover:scale-105 active:scale-95 transition-all flex items-center gap-3 overflow-hidden"
+              className="relative group px-8 py-4 rounded-2xl bg-gradient-to-r from-[var(--primary-accent)] to-[var(--secondary-accent)] text-white font-black text-lg shadow-[0_0_40px_rgba(40,120,219,0.45)] hover:shadow-[0_0_60px_rgba(255,107,107,0.6)] hover:scale-105 active:scale-95 transition-all flex items-center gap-3 overflow-hidden"
             >
               <span className="absolute inset-0 w-full h-full bg-white/20 transform -skew-x-12 -translate-x-full group-hover:translate-x-full transition-transform duration-1000" />
               <Play className="w-5 h-5 fill-current" />

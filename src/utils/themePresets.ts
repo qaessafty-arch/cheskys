@@ -183,27 +183,27 @@ export const PRESET_THEMES: UITheme[] = [
   {
     id: 'one-piece',
     name: '🏴‍☠️ Corsair Seas',
-    description: 'Sun-warmed deck wood (#d4a359), deep ocean navy (#0b1d3a) and violet storm lightning (#a855f7)',
+    description: 'Sun-warmed deck wood (#d4a359), deep ocean navy (#0b1d3a) and sea-glass teal (#5CC8C0)',
     category: 'vibrant',
     colors: {
       primary: '#d4a359', // Deck wood (the accent; navy is the page, so it cannot be)
       primaryHover: '#e2b877',
-      secondary: '#C186F9', // Storm violet
-      accentGlow: 'rgba(168, 85, 247, 0.40)', // Storm violet glow
+      secondary: '#5CC8C0', // Sea-glass teal
+      accentGlow: 'rgba(92, 200, 192, 0.35)', // Sea-glass glow
       appBg: '#050c18', // Deepest Navy
-      mesh1: 'rgba(168, 85, 247, 0.22)', // Storm ambient
+      mesh1: 'rgba(92, 200, 192, 0.18)', // Sea ambient
       mesh2: 'rgba(239, 68, 68, 0.18)', // Flame ambient
       mesh3: 'rgba(212, 163, 89, 0.15)', // Wood ambient
       cardBg: 'rgba(212, 163, 89, 0.05)',
-      cardBorder: 'rgba(168, 85, 247, 0.28)',
+      cardBorder: 'rgba(212, 163, 89, 0.28)',
       cardHoverBg: 'rgba(212, 163, 89, 0.12)',
-      cardHoverBorder: 'rgba(168, 85, 247, 0.55)',
+      cardHoverBorder: 'rgba(212, 163, 89, 0.55)',
       panelBg: 'rgba(5, 12, 24, 0.92)',
       textMain: '#FDFCF7',
       textMuted: '#DAC4A0',
       boardLight: '#d4a359',
       boardDark: '#0b1d3a',
-      boardBorder: '#a855f7'
+      boardBorder: '#9C7A45'
     }
   },
   {
@@ -287,17 +287,17 @@ export const PRESET_THEMES: UITheme[] = [
   {
     id: 'midnight-cyber',
     name: 'Midnight Cyber',
-    description: 'Electric azure & violet accents over a deep obsidian frosted canvas',
+    description: 'Electric azure & cyan accents over a deep obsidian frosted canvas',
     category: 'vibrant',
     colors: {
       primary: '#71A4F8',
       primaryHover: '#2563eb',
-      secondary: '#C38BFA',
+      secondary: '#5EE0D0',
       accentGlow: 'rgba(59, 130, 246, 0.35)',
       appBg: '#0a0a0c',
       mesh1: 'rgba(59, 130, 246, 0.22)',
-      mesh2: 'rgba(139, 92, 246, 0.20)',
-      mesh3: 'rgba(236, 72, 153, 0.15)',
+      mesh2: 'rgba(45, 212, 191, 0.16)',
+      mesh3: 'rgba(14, 165, 233, 0.12)',
       cardBg: 'rgba(255, 255, 255, 0.06)',
       cardBorder: 'rgba(255, 255, 255, 0.12)',
       cardHoverBg: 'rgba(255, 255, 255, 0.10)',
@@ -364,28 +364,28 @@ export const PRESET_THEMES: UITheme[] = [
   },
   {
     id: 'royal-amethyst',
-    name: 'Royal Amethyst',
-    description: 'Cosmic purple, luminous magenta, and twilight mystic dark glass',
+    name: 'Royal Garnet',
+    description: 'Deep garnet red, old gold and warm candle-lit dark glass',
     category: 'vibrant',
     colors: {
-      primary: '#C186F9',
-      primaryHover: '#9333ea',
-      secondary: '#F17BB5',
-      accentGlow: 'rgba(168, 85, 247, 0.35)',
-      appBg: '#0e0b1a',
-      mesh1: 'rgba(168, 85, 247, 0.22)',
-      mesh2: 'rgba(236, 72, 153, 0.18)',
-      mesh3: 'rgba(126, 34, 206, 0.18)',
-      cardBg: 'rgba(168, 85, 247, 0.06)',
-      cardBorder: 'rgba(192, 132, 252, 0.18)',
-      cardHoverBg: 'rgba(168, 85, 247, 0.12)',
-      cardHoverBorder: 'rgba(236, 72, 153, 0.4)',
-      panelBg: 'rgba(20, 14, 38, 0.8)',
-      textMain: '#faf5ff',
-      textMuted: '#C9C4D0',
-      boardLight: '#f3e8ff',
-      boardDark: '#7e22ce',
-      boardBorder: '#581c87'
+      primary: '#E8B65C',
+      primaryHover: '#F2C877',
+      secondary: '#F08A8A',
+      accentGlow: 'rgba(232, 182, 92, 0.32)',
+      appBg: '#120a0b',
+      mesh1: 'rgba(155, 35, 53, 0.22)',
+      mesh2: 'rgba(232, 182, 92, 0.12)',
+      mesh3: 'rgba(110, 22, 34, 0.18)',
+      cardBg: 'rgba(155, 35, 53, 0.07)',
+      cardBorder: 'rgba(232, 182, 92, 0.18)',
+      cardHoverBg: 'rgba(155, 35, 53, 0.13)',
+      cardHoverBorder: 'rgba(232, 182, 92, 0.4)',
+      panelBg: 'rgba(28, 14, 16, 0.82)',
+      textMain: '#fdf6ee',
+      textMuted: '#D3C6BE',
+      boardLight: '#F1E4CF',
+      boardDark: '#8C2F39',
+      boardBorder: '#5A1E24'
     }
   },
   {
@@ -494,28 +494,28 @@ export const PRESET_THEMES: UITheme[] = [
   },
   {
     id: 'midnight-indigo',
-    name: '🌌 Midnight Indigo',
-    description: 'Deep cosmic obsidian with glowing electric violet and cyber cyan neon accents',
+    name: '🌌 Midnight Neon',
+    description: 'Deep obsidian with glowing sky-blue and neon green accents',
     category: 'dark',
     colors: {
-      primary: '#9C96FF',
-      primaryHover: '#584ee8',
+      primary: '#6CC6FF',
+      primaryHover: '#93D5FF',
       secondary: '#00E676',
-      accentGlow: 'rgba(108, 99, 255, 0.40)',
-      appBg: '#090a16',
-      mesh1: 'rgba(108, 99, 255, 0.25)',
+      accentGlow: 'rgba(56, 189, 248, 0.38)',
+      appBg: '#070c14',
+      mesh1: 'rgba(56, 189, 248, 0.20)',
       mesh2: 'rgba(0, 230, 118, 0.18)',
       mesh3: 'rgba(78, 205, 196, 0.16)',
       cardBg: 'rgba(255, 255, 255, 0.05)',
-      cardBorder: 'rgba(108, 99, 255, 0.22)',
-      cardHoverBg: 'rgba(108, 99, 255, 0.12)',
-      cardHoverBorder: 'rgba(108, 99, 255, 0.50)',
-      panelBg: 'rgba(10, 12, 26, 0.88)',
+      cardBorder: 'rgba(56, 189, 248, 0.22)',
+      cardHoverBg: 'rgba(56, 189, 248, 0.10)',
+      cardHoverBorder: 'rgba(56, 189, 248, 0.50)',
+      panelBg: 'rgba(8, 14, 24, 0.88)',
       textMain: '#f8fafc',
       textMuted: '#C6C7CA',
       boardLight: '#d1d5db',
       boardDark: '#1f2937',
-      boardBorder: '#6C63FF'
+      boardBorder: '#2B6CB0'
     }
   },
   {
@@ -526,11 +526,11 @@ export const PRESET_THEMES: UITheme[] = [
     colors: {
       primary: '#4ECDC4',
       primaryHover: '#3bb7ae',
-      secondary: '#AE95FA',
+      secondary: '#A3E36B',
       accentGlow: 'rgba(78, 205, 196, 0.45)',
       appBg: '#041118',
       mesh1: 'rgba(78, 205, 196, 0.28)',
-      mesh2: 'rgba(167, 139, 250, 0.22)',
+      mesh2: 'rgba(163, 227, 107, 0.16)',
       mesh3: 'rgba(16, 185, 129, 0.20)',
       cardBg: 'rgba(78, 205, 196, 0.06)',
       cardBorder: 'rgba(78, 205, 196, 0.24)',

@@ -4,9 +4,9 @@ export const ONE_PIECE_THEME_CONSTANTS = {
     dark: 'bg-[#0b1d3a]',
     lightText: 'text-[#0b1d3a]',
     darkText: 'text-[#d4a359]',
-    border: 'border-[#a855f7]',
-    glow: 'shadow-[0_0_40px_rgba(168,85,247,0.5)]',
-    highlight: 'rgba(168, 85, 247, 0.5)'
+    border: 'border-[#9C7A45]',
+    glow: 'shadow-[0_0_40px_rgba(92,200,192,0.35)]',
+    highlight: 'rgba(92, 200, 192, 0.5)'
   },
   colors: {
     heroPrimary: '#ef4444',
