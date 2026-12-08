@@ -197,11 +197,22 @@ export const listenToInGameMessages = (
   }
 };
 
+// The chat box reports typing on every keystroke; each write is also a read for everyone
+// watching the game. Write only when the state changes, and while typing refresh it every
+// 3 s (the listener ignores a "typing" older than 5 s).
+const TYPING_REFRESH_MS = 3000;
+const lastTypingWrite = new Map<string, { isTyping: boolean; at: number }>();
+
 export const setInGameTypingStatus = async (
   gameId: string,
   uid: string,
   isTyping: boolean
 ) => {
+  const key = `${gameId}/${uid}`;
+  const last = lastTypingWrite.get(key);
+  const now = Date.now();
+  if (last && last.isTyping === isTyping && (!isTyping || now - last.at < TYPING_REFRESH_MS)) return;
+  lastTypingWrite.set(key, { isTyping, at: now });
   try {
     const typingDocRef = doc(db, `online_matches/${gameId}/typing`, uid);
     await safeSetDoc(typingDocRef, {
