@@ -12,9 +12,24 @@ export const contactRef = (uid: string) => doc(db, 'users', uid, 'private', 'con
  * Keeps the signed-in player's email in their private contact document, and removes an email
  * that an older version of the app wrote onto the public profile.
  */
+// The contact is saved on every sign-in; this device remembers a fingerprint of what it last
+// saved (not the email itself) so an unchanged email is not written again on each visit.
+const SYNCED_KEY = 'cheskys_contact_synced';
+function fingerprint(uid: string, email: string): string {
+  let h = 5381;
+  for (const c of `${uid}|${email.toLowerCase()}`) h = ((h << 5) + h + c.charCodeAt(0)) | 0;
+  return `${uid}:${(h >>> 0).toString(36)}`;
+}
+
 export async function syncPrivateContact(uid: string, email: string | null | undefined, publicProfile?: Record<string, unknown>): Promise<void> {
   if (email) {
-    await setDoc(contactRef(uid), { email, updatedAt: serverTimestamp() }, { merge: true });
+    const mark = fingerprint(uid, email);
+    let saved: string | null = null;
+    try { saved = localStorage.getItem(SYNCED_KEY); } catch { /* storage blocked */ }
+    if (saved !== mark) {
+      await setDoc(contactRef(uid), { email, updatedAt: serverTimestamp() }, { merge: true });
+      try { localStorage.setItem(SYNCED_KEY, mark); } catch { /* storage blocked */ }
+    }
   }
   if (publicProfile && 'email' in publicProfile) {
     await updateDoc(doc(db, 'users', uid), { email: deleteField() });
