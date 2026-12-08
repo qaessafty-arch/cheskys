@@ -32,6 +32,7 @@ import { useAuth } from '../context/AuthContext';
 import { ChessBoard } from './ChessBoard';
 import { CapturedPieces } from './CapturedPieces';
 import { ChessClock } from './ChessClock';
+import { MoveStepper } from './MoveStepper';
 import { VoiceMoveDictator } from './VoiceMoveDictator';
 import { LiveHypeMeter } from './LiveHypeMeter';
 import { soundManager } from '../utils/audio';
@@ -192,6 +193,9 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
 
   const [moveHistory, setMoveHistory] = useState<string[]>([]);
   const [moveIndex, setMoveIndex] = useState(0);
+  // Looking back at an earlier position (moves played; null = live). View-only:
+  // the game, its clock and the opponent carry on meanwhile.
+  const [reviewPly, setReviewPly] = useState<number | null>(null);
 
   const myUid = profile?.uid || user?.uid || getLocalPlayerUid();
   // The latest match document, sent with every socket join.
@@ -232,6 +236,26 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
     updateRespectMetrics(resultMetrics(score, outcome));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session?.status, session?.winner, session?.reason, matchId, user?.uid, isGameOver]);
+  const liveHistory = useMemo(() => game.history({ verbose: true }), [game]);
+  const isReviewing = reviewPly !== null && reviewPly < liveHistory.length;
+  const reviewGame = useMemo(() => {
+    if (!isReviewing || reviewPly === null) return null;
+    let g: Chess;
+    try { g = new Chess(game.getHeaders().FEN || undefined); } catch { g = new Chess(); }
+    for (const m of liveHistory.slice(0, reviewPly)) {
+      try { g.move({ from: m.from, to: m.to, promotion: m.promotion }); } catch { break; }
+    }
+    return g;
+  }, [isReviewing, reviewPly, game, liveHistory]);
+  const reviewLastMove = isReviewing && reviewPly && liveHistory[reviewPly - 1]
+    ? { from: liveHistory[reviewPly - 1].from, to: liveHistory[reviewPly - 1].to }
+    : null;
+  const shownPly = isReviewing && reviewPly !== null ? reviewPly : liveHistory.length;
+  const showPly = (ply: number) => setReviewPly(ply >= liveHistory.length ? null : Math.max(0, ply));
+  // A new game (rematch, rejoin) starts live again instead of reopening an old view.
+  useEffect(() => {
+    if (reviewPly !== null && reviewPly >= liveHistory.length) setReviewPly(null);
+  }, [reviewPly, liveHistory.length]);
   const isGameLive = Boolean(
     session &&
       (session.status === 'in_progress' ||
@@ -396,11 +420,21 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
         console.error('Error syncing FEN from session:', err);
       }
 
+      // The stored times are as of the last move. The side to move has been
+      // thinking since then, so take that time off; otherwise every update to the
+      // match (chat, a draw offer, a reload) would put that side's clock back.
+      const liveNow = newSession.status === 'active' || newSession.status === 'in_progress';
+      const hasMoves = (newSession.moves && newSession.moves.length > 0) || !!newSession.pgn?.trim();
+      const sinceMove = liveNow && hasMoves && newSession.lastMoveTimestamp
+        ? Math.max(0, (Date.now() - newSession.lastMoveTimestamp) / 1000)
+        : 0;
       if (newSession.whiteSecondsRemaining !== undefined) {
-        setWhiteTime(newSession.whiteSecondsRemaining);
+        const w = newSession.whiteSecondsRemaining - (newSession.turn === 'w' ? sinceMove : 0);
+        setWhiteTime(Math.max(0, w));
       }
       if (newSession.blackSecondsRemaining !== undefined) {
-        setBlackTime(newSession.blackSecondsRemaining);
+        const b = newSession.blackSecondsRemaining - (newSession.turn === 'b' ? sinceMove : 0);
+        setBlackTime(Math.max(0, b));
       }
       if (isGameLive && (!newSession.moves || newSession.moves.length === 0) && (!newSession.pgn || newSession.pgn.trim() === '')) {
         setLastMove(null);
@@ -547,10 +581,13 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
 
     const onClockSync = (data: any) => {
       if (!data) return;
-      const w = data.white ?? data.whiteTime;
-      const b = data.black ?? data.blackTime;
-      if (typeof w === 'number') setWhiteTime(Math.round(w));
-      if (typeof b === 'number') setBlackTime(Math.round(b));
+      // The server's clock is the authority. Keep its precision (rounding made the
+      // clock jump by up to half a second), and skip tiny differences so the
+      // pulse twice a second does not re-render the game for nothing.
+      const w = typeof data.whiteMs === 'number' ? data.whiteMs / 1000 : (data.white ?? data.whiteTime);
+      const b = typeof data.blackMs === 'number' ? data.blackMs / 1000 : (data.black ?? data.blackTime);
+      if (typeof w === 'number') setWhiteTime(prev => (Math.abs(prev - w) < 0.25 ? prev : Math.max(0, w)));
+      if (typeof b === 'number') setBlackTime(prev => (Math.abs(prev - b) < 0.25 ? prev : Math.max(0, b)));
     };
 
     const onGameOver = (data: { reason: string, winner: string, result?: string, ratingChanges?: { whiteDelta: number; blackDelta: number; newWhiteRating: number; newBlackRating: number } | null }) => {
@@ -817,10 +854,17 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
     if (!isSpectator && isDisconnectedBeforeFirstMove) return;
     if (!isSpectator && (!session?.moves || session.moves.length === 0)) return;
 
+    // Take off the real time that passed, not one second per tick: phones slow
+    // timers down in the background and a tick can come late, which made the
+    // clock run slow and then jump when the server corrected it.
+    let last = performance.now();
     const interval = setInterval(() => {
-      if (session?.turn === 'w') setWhiteTime(prev => Math.max(0, prev - 1));
-      else setBlackTime(prev => Math.max(0, prev - 1));
-    }, 1000);
+      const now = performance.now();
+      const spent = (now - last) / 1000;
+      last = now;
+      if (session?.turn === 'w') setWhiteTime(prev => Math.max(0, prev - spent));
+      else setBlackTime(prev => Math.max(0, prev - spent));
+    }, 500);
     return () => clearInterval(interval);
   }, [isGameLive, session?.turn, isOpponentPresent, socketStatus, isSpectator]);
 
@@ -1520,7 +1564,7 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
               </AnimatePresence>
 
               <ChessBoard
-                game={game}
+                game={reviewGame ?? game}
                 isFlipped={manualFlipped !== null ? manualFlipped : !isWhitePlayer}
                 boardTheme={settings.boardTheme}
                 pieceTheme={settings.pieceTheme}
@@ -1529,15 +1573,21 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
                 showCoordinates={settings.showCoordinates}
                 highlightLastMove={settings.highlightLastMove}
                 showLegalMoves={settings.showLegalMoves}
-                lastMove={lastMove}
+                lastMove={isReviewing ? reviewLastMove : lastMove}
                 onMove={handleMakeMove}
-                disabled={isSpectator || !isMyTurn || !isGameLive}
+                disabled={isSpectator || !isMyTurn || !isGameLive || isReviewing}
                 evalScore={evalScore}
                 showWeather={showWeather}
                 showTerritory={showTerritory}
                 is3dPerspective={is3dPerspective}
                 showGameOverOverlay={false}
               />
+
+              {liveHistory.length > 0 && (
+                <div className="mt-2.5">
+                  <MoveStepper ply={shownPly} total={liveHistory.length} onChange={showPly} keyboard={activeTab !== 'chat'} />
+                </div>
+              )}
 
               <div className="mt-2.5 px-4 py-2 rounded-2xl bg-black/80 backdrop-blur-md border border-[#F5C453]/30 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs">
                 <div className="flex items-center gap-2 min-w-0">
@@ -1750,11 +1800,11 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
                         {Array.from({ length: Math.ceil(moveHistory.length / 2) }).map((_, i) => (
                           <div key={i} className="grid grid-cols-6 items-center gap-2 py-1 border-b border-white/5 last:border-0 font-mono">
                             <span className="col-span-1 text-[10px] text-white/30 font-black">{i + 1}.</span>
-                            <span className={`col-span-2 text-xs font-bold cursor-pointer hover:text-[#F5C453] transition-colors ${moveIndex === i * 2 + 1 ? 'text-[#F5C453]' : 'text-white/80'}`}>
+                            <span role="button" tabIndex={0} onClick={() => showPly(i * 2 + 1)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); showPly(i * 2 + 1); } }} className={`col-span-2 text-xs font-bold cursor-pointer hover:text-[#F5C453] transition-colors ${shownPly === i * 2 + 1 ? 'text-[#F5C453]' : 'text-white/80'}`}>
                               {moveHistory[i * 2]}
                             </span>
                             {moveHistory[i * 2 + 1] && (
-                              <span className={`col-span-3 text-xs font-bold cursor-pointer hover:text-[#F5C453] transition-colors ${moveIndex === i * 2 + 2 ? 'text-[#F5C453]' : 'text-white/80'}`}>
+                              <span role="button" tabIndex={0} onClick={() => showPly(i * 2 + 2)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); showPly(i * 2 + 2); } }} className={`col-span-3 text-xs font-bold cursor-pointer hover:text-[#F5C453] transition-colors ${shownPly === i * 2 + 2 ? 'text-[#F5C453]' : 'text-white/80'}`}>
                                 {moveHistory[i * 2 + 1]}
                               </span>
                             )}

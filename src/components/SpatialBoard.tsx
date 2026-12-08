@@ -34,6 +34,7 @@ import { AdaptiveQuality, PROFILES, QualityLevel, QualitySetting, QUALITY_LEVELS
 import { SpatialFxPlayer } from '../fx/spatialFx';
 import { chessEvents } from '../fx/manager';
 import { BoardFxLayer } from '../fx/BoardFxLayer';
+import { pieceLook3D } from './spatial/pieceLooks';
 
 interface SpatialBoardProps {
   game: Chess;
@@ -805,6 +806,24 @@ export const SpatialBoard: React.FC<SpatialBoardProps> = ({
       if (refs.board === build) refs.board = null;
     };
   }, [look, ready]);
+
+  // The pieces take the colour and finish of the piece style chosen in Settings
+  const pieceTheme = settings.pieceTheme;
+  useEffect(() => {
+    const refs = sceneRef.current;
+    if (!refs) return;
+    const look = pieceLook3D(pieceTheme);
+    (['w', 'b'] as const).forEach(side => {
+      const m = refs.materials[side] as THREE.MeshPhysicalMaterial;
+      const f = look[side];
+      m.color.set(f.color);
+      m.roughness = f.roughness;
+      m.metalness = f.metalness;
+      m.clearcoat = f.clearcoat;
+      m.needsUpdate = true;
+    });
+    refs.invalidate();
+  }, [pieceTheme, ready]);
 
   // The room around the table, in the chosen light
   useEffect(() => {
