@@ -7,8 +7,9 @@ import {
   where,
   limit,
   onSnapshot,
-  serverTimestamp, deleteField
+  serverTimestamp, deleteField, runTransaction
 } from 'firebase/firestore';
+import { isSamePosition } from '../utils/matchPosition';
 import {
   db,
   handleFirestoreError,
@@ -467,6 +468,17 @@ export const acceptOnlineMatchChallenge = async (matchId: string): Promise<boole
   return true;
 };
 
+/** What became of a move sent to the match document. */
+export type MoveWriteResult =
+  | { written: true }
+  | { written: false; fen?: string; pgn?: string; turn?: 'w' | 'b' };
+
+/**
+ * Writes a move to the match document. With `expectedFen` (the position the move was made
+ * from) the write happens only if the stored game is still that position. A board that fell
+ * behind (a stale cache after a reconnect, a phone that slept) must not overwrite moves it
+ * has not seen; the caller gets the stored position back instead and shows that.
+ */
 export const sendOnlineMove = async (
   matchId: string,
   newFen: string,
@@ -478,10 +490,11 @@ export const sendOnlineMove = async (
   blackSeconds: number,
   status: 'in_progress' | 'checkmate' | 'awaiting_fate' | 'draw' = 'in_progress',
   winner: 'w' | 'b' | 'draw' | null = null,
-  reason?: string
-): Promise<boolean> => {
+  reason?: string,
+  expectedFen?: string
+): Promise<MoveWriteResult> => {
   const matchDocRef = doc(db, 'online_matches', matchId);
-  await safeUpdateDoc(matchDocRef, {
+  const update = {
     // After checkmate the winner has FATE_SECONDS to choose; then either player may finish it as Execute.
     ...(status === 'awaiting_fate' ? { fateDeadline: Date.now() + FATE_SECONDS * 1000 } : {}),
     fen: newFen,
@@ -497,8 +510,21 @@ export const sendOnlineMove = async (
     reason: reason || null,
     drawOfferFrom: null,
     updatedAt: new Date().toISOString()
+  };
+  if (expectedFen === undefined) {
+    await safeUpdateDoc(matchDocRef, update);
+    return { written: true };
+  }
+  const expected = expectedFen;
+  return runTransaction(db, async (tx): Promise<MoveWriteResult> => {
+    const snap = await tx.get(matchDocRef);
+    const stored = snap.data() as { fen?: string; pgn?: string; turn?: 'w' | 'b' } | undefined;
+    if (!isSamePosition(stored?.fen, expected)) {
+      return { written: false, fen: stored?.fen, pgn: stored?.pgn, turn: stored?.turn };
+    }
+    tx.update(matchDocRef, update);
+    return { written: true };
   });
-  return true;
 };
 
 export const resignOnlineMatch = async (
