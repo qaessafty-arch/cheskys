@@ -47,5 +47,12 @@ check('founders are not listed twice', board.filter(r => r.uid === 'founderA').l
 check('current user is marked on their throne', board[1].isCurrentUser === true && board[0].isCurrentUser === false);
 check('board size limit counts the thrones', arrangeBoard(rows, owners, sky, 3).length === 3);
 
+// The Sky account itself is shown in place of the older seeded Sky profile.
+const seededSky = { id: SKY_ROW_UID, data: { role: 'grandmaster', badgeNumber: 999, elo: INFINITE_STAT } };
+const realSky = { id: 'skyAccountUid', data: { role: 'grandmaster', badgeNumber: 999, displayName: 'sky', username: 'sky' } };
+check('the Sky account is shown over the seeded profile', pickPinned([seededSky, realSky]).sky[0].uid === 'skyAccountUid');
+check('the seeded Sky profile still shows when no account has the role', pickPinned([seededSky]).sky[0].uid === SKY_ROW_UID);
+check('only one Sky row', pickPinned([seededSky, realSky]).sky.length === 1);
+
 console.log(`\n${passed} passed, ${failed} failed`);
 if (failed > 0) process.exit(1);

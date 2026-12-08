@@ -152,6 +152,19 @@ async function main() {
   await check('admin cannot delete feedback (developer only)', () => assertFails(deleteDoc(doc(admin, 'feedbacks/f1'))));
   await check('Sky has owner powers: creates own owner profile', () => assertSucceeds(setDoc(doc(sky, 'users/sky1'), { ...profile('sky1'), role: 'owner' })));
   await check('Sky has owner powers: deletes feedback', () => assertSucceeds(deleteDoc(doc(sky, 'feedbacks/f1'))));
+  // The Sky account saves its own Sky profile (name and role) with the name claim, in one batch.
+  const skyNew = env.authenticatedContext('sky3', skyToken(true)).firestore();
+  await check('Sky account creates its member profile', () => assertSucceeds(setDoc(doc(skyNew, 'users/sky3'), { ...profile('sky3'), role: 'member', badgeNumber: 10 })));
+  await check('Sky account saves the Sky name, role and claim in one batch', () => {
+    const batch = writeBatch(skyNew);
+    batch.set(doc(skyNew, 'usernames/sky'), { uid: 'sky3', createdAt: serverTimestamp() });
+    batch.set(doc(skyNew, 'users/sky3'), { username: 'sky', displayName: 'sky', role: 'grandmaster', badgeNumber: 999, updatedAt: serverTimestamp() }, { merge: true });
+    return assertSucceeds(batch.commit());
+  });
+  await check('an ordinary player cannot claim the Sky name', () => {
+    const bob2 = env.authenticatedContext('bob2', google('bob2')).firestore();
+    return assertFails(setDoc(doc(bob2, 'usernames/sky'), { uid: 'bob2', createdAt: serverTimestamp() }));
+  });
 
 
   // Account restrictions: staff-only field, enforced on chat, requests, rooms and online play.

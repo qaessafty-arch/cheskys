@@ -148,8 +148,8 @@ export function pickPinned(docs: { id: string; data: any }[]): { owners: RankedP
   }
   const seatOf = (r: RankedPlayer) => r.throneSeat ?? THRONE_COUNT + 1;
   owners.sort((a, b) => seatOf(a) - seatOf(b) || a.uid.localeCompare(b.uid));
-  // The seeded Sky profile first, so a single Sky row shows whichever exists.
-  sky.sort((a, b) => Number(b.uid === SKY_ROW_UID) - Number(a.uid === SKY_ROW_UID));
+  // The Sky account itself first; the older seeded Sky profile only when no account has taken the role.
+  sky.sort((a, b) => Number(a.uid === SKY_ROW_UID) - Number(b.uid === SKY_ROW_UID));
   return {
     owners: owners.slice(0, THRONE_COUNT).map((row, i) => ({ ...row, throneSeat: i + 1 })),
     sky: sky.slice(0, 1),
