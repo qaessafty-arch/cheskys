@@ -132,10 +132,10 @@ const ChessClockInner = React.memo<ChessClockProps>(({
         {isActive && !isUnlimited && totalTimeSeconds ? (
           <div className="absolute -bottom-1.5 left-1.5 right-1.5 h-[2px] rounded-full bg-[var(--ds-fill,rgba(255,255,255,0.08))] overflow-hidden">
             <div
-              className={`h-full rounded-full transition-[width] duration-1000 ease-linear ${
+              className={`h-full w-full origin-left rounded-full transition-transform duration-1000 ease-linear will-change-transform ${
                 isCritical ? 'bg-[var(--ds-danger,#ef4444)]' : isLowTime ? 'bg-[var(--ds-warning,#f59e0b)]' : 'bg-[var(--ds-accent,#3b82f6)]'
               }`}
-              style={{ width: `${percentage}%` }}
+              style={{ transform: `scaleX(${percentage / 100})` }}
             />
           </div>
         ) : null}
