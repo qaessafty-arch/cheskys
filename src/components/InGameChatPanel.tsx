@@ -115,7 +115,11 @@ export const InGameChatPanel: React.FC<InGameChatPanelProps> = ({
           <span className="text-[10px] font-black uppercase tracking-widest text-white">Live Transmission</span>
         </div>
         <button
+          type="button"
           onClick={onToggleMute}
+          aria-label={isMuted ? 'Unmute chat' : 'Mute chat'}
+          aria-pressed={isMuted}
+          title={isMuted ? 'Unmute chat' : 'Mute chat'}
           className={`p-1.5 rounded-lg transition-colors ${isMuted ? 'text-rose-400 bg-rose-500/10' : 'text-[#94A3B8] hover:text-white'}`}
         >
           {isMuted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
@@ -230,6 +234,8 @@ export const InGameChatPanel: React.FC<InGameChatPanelProps> = ({
             disabled={!inputText.trim() || isRateLimited}
             className="!w-9 !h-9 !p-0 !rounded-xl"
             variant="primary"
+            ariaLabel="Send message"
+            title="Send"
           >
             {isRateLimited ? <Clock className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
           </GlassButton>
