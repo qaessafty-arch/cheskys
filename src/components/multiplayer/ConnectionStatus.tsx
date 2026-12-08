@@ -30,7 +30,7 @@ export const ConnectionStatus: React.FC<ConnectionStatusProps> = ({
   };
 
   return (
-    <div className="flex items-center gap-4 px-4 py-2 glass-frost text-[10px] font-black uppercase tracking-widest">
+    <div className="flex items-center gap-3 sm:gap-4 px-3 sm:px-4 py-2 glass-frost text-[10px] font-black uppercase tracking-widest whitespace-nowrap">
       <div className="flex items-center gap-2">
         <div className={`status-indicator w-2 h-2 ${getStatusBg()}`} />
         <span className={getStatusColor()}>{status}</span>
