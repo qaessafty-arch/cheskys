@@ -5,6 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Page not found · Cheskys</title>
     <meta name="robots" content="noindex">
+    <!-- Vercel sends a Content Security Policy that blocks the inline script below,
+         so the same redirect also comes from a file. GitHub Pages runs the inline one. -->
+    <script src="/404.js"></script>
     <script type="text/javascript">
       // Served with HTTP 404 for unknown paths (Vercel, GitHub Pages). It sends the
       // browser to the app with the path in the query string (?/path); boot.js puts
@@ -36,5 +39,4 @@
       </div>
     </main>
   </body>
-</html>
 </html>
