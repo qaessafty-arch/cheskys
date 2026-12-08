@@ -2,12 +2,13 @@ import { useEffect } from 'react';
 import { doc, updateDoc } from 'firebase/firestore';
 import { db } from '../utils/firebase';
 
-const HEARTBEAT_MS = 60_000;
+// Every check-in is a write, and a read for each friend watching this profile
+const HEARTBEAT_MS = 180_000;
 
 /**
- * Tells friends you are online: the profile's presence.lastSeen is refreshed every minute
+ * Tells friends you are online: the profile's presence.lastSeen is refreshed every three minutes
  * while the app is open and visible. A player whose last check-in is older than the online
- * window (two and a half minutes) shows as offline, so closing the tab needs no cleanup.
+ * window (seven minutes) shows as offline, so closing the tab needs no cleanup.
  */
 export function usePresence(uid: string | undefined, enabled: boolean) {
   useEffect(() => {

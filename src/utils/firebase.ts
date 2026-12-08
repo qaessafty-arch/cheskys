@@ -2,6 +2,8 @@ import { initializeApp, getApps, getApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider, signOut as firebaseSignOut, connectAuthEmulator, signInWithCredential } from 'firebase/auth';
 import { 
   initializeFirestore, 
+  persistentLocalCache,
+  persistentMultipleTabManager,
   getFirestore, 
   connectFirestoreEmulator,
   doc, 
@@ -47,9 +49,17 @@ try {
 
 // Use initializeFirestore with experimentalForceLongPolling to fix "Could not reach Cloud Firestore backend"
 // which is a common issue in some sandboxed environments.
-export const db = firebaseConfig.firestoreDatabaseId 
-  ? initializeFirestore(app, { experimentalForceLongPolling: true }, firebaseConfig.firestoreDatabaseId)
-  : initializeFirestore(app, { experimentalForceLongPolling: true });
+//
+// Documents are cached on the device (IndexedDB, shared by all tabs). A reload or a
+// reconnect resumes listeners instead of downloading everything again, which keeps the
+// daily read count down. Node (tests) and browsers without IndexedDB use memory as before.
+const firestoreSettings = {
+  experimentalForceLongPolling: true,
+  ...(typeof indexedDB !== 'undefined' ? { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) } : {}),
+};
+export const db = firebaseConfig.firestoreDatabaseId
+  ? initializeFirestore(app, firestoreSettings, firebaseConfig.firestoreDatabaseId)
+  : initializeFirestore(app, firestoreSettings);
 
 export const googleProvider = new GoogleAuthProvider();
 

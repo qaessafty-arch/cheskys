@@ -1,3 +1,4 @@
+import { ONLINE_WINDOW_MS } from '../services/friendService';
 import { collection, doc, getCountFromServer, getDocFromServer, query, where, type Query } from 'firebase/firestore';
 import { db, auth } from '../utils/firebase';
 
@@ -79,10 +80,10 @@ const count = async (q: Query) => {
 /**
  * Real counts from Firestore aggregation queries (each costs one read per 1,000
  * matching documents). "Online now" counts profiles whose presence heartbeat
- * is newer than two minutes; the app sends one every minute.
+ * is inside the friends' online window; the app sends one every three minutes.
  */
 export async function loadCounts(): Promise<PlatformCounts> {
-  const twoMinAgo = new Date(Date.now() - 120_000).toISOString();
+  const twoMinAgo = new Date(Date.now() - ONLINE_WINDOW_MS).toISOString();
   const [users, onlineNow, activeMatches, waitingInQueue, tournaments, openReports, activeRestrictions] = await Promise.all([
     count(collection(db, 'users')),
     count(query(collection(db, 'users'), where('presence.lastSeen', '>=', twoMinAgo))),

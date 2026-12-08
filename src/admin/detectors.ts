@@ -1,4 +1,4 @@
-import { collection, doc, getDocs, limit, orderBy, query, serverTimestamp } from 'firebase/firestore';
+import { collection, doc, getDocs, limit, onSnapshot, orderBy, query, serverTimestamp } from 'firebase/firestore';
 import { db } from '../utils/firebase';
 import { auditedBatch, type Actor } from './audit';
 import type { SecurityThresholds } from './platformConfig';
@@ -225,6 +225,18 @@ export async function reviewFinding(actor: Actor, finding: Finding, status: Revi
 }
 
 /** Live feed of app-reported events (newest first). */
+/**
+ * Live feed of the newest events: the first delivery reads `max` documents, after
+ * that each new event costs one read (polling re-read all of them every time).
+ */
+export function subscribeClientEvents(max: number, onData: (rows: any[]) => void, onError: (e: unknown) => void) {
+  return onSnapshot(
+    query(collection(db, 'security_events'), orderBy('at', 'desc'), limit(max)),
+    snap => onData(snap.docs.map(d => ({ id: d.id, ...(d.data() as any), at: d.data().at?.toDate?.() ?? null }))),
+    onError,
+  );
+}
+
 export async function listClientEvents(max = 100) {
   const snap = await getDocs(query(collection(db, 'security_events'), orderBy('at', 'desc'), limit(max)));
   return snap.docs.map(d => ({ id: d.id, ...(d.data() as any), at: d.data().at?.toDate?.() ?? null }));

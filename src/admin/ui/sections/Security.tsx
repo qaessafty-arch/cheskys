@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { ScanSearch } from 'lucide-react';
-import { listClientEvents, loadReviews, loadScanData, reviewFinding, runDetections, type Finding, type Review, type ReviewStatus } from '../../detectors';
+import { listClientEvents, subscribeClientEvents, loadReviews, loadScanData, reviewFinding, runDetections, type Finding, type Review, type ReviewStatus } from '../../detectors';
 import { listStaff } from '../../staff';
 import { useCC } from '../context';
 import { Dot, Empty, ErrorNote, fmtTime, SkeletonRows, Unavailable, useAsync, useConfirm, ago } from '../kit';
@@ -106,19 +106,24 @@ const COVERAGE: Coverage[] = [
 ];
 
 export const ThreatDetection: React.FC = () => {
-  const events = useAsync(() => listClientEvents(100), []);
+  // Live: one listener (50 reads once, then one per new event). Paused: one read of the list.
   const [live, setLive] = useState(true);
+  const [feed, setFeed] = useState<{ data: any[] | null; error: unknown; loading: boolean }>({ data: null, error: null, loading: true });
+  const loadOnce = () => {
+    setFeed(f => ({ ...f, loading: true, error: null }));
+    listClientEvents(50).then(data => setFeed({ data, error: null, loading: false }), error => setFeed(f => ({ ...f, error, loading: false })));
+  };
   useEffect(() => {
     if (!live) return;
-    const t = window.setInterval(() => { if (!document.hidden) events.reload(); }, 30_000);
-    return () => window.clearInterval(t);
-  }, [live]); // eslint-disable-line react-hooks/exhaustive-deps
+    return subscribeClientEvents(50, data => setFeed({ data, error: null, loading: false }), error => setFeed(f => ({ ...f, error, loading: false })));
+  }, [live]);
+  const events = { ...feed, reload: loadOnce };
   const kindSev = (k: string) => (k === 'admin_route_denied' ? 'high' : k === 'permission_denied' ? 'medium' : 'low');
   return (
     <>
       <div className="cc-head">
         <div><h2 tabIndex={-1}>Threat detection</h2><p>Live feed of security events and an honest map of which threats Cheskys can see today and what each blind spot needs.</p></div>
-        <label className="cc-row muted" style={{ gap: 6 }}><input type="checkbox" checked={live} onChange={e => setLive(e.target.checked)} /> Refresh every 30 s</label>
+        <label className="cc-row muted" style={{ gap: 6 }}><input type="checkbox" checked={live} onChange={e => setLive(e.target.checked)} /> Live updates</label>
       </div>
       <section className="cc-panel" aria-labelledby="thr-feed">
         <h3 id="thr-feed"><Dot s={live ? 'on' : 'na'} live={live} /> Event feed <span className="faint" style={{ fontWeight: 400 }}>(reported by the app, low trust)</span></h3>

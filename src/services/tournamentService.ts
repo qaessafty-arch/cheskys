@@ -5,6 +5,7 @@ import {
   getDocs,
   query,
   where,
+  limit,
   onSnapshot
 } from 'firebase/firestore';
 import { db, safeSetDoc, safeUpdateDoc } from '../utils/firebase';
@@ -14,7 +15,7 @@ import { createOnlineMatchChallenge } from './onlineMatchService';
 export const listenToTournaments = (
   callback: (tournaments: Tournament[]) => void
 ) => {
-  const q = query(collection(db, 'tournaments'));
+  const q = query(collection(db, 'tournaments'), limit(50));
   return onSnapshot(q, snap => {
     const t: Tournament[] = [];
     snap.forEach(d => t.push(d.data() as Tournament));
