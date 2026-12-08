@@ -38,6 +38,17 @@ export function bootstrapStatus(fen: string): MatchStatus {
   return fen.startsWith(START_PLACEMENT) ? 'starting' : 'active';
 }
 
+/** The FEN when it describes a legal position, else null. */
+function positionOrNull(fen: unknown): string | null {
+  if (typeof fen !== 'string' || !fen.trim()) return null;
+  try {
+    new Chess(fen);
+    return fen;
+  } catch {
+    return null;
+  }
+}
+
 export class MatchmakingEngine {
   private io: Server;
   /** The identity a connection acts as (see the handshake middleware). */
@@ -449,6 +460,11 @@ export class MatchmakingEngine {
 
     let match = this.getMatch(id);
     if (!match) {
+      // Without the room's record the game would start at the opening position, so refuse.
+      if (!positionOrNull(session?.fen)) {
+        if (typeof cb === 'function') cb({ error: 'Match room not found.' });
+        return;
+      }
       console.log(`[Socket] Bootstrapping match room for ${id}`);
       match = this.bootstrapMatch(id, { session, uid });
     }
@@ -528,7 +544,6 @@ export class MatchmakingEngine {
       promotionPiece,
       promotion,
       uid: claimedUid,
-      fen,
     } = data ?? {};
     const uid = this.boundUid(socket, claimedUid);
     const id = gameId ?? matchId;
@@ -542,7 +557,18 @@ export class MatchmakingEngine {
 
     let match = this.getMatch(id);
     if (!match) {
-      match = this.bootstrapMatch(id, data, uid);
+      // A room the server lost is rebuilt from the position the move was made FROM (fromFen).
+      // The move's own fen is the position after it, so it cannot start the room; without a
+      // base the client rejoins with its record instead.
+      const base = positionOrNull(data?.fromFen);
+      if (!base) {
+        const err = 'Match room not found.';
+        socket.emit('move_rejected', { error: err });
+        socket.emit('moveRejected', { error: err });
+        if (typeof cb === 'function') cb({ error: err });
+        return;
+      }
+      match = this.bootstrapMatch(id, { ...data, fen: base }, uid);
     }
 
     // Concurrency lock: queue behind any in-flight move for this match.
@@ -886,7 +912,7 @@ export class MatchmakingEngine {
     },
     cb?: any,
   ): Promise<void> {
-    const { from, to, promotionPiece, promotion, uid: claimedUid, fen, clientTimestamp } = data;
+    const { from, to, promotionPiece, promotion, uid: claimedUid, clientTimestamp } = data;
     const uid = this.boundUid(socket, claimedUid);
 
     socket.join(match.matchId);
@@ -959,23 +985,19 @@ export class MatchmakingEngine {
       }
     }
 
+    // A move is legal only from the server's own position. The server never adopts a position
+    // sent by a client: a board that is behind would replace the match's real position.
+    // chess.js throws on an illegal move; that is reported below as an illegal move.
     const promo = promotionPiece ?? promotion ?? 'q';
-    let moveResult = match.chess.move({
-      from: from as any,
-      to: to as any,
-      promotion: promo,
-    });
-
-    if (!moveResult && fen) {
-      try {
-        const fallbackChess = new Chess(fen);
-        moveResult = fallbackChess.move({
-          from: from as any,
-          to: to as any,
-          promotion: promo,
-        });
-        if (moveResult) match.chess = fallbackChess;
-      } catch {}
+    let moveResult: ReturnType<Chess['move']> | null = null;
+    try {
+      moveResult = match.chess.move({
+        from: from as any,
+        to: to as any,
+        promotion: promo,
+      });
+    } catch {
+      moveResult = null;
     }
 
     if (!moveResult) {

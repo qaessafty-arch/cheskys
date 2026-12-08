@@ -24,7 +24,7 @@
     "test:phase1": "tsx src/services/phase1Harden.test.ts",
     "test:engine": "tsx src/engine/perft.test.ts && tsx src/engine/bench.ts 600",
     "test:themes": "tsx src/utils/themeTokens.test.ts && tsx src/utils/boardPalette.test.ts && tsx src/themes/themes.test.ts",
-    "test:multiplayer": "tsx src/utils/serverMatchStatus.test.ts && tsx src/utils/username.test.ts && tsx src/utils/seat.test.ts && tsx src/services/matchRules.test.ts && tsx src/utils/reactions.test.ts && tsx src/utils/resultReasons.test.ts && tsx src/utils/profileStats.test.ts",
+    "test:multiplayer": "tsx src/utils/serverMatchStatus.test.ts && tsx src/utils/matchPosition.test.ts && tsx src/utils/username.test.ts && tsx src/utils/seat.test.ts && tsx src/services/matchRules.test.ts && tsx src/utils/reactions.test.ts && tsx src/utils/resultReasons.test.ts && tsx src/utils/profileStats.test.ts",
     "test:multiplayer-platform": "tsx src/services/multiplayerPlatform.test.ts",
     "bench": "tsx src/engine/bench.ts 3000",
     "theme:brutalist": "node scripts/generate-brutalist-palette.mjs",
@@ -38,7 +38,7 @@
     "test:fx": "tsx src/fx/fx.test.ts",
     "brand:build": "tsx scripts/brand/build-brand.ts",
     "brand:photo": "python3 scripts/brand/photo_brand.py",
-    "test:server": "tsx server/security/gameServerAccess.test.ts && tsx server/matchmaking/bootstrap.test.ts && tsx server/security/httpRateLimit.test.ts && tsx server/security/callerIdentity.test.ts && tsx server/security/serverHardening.test.ts && tsx src/services/aiAnalysisService.test.ts",
+    "test:server": "tsx server/security/gameServerAccess.test.ts && tsx server/matchmaking/bootstrap.test.ts && tsx server/matchmaking/rollback.test.ts && tsx server/security/httpRateLimit.test.ts && tsx server/security/callerIdentity.test.ts && tsx server/security/serverHardening.test.ts && tsx src/services/aiAnalysisService.test.ts",
     "migrate:private-emails": "node scripts/migrate-private-emails.mjs"
   },
   "dependencies": {

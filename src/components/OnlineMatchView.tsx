@@ -574,7 +574,8 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
     const onMoveRejected = (data: any) => {
       setIsPendingMove(false);
       if (data?.error && data.error.includes('not found')) {
-        socket.emit('join_match', { matchId, uid: myUid });
+        // Rejoin with the match record, so the server rebuilds the room from the stored position.
+        socket.emit('join_match', { matchId, uid: myUid, ...(matchDocRef.current ? { session: matchDocRef.current } : {}) });
       }
       if (data?.currentFen || data?.fen) {
         setGame(gameFromRecord(data.pgn, data.currentFen || data.fen));
@@ -895,7 +896,9 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
         setPendingPromotion({ from: from as Square, to: to as Square | null });
         return;
       }
-      const tempGame = gameFromRecord(game.pgn(), game.fen());
+      // The position this move starts from. The stored match must still be this position to take the move.
+      const baseFen = game.fen();
+      const tempGame = gameFromRecord(game.pgn(), baseFen);
       const moveResult = tempGame.move({ from: from as Square, to: to as Square, promotion: 'q' });
       if (!moveResult) return;
       setIsPendingMove(true);
@@ -959,37 +962,57 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
         newBlackTime,
         nextStatus,
         nextWinner,
-        nextReason
-      ).catch(err => console.error('Error updating move in Firestore:', err));
+        nextReason,
+        baseFen
+      )
+        .then(result => {
+          if (result.written === false) {
+            // The stored game moved on without this board. Show the stored position and keep the
+            // other player's moves instead of writing this board over them.
+            setIsPendingMove(false);
+            if (result.fen) {
+              const stored = gameFromRecord(result.pgn, result.fen);
+              setGame(stored);
+              setMoveHistory(stored.history());
+              setMoveIndex(stored.history().length);
+              setEvalScore(evaluateBoard(stored));
+              setLastMove(null);
+              setSession(prev => prev ? { ...prev, fen: result.fen as string, pgn: result.pgn ?? prev.pgn, turn: result.turn ?? prev.turn } : prev);
+            }
+            return;
+          }
+          // Only a move the match document accepted goes to the server, so both paths agree on it.
+          const socket = socketService.getSocket();
+          if (socket) {
+            const movePayload = {
+              matchId,
+              gameId: matchId,
+              gameCode: matchId,
+              uid: myUid,
+              from,
+              to,
+              promotion: 'q',
+              moveIndex,
+              fen: newFen,
+              fromFen: baseFen,
+              session: {
+                ...session,
+                fen: newFen,
+                pgn: newPgn,
+                turn: nextTurn,
+                status: nextStatus,
+                whiteSecondsRemaining: newWhiteTime,
+                blackSecondsRemaining: newBlackTime
+              }
+            };
+            socket.emit('make_move', movePayload);
+            socket.emit('makeMove', movePayload);
+          }
+        })
+        .catch(err => console.error('Error updating move in Firestore:', err));
 
       // Automatic fallback to release pending move state
       setTimeout(() => setIsPendingMove(false), 800);
-
-      const socket = socketService.getSocket();
-      if (socket) {
-        const movePayload = {
-          matchId,
-          gameId: matchId,
-          gameCode: matchId,
-          uid: myUid,
-          from,
-          to,
-          promotion: 'q',
-          moveIndex,
-          fen: newFen,
-          session: {
-            ...session,
-            fen: newFen,
-            pgn: newPgn,
-            turn: nextTurn,
-            status: nextStatus,
-            whiteSecondsRemaining: newWhiteTime,
-            blackSecondsRemaining: newBlackTime
-          }
-        };
-        socket.emit('make_move', movePayload);
-        socket.emit('makeMove', movePayload);
-      }
     }, [isMyTurn, isGameLive, session, myUid, matchId, moveIndex, isPendingMove, game, myColor, me, whiteTime, blackTime]);
 
   const handleConfirmPromotion = (promoPiece: 'q' | 'r' | 'b' | 'n') => {
