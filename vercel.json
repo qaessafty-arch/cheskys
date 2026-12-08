@@ -10,6 +10,10 @@
     {
       "source": "/:page(404|403|500|503|maintenance)",
       "destination": "/index.html"
+    },
+    {
+      "source": "/developer/:path*",
+      "destination": "/index.html"
     }
   ],
   "trailingSlash": false,

@@ -46,6 +46,7 @@ import { CustomThemeModal } from './CustomThemeModal';
 import { ThemeStudio } from './ThemeStudio';
 import { FeedbackModal } from './FeedbackModal';
 import { DeveloperSettingsModal } from './DeveloperSettingsModal';
+import { appBase, homeHref } from '../system/routes';
 import { DatabaseView } from './DatabaseView';
 import { LoggingView } from './LoggingView';
 import { AuthoringView } from './AuthoringView';
@@ -799,6 +800,15 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <HelpCircle className="w-4 h-4" />
                 {t('settingsModal.feedback')}
               </button>
+              {(isDeveloper || isAdmin) && (
+                <a
+                  href={`${homeHref(appBase())}developer/command-center`}
+                  className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-[#9cc0ff] hover:text-white transition-colors"
+                >
+                  <Shield className="w-4 h-4" />
+                  Command Center
+                </a>
+              )}
             </div>
 
             <button

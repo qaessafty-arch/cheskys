@@ -39,6 +39,7 @@ import { EvalBar } from './components/EvalBar';
 import { CapturedPieces } from './components/CapturedPieces';
 import { GlassCard } from './components/GlassUI';
 import { ChessClock } from './components/ChessClock';
+import { MoveStepper } from './components/MoveStepper';
 import { MoveHistory } from './components/MoveHistory';
 import { StrategicVisionPanel } from './components/StrategicVisionPanel';
 import { GameControls } from './components/GameControls';
@@ -384,12 +385,26 @@ export default function App() {
     document.documentElement.lang = i18n.language;
   }, [i18n.language]);
 
+  // viewingMoveIndex: -1 is the live position, -2 the starting position, and
+  // 0..n-1 the position after that move. Looking back is view-only.
   const displayGame = React.useMemo(() => {
+    if (viewingMoveIndex === -2) {
+      try { return new Chess(game.getHeaders().FEN || undefined); } catch { return new Chess(); }
+    }
     if (viewingMoveIndex >= 0 && viewingMoveIndex < moveLogs.length) {
       return new Chess(moveLogs[viewingMoveIndex].fen);
     }
     return game;
   }, [game, viewingMoveIndex, moveLogs]);
+  const viewPly = viewingMoveIndex === -1 ? moveLogs.length : viewingMoveIndex === -2 ? 0 : viewingMoveIndex + 1;
+  const setViewPly = useCallback((ply: number) => {
+    setViewingMoveIndex(ply >= moveLogs.length ? -1 : ply <= 0 ? -2 : ply - 1);
+  }, [moveLogs.length]);
+  const shownLastMove = viewingMoveIndex === -2
+    ? null
+    : viewingMoveIndex >= 0 && moveLogs[viewingMoveIndex]
+      ? { from: moveLogs[viewingMoveIndex].from as Square, to: moveLogs[viewingMoveIndex].to as Square }
+      : lastMove;
 
   // Wrap game state initialization to ensure gameResult is explicitly nullified upon entering 'ai' or 'pass_and_play' modes
   const prevModeRef = useRef<GameMode | null>(null);
@@ -1256,10 +1271,10 @@ export default function App() {
                       <div className="absolute inset-0 z-[5] pointer-events-none rounded-[2rem] bg-gradient-to-tr from-[#FFD700]/10 via-transparent to-white/10 opacity-50" />
                       {settings.boardView === '3d' ? (
                         <Suspense fallback={<div className="w-full aspect-[4/3] rounded-[14px] ds-skeleton" aria-busy="true" />}>
-                          <SpatialBoard game={displayGame} isFlipped={isBoardFlipped} boardTheme={settings.boardTheme} lastMove={lastMove} onMove={handleBoardMove} disabled={viewingMoveIndex !== -1 || isAiThinking || !!gameResult || isJudgmentModalOpen} showLegalMoves={settings.showLegalMoves} highlightLastMove={settings.highlightLastMove} onUnsupported={() => { setSettings(s => ({ ...s, boardView: '2d' })); toast.error('3D view needs WebGL, which this browser does not provide.'); }} />
+                          <SpatialBoard game={displayGame} isFlipped={isBoardFlipped} boardTheme={settings.boardTheme} lastMove={shownLastMove} onMove={handleBoardMove} disabled={viewingMoveIndex !== -1 || isAiThinking || !!gameResult || isJudgmentModalOpen} showLegalMoves={settings.showLegalMoves} highlightLastMove={settings.highlightLastMove} onUnsupported={() => { setSettings(s => ({ ...s, boardView: '2d' })); toast.error('3D view needs WebGL, which this browser does not provide.'); }} />
                         </Suspense>
                       ) : (
-                        <ChessBoard allowSpatial={false} game={displayGame} isFlipped={isBoardFlipped} boardTheme={settings.boardTheme} pieceTheme={settings.pieceTheme} whitePieceTheme={settings.whitePieceTheme} blackPieceTheme={settings.blackPieceTheme} showCoordinates={settings.showCoordinates} highlightLastMove={settings.highlightLastMove} showLegalMoves={settings.showLegalMoves} lastMove={lastMove} onMove={handleBoardMove} disabled={viewingMoveIndex !== -1 || isAiThinking || !!gameResult || isJudgmentModalOpen} showTerritory={settings.showTerritory} showWeather={settings.showWeather} />
+                        <ChessBoard allowSpatial={false} game={displayGame} isFlipped={isBoardFlipped} boardTheme={settings.boardTheme} pieceTheme={settings.pieceTheme} whitePieceTheme={settings.whitePieceTheme} blackPieceTheme={settings.blackPieceTheme} showCoordinates={settings.showCoordinates} highlightLastMove={settings.highlightLastMove} showLegalMoves={settings.showLegalMoves} lastMove={shownLastMove} onMove={handleBoardMove} disabled={viewingMoveIndex !== -1 || isAiThinking || !!gameResult || isJudgmentModalOpen} showTerritory={settings.showTerritory} showWeather={settings.showWeather} />
                       )}
                     </div>
                   </div>
@@ -1276,6 +1291,11 @@ export default function App() {
                 </div>
               </section>
               <aside aria-label="Game panel" className="flex flex-col gap-4 w-full max-w-[760px] mx-auto lg:max-w-none min-w-0">
+                {moveLogs.length > 0 && (
+                  <div className="order-0 px-1">
+                    <MoveStepper ply={viewPly} total={moveLogs.length} onChange={setViewPly} keyboard={activeTacticalTab !== 'chat'} />
+                  </div>
+                )}
                 <BoardViewToggle className="px-1 order-2 lg:order-1" />
                 <div className="order-1 lg:order-2">
                   <GameControls onNewGame={() => setIsNewGameModalOpen(true)} onFlipBoard={() => setSettings(s => ({ ...s, flipBoard: !s.flipBoard }))} onUndo={handleUndo} onRedo={handleRedo} onResign={handleResign} onHint={handleGetHint} soundEnabled={settings.sound} onToggleSound={() => setSettings(s => ({ ...s, sound: !s.sound }))} canUndo={moveLogs.length > 0 && !gameResult && !isAiThinking && (activeMode as string) !== 'multiplayer' && (activeMode as string) !== 'puzzle' && (activeMode as string) !== 'online_match'} canRedo={redoStack.length > 0 && !gameResult && !isAiThinking && (activeMode as string) !== 'multiplayer' && (activeMode as string) !== 'puzzle' && (activeMode as string) !== 'online_match'} isAiMode={activeMode === 'ai'} onOpenShortcuts={() => setIsShortcutsModalOpen(true)} />
@@ -1302,7 +1322,7 @@ export default function App() {
                         {activeTacticalTab === 'moves' ? (
                           <motion.div key="tab-moves" initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 10 }} className="h-full flex flex-col">
                             <div className="flex-1 min-h-0 flex flex-col p-1">
-                              <MoveHistory moveLogs={moveLogs} currentMoveIndex={viewingMoveIndex >= 0 ? viewingMoveIndex : moveLogs.length - 1} onSelectMoveIndex={idx => { if (idx === moveLogs.length - 1) setViewingMoveIndex(-1); else setViewingMoveIndex(idx); }} openingInfo={openingInfo} pgn={exportPgn} fen={displayGame.fen()} />
+                              <MoveHistory moveLogs={moveLogs} currentMoveIndex={viewingMoveIndex >= 0 ? viewingMoveIndex : viewingMoveIndex === -2 ? -1 : moveLogs.length - 1} onSelectMoveIndex={idx => { if (idx === moveLogs.length - 1) setViewingMoveIndex(-1); else setViewingMoveIndex(idx); }} openingInfo={openingInfo} pgn={exportPgn} fen={displayGame.fen()} />
                             </div>
                           </motion.div>
                         ) : (
