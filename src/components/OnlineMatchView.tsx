@@ -37,6 +37,7 @@ import { LiveHypeMeter } from './LiveHypeMeter';
 import { soundManager } from '../utils/audio';
 import { socketService } from '../utils/socket';
 import { getLocalPlayerUid } from '../utils/identity';
+import { resolveSeat } from '../utils/seat';
 import {
   Swords,
   Flag,
@@ -192,44 +193,11 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
   const [moveIndex, setMoveIndex] = useState(0);
 
   const myUid = profile?.uid || user?.uid || getLocalPlayerUid();
-  const sessionWhiteId = session?.whiteId || session?.whitePlayer?.uid;
-  const sessionBlackId = session?.blackId || session?.blackPlayer?.uid;
-
-  const isWhitePlayer = useMemo(() => {
-    // 1. Direct match with white player identifiers
-    if (sessionWhiteId && sessionWhiteId === myUid) return true;
-    if (session?.whitePlayer?.uid && session.whitePlayer.uid === myUid) return true;
-
-    // 2. Direct match with black player identifiers
-    if (sessionBlackId && sessionBlackId === myUid) return false;
-    if (session?.blackPlayer?.uid && session.blackPlayer.uid === myUid) return false;
-
-    // 3. Host resolution: if current user is host, check whether host is white or black
-    if (session?.hostId && session.hostId === myUid) {
-      if (sessionBlackId === session.hostId || session?.blackPlayer?.uid === session.hostId) {
-        return false;
-      }
-      return true;
-    }
-
-    // 4. Guest resolution: if current user is guest/opponent in a room with a known host
-    if (session?.hostId) {
-      if (sessionWhiteId === session.hostId || session?.whitePlayer?.uid === session.hostId) {
-        return false;
-      }
-      if (sessionBlackId === session.hostId || session?.blackPlayer?.uid === session.hostId) {
-        return true;
-      }
-    }
-
-    // 5. Placeholder fallback: if blackId is placeholder and white is not, this user may be black
-    if (sessionBlackId === 'guest_black' && sessionWhiteId !== myUid) {
-      return false;
-    }
-
-    // 6. Default to white
-    return true;
-  }, [sessionWhiteId, sessionBlackId, session?.whitePlayer?.uid, session?.blackPlayer?.uid, session?.hostId, myUid]);
+  // The latest match document, sent with every socket join.
+  const matchDocRef = useRef<OnlineMatchSession | null>(null);
+  // The match document decides the seat; a player in neither seat watches from White's side.
+  const mySeat = useMemo(() => resolveSeat(session, myUid), [session, myUid]);
+  const isWhitePlayer = mySeat !== 'b';
 
   const myColor: PieceColor = isWhitePlayer ? 'w' : 'b';
 
@@ -283,10 +251,7 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
 
   // Check if current user is an actual playing participant in this match
   const isParticipant = Boolean(
-    (sessionWhiteId && sessionWhiteId === myUid) ||
-    (session?.whitePlayer?.uid && session.whitePlayer.uid === myUid) ||
-    (sessionBlackId && sessionBlackId === myUid) ||
-    (session?.blackPlayer?.uid && session.blackPlayer.uid === myUid) ||
+    mySeat !== null ||
     (session?.hostId && session.hostId === myUid) ||
     (session?.guestId && session.guestId === myUid)
   );
@@ -441,6 +406,7 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
         setPendingPromotion(null);
       }
 
+      matchDocRef.current = newSession;
       socketService.getSocket()?.emit('join_match', { matchId, uid: myUid, session: newSession });
     });
 
@@ -467,7 +433,8 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
     const onConnect = () => {
       clearTimeout(fallbackTimer);
       setSocketStatus('connected');
-      socket.emit('join_match', { matchId, uid: myUid });
+      // Send the seats from the match document so the server never seats us itself.
+      socket.emit('join_match', { matchId, uid: myUid, ...(matchDocRef.current ? { session: matchDocRef.current } : {}) });
     };
     const onDisconnect = () => setSocketStatus('reconnecting');
     const onConnectError = () => {
@@ -479,9 +446,13 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
         setSession(prev => ({
           ...prev,
           id: data.matchId,
-          hostId: data.whitePlayer?.uid || prev?.hostId || '',
-          whitePlayer: { uid: data.whitePlayer?.uid || '', displayName: data.whitePlayer?.name || 'Player 1', elo: data.whitePlayer?.rating || 800 },
-          blackPlayer: { uid: data.blackPlayer?.uid || '', displayName: data.blackPlayer?.name || 'Player 2', elo: data.blackPlayer?.rating || 800 },
+          // The match document owns the seats. The server's copy only fills them in
+          // when the document has not loaded yet; it never moves a player.
+          ...(prev && (prev.whiteId || prev.blackId || prev.whitePlayer?.uid || prev.blackPlayer?.uid) ? {} : {
+            hostId: prev?.hostId || data.whitePlayer?.uid || '',
+            whitePlayer: { uid: data.whitePlayer?.uid || '', displayName: data.whitePlayer?.name || 'Player 1', elo: data.whitePlayer?.rating || 800 },
+            blackPlayer: { uid: data.blackPlayer?.uid || '', displayName: data.blackPlayer?.name || 'Player 2', elo: data.blackPlayer?.rating || 800 },
+          }),
           fen: data.fen,
           pgn: prev?.pgn || '',
           turn: data.turn,

@@ -24,6 +24,7 @@ import {
   Check
 } from 'lucide-react';
 import { copyText } from '../utils/clipboard';
+import { getLocalPlayerUid } from '../utils/identity';
 
 interface WorldwideMatchModalProps {
   isOpen: boolean;
@@ -145,7 +146,8 @@ export const WorldwideMatchModal: React.FC<WorldwideMatchModalProps> = ({
     setMatchedOpponent(null);
 
     const myPlayer: OnlineMatchPlayer = {
-      uid: profile?.uid || user?.uid || `guest_${Math.random().toString(36).substring(2, 8)}`,
+      // The same guest ID the match screen uses, so it finds this player's seat.
+      uid: profile?.uid || user?.uid || getLocalPlayerUid(),
       displayName: profile?.displayName || user?.displayName || 'Peshmerga Warrior',
       country: profile?.country || 'Kurdistan',
       flag: profile?.flag || '☀️',
