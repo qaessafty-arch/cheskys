@@ -3,6 +3,8 @@ import { AppSettings, CustomBackgroundConfig } from '../types/chess';
 import { useAuth } from './AuthContext';
 import { doc } from 'firebase/firestore';
 import { db, safeUpdateDoc } from '../utils/firebase';
+
+const SETTINGS_SAVE_DELAY_MS = 1500;
 import {
   getSavedCustomBackground,
   saveCustomBackground,
@@ -141,6 +143,23 @@ export const SettingsProvider: React.FC<{ children: ReactNode }> = ({ children }
     });
   }, [remoteTheme?.uiThemeId, remoteTheme?.uiThemeAt, user?.uid]);
 
+  const pendingSettings = React.useRef<{ uid: string; settings: AppSettings } | null>(null);
+  const settingsTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+  const flushSettings = useCallback(() => {
+    settingsTimer.current = null;
+    const p = pendingSettings.current;
+    pendingSettings.current = null;
+    if (p) safeUpdateDoc(doc(db, 'users', p.uid), { settings: p.settings }).catch(() => {});
+  }, []);
+  // Nothing is lost when the tab is hidden or closed before the delay ends
+  useEffect(() => {
+    const flushNow = () => { if (settingsTimer.current) { clearTimeout(settingsTimer.current); flushSettings(); } };
+    const onHide = () => { if (document.hidden) flushNow(); };
+    document.addEventListener('visibilitychange', onHide);
+    window.addEventListener('pagehide', flushNow);
+    return () => { flushNow(); document.removeEventListener('visibilitychange', onHide); window.removeEventListener('pagehide', flushNow); };
+  }, [flushSettings, user?.uid]);
+
   // Update Settings Handler. Accepts a patch or an updater that receives the latest
   // settings, so several updates in one event (e.g. theme + board) don't overwrite each other.
   const updateSettings = useCallback(
@@ -154,10 +173,12 @@ export const SettingsProvider: React.FC<{ children: ReactNode }> = ({ children }
           console.warn('Could not save settings to localStorage:', e);
         }
 
-        // Sync to Firestore if authenticated
+        // Sync to Firestore if authenticated, once changes settle: a slider drag is one
+        // write, not dozens (each write is also re-read by every listener on the profile)
         if (user?.uid) {
-          const userDocRef = doc(db, 'users', user.uid);
-          safeUpdateDoc(userDocRef, { settings: next }).catch(() => {});
+          pendingSettings.current = { uid: user.uid, settings: next };
+          if (settingsTimer.current) clearTimeout(settingsTimer.current);
+          settingsTimer.current = setTimeout(flushSettings, SETTINGS_SAVE_DELAY_MS);
         }
 
         return next;
@@ -175,13 +196,7 @@ export const SettingsProvider: React.FC<{ children: ReactNode }> = ({ children }
       // Keep settings object in sync
       updateSettings({ customBackground: newBg });
 
-      // Sync directly to user profile in Firebase
-      if (user?.uid) {
-        const userDocRef = doc(db, 'users', user.uid);
-        safeUpdateDoc(userDocRef, {
-          customBackground: newBg,
-        }).catch(() => {});
-      }
+      // The background travels inside settings (saved above, after changes settle)
     },
     [updateSettings, user?.uid]
   );

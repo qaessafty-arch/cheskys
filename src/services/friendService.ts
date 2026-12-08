@@ -27,7 +27,7 @@ import { FriendRequestItem, FriendUser, UserRole } from '../types/chess';
 export const requestIdFor = (fromUid: string, toUid: string) => `${fromUid}_${toUid}`;
 
 /** A player counts as online if their app checked in within the last two and a half minutes. */
-export const ONLINE_WINDOW_MS = 150_000;
+export const ONLINE_WINDOW_MS = 420_000; // two missed check-ins (usePresence: every 3 min)
 export function isRecentlyOnline(presence: any, now = Date.now()): boolean {
   if (!presence || presence.status === 'offline' || !presence.lastSeen) return false;
   const seen = Date.parse(presence.lastSeen);
