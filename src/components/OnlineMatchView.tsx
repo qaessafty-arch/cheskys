@@ -1226,7 +1226,8 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
 
   return (
     <PanelContainer>
-      <div className="fixed top-20 right-4 z-[100] flex flex-col gap-2 pointer-events-none">
+      {/* In the page flow, above the match card, so it never covers the header's buttons. */}
+      <div className="relative z-[100] w-full max-w-7xl mx-auto px-4 pt-4 flex flex-col items-stretch sm:items-end pointer-events-none">
         <ConnectionStatus
           status={socketStatus === 'connected' ? 'online' : socketStatus === 'reconnecting' ? 'syncing' : 'offline'}
           latency={24}
