@@ -45,7 +45,6 @@ const QUICK_ACCENT_COLORS = [
   '#53ABFF', // Obsidian Blue (brand)
   '#3b82f6', // Electric Blue
   '#10b981', // Emerald
-  '#a855f7', // Purple
   '#ec4899', // Pink
   '#06b6d4', // Cyan
   '#f97316', // Orange
@@ -58,7 +57,6 @@ const QUICK_BG_COLORS = [
   '#0a0a0c', // Obsidian Deep
   '#06140e', // Forest Dark
   '#110f0c', // Warm Charcoal
-  '#0e0b1a', // Twilight Purple
   '#07121b', // Glacial Navy
   '#09090b', // Pure Slate
 ];
@@ -69,7 +67,7 @@ const BOARD_PRESETS = [
   { name: 'Tournament Green', light: '#eeeed2', dark: '#769656', border: '#4a6333' },
   { name: 'Warm Wood', light: '#fef3c7', dark: '#b45309', border: '#78350f' },
   { name: 'Glacier Blue', light: '#e0f2fe', dark: '#0369a1', border: '#075985' },
-  { name: 'Royal Amethyst', light: '#f3e8ff', dark: '#7e22ce', border: '#581c87' },
+  { name: 'Titanium', light: '#D9D6D0', dark: '#8F8B84', border: '#4b4e53' },
   { name: 'Crimson Wine', light: '#ffe4e6', dark: '#be123c', border: '#881337' },
 ];
 
