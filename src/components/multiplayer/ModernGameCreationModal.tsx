@@ -143,7 +143,7 @@ export const ModernGameCreationModal: React.FC<ModernGameCreationModalProps> = (
                       onClick={() => setSelectedTc(tc)}
                       className={`p-3 rounded-2xl border text-left transition-all relative overflow-hidden group ${
                         isSelected
-                          ? 'bg-gradient-to-tr from-[var(--primary-accent)]/20 to-[var(--secondary-accent)]/20 border-[var(--secondary-accent)] shadow-[0_0_20px_rgba(108,99,255,0.3)]'
+                          ? 'bg-gradient-to-tr from-[var(--primary-accent)]/20 to-[var(--secondary-accent)]/20 border-[var(--secondary-accent)] shadow-[0_0_20px_rgba(40,120,219,0.3)]'
                           : 'bg-white/[0.03] border-white/10 hover:border-white/20 hover:bg-white/[0.06]'
                       }`}
                     >
@@ -257,7 +257,7 @@ export const ModernGameCreationModal: React.FC<ModernGameCreationModalProps> = (
             <button
               onClick={handleCreate}
               disabled={isCreating}
-              className="w-full py-4 rounded-2xl bg-gradient-to-r from-[var(--primary-accent)] via-purple-500 to-[var(--secondary-accent)] hover:brightness-110 active:scale-95 text-white font-black text-base shadow-[0_0_30px_rgba(108,99,255,0.4)] flex items-center justify-center gap-2.5 transition-all"
+              className="w-full py-4 rounded-2xl bg-gradient-to-r from-[var(--primary-accent)] via-purple-500 to-[var(--secondary-accent)] hover:brightness-110 active:scale-95 text-white font-black text-base shadow-[0_0_30px_rgba(40,120,219,0.4)] flex items-center justify-center gap-2.5 transition-all"
             >
               {isCreating ? (
                 <>

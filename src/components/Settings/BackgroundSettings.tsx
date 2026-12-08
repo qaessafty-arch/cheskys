@@ -24,7 +24,7 @@ const PRESET_SOLID_COLORS = [
   { name: 'Charcoal Slate', hex: '#1e293b' },
   { name: 'Deep Emerald', hex: '#064e3b' },
   { name: 'Dark Burgundy', hex: '#450a0a' },
-  { name: 'Imperial Violet', hex: '#2e1065' },
+  { name: 'Deep Ocean', hex: '#082f49' },
   { name: 'Cold Titanium', hex: '#18181b' },
 ];
 

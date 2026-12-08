@@ -160,8 +160,8 @@ const THEME_STYLES: Record<
     dark: 'bg-[#0b1d3a]',
     lightText: 'text-[#0b1d3a]',
     darkText: 'text-[#d4a359]',
-    border: 'border-[#a855f7]',
-    glow: 'shadow-[0_0_40px_rgba(168,85,247,0.5)]'
+    border: 'border-[#9C7A45]',
+    glow: 'shadow-[0_0_40px_rgba(92,200,192,0.35)]'
   },
   batman: {
     light: 'bg-[#39445A]',
@@ -419,7 +419,7 @@ const ChessBoardInner: React.FC<ChessBoardProps> = React.memo(({
         particleCount: 75,
         spread: 80,
         origin: { y: 0.5 },
-        colors: ['#F5C453', '#6C63FF', '#4ECDC4', '#FF6B6B']
+        colors: ['#F5C453', '#4EA8FF', '#4ECDC4', '#FF6B6B']
       })).catch(() => {});
     }
   }, [game.isGameOver(), showGameOverOverlay, fxSettings.celebrationConfetti]);
@@ -997,7 +997,7 @@ const ChessBoardInner: React.FC<ChessBoardProps> = React.memo(({
         style={{ 
           willChange: 'transform',
           transform: is3dPerspective ? 'perspective(1000px) rotateX(15deg) rotateZ(-0.5deg) scale(0.96)' : 'none',
-          boxShadow: is3dPerspective ? '0 30px 60px -12px rgba(0,0,0,0.85), 0 0 30px rgba(108,99,255,0.15)' : undefined,
+          boxShadow: is3dPerspective ? '0 30px 60px -12px rgba(0,0,0,0.85), 0 0 30px rgba(40,120,219,0.15)' : undefined,
           transition: 'transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.4s ease'
         }}
       >

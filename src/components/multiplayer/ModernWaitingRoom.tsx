@@ -51,7 +51,7 @@ export const ModernWaitingRoom: React.FC<ModernWaitingRoomProps> = ({
         particleCount: 50,
         spread: 60,
         origin: { y: 0.6 },
-        colors: ['#6C63FF', '#FF6B6B', '#4ECDC4', '#FFD93D']
+        colors: ['#4EA8FF', '#FF6B6B', '#4ECDC4', '#FFD93D']
       });
     } catch {}
   }, []);

@@ -866,6 +866,7 @@
 [data-ui-style='brutalist'] .border-\[\#6E6A64\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *)),
 [data-ui-style='brutalist'] .border-\[\#8F7259\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *)),
 [data-ui-style='brutalist'] .border-\[\#9198A3\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *)),
+[data-ui-style='brutalist'] .border-\[\#9C7A45\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *)),
 [data-ui-style='brutalist'] .border-\[\#D4AF37\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *)),
 [data-ui-style='brutalist'] .border-\[\#EF4444\]\/20:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *)),
 [data-ui-style='brutalist'] .border-\[\#EF4444\]\/30:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *)),
@@ -1012,7 +1013,6 @@
   border-color: hsl(25 85% 36%);
 }
 
-[data-ui-style='brutalist'] .border-\[\#a855f7\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *)),
 [data-ui-style='brutalist'] .border-purple-400:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *)),
 [data-ui-style='brutalist'] .border-purple-400\/50:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *)) {
   border-color: hsl(270 85% 36%);

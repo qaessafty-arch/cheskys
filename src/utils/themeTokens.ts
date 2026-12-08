@@ -68,8 +68,9 @@ const CATEGORY_BASE: Record<string, [string, string]> = {
   mint: ['#63e6e2', '#0b7f78'],
   cyan: ['#64d2ff', '#0a6c9c'],
   blue: ['#0a84ff', '#0060df'],
-  indigo: ['#7d7aff', '#4a48c4'],
-  purple: ['#c77dff', '#8a3fb3'],
+  // No purple anywhere: indigo and purple utilities become the brand blues (as in Obsidian Blue)
+  indigo: ['#49A5FF', '#2878DB'],
+  purple: ['#49A5FF', '#193B65'],
   pink: ['#ff6b95', '#c42a5a'],
 };
 export const CATEGORY_NAMES = Object.keys(CATEGORY_BASE);
