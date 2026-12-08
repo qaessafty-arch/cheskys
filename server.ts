@@ -41,13 +41,28 @@ function leaderboardDb(): AdminFirestore {
   return adminFirestore;
 }
 
+// Every profile read counts against the Firestore daily quota, so the player list is read
+// once for all modes and kept for a few minutes. Requests that arrive while a read is in
+// flight share it (the leaderboard page makes three calls at once). Only players with a
+// finished game are read: nobody else can appear on a board.
+const LEADERBOARD_TTL_MS = 5 * 60 * 1000;
+let playersCache: { at: number; players: Promise<any[]> } | null = null;
+function loadRankedPlayers(): Promise<any[]> {
+  if (playersCache && Date.now() - playersCache.at < LEADERBOARD_TTL_MS) return playersCache.players;
+  const players = leaderboardDb().collection('users').where('gamesPlayed', '>', 0).get()
+    .then(snap => snap.docs.map(d => ({ id: d.id, ...d.data() } as any)));
+  playersCache = { at: Date.now(), players };
+  players.catch(() => { if (playersCache?.players === players) playersCache = null; });
+  return players;
+}
+
 async function getCachedLeaderboard(mode: string, period: string = 'all', userIdForFriends?: string) {
   const cacheKey = `leaderboard:${mode}:${period}:${userIdForFriends || 'global'}`;
   const cached = await redis.get(cacheKey);
   if (cached) return JSON.parse(cached);
 
-  const usersSnap = await leaderboardDb().collection('users').get();
-  const allUsers = usersSnap.docs.map(d => ({ id: d.id, ...d.data() } as any));
+  // Copies: the ranking below adds fields per mode and the cached list is shared.
+  const allUsers = (await loadRankedPlayers()).map(u => ({ ...u }));
 
   const eloField = mode === 'blitz' ? 'elo' : `elo${mode.charAt(0).toUpperCase() + mode.slice(1)}`;
 
@@ -136,7 +151,7 @@ async function getCachedLeaderboard(mode: string, period: string = 'all', userId
     };
   });
 
-  await redis.set(cacheKey, JSON.stringify(leaderboard), 'EX', 60);
+  await redis.set(cacheKey, JSON.stringify(leaderboard), 'EX', LEADERBOARD_TTL_MS / 1000);
   return leaderboard;
 }
 

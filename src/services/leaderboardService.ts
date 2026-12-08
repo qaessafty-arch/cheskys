@@ -160,7 +160,24 @@ export function pickPinned(docs: { id: string; data: any }[]): { owners: RankedP
  * The founders for the thrones and Sky for the top of the boards: their profiles when
  * the board can read them, otherwise the built-in q.brz and sky entries.
  */
-export async function fetchPinnedPlayers(): Promise<{ owners: RankedPlayer[]; sky: RankedPlayer[] }> {
+// Each board read costs one Firestore read per profile, so a result is reused for a few
+// minutes: reopening the leaderboard or switching back to a mode does not read it again.
+const BOARD_TTL_MS = 3 * 60_000;
+const boardCache = new Map<string, { at: number; value: Promise<unknown> }>();
+function cachedRead<T>(key: string, read: () => Promise<T>): Promise<T> {
+  const hit = boardCache.get(key);
+  if (hit && Date.now() - hit.at < BOARD_TTL_MS) return hit.value as Promise<T>;
+  const value = read();
+  boardCache.set(key, { at: Date.now(), value });
+  value.catch(() => { if (boardCache.get(key)?.value === value) boardCache.delete(key); });
+  return value;
+}
+
+export function fetchPinnedPlayers(): Promise<{ owners: RankedPlayer[]; sky: RankedPlayer[] }> {
+  return cachedRead('pinned', readPinnedPlayers);
+}
+
+async function readPinnedPlayers(): Promise<{ owners: RankedPlayer[]; sky: RankedPlayer[] }> {
   let owners: RankedPlayer[] = [];
   let sky: RankedPlayer[] = [];
   try {
@@ -197,11 +214,20 @@ export function arrangeBoard(
  * Top players straight from Firestore. Rating boards only list players who have
  * finished at least one game, so untouched starting ratings do not fill the table.
  */
-export async function fetchRankedPlayers(
+export function fetchRankedPlayers(
   sortBy: LeaderboardSort = 'elo',
   max: number = 200,
   currentUid?: string,
   mode: string = 'blitz'
+): Promise<RankedPlayer[]> {
+  return cachedRead(`ranked:${sortBy}:${max}:${currentUid ?? ''}:${mode}`, () => readRankedPlayers(sortBy, max, currentUid, mode));
+}
+
+async function readRankedPlayers(
+  sortBy: LeaderboardSort,
+  max: number,
+  currentUid: string | undefined,
+  mode: string
 ): Promise<RankedPlayer[]> {
   const field = sortBy === 'elo' ? ratingField(mode) : sortField(sortBy);
   // Over-fetch a little: placeholder or private profiles are dropped after the read.

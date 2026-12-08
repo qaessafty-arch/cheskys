@@ -253,14 +253,16 @@ export const joinWorldwideMatchmaking = async (
     await safeSetDoc(ticketDocRef, ticketData);
     onStatusUpdate?.('Looking for a real player…');
 
-    // Start 10-second heartbeat ping so others know this ticket is live
+    // Heartbeat every 15 s so others know this ticket is live (a ticket counts as live
+    // for 45 s, so two missed pings are tolerated). Each ping is a write and a read for
+    // every player watching the queue, so it is not sent more often than needed.
     heartbeatTimer = setInterval(() => {
       if (isCancelled || hasMatched) {
         if (heartbeatTimer) clearInterval(heartbeatTimer);
         return;
       }
       safeUpdateDoc(ticketDocRef, { lastPing: Date.now() }).catch(() => {});
-    }, 10000);
+    }, 15000);
 
     // 3. Listen to our own ticket doc to see if another real player pairs with us
     unsubMyTicket = onSnapshot(ticketDocRef, snap => {
@@ -370,7 +372,9 @@ export const listenToWorldwideQueueCount = (
   try {
     const q = query(
       collection(db, 'matchmaking_queue'),
-      where('status', '==', 'waiting')
+      where('status', '==', 'waiting'),
+      // Tickets left by closed tabs stay 'waiting'; cap the read so they cannot pile up the cost.
+      limit(100)
     );
     return onSnapshot(
       q,
