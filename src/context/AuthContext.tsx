@@ -102,7 +102,7 @@ const POPUP_FALLBACK_CODES = new Set([
 ]);
 
 import { loadContactEmails, syncPrivateContact, withoutEmail } from '../services/privateContact';
-import { DEVELOPER_EMAILS, SKY_EMAILS, INFINITE_STAT, emailIn, privilegedAccountForEmail, privilegedAccountOf, founderSeat, type PrivilegedAccount } from '../config/privilegedAccounts';
+import { DEVELOPER_EMAILS, SKY_EMAILS, INFINITE_STAT, emailIn, privilegedAccountForEmail, privilegedAccountOf, founderSeat, skyProfileFields, type PrivilegedAccount } from '../config/privilegedAccounts';
 export { DEVELOPER_EMAILS, SKY_EMAILS, INFINITE_STAT, privilegedAccountForEmail, privilegedAccountOf, type PrivilegedAccount };
 
 // Admin accounts: admin role without owner powers. None at the moment; staff roles are
@@ -475,6 +475,29 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setLoading(false);
   };
 
+  // The Sky account is a real profile too: its own document carries the Sky name and role
+  // (what the leaderboard pins), not only the in-memory overlay. Written once per change.
+  const syncSkyAccount = async (uid: string, current: Partial<UserProfileData> | null) => {
+    const wanted = skyProfileFields();
+    const stale = (Object.keys(wanted) as (keyof typeof wanted)[]).some(k => (current as any)?.[k] !== wanted[k]);
+    if (!stale) return;
+    try {
+      // The name is claimed first: the database accepts a profile username only with its claim.
+      const { username, ...rest } = wanted;
+      const claimed = await claimUsername(uid, username, current?.username ?? null, true).catch(err => {
+        console.warn('Sky username notice:', err?.message);
+        return null;
+      });
+      await safeUpdateDoc(doc(db, 'users', uid), {
+        ...rest,
+        ...(claimed ? { username: claimed } : {}),
+        updatedAt: serverTimestamp()
+      });
+    } catch (err) {
+      console.warn('Sky profile sync notice:', err);
+    }
+  };
+
   // Auth State Listener
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
@@ -549,6 +572,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             }
 
             setProfile(applyPrivilegedAccount(updatedProfile, privileged));
+            if (privileged === 'sky') syncSkyAccount(currentUser.uid, data as Partial<UserProfileData>);
           } else {
             // New user registration - calculate badge number
             const isDev = privileged === 'founder';
@@ -605,6 +629,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             await safeSetDoc(userDocRef, withoutEmail(newProfile));
             syncPrivateContact(currentUser.uid, currentUser.email).catch(() => {});
             setProfile(applyPrivilegedAccount(newProfile, privileged));
+            if (privileged === 'sky') syncSkyAccount(currentUser.uid, newProfile);
           }
         } catch (err: any) {
           handleFirestoreError(err, OperationType.GET, 'users');

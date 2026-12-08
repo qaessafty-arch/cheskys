@@ -53,3 +53,22 @@ export function privilegedAccountOf(user?: { email?: string | null; emailVerifie
   if (!user || user.emailVerified !== true) return null;
   return privilegedAccountForEmail(user.email);
 }
+
+/**
+ * The fields that make a saved profile the Sky account: the name `sky`, the Sky role and
+ * badge that the leaderboard pins (see leaderboardService pickPinned). Written to the
+ * signed-in Sky account's own profile, so the account is the Sky account in the database,
+ * not only on screen.
+ */
+export function skyProfileFields(): { displayName: string; username: string; flag: string; role: 'grandmaster'; badgeNumber: number; honorRank: string; rankBadge: string; customBadge: string } {
+  return {
+    displayName: 'sky',
+    username: 'sky',
+    flag: '🦋',
+    role: 'grandmaster',
+    badgeNumber: 999,
+    honorRank: 'CELESTIAL IMMORTAL 🦋',
+    rankBadge: '🦋',
+    customBadge: '🦋 CELESTIAL',
+  };
+}

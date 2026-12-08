@@ -1,5 +1,5 @@
 // Run with: npx tsx src/config/privilegedAccounts.test.ts
-import { privilegedAccountOf, privilegedAccountForEmail, showStat, INFINITE_STAT } from './privilegedAccounts';
+import { privilegedAccountOf, privilegedAccountForEmail, showStat, INFINITE_STAT, skyProfileFields } from './privilegedAccounts';
 import { onlineEloDelta } from '../utils/onlineElo';
 
 let passed = 0;
@@ -29,6 +29,12 @@ check('draw against equal player is 0', onlineEloDelta(1200, 1200, 0.5, 0, null)
 check('upset win is capped at +50', onlineEloDelta(800, 2400, 1, 0, null) <= 50);
 check('server figure is used', onlineEloDelta(1200, 1200, 1, 0, 12) === 12);
 check('server figure is capped', onlineEloDelta(1200, 1200, 1, 0, 300) === 50);
+
+// The Sky account's own profile carries the Sky name and role the leaderboard pins.
+const sky = skyProfileFields();
+check('Sky profile is named sky', sky.username === 'sky' && sky.displayName === 'sky');
+check('Sky profile has the Sky role and badge', sky.role === 'grandmaster' && sky.badgeNumber === 999);
+check('Sky profile is not owner', sky.role !== 'owner');
 
 console.log(`\nResults: ${passed} passed, ${failed} failed.`);
 if (failed) process.exit(1);
