@@ -81,6 +81,7 @@ export const AppNavBar: React.FC<AppNavProps> = ({ active, onSelect, hidden = []
             {isActive && (
               <motion.span
                 layoutId="app-nav-active"
+                layoutDependency={active}
                 className="absolute inset-0 rounded-full bg-[var(--ds-elevated,rgba(255,255,255,0.12))] shadow-[0_1px_3px_rgba(0,0,0,0.2)]"
                 transition={{ type: 'spring', bounce: 0, duration: 0.3 }}
               />

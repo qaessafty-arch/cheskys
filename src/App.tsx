@@ -1284,12 +1284,12 @@ export default function App() {
                   <GlassCard className="flex-1 !rounded-[2rem] border-white/10 shadow-2xl overflow-hidden flex flex-col">
                     <div role="tablist" aria-label="Game panel" className="segmented flex items-center gap-0.5 m-2 p-0.5 rounded-[10px] bg-[var(--ds-fill,rgba(255,255,255,0.05))] shrink-0">
                       <button role="tab" aria-selected={activeTacticalTab === 'moves'} onClick={() => setActiveTacticalTab('moves')} className={`flex-1 flex items-center justify-center gap-2 py-1.5 rounded-[8px] text-[13px] font-medium transition-colors relative min-w-0 ${activeTacticalTab === 'moves' ? 'text-[var(--ds-text,#000)]' : 'text-[var(--ds-text-2,#94A3B8)] hover:text-[var(--ds-text,#fff)]'}`}>
-                        {activeTacticalTab === 'moves' && <motion.div layoutId="tactical-tab-bg" className="absolute inset-0 rounded-[8px] bg-[var(--ds-elevated,var(--secondary-accent))] shadow-[0_1px_3px_rgba(0,0,0,0.25)]" transition={{ type: 'spring', bounce: 0, duration: 0.3 }} />}
+                        {activeTacticalTab === 'moves' && <motion.div layoutId="tactical-tab-bg" layoutDependency={activeTacticalTab} className="absolute inset-0 rounded-[8px] bg-[var(--ds-elevated,var(--secondary-accent))] shadow-[0_1px_3px_rgba(0,0,0,0.25)]" transition={{ type: 'spring', bounce: 0, duration: 0.3 }} />}
                         <Layers className="w-3.5 h-3.5 relative z-10" />
                         <span className="relative z-10">{t('controls.moves', 'Moves')}</span>
                       </button>
                       <button role="tab" aria-selected={activeTacticalTab === 'chat'} onClick={() => setActiveTacticalTab('chat')} className={`flex-1 flex items-center justify-center gap-2 py-1.5 rounded-[8px] text-[13px] font-medium transition-colors relative min-w-0 ${activeTacticalTab === 'chat' ? 'text-[var(--ds-text,#000)]' : 'text-[var(--ds-text-2,#94A3B8)] hover:text-[var(--ds-text,#fff)]'}`}>
-                        {activeTacticalTab === 'chat' && <motion.div layoutId="tactical-tab-bg" className="absolute inset-0 rounded-[8px] bg-[var(--ds-elevated,var(--secondary-accent))] shadow-[0_1px_3px_rgba(0,0,0,0.25)]" transition={{ type: 'spring', bounce: 0, duration: 0.3 }} />}
+                        {activeTacticalTab === 'chat' && <motion.div layoutId="tactical-tab-bg" layoutDependency={activeTacticalTab} className="absolute inset-0 rounded-[8px] bg-[var(--ds-elevated,var(--secondary-accent))] shadow-[0_1px_3px_rgba(0,0,0,0.25)]" transition={{ type: 'spring', bounce: 0, duration: 0.3 }} />}
                         <MessageSquare className="w-3.5 h-3.5 relative z-10" />
                         <span className="relative z-10">{t('controls.chat', 'Chat')}</span>
                         {unreadChatCount > 0 && activeTacticalTab !== 'chat' && (
