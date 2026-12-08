@@ -985,13 +985,13 @@ export function generateRandomHarmoniousPalette(): {
 } {
   const palettes = [
     {
-      name: 'Electric Synthwave',
-      primary: '#ec4899',
-      secondary: '#06b6d4',
-      bg: '#0f0c1b',
-      boardLight: '#fce7f3',
-      boardDark: '#9d174d',
-      boardBorder: '#700732'
+      name: 'Slate & Brass',
+      primary: '#D9B26F',
+      secondary: '#D9B26F',
+      bg: '#0E1114',
+      boardLight: '#D9D6D0',
+      boardDark: '#6B7280',
+      boardBorder: '#3A3F45'
     },
     {
       name: 'Deep Sea Trench',
@@ -1021,13 +1021,13 @@ export function generateRandomHarmoniousPalette(): {
       boardBorder: '#14532d'
     },
     {
-      name: 'Velvet Starlight',
-      primary: '#8b5cf6',
-      secondary: '#f43f5e',
-      bg: '#0d0918',
-      boardLight: '#f3e8ff',
-      boardDark: '#6b21a8',
-      boardBorder: '#581c87'
+      name: 'Walnut Study',
+      primary: '#E0A96D',
+      secondary: '#E0A96D',
+      bg: '#120E0A',
+      boardLight: '#EBD3AE',
+      boardDark: '#8B5A3C',
+      boardBorder: '#4A2F1C'
     },
     {
       name: 'Golden Phoenix',
