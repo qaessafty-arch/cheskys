@@ -988,6 +988,11 @@ export const joinOnlineMatch = async (
   if (['completed', 'aborted', 'resigned', 'checkmate', 'draw', 'timeout'].includes(session.status)) {
     throw new Error('This match has already ended.');
   }
+  // The host opening their own room again (another tab, the same account) must not
+  // take the guest's seat as well: that sat one person on both sides.
+  if (session.hostId && session.hostId === guestPlayer.uid) {
+    return session;
+  }
   if (session.status !== 'waiting' && session.guestId && session.guestId !== guestPlayer.uid) {
     throw new Error('Match room is already full or in progress.');
   }
