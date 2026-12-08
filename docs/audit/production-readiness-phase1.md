@@ -14,11 +14,11 @@ Each finding says how it was established:
 | Accounts | Firebase Auth: Google, email and password, phone, Apple; local "guest" profiles | Firebase (Spark, no-cost plan) |
 | Data | Firestore, named database `ai-studio-remixchesskys-…`, rules in `firestore.rules` (about 1,000 lines) | Firebase |
 | Online games | Firestore documents in `online_matches`, written by the two players' browsers | Browser + Firestore |
-| Game server | Express + Socket.IO (`server.ts`, `server/matchmaking/engine.ts`): matchmaking, server move validation, session cookie, AI coach, fair-play queue, leaderboard API | **Not deployed** (Render blueprint exists, `render.yaml`) |
+| Game server | Express + Socket.IO (`server.ts`, `server/matchmaking/engine.ts`): matchmaking, server move validation, session cookie, AI coach, fair-play queue, leaderboard API | Deployed on Render at `https://cheskys.onrender.com` (Starter plan), but **not connected** to cheskys.online |
 | Chess rules | chess.js 1.4 everywhere games are played; a separate in-house engine (`src/engine`, perft-tested) for bots | Browser |
 | CI | GitHub Actions: typecheck and build only | GitHub |
 
-The client is written to work with or without the game server. Most server calls have a Firestore fallback, so the site runs on Vercel alone. The cost is that every server-side guarantee is missing in production (see C1).
+The client is written to work with or without the game server. Most server calls have a Firestore fallback, so the site runs on Vercel alone. The cost is that every server-side guarantee is missing for players on cheskys.online (see C1).
 
 ## 2. Baseline measurements (Verified)
 
@@ -33,8 +33,8 @@ The client is written to work with or without the game server. Most server calls
 
 ### CRITICAL
 
-**C1. Production has no game server.** *Verified.*
-`https://cheskys.online/api/health` and `/socket.io/` both return 404 from Vercel. Everything in `server.ts` is unavailable to real players:
+**C1. The game server runs on Render, but cheskys.online does not use it.** *Verified on Vercel; Render status not re-checked from here.*
+The server was deployed to `https://cheskys.onrender.com` earlier (its health check returned ok at the time). The planned next step, a rewrite in `vercel.json` sending `/api/*` to Render, was never added. The web app calls `/api/...` and `/socket.io/` on its own origin, so on cheskys.online both return 404 from Vercel. Everything in `server.ts` is unavailable to real players:
 - the Socket.IO channel the online view connects to;
 - server move validation (`/api/chess/validate-move`);
 - the signed session cookie, and with it the AI coach, game recap and fair-play review;
@@ -42,6 +42,10 @@ The client is written to work with or without the game server. Most server calls
 - the server leaderboard (the client falls back to reading Firestore directly, up to 500 profiles per view).
 
 The browser retries the socket up to 10 times per page and treats the failure as "connected" (see M5).
+
+Connecting the two takes care:
+- A Vercel rewrite covers the REST calls with the same domain, so cookies keep working.
+- Vercel rewrites do not carry WebSocket upgrades. Socket.IO would either run over HTTP long-polling through the rewrite, or connect directly to `cheskys.onrender.com`. The direct connection needs CORS limited to cheskys.online, and the session would have to reach the socket without a same-site cookie.
 
 **C2. Online results and ratings are decided by the players' browsers.** *From code: `firestore.rules` and `onlineMatchService.ts`.*
 - Either player can write any `fen`, `status`, `winner` and clock value to the match document. The rule `isValidOnlineMatch` only checks that `fen`, `status`, `turn` and `id` exist and that `status` is one of the known values.
@@ -112,7 +116,7 @@ These are covered by the later phases with real tests:
 ## 5. Decisions that need your approval (architectural)
 
 1. **Where game authority lives (C1, C2, H2).** The options:
-   - **A.** Deploy the existing Express and Socket.IO server (Render blueprint ready). Point the web app at it with the server URL and cross-site cookies. Make the server the only writer of results and ratings.
+   - **A.** Connect cheskys.online to the server already running on Render: a `vercel.json` rewrite for `/api/*`, and Socket.IO either through the rewrite (long-polling) or direct to Render. Then make the server the only writer of results and ratings.
    - **B.** Keep Vercel only and move result and rating writes into Firebase Cloud Functions. This needs the Blaze (pay-as-you-go) plan.
    - **C.** Keep the current browser-only model and accept that rated results can be forged. Phase 4 then hardens what it can within the rules.
 2. **Firebase plan (H6).** Blaze is needed for backups, Cloud Functions and higher quotas.
