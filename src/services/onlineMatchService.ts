@@ -704,8 +704,9 @@ export const createOnlineMatch = async (
     id: matchId,
     code: matchId,
     hostId: hostPlayer.uid,
-    whiteId: isHostWhite ? hostPlayer.uid : undefined,
-    blackId: isHostWhite ? undefined : hostPlayer.uid,
+    // Only the host's own seat id: Firestore refuses a field set to undefined, and
+    // safeSetDoc hides that error, so the room was silently never saved.
+    ...(isHostWhite ? { whiteId: hostPlayer.uid } : { blackId: hostPlayer.uid }),
     whitePlayer: isHostWhite ? hostPlayer : null,
     blackPlayer: isHostWhite ? null : hostPlayer,
     fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',

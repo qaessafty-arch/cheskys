@@ -14,11 +14,11 @@ Each finding says how it was established:
 | Accounts | Firebase Auth: Google, email and password, phone, Apple; local "guest" profiles | Firebase (Spark, no-cost plan) |
 | Data | Firestore, named database `ai-studio-remixchesskys-…`, rules in `firestore.rules` (about 1,000 lines) | Firebase |
 | Online games | Firestore documents in `online_matches`, written by the two players' browsers | Browser + Firestore |
-| Game server | Express + Socket.IO (`server.ts`, `server/matchmaking/engine.ts`): matchmaking, server move validation, session cookie, AI coach, fair-play queue, leaderboard API | **Not deployed** (Render blueprint exists, `render.yaml`) |
+| Game server | Express + Socket.IO (`server.ts`, `server/matchmaking/engine.ts`): matchmaking, server move validation, session cookie, AI coach, fair-play queue, leaderboard API | Deployed on Render at `https://cheskys.onrender.com` (Starter plan), but **not connected** to cheskys.online |
 | Chess rules | chess.js 1.4 everywhere games are played; a separate in-house engine (`src/engine`, perft-tested) for bots | Browser |
 | CI | GitHub Actions: typecheck and build only | GitHub |
 
-The client is written to work with or without the game server. Most server calls have a Firestore fallback, so the site runs on Vercel alone. The cost is that every server-side guarantee is missing in production (see C1).
+The client is written to work with or without the game server. Most server calls have a Firestore fallback, so the site runs on Vercel alone. The cost is that every server-side guarantee is missing for players on cheskys.online (see C1).
 
 ## 2. Baseline measurements (Verified)
 
@@ -33,8 +33,8 @@ The client is written to work with or without the game server. Most server calls
 
 ### CRITICAL
 
-**C1. Production has no game server.** *Verified.*
-`https://cheskys.online/api/health` and `/socket.io/` both return 404 from Vercel. Everything in `server.ts` is unavailable to real players:
+**C1. The game server runs on Render, but cheskys.online does not use it.** *Verified on Vercel; Render status not re-checked from here.*
+The server was deployed to `https://cheskys.onrender.com` earlier (its health check returned ok at the time). The planned next step, a rewrite in `vercel.json` sending `/api/*` to Render, was never added. The web app calls `/api/...` and `/socket.io/` on its own origin, so on cheskys.online both return 404 from Vercel. Everything in `server.ts` is unavailable to real players:
 - the Socket.IO channel the online view connects to;
 - server move validation (`/api/chess/validate-move`);
 - the signed session cookie, and with it the AI coach, game recap and fair-play review;
@@ -42,6 +42,10 @@ The client is written to work with or without the game server. Most server calls
 - the server leaderboard (the client falls back to reading Firestore directly, up to 500 profiles per view).
 
 The browser retries the socket up to 10 times per page and treats the failure as "connected" (see M5).
+
+Connecting the two takes care:
+- A Vercel rewrite covers the REST calls with the same domain, so cookies keep working.
+- Vercel rewrites do not carry WebSocket upgrades. Socket.IO would either run over HTTP long-polling through the rewrite, or connect directly to `cheskys.onrender.com`. The direct connection needs CORS limited to cheskys.online, and the session would have to reach the socket without a same-site cookie.
 
 **C2. Online results and ratings are decided by the players' browsers.** *From code: `firestore.rules` and `onlineMatchService.ts`.*
 - Either player can write any `fen`, `status`, `winner` and clock value to the match document. The rule `isValidOnlineMatch` only checks that `fen`, `status`, `turn` and `id` exist and that `status` is one of the known values.
@@ -112,7 +116,7 @@ These are covered by the later phases with real tests:
 ## 5. Decisions that need your approval (architectural)
 
 1. **Where game authority lives (C1, C2, H2).** The options:
-   - **A.** Deploy the existing Express and Socket.IO server (Render blueprint ready). Point the web app at it with the server URL and cross-site cookies. Make the server the only writer of results and ratings.
+   - **A.** Connect cheskys.online to the server already running on Render: a `vercel.json` rewrite for `/api/*`, and Socket.IO either through the rewrite (long-polling) or direct to Render. Then make the server the only writer of results and ratings.
    - **B.** Keep Vercel only and move result and rating writes into Firebase Cloud Functions. This needs the Blaze (pay-as-you-go) plan.
    - **C.** Keep the current browser-only model and accept that rated results can be forged. Phase 4 then hardens what it can within the rules.
 2. **Firebase plan (H6).** Blaze is needed for backups, Cloud Functions and higher quotas.
@@ -121,3 +125,30 @@ Fixes that do not need a decision and can go ahead within the current architectu
 - H1, H3 and H4: use `matchRules` for clocks and timeouts, and write moves in a transaction that checks the previous position;
 - a Firestore presence heartbeat for H2;
 - M1 to M5, M7 and L1.
+
+## 6. Update: connecting cheskys.online to the game server
+
+You chose to keep Vercel for the site and connect it to the server on Render (option A, first half). The connection is built in this pull request and is **not live until it is merged and both sides are deployed**.
+
+How it works:
+- `vercel.json` forwards `/api/*` to `https://cheskys.onrender.com/api/*`. The browser still talks to cheskys.online, so the sign-in cookie stays on the site's own domain.
+- The live connection (Socket.IO) goes straight from the browser to `cheskys.onrender.com`, because Vercel cannot forward it. Only the site's own addresses may open it (`ALLOWED_ORIGINS` overrides the list). A signed-in player proves who they are with their Firebase sign-in token, which the server checks with Firebase. Guests connect as before.
+- Behind Vercel every request comes from Vercel's network, so the server reads the player's real address from Vercel's `x-vercel-forwarded-for` header for its rate limits. Trade-off: someone calling `cheskys.onrender.com` directly can set that header themselves and dodge the per-address limits. The limits it affects guard cheap checks, sign-in (which still needs a valid Firebase token) and the AI coach (which also has a per-account daily cap). `CLIENT_IP_HEADER=none` turns it off.
+
+Problems found while testing it with two separate browsers (Verified):
+
+**N1 (HIGH, fixed here). "Create Room" in the lobby never saved the room.** The room was written with an empty (`undefined`) value for the colour the host was not playing. Firestore refuses that, and `safeSetDoc` hides the error, so the friend got "room not found". Once `/api` works, the join code falls back to the server and builds a game with a placeholder "Host" player, which made the real host a spectator in their own game (N4). Fixed by writing only the host's own seat.
+
+**N2 (HIGH, fixed here). The server never treated browser-started games as live.** It copied the browser's status word `in_progress`, which is not one of its own. So disconnect notices, the abandon and abort timers and the server clock never ran for any real online game. Now such a game starts as `starting` (or `active` mid-game), and the first move starts the clock.
+
+**N3 (fixed here).** The game screen copied the server's status into its own state, so after N2 the board froze on "Match STARTING". The match document now owns the status; the server's word only fills a missing status, translated.
+
+**N4 (MEDIUM, not fixed).** When the joiner cannot find a room in Firestore but the server knows it, the join code writes a game with a made-up "Host" player (`host_server`). With N1 fixed this only happens if the host's own save failed, but the result is always a broken game. Better to show "room not found".
+
+**N5 (HIGH, not fixed, needs Phase 2).** In the Firestore emulator with this repository's rules, profile writes to `users/{uid}` are refused with "maximum of 1000 expressions to evaluate has been reached" (rules lines 545 and 549). Whether live players are affected depends on which rules are live (H5).
+
+Effect on the earlier findings: H1 improves (clocks now count down during online games, driven by the server), and H2 is fixed while the server is reachable. Losing on time is still not recorded in the match document.
+
+Tested locally (two separate Chromium processes, two Firebase accounts on the emulators, the production server build, a proxy playing Vercel's part):
+- 29 checks on the connection: sign-in through the proxy, cookie on the site, socket to the server, moves relayed both ways, impersonation refused, other websites refused, forged and missing tokens refused, guests allowed, separate rate limits per player, disconnect notice.
+- 13 checks through the real lobby UI: create room, join by code, both players seated correctly, moves both ways, clocks running, no page errors.

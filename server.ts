@@ -5,6 +5,7 @@ import cookieParser from 'cookie-parser';
 import { resolveCaller, sessionFromCookie, playsIn } from './server/security/callerIdentity';
 import crypto from 'node:crypto';
 import { createRateLimiter, sweepRateLimits, trustProxySetting } from './server/security/httpRateLimit';
+import { accountLookupUrl, allowedSocketOrigins, isAllowedSocketOrigin } from './server/security/gameServerAccess';
 import { createServer as createViteServer } from 'vite';
 import { Chess } from 'chess.js';
 
@@ -273,8 +274,13 @@ app.post('/api/chess/validate-move', moveRateLimit, (req, res) => {
 // session is only ever issued for an identity Firebase has actually signed.
 async function verifyFirebaseIdToken(idToken: string) {
   const resp = await fetch(
-    `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(firebaseConfig.apiKey)}`,
-    { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ idToken }) }
+    accountLookupUrl(firebaseConfig.apiKey),
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ idToken }),
+      signal: AbortSignal.timeout(8000),
+    }
   );
   if (!resp.ok) return null;
   const data: any = await resp.json();
@@ -544,21 +550,40 @@ app.get('/api/leaderboard/distribution', async (req, res) => {
 // ----------------------------------------------------
 async function startServer() {
   const server = http.createServer(app);
+  // The site on cheskys.online connects here directly (Vercel cannot pass WebSocket
+  // upgrades), so only the site's own origins may open a connection.
+  const socketOrigins = allowedSocketOrigins();
   const io = new SocketIOServer(server, {
     cors: {
-      origin: '*', // Customize in production
-      methods: ['GET', 'POST']
+      origin: (origin, cb) => cb(null, isAllowedSocketOrigin(origin, socketOrigins)),
+      methods: ['GET', 'POST'],
+    },
+    allowRequest: (req, cb) => {
+      const allowed = isAllowedSocketOrigin(req.headers.origin, socketOrigins);
+      cb(allowed ? null : 'Origin not allowed', allowed);
     },
     transports: ['websocket', 'polling']
   });
 
-  // Socket.IO handshake: read the same signed session cookie the REST API uses, so the
-  // engine can trust who this connection belongs to (the handshake body is not trusted).
+  // Socket.IO handshake: decide who this connection belongs to (the uid the client
+  // claims is not trusted). Same-site pages send the signed session cookie the REST
+  // API uses. Pages on cheskys.online reach this server cross-site, where that cookie
+  // is not sent, so they send a Firebase ID token, which is checked with Firebase.
   io.use((socket, next) => {
     const req = socket.request as any;
-    cookieParser(SESSION_SECRET)(req, {} as any, () => {
+    cookieParser(SESSION_SECRET)(req, {} as any, async () => {
       const session = sessionFromCookie(req.signedCookies?.chesskys_auth_session);
-      (socket.data as any).verifiedUid = session?.uid ?? null;
+      let verifiedUid: string | null = session?.uid ?? null;
+      const idToken = socket.handshake.auth?.idToken;
+      if (!verifiedUid && typeof idToken === 'string' && idToken.length > 0 && idToken.length < 8192) {
+        try {
+          const account = await verifyFirebaseIdToken(idToken);
+          verifiedUid = account?.localId ?? null;
+        } catch (e: any) {
+          console.warn('[socket] ID token check failed:', e?.name || 'error');
+        }
+      }
+      (socket.data as any).verifiedUid = verifiedUid;
       next();
     });
   });

@@ -1,30 +1,35 @@
 import { io, Socket } from 'socket.io-client';
+import { auth } from './firebase';
+import { currentGameServerOrigin } from '../config/gameServer';
 
 class SocketService {
   private socket: Socket | null = null;
   private uid: string | null = null;
-  
-  public connect(uid?: string, token?: string) {
+
+  public connect(uid?: string) {
     if (uid) this.uid = uid;
-    // Token is now read from httpOnly cookie by backend, no need to send from localStorage
-    const authToken = token;
 
     if (!this.socket) {
-      // Connect to the same origin that serves this page so the browser can reach
-      // the server's Socket.IO endpoint (http://host:port/socket.io/).
-      const origin = typeof window !== 'undefined' && window.location.origin;
-      this.socket = io(origin, {
-        auth: { token: authToken, uid: this.uid },
+      // On cheskys.online the server lives on Render (see config/gameServer.ts);
+      // elsewhere it is the origin that serves this page.
+      this.socket = io(currentGameServerOrigin(), {
+        // Called on every connection attempt, so a reconnect sends a fresh token.
+        // A signed-in player sends a Firebase ID token, which the server checks;
+        // the session cookie is not sent to Render from cheskys.online.
+        auth: (cb) => {
+          const user = auth.currentUser;
+          const uidNow = this.uid;
+          if (!user) { cb({ uid: uidNow }); return; }
+          user.getIdToken()
+            .then(idToken => cb({ uid: uidNow, idToken }))
+            .catch(() => cb({ uid: uidNow }));
+        },
         autoConnect: true,
         reconnection: true,
         reconnectionAttempts: 10,
         reconnectionDelay: 1000,
         transports: ['polling', 'websocket'],
       });
-      
-      this.socket.on('connect', () => {});
-
-      this.socket.on('reconnect_success', () => {});
     }
     return this.socket;
   }
