@@ -1,5 +1,5 @@
-import { doc, getDoc, collection, query, where, limit, getDocs } from 'firebase/firestore';
-import { db, safeSetDoc } from './firebase';
+import { doc, getDoc, collection, query, where, limit, getDocs, safeSetDoc } from '../services/liveDb';
+import { db } from './firebase';
 import { PrivateRoom, UserInvite } from '../context/RoomContext';
 import { getLocalPlayerUid } from './identity';
 

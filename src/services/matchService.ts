@@ -1,5 +1,5 @@
-import { doc, getDoc, setDoc } from 'firebase/firestore';
-import { db, safeSetDoc } from '../utils/firebase';
+import { doc, getDoc, setDoc, safeSetDoc } from './liveDb';
+import { db } from '../utils/firebase';
 import { OnlineMatchPlayer, OnlineMatchSession, TimeControl } from '../types/chess';
 import { normalizeRoomCode } from '../utils/roomResolver';
 

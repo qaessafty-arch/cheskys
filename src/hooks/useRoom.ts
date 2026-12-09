@@ -4,8 +4,8 @@ import { useNotification } from '../context/NotificationContext';
 import { normalizeRoomCode, getHydratedProfile } from '../utils/roomResolver';
 import { createOnlineMatch } from '../services/matchService';
 import { OnlineMatchPlayer, TimeControl } from '../types/chess';
-import { doc } from 'firebase/firestore';
-import { db, safeUpdateDoc } from '../utils/firebase';
+import { doc, safeUpdateDoc } from '../services/liveDb';
+import { db } from '../utils/firebase';
 
 export function useRoom() {
   const room = _useRoom();

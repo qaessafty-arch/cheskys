@@ -6,9 +6,11 @@ import {
   query,
   where,
   limit,
-  onSnapshot
-} from 'firebase/firestore';
-import { db, safeSetDoc, safeUpdateDoc } from '../utils/firebase';
+  onSnapshot,
+  safeSetDoc,
+  safeUpdateDoc
+} from './liveDb';
+import { db } from '../utils/firebase';
 import { Tournament, TournamentPlayer, TimeControl, TournamentMatchNode } from '../types/chess';
 import { createOnlineMatchChallenge } from './onlineMatchService';
 

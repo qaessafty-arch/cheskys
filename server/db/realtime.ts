@@ -7,10 +7,15 @@
  *   user:<uid>      that player only
  *   dm:<chatId>     one of the two players in the direct chat
  *   match:<id>      one of the four players seated in the match
+ *   live:<collection>, livedoc:<path>
+ *                   live game documents (matches, matchmaking, rooms), public as in Firestore,
+ *                   so signed-out guests may watch them too; these events carry the document
  */
 import type { Pool } from 'pg';
+import { parseCollectionPath, parseDocPath } from './repo/liveDocs';
 
-export type RoomKind = 'user' | 'dm' | 'match';
+export type RoomKind = 'user' | 'dm' | 'match' | 'live' | 'livedoc';
+const PUBLIC_KINDS: RoomKind[] = ['live', 'livedoc'];
 const MAX_ROOM = 200;
 
 export interface ParsedRoom { kind: RoomKind; id: string }
@@ -21,12 +26,20 @@ export function parseRoom(room: unknown): ParsedRoom | null {
   if (i <= 0) return null;
   const kind = room.slice(0, i);
   const id = room.slice(i + 1);
-  if (!id || (kind !== 'user' && kind !== 'dm' && kind !== 'match')) return null;
-  return { kind, id };
+  if (!id || !['user', 'dm', 'match', 'live', 'livedoc'].includes(kind)) return null;
+  try {
+    if (kind === 'live') parseCollectionPath(id);
+    if (kind === 'livedoc') parseDocPath(id);
+  } catch {
+    return null;
+  }
+  return { kind: kind as RoomKind, id };
 }
 
 /** Whether the verified player may subscribe to the room. Database errors mean no. */
-export async function maySubscribe(pool: Pool, uid: string, room: ParsedRoom): Promise<boolean> {
+export async function maySubscribe(pool: Pool, uid: string | null, room: ParsedRoom): Promise<boolean> {
+  if (PUBLIC_KINDS.includes(room.kind)) return true;
+  if (!uid) return false;
   if (room.kind === 'user') return room.id === uid;
   if (room.kind === 'dm') {
     const { rowCount } = await pool.query('SELECT 1 FROM direct_chats WHERE id = $1 AND (user_a = $2 OR user_b = $2)', [room.id, uid]);
@@ -77,9 +90,9 @@ export class RealtimeHub {
       const reply: Ack = (r) => { if (typeof ack === 'function') ack(r); };
       const uid = socket.data.verifiedUid;
       const parsed = parseRoom(room);
-      if (!uid || !parsed || !this.pool) return reply({ ok: false, error: 'not allowed' });
+      if (!parsed || !this.pool || (!uid && !PUBLIC_KINDS.includes(parsed.kind))) return reply({ ok: false, error: 'not allowed' });
       try {
-        if (!(await maySubscribe(this.pool, uid, parsed))) return reply({ ok: false, error: 'not allowed' });
+        if (!(await maySubscribe(this.pool, uid ?? null, parsed))) return reply({ ok: false, error: 'not allowed' });
         await socket.join(String(room));
         reply({ ok: true });
       } catch {
