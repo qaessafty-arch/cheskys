@@ -5,6 +5,7 @@ import cookieParser from 'cookie-parser';
 import { resolveCaller, sessionFromCookie, playsIn } from './server/security/callerIdentity';
 import { createPool } from './server/db/pool';
 import { createApiRouter } from './server/db/api/router';
+import { migrateOnStart } from './server/db/bootstrap';
 import { apiSessionFromCookie, authTimeFromIdToken } from './server/db/api/session';
 import crypto from 'node:crypto';
 import { createRateLimiter, sweepRateLimits, trustProxySetting } from './server/security/httpRateLimit';
@@ -358,9 +359,11 @@ app.post('/api/auth/session-login', authRateLimit, async (req, res) => {
 // Postgres API (Phase 3). Mounted only when the database is configured, so the live app is unchanged
 // until DATABASE_URL is set. Callers come from the signed session cookie, never from the request.
 if (process.env.DATABASE_URL) {
+  const apiPool = createPool();
   app.use('/api/v2', createApiRouter({
-    pool: createPool(),
+    pool: apiPool,
     resolveSession: (req) => apiSessionFromCookie(req.signedCookies?.chesskys_auth_session),
+    ready: migrateOnStart(apiPool),
   }));
 }
 

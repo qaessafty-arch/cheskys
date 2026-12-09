@@ -41,10 +41,16 @@ export function apiErrorStatus(err: unknown): { status: number; error: string } 
   return { status: 500, error: 'server error' };
 }
 
-export function createApiRouter(opts: { pool: Pool; resolveSession: SessionResolver }): Router {
-  const { pool, resolveSession } = opts;
+export function createApiRouter(opts: { pool: Pool; resolveSession: SessionResolver; ready?: Promise<boolean> }): Router {
+  const { pool, resolveSession, ready } = opts;
   const router = Router();
   router.use(express.json({ limit: '64kb' }));
+
+  // Requests wait for startup migrations. If they failed, answer 503 rather than fail on missing tables.
+  router.use(async (_req, res, next) => {
+    if (ready && !(await ready)) return res.status(503).json({ error: 'database not ready' });
+    next();
+  });
 
   // Session for every request. Routes that need a signed-in caller call requireCaller.
   router.use(async (req, res, next) => {

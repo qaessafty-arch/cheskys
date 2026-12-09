@@ -112,11 +112,20 @@ async function main() {
   await new Promise<void>((r) => server.listen(0, '127.0.0.1', () => r()));
   const { port } = server.address() as { port: number };
   const base = `http://127.0.0.1:${port}/api/v2`;
+
+  // A failed startup migration answers 503 instead of crashing or reading missing tables.
+  const notReady = express();
+  notReady.use('/api/v2', createApiRouter({ pool, resolveSession, ready: Promise.resolve(false) }));
+  const notReadyServer = http.createServer(notReady);
+  await new Promise<void>((r) => notReadyServer.listen(0, '127.0.0.1', () => r()));
+  const notReadyBase = `http://127.0.0.1:${(notReadyServer.address() as { port: number }).port}/api/v2`;
   try {
+    assert.equal((await call(notReadyBase, 'GET', '/announcements')).status, 503);
     await run(pool, base);
     console.log('api router tests passed');
   } finally {
     server.close();
+    notReadyServer.close();
     await pool.query('DROP SCHEMA public CASCADE; CREATE SCHEMA public;').catch(() => undefined);
     await pool.end();
   }
