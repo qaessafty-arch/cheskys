@@ -4,6 +4,7 @@
  * off unless turned on for a build (VITE_PG_SOCIAL=1) or for one browser
  * (localStorage "cheskys.pg.social" = "1"), so testers can try it without affecting anyone else.
  */
+import { onAuthStateChanged } from 'firebase/auth';
 import { auth } from '../utils/firebase';
 import { establishSecureSession } from '../utils/security';
 import { socketService } from '../utils/socket';
@@ -89,12 +90,25 @@ export function ensureMe(): Promise<void> {
 const roomUsers = new Map<string, number>();
 let wiredSocket: ReturnType<typeof socketService.connect> | null = null;
 
+// A socket opened before sign-in finished has no token, so the server refuses every room
+// subscription and live updates never arrive until a refresh. When a player signs in, reconnect
+// the open socket so the next connection carries the token.
+let signInWatched = false;
+function watchSignIn() {
+  if (signInWatched) return;
+  signInWatched = true;
+  onAuthStateChanged(auth, (user) => {
+    if (user && wiredSocket) { wiredSocket.disconnect(); wiredSocket.connect(); }
+  });
+}
+
 function socketFor() {
   const socket = socketService.connect(auth.currentUser?.uid);
   if (wiredSocket !== socket) {
     wiredSocket = socket;
     socket.on('connect', () => { for (const room of roomUsers.keys()) socket.emit('db:subscribe', room, () => {}); });
   }
+  watchSignIn();
   return socket;
 }
 
