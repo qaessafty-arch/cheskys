@@ -17,7 +17,7 @@ function testLoadRejectsBadOrder() {
 
 function testRealMigrationsLoad() {
   const list = loadMigrations(MIGRATIONS);
-  assert.deepEqual(list.map((m) => m.version), [1, 2, 3, 4, 5, 6, 7]);
+  assert.deepEqual(list.map((m) => m.version), [1, 2, 3, 4, 5, 6, 7, 8]);
   assert.ok(list.every((m) => m.checksum.length === 64));
 }
 
@@ -27,7 +27,7 @@ async function testAgainstDatabase(url: string) {
     await pool.query('DROP SCHEMA public CASCADE; CREATE SCHEMA public;');
     const list = loadMigrations(MIGRATIONS);
     const first = await migrate(pool, list);
-    assert.deepEqual(first.applied, [1, 2, 3, 4, 5, 6, 7]);
+    assert.deepEqual(first.applied, [1, 2, 3, 4, 5, 6, 7, 8]);
     const second = await migrate(pool, list);
     assert.deepEqual(second.applied, [], 'second run must apply nothing');
     const tables = await pool.query<{ table_name: string }>(

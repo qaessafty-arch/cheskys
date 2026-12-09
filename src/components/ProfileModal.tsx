@@ -42,8 +42,8 @@ import { FeedbackModal } from './FeedbackModal';
 import { DeveloperSettingsModal } from './DeveloperSettingsModal';
 import { ChessAvatarModal } from './ChessAvatarModal';
 import { AVATAR_PRESETS, compressAndResizeImage } from '../utils/imageUtils';
-import { collection, doc, onSnapshot } from 'firebase/firestore';
-import { db, safeDeleteDoc, getAppStorage } from '../utils/firebase';
+import { getAppStorage } from '../utils/firebase';
+import { listenToBlockedUsers, unblockUser } from '../services/friendService';
 import { sanitizeChatText } from '../utils/security';
 import { copyText } from '../utils/clipboard';
 
@@ -129,15 +129,11 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, onO
     // Only listen to blocked list if it's the current user's profile to avoid permission-denied errors
     const isActuallyOwnProfile = !!user?.uid;
     if (user?.uid && isOpen && isActuallyOwnProfile) {
-      const unsub = onSnapshot(collection(db, `users/${user.uid}/blocked`), snap => {
-        setBlockedUsers(snap.docs.map(d => ({ id: d.id, ...d.data() })));
-      }, (err) => {
-        console.warn('Blocked list stream:', err.message);
-      });
-      return () => unsub();
+      // Goes through friendService so it follows the Postgres switch.
+      return listenToBlockedUsers(user.uid, list => setBlockedUsers(list.map(b => ({ id: b.uid, ...b }))));
     }
   }, [user?.uid, isOpen]);
-  const handleUnblock = async (uid: string) => { if(user) { await safeDeleteDoc(doc(db, `users/${user.uid}/blocked/${uid}`)); } };
+  const handleUnblock = async (uid: string) => { if (user) { await unblockUser(user.uid, uid); } };
   const [linkError, setLinkError] = useState('');
   
   const handleTogglePrivacy = async () => {

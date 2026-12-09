@@ -7,6 +7,7 @@ import { createPool } from './server/db/pool';
 import { createApiRouter } from './server/db/api/router';
 import { migrateOnStart } from './server/db/bootstrap';
 import { RealtimeHub } from './server/db/realtime';
+import { startFirestoreCopy } from './server/db/copy/startCopy';
 import { apiSessionFromCookie, authTimeFromIdToken } from './server/db/api/session';
 import crypto from 'node:crypto';
 import { createRateLimiter, sweepRateLimits, trustProxySetting } from './server/security/httpRateLimit';
@@ -372,11 +373,14 @@ if (process.env.DATABASE_URL) {
   }
   if (apiPool) {
     const pool = apiPool;
+    const dbReady = migrateOnStart(pool);
+    // Phase 6: copies Firestore data in the background when COPY_FROM_FIRESTORE is set.
+    startFirestoreCopy(pool, dbReady, () => leaderboardDb());
     dbRealtime.setPool(pool);
     app.use('/api/v2', createApiRouter({
       pool,
       resolveSession: (req) => apiSessionFromCookie(req.signedCookies?.chesskys_auth_session),
-      ready: migrateOnStart(pool),
+      ready: dbReady,
       publish: (room, event, payload) => dbRealtime.publish(room, event, payload),
     }));
   }
