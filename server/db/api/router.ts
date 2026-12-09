@@ -13,6 +13,7 @@ import * as social from '../repo/social';
 import * as gameLogs from '../repo/gameLogs';
 import * as content from '../repo/content';
 import * as users from '../repo/users';
+import * as stats from '../repo/stats';
 
 /** Returns the verified session for a request, or null when the visitor is signed out. */
 export type SessionResolver = (req: Request) => (SessionFacts & { uid: string }) | null;
@@ -35,6 +36,8 @@ const wrap = (fn: Handler) => (req: Request, res: Response, next: NextFunction) 
 export function apiErrorStatus(err: unknown): { status: number; error: string } {
   if (err instanceof AccessDenied) return { status: 403, error: 'permission denied' };
   if (err instanceof InvalidInput) return { status: 400, error: err.message };
+  if (err instanceof stats.TooSoon) return { status: 429, error: err.message };
+  if (err instanceof stats.NotFound) return { status: 404, error: err.message };
   const code = (err as { code?: string })?.code;
   if (code === '23505') return { status: 409, error: 'already exists' };
   if (code === '23503') return { status: 404, error: 'not found' };
@@ -78,6 +81,24 @@ export function createApiRouter(opts: { pool: Pool; resolveSession: SessionResol
     const b = body(req);
     await users.ensureOwnUser(pool, caller(res), { displayName: b.displayName, photoURL: b.photoURL });
     res.json({ ok: true });
+  }));
+
+  // ---------- Ratings, respect and leaderboards ----------
+  router.get('/me/stats', requireCaller, wrap(async (_req, res) => {
+    res.json(await stats.getOwnStats(pool, caller(res)));
+  }));
+  router.post('/me/stats', requireCaller, wrap(async (req, res) => {
+    res.json(await stats.applyOwnStats(pool, caller(res), body(req)));
+  }));
+  const boardSort = (v: unknown): stats.BoardSort => {
+    if (v === 'elo' || v === 'respect') return v;
+    throw new InvalidInput('sort must be elo or respect');
+  };
+  router.get('/leaderboard', requireCaller, wrap(async (req, res) => {
+    res.json(await stats.listLeaderboard(pool, boardSort(req.query.sort ?? 'elo'), Number(req.query.limit ?? 200)));
+  }));
+  router.get('/leaderboard/rank', requireCaller, wrap(async (req, res) => {
+    res.json({ rank: await stats.rankForScore(pool, boardSort(req.query.sort ?? 'elo'), Number(req.query.score)) });
   }));
 
   // ---------- Friends and blocks ----------

@@ -8,7 +8,7 @@ export interface GameLogInput {
   mode?: string;
   opponentName?: string;
   opponentElo?: number;
-  playerColor?: 'white' | 'black';
+  playerColor?: 'w' | 'b';
   result?: string;
   reason?: string;
   movesCount?: number;

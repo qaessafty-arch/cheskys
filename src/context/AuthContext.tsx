@@ -103,6 +103,7 @@ const POPUP_FALLBACK_CODES = new Set([
 
 import { loadContactEmails, syncPrivateContact, withoutEmail } from '../services/privateContact';
 import { DEVELOPER_EMAILS, SKY_EMAILS, INFINITE_STAT, emailIn, privilegedAccountForEmail, privilegedAccountOf, founderSeat, skyProfileFields, type PrivilegedAccount } from '../config/privilegedAccounts';
+import { ApiError, apiV2, ensureMe, pgGamesEnabled } from '../services/pgApi';
 export { DEVELOPER_EMAILS, SKY_EMAILS, INFINITE_STAT, privilegedAccountForEmail, privilegedAccountOf, type PrivilegedAccount };
 
 // Admin accounts: admin role without owner powers. None at the moment; staff roles are
@@ -573,6 +574,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
             setProfile(applyPrivilegedAccount(updatedProfile, privileged));
             if (privileged === 'sky') syncSkyAccount(currentUser.uid, data as Partial<UserProfileData>);
+            if (!privileged && pgGamesEnabled()) overlayPgStats(currentUser.uid);
           } else {
             // New user registration - calculate badge number
             const isDev = privileged === 'founder';
@@ -920,6 +922,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setProfile(null);
   };
 
+  // With games on Postgres, the stats there are the real ones; show them over the Firestore copy.
+  const overlayPgStats = (uid: string) => {
+    ensureMe()
+      .then(() => apiV2<Partial<UserProfileData>>('GET', '/me/stats'))
+      .then((saved) => setProfile(p => (p && p.uid === uid ? { ...p, ...saved } : p)))
+      .catch((e) => console.warn('Stats load notice:', e?.message));
+  };
+
   const updateRespectMetrics = async (delta: {
     respectPoints?: number;
     elo?: number;
@@ -971,6 +981,32 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     if (profile.isGuest) {
       localStorage.setItem('chess_guest_profile', JSON.stringify(updatedProfile));
+    }
+
+    if (!profile.isGuest && pgGamesEnabled()) {
+      // The server applies the step and returns the stored values, which replace the guess above.
+      const step = {
+        respectPoints: Math.round(delta.respectPoints || 0), elo: Math.round(delta.elo || 0),
+        executions: delta.executions || 0, merciesGranted: delta.merciesGranted || 0,
+        wins: delta.wins || 0, losses: delta.losses || 0, draws: delta.draws || 0, gamesPlayed: delta.gamesPlayed || 0,
+      };
+      const send = () => apiV2<Partial<UserProfileData>>('POST', '/me/stats', step);
+      try {
+        await ensureMe();
+        let saved: Partial<UserProfileData>;
+        try {
+          saved = await send();
+        } catch (e) {
+          // At most one step every 5 seconds: wait once and try again.
+          if (!(e instanceof ApiError && e.status === 429)) throw e;
+          await new Promise((r) => setTimeout(r, 5500));
+          saved = await send();
+        }
+        setProfile(p => (p && p.uid === targetUid ? { ...p, ...saved } : p));
+      } catch (e: any) {
+        console.warn('Profile metric sync notice:', e?.message);
+      }
+      return;
     }
 
     try {

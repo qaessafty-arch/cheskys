@@ -1,5 +1,5 @@
 /**
- * Phase 6: copies the social data from Firestore into Postgres.
+ * Phase 6: copies the social data (and, since games moved, players' game history) from Firestore into Postgres.
  *
  * - Safe to run again: every write is an upsert keyed by the Firestore id.
  * - Resumable: after each page the position is saved in copy_progress, so a copy stopped by the
@@ -11,7 +11,7 @@
  */
 import type { Pool, PoolClient } from 'pg';
 
-export const STAGES = ['users', 'friends', 'blocked', 'friend_requests', 'notifications', 'direct_chats', 'dm_messages'] as const;
+export const STAGES = ['users', 'friends', 'blocked', 'friend_requests', 'notifications', 'direct_chats', 'dm_messages', 'game_logs'] as const;
 export type Stage = (typeof STAGES)[number];
 
 export interface SourceDoc {
@@ -77,18 +77,24 @@ const writeUsers: Writer = async (c, docs) => {
     await c.query(
       `INSERT INTO users (uid, display_name, photo_url, country, flag, is_public, is_guest,
                           elo_blitz, elo_rapid, elo_bullet, respect_points, games_played, wins, losses, draws,
-                          presence, profile, created_at)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$8,$8,$9,$10,$11,$12,$13,$14,$15,COALESCE($16::timestamptz, now()))
+                          executions, mercies_granted, presence, profile, created_at)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$8,$8,$9,$10,$11,$12,$13,$17,$18,$14,$15,COALESCE($16::timestamptz, now()))
        ON CONFLICT (uid) DO UPDATE SET
          display_name = EXCLUDED.display_name, photo_url = EXCLUDED.photo_url, country = EXCLUDED.country,
          flag = EXCLUDED.flag, is_public = EXCLUDED.is_public, is_guest = EXCLUDED.is_guest,
-         elo_blitz = EXCLUDED.elo_blitz, elo_rapid = EXCLUDED.elo_rapid, elo_bullet = EXCLUDED.elo_bullet,
-         respect_points = EXCLUDED.respect_points, games_played = EXCLUDED.games_played,
-         wins = EXCLUDED.wins, losses = EXCLUDED.losses, draws = EXCLUDED.draws,
          presence = EXCLUDED.presence, profile = users.profile || EXCLUDED.profile, updated_at = now()`,
       [uid, str(d.displayName, 60), str(d.photoURL, 2048), str(d.country, 60), str(d.flag, 16),
        d.isPublic !== false, d.isGuest === true, elo, int(d.respectPoints, 100), int(d.gamesPlayed, 0),
-       int(d.wins, 0), int(d.losses, 0), int(d.draws, 0), presence, profile, ts(d.createdAt)],
+       int(d.wins, 0), int(d.losses, 0), int(d.draws, 0), presence, profile, ts(d.createdAt),
+       int(d.executions, 0), int(d.merciesGranted, 0)],
+    );
+    // Stats: copied until the player's first game on Postgres; after that Postgres owns them.
+    await c.query(
+      `UPDATE users SET elo_blitz = $2, elo_rapid = $2, elo_bullet = $2, respect_points = $3, games_played = $4,
+              wins = $5, losses = $6, draws = $7, executions = $8, mercies_granted = $9
+        WHERE uid = $1 AND stats_updated_at IS NULL`,
+      [uid, elo, int(d.respectPoints, 100), int(d.gamesPlayed, 0), int(d.wins, 0), int(d.losses, 0),
+       int(d.draws, 0), int(d.executions, 0), int(d.merciesGranted, 0)],
     );
     // A username is kept only if nobody else holds it already.
     const name = typeof d.username === 'string' ? d.username.trim().toLowerCase() : '';
@@ -238,6 +244,34 @@ const writeMessages: Writer = async (c, docs) => {
   return { copied, skipped };
 };
 
+const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+const intOrNull = (v: unknown): number | null => (num(v) === null ? null : int(v, 0));
+
+const writeGameLogs: Writer = async (c, docs) => {
+  let copied = 0, skipped = 0;
+  for (const { path, data: d } of docs) {
+    const s = segs(path);
+    const owner = str(d.userId, 128), at = ts(d.date);
+    if (s.length !== 2 || s[0] !== 'game_logs' || !owner || !at) { skipped++; continue; }
+    // The app writes 'w' / 'b'.
+    const color = d.playerColor === 'w' || d.playerColor === 'white' ? 'w' : d.playerColor === 'b' || d.playerColor === 'black' ? 'b' : null;
+    const accuracy = num(d.accuracy);
+    const r = await c.query(
+      `INSERT INTO game_logs (id, user_id, date, mode, opponent_name, opponent_elo, player_color, result, reason,
+          moves_count, time_control_name, pgn, final_fen, respect_change, elo_change, accuracy)
+       SELECT $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16
+        WHERE EXISTS (SELECT 1 FROM users WHERE uid = $2)
+       ON CONFLICT (id) DO NOTHING`,
+      [s[1].slice(0, 128), owner, at, str(d.mode, 40), str(d.opponentName, 100), intOrNull(d.opponentElo), color,
+       str(d.result, 40), str(d.reason, 200), intOrNull(d.movesCount), str(d.timeControlName, 60),
+       typeof d.pgn === 'string' ? d.pgn.slice(0, 20000) : null, str(d.finalFen, 120), intOrNull(d.respectChange),
+       intOrNull(d.eloChange), accuracy !== null && accuracy >= 0 && accuracy <= 100 ? accuracy : null],
+    );
+    if (r.rowCount) copied++; else skipped++;
+  }
+  return { copied, skipped };
+};
+
 const WRITERS: Record<Stage, Writer> = {
   users: writeUsers,
   friends: writeFriends,
@@ -246,6 +280,7 @@ const WRITERS: Record<Stage, Writer> = {
   notifications: writeNotifications,
   direct_chats: writeChats,
   dm_messages: writeMessages,
+  game_logs: writeGameLogs,
 };
 
 // ---------- the run ----------

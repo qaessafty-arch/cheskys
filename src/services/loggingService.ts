@@ -1,6 +1,7 @@
 import { doc, collection, getDocs, query, orderBy, limit, where } from 'firebase/firestore';
 import { db, safeSetDoc } from '../utils/firebase';
 import { MatchLogRecord, GameMode, PieceColor } from '../types/chess';
+import { apiV2, ensureMe, pgGamesEnabled } from './pgApi';
 
 const LOCAL_STORAGE_LOGS_KEY = 'chesskys_match_history_logs';
 const LOCAL_STORAGE_AUDIT_KEY = 'chesskys_system_audit_logs';
@@ -62,7 +63,19 @@ export async function logCompletedGame(record: Omit<MatchLogRecord, 'id' | 'date
 
   // 3. Save to the player's cloud history so it follows them to other devices. Guests have
   // no account to save it under (the database refuses a log that is not the player's own).
-  if (record.userId) {
+  if (record.userId && pgGamesEnabled()) {
+    try {
+      await ensureMe();
+      const whole = (n: unknown) => (typeof n === 'number' && Number.isFinite(n) ? Math.round(n) : undefined);
+      await apiV2('POST', `/users/${encodeURIComponent(record.userId)}/game-logs`, {
+        ...newLog,
+        opponentElo: whole(newLog.opponentElo), movesCount: whole(newLog.movesCount),
+        respectChange: whole(newLog.respectChange), eloChange: whole(newLog.eloChange),
+      });
+    } catch (err) {
+      console.warn('Could not save game log to the server:', err);
+    }
+  } else if (record.userId) {
     try {
       await safeSetDoc(doc(db, 'game_logs', newLog.id), { ...newLog, userId: record.userId });
     } catch (err) {
@@ -81,7 +94,31 @@ const toLogRecord = (data: Record<string, unknown>): MatchLogRecord => {
 };
 
 /** The signed-in player's own games from the cloud, newest first. */
+/** A Postgres game_logs row in the app's shape. */
+const fromRow = (r: Record<string, any>): MatchLogRecord => ({
+  id: r.id,
+  date: new Date(r.date).toISOString(),
+  mode: r.mode as GameMode,
+  opponentName: r.opponent_name ?? '',
+  opponentElo: r.opponent_elo ?? undefined,
+  playerColor: (r.player_color === 'b' ? 'b' : 'w') as PieceColor,
+  result: r.result,
+  reason: r.reason ?? '',
+  movesCount: r.moves_count ?? 0,
+  timeControlName: r.time_control_name ?? '',
+  pgn: r.pgn ?? '',
+  finalFen: r.final_fen ?? '',
+  respectChange: r.respect_change ?? 0,
+  eloChange: r.elo_change ?? 0,
+  accuracy: r.accuracy == null ? undefined : Number(r.accuracy),
+});
+
 export async function fetchCloudGameLogs(userId: string): Promise<MatchLogRecord[]> {
+  if (pgGamesEnabled()) {
+    await ensureMe();
+    const rows = await apiV2<Record<string, any>[]>('GET', `/users/${encodeURIComponent(userId)}/game-logs`);
+    return rows.map(fromRow);
+  }
   const coll = collection(db, 'game_logs');
   try {
     const snap = await getDocs(query(coll, where('userId', '==', userId), orderBy('date', 'desc'), limit(CLOUD_LOG_LIMIT)));
