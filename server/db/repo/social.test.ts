@@ -1,0 +1,93 @@
+import assert from 'node:assert/strict';
+import path from 'node:path';
+import { Pool } from 'pg';
+import { loadMigrations, migrate } from '../migrate';
+import { AccessDenied, type Caller } from './access';
+import {
+  sendFriendRequest, answerFriendRequest, deleteFriendRequest, listFriendRequests,
+  listFriends, removeFriend, blockPlayer, unblockPlayer, listBlocks,
+  sendNotification, listNotifications, markNotificationRead, deleteNotification,
+} from './social';
+
+const alice: Caller = { uid: 'alice' };
+const bob: Caller = { uid: 'bob' };
+const carol: Caller = { uid: 'carol' };
+const moderator: Caller = { uid: 'mod1', role: 'moderator' };
+const admin: Caller = { uid: 'mod1', role: 'admin' };
+const denied = (p: Promise<unknown>) => assert.rejects(p, (e: unknown) => e instanceof AccessDenied);
+
+async function run(pool: Pool) {
+  await pool.query('DROP SCHEMA public CASCADE; CREATE SCHEMA public;');
+  await migrate(pool, loadMigrations(path.join(import.meta.dirname, '..', 'migrations')));
+  await pool.query("INSERT INTO users (uid) VALUES ('alice'), ('bob'), ('carol'), ('mod1')");
+
+  // Requests: to real players only, never to yourself, one per pair.
+  assert.equal(await sendFriendRequest(pool, alice, 'bob'), true);
+  assert.equal(await sendFriendRequest(pool, alice, 'bob'), false);
+  await assert.rejects(sendFriendRequest(pool, alice, 'alice'), /yourself/);
+  await assert.rejects(sendFriendRequest(pool, alice, 'ghost'), /not found/);
+  await denied(sendFriendRequest(pool, { ...carol, isRestricted: true }, 'bob'));
+
+  // Only the receiver answers; the sender cannot accept their own request.
+  await denied(answerFriendRequest(pool, alice, 'alice_bob', true));
+  await denied(answerFriendRequest(pool, carol, 'alice_bob', true));
+  await answerFriendRequest(pool, bob, 'alice_bob', true);
+  await assert.rejects(answerFriendRequest(pool, bob, 'alice_bob', false), /already answered/);
+
+  // Accepting writes both directions; each side sees only their own list.
+  assert.deepEqual((await listFriends(pool, alice, 'alice')).map((r) => r.friend_id), ['bob']);
+  assert.deepEqual((await listFriends(pool, bob, 'bob')).map((r) => r.friend_id), ['alice']);
+  await denied(listFriends(pool, carol, 'alice'));
+  await denied(listFriends(pool, moderator, 'alice'));
+  assert.equal((await listFriends(pool, admin, 'alice')).length, 1);
+
+  // Request visibility: the two players only.
+  assert.equal((await listFriendRequests(pool, alice)).length, 1);
+  assert.equal((await listFriendRequests(pool, carol)).length, 0);
+  await denied(deleteFriendRequest(pool, carol, 'alice_bob'));
+  await denied(deleteFriendRequest(pool, moderator, 'alice_bob'));
+  assert.equal(await deleteFriendRequest(pool, admin, 'alice_bob'), true);
+
+  // Removing a friend clears both directions.
+  await removeFriend(pool, bob, 'alice');
+  assert.equal((await listFriends(pool, alice, 'alice')).length, 0);
+
+  // Blocks: a blocked player cannot send a request or a notification.
+  await blockPlayer(pool, bob, 'carol');
+  await denied(sendFriendRequest(pool, carol, 'bob'));
+  await denied(sendNotification(pool, carol, 'bob', { type: 'challenge', title: 'Hi', message: 'Play?' }));
+  await denied(listBlocks(pool, carol, 'bob'));
+  assert.equal((await listBlocks(pool, bob, 'bob')).length, 1);
+  await unblockPlayer(pool, bob, 'carol');
+  assert.equal(await sendFriendRequest(pool, carol, 'bob'), true);
+
+  // Notifications: arrive unread, owner reads, marks and deletes; limits enforced.
+  const id = await sendNotification(pool, alice, 'bob', { type: 'challenge', title: 'Game?', message: 'Blitz 5+0', actionData: { roomCode: 'ABC' } });
+  const inbox = await listNotifications(pool, bob, 'bob');
+  assert.equal(inbox.length, 1);
+  assert.equal(inbox[0].is_read, false);
+  await denied(listNotifications(pool, alice, 'bob'));
+  await denied(markNotificationRead(pool, alice, 'bob', id));
+  await markNotificationRead(pool, bob, 'bob', id);
+  assert.equal((await listNotifications(pool, bob, 'bob'))[0].is_read, true);
+  await assert.rejects(sendNotification(pool, alice, 'bob', { type: 'x', title: 't'.repeat(201), message: 'm' }), /too long/);
+  await assert.rejects(sendNotification(pool, alice, 'bob', { type: 'x', title: 't', message: 'm', actionData: [] as never }), /object/);
+  await denied(deleteNotification(pool, alice, 'bob', id));
+  await deleteNotification(pool, bob, 'bob', id);
+  assert.equal((await listNotifications(pool, bob, 'bob')).length, 0);
+}
+
+async function main() {
+  const url = process.env.TEST_DATABASE_URL;
+  if (!url) { console.log('social tests: skipped, set TEST_DATABASE_URL to run database checks'); return; }
+  const pool = new Pool({ connectionString: url, ssl: false });
+  try {
+    await run(pool);
+    console.log('social tests passed');
+  } finally {
+    await pool.query('DROP SCHEMA public CASCADE; CREATE SCHEMA public;').catch(() => undefined);
+    await pool.end();
+  }
+}
+
+main().catch((err) => { console.error(err); process.exit(1); });
