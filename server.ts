@@ -42,10 +42,11 @@ function leaderboardDb(): AdminFirestore {
 }
 
 // Every profile read counts against the Firestore daily quota, so the player list is read
-// once for all modes and kept for a few minutes. Requests that arrive while a read is in
+// once for all modes and kept for 30 minutes. Requests that arrive while a read is in
 // flight share it (the leaderboard page makes three calls at once). Only players with a
 // finished game are read: nobody else can appear on a board.
-const LEADERBOARD_TTL_MS = 5 * 60 * 1000;
+// 30 minutes: each refresh reads every ranked player, so a shorter cache costs far more reads.
+const LEADERBOARD_TTL_MS = 30 * 60 * 1000;
 let playersCache: { at: number; players: Promise<any[]> } | null = null;
 function loadRankedPlayers(): Promise<any[]> {
   if (playersCache && Date.now() - playersCache.at < LEADERBOARD_TTL_MS) return playersCache.players;
