@@ -222,6 +222,13 @@ export function createApiRouter(opts: { pool: Pool; resolveSession: SessionResol
     publish(`user:${toUid}`, 'dm:message', { chatId });
     res.status(201).json({ chatId });
   }));
+  router.get('/direct-chats', requireCaller, wrap(async (_req, res) => {
+    res.json(await content.listDirectChats(pool, caller(res)));
+  }));
+  router.post('/direct-chats/:chatId/read', requireCaller, wrap(async (req, res) => {
+    await content.markDirectChatRead(pool, caller(res), param(req, 'chatId'));
+    res.json({ ok: true });
+  }));
   router.post('/direct-chats/:chatId/messages/:messageId/challenge', requireCaller, wrap(async (req, res) => {
     const data = body(req).challengeData;
     if (!data || typeof data !== 'object') throw new InvalidInput('challengeData is required');
