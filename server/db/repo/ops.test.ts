@@ -29,13 +29,13 @@ async function run(pool: Pool) {
 
   // Caller: role from the staff table, restriction and revoked sessions honoured.
   const session = { authTimeMs: NOW - 3_600_000 };
-  assert.deepEqual(await loadCaller(pool, 'player', session), { uid: 'player', role: null, isRestricted: false });
+  assert.deepEqual(await loadCaller(pool, 'player', session), { uid: 'player', role: null, isRestricted: false, limits: [] });
   assert.equal((await loadCaller(pool, 'banned', session)).isRestricted, true);
   assert.equal((await loadCaller(pool, 'revoked', session)).isRestricted, true, 'signed in before the revoke');
   assert.equal((await loadCaller(pool, 'revoked', { authTimeMs: NOW + 60_000 })).isRestricted, false, 'signed in after the revoke');
   assert.equal((await loadCaller(pool, 'adm', session)).role, 'admin');
   assert.equal((await loadCaller(pool, 'player', { ...session, superAdminFromToken: true })).role, 'developer');
-  assert.deepEqual(await loadCaller(pool, 'nobody', session), { uid: 'nobody', role: null, isRestricted: false });
+  assert.deepEqual(await loadCaller(pool, 'nobody', session), { uid: 'nobody', role: null, isRestricted: false, limits: [] });
 
   const player: Caller = { uid: 'player' };
   const mod: Caller = { uid: 'mod', role: 'moderator' };

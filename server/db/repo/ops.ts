@@ -13,6 +13,16 @@ export function restrictionIsActive(r: unknown, nowMs = Date.now()): boolean {
   return rec.appeal?.status !== 'accepted';
 }
 
+/** firestore.rules limitIsActive: the feature scopes closed by an active "limit" restriction. */
+export function activeLimits(r: unknown, nowMs = Date.now()): string[] {
+  if (!r || typeof r !== 'object') return [];
+  const rec = r as { type?: string; scopes?: unknown; expiresAtMs?: number | null; appeal?: { status?: string } };
+  if (rec.type !== 'limit' || !Array.isArray(rec.scopes)) return [];
+  if (rec.expiresAtMs != null && nowMs >= rec.expiresAtMs) return [];
+  if (rec.appeal?.status === 'accepted') return [];
+  return rec.scopes.filter((s): s is string => typeof s === 'string');
+}
+
 export interface SessionFacts {
   /** Firebase token `auth_time`, in milliseconds. */
   authTimeMs: number;
@@ -33,10 +43,10 @@ export async function loadCaller(pool: Pool, uid: string, session: SessionFacts)
   );
   const row = rows[0];
   const role: StaffRole | null = session.superAdminFromToken ? 'developer' : (row?.role ?? null);
-  if (!row) return { uid, role, isRestricted: false };
+  if (!row) return { uid, role, isRestricted: false, limits: [] };
   const revokedAt: Date | null = row.sessions_revoked_at;
   const revoked = revokedAt != null && session.authTimeMs < revokedAt.getTime();
-  return { uid, role, isRestricted: restrictionIsActive(row.restriction) || revoked };
+  return { uid, role, isRestricted: restrictionIsActive(row.restriction) || revoked, limits: activeLimits(row.restriction) };
 }
 
 // ---------- Audit (kept forever) ----------

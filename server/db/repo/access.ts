@@ -6,6 +6,7 @@ export interface Caller {
   uid: string;
   role?: StaffRole | null; // 'developer' is the super admin
   isRestricted?: boolean; // account under an active restriction
+  limits?: string[]; // features closed by an active "limit" restriction, e.g. ['chat']
 }
 
 export class AccessDenied extends Error {
@@ -22,6 +23,9 @@ export const isSuperAdmin = (c: Caller) => c.role === 'developer';
 export const isAdminOrAbove = (c: Caller) => c.role === 'developer' || c.role === 'admin';
 /** firestore.rules `isAnyStaff()`: any staff role, moderators included. */
 export const isAnyStaff = (c: Caller) => c.role === 'developer' || c.role === 'admin' || c.role === 'moderator';
+
+/** firestore.rules `blockedFrom(scope)`: restricted, or this feature limited. */
+export const blockedFrom = (c: Caller, scope: string) => !!c.isRestricted || (c.limits ?? []).includes(scope);
 
 /** Strictly the player themselves (own profile edits, username claims). */
 export function requireOwner(caller: Caller, uid: string): void {
