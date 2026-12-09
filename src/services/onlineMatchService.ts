@@ -8,18 +8,16 @@ import {
   limit,
   onSnapshot,
   serverTimestamp, deleteField, runTransaction
-} from 'firebase/firestore';
+} from './liveDb';
 import { isSamePosition } from '../utils/matchPosition';
 import {
   db,
   handleFirestoreError,
   OperationType,
   isFirestoreQuotaExhaustedError,
-  safeSetDoc,
-  safeUpdateDoc,
-  safeDeleteDoc,
   isFirestoreQuotaExhausted
 } from '../utils/firebase';
+import { safeSetDoc, safeUpdateDoc, safeDeleteDoc } from './liveDb';
 import { OnlineMatchSession, OnlineMatchPlayer, TimeControl } from '../types/chess';
 import { Chess } from 'chess.js';
 import { logCompletedGame } from './loggingService';

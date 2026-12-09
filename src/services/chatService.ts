@@ -13,9 +13,11 @@ import {
   addDoc,
   setDoc,
   deleteDoc,
-  updateDoc
-} from 'firebase/firestore';
-import { auth, db, safeAddDoc, safeSetDoc } from '../utils/firebase';
+  updateDoc,
+  safeAddDoc,
+  safeSetDoc
+} from './liveDb';
+import { auth, db } from '../utils/firebase';
 import { DirectMessageItem } from '../types/chess';
 
 // --- Direct Messages (Private Friends Chat) ---

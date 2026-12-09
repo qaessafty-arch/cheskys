@@ -14,6 +14,7 @@ import * as gameLogs from '../repo/gameLogs';
 import * as content from '../repo/content';
 import * as users from '../repo/users';
 import * as stats from '../repo/stats';
+import * as live from '../repo/liveDocs';
 
 /** Returns the verified session for a request, or null when the visitor is signed out. */
 export type SessionResolver = (req: Request) => (SessionFacts & { uid: string }) | null;
@@ -38,6 +39,8 @@ export function apiErrorStatus(err: unknown): { status: number; error: string } 
   if (err instanceof InvalidInput) return { status: 400, error: err.message };
   if (err instanceof stats.TooSoon) return { status: 429, error: err.message };
   if (err instanceof stats.NotFound) return { status: 404, error: err.message };
+  if (err instanceof live.Conflict) return { status: 409, error: 'conflict' };
+  if (err instanceof live.NotFoundDoc) return { status: 404, error: 'not found' };
   const code = (err as { code?: string })?.code;
   if (code === '23505') return { status: 409, error: 'already exists' };
   if (code === '23503') return { status: 404, error: 'not found' };
@@ -81,6 +84,23 @@ export function createApiRouter(opts: { pool: Pool; resolveSession: SessionResol
     const b = body(req);
     await users.ensureOwnUser(pool, caller(res), { displayName: b.displayName, photoURL: b.photoURL });
     res.json({ ok: true });
+  }));
+
+  // ---------- Live games: matches, matchmaking tickets, rooms (public reads; guests may write) ----------
+  router.get('/live/doc', wrap(async (req, res) => {
+    const d = await live.getLiveDoc(pool, String(req.query.path ?? ''));
+    res.json(d ? { exists: true, ...d } : { exists: false, version: 0 });
+  }));
+  router.post('/live/query', wrap(async (req, res) => {
+    res.json(await live.queryLiveDocs(pool, body(req) as unknown as live.LiveQuery));
+  }));
+  router.post('/live/write', wrap(async (req, res) => {
+    const results = await live.writeLiveDocs(pool, res.locals.caller ?? null, body(req));
+    for (const r of results) {
+      publish(`livedoc:${r.path}`, 'live:doc', { path: r.path, data: r.data, version: r.version });
+      publish(`live:${r.parent}`, 'live:col', { parent: r.parent, path: r.path });
+    }
+    res.json({ results: results.map((r) => ({ path: r.path, version: r.version })) });
   }));
 
   // ---------- Ratings, respect and leaderboards ----------

@@ -5,7 +5,7 @@ import {
   orderBy,
   limit,
   onSnapshot,
-} from 'firebase/firestore';
+} from '../services/liveDb';
 import { db, handleFirestoreError, OperationType } from '../utils/firebase';
 import { useAuth } from '../context/AuthContext';
 import { useRoom, RoomChatMessage } from '../context/RoomContext';

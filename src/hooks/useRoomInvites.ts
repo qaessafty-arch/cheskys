@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { collection, query, orderBy, onSnapshot, doc, getDoc } from 'firebase/firestore';
+import { collection, query, orderBy, onSnapshot, doc, getDoc } from '../services/liveDb';
 import { db, handleFirestoreError, OperationType } from '../utils/firebase';
 import { useRoom } from '../context/RoomContext';
 import { RoomInvite } from '../context/RoomContext';

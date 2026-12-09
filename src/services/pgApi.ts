@@ -33,6 +33,18 @@ export function pgGamesEnabled(): boolean {
   }
 }
 
+const MATCHES_KEY = 'cheskys.pg.matches';
+
+/** True when online matches, the matchmaking queue and rooms should use Postgres for this browser. */
+export function pgMatchesEnabled(): boolean {
+  try {
+    if ((import.meta as any).env?.VITE_PG_MATCHES === '1') return true;
+    return typeof localStorage !== 'undefined' && localStorage.getItem(MATCHES_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
 export class ApiError extends Error {
   constructor(readonly status: number, message: string) {
     super(message);
@@ -161,6 +173,13 @@ export function watchRoom(room: string, events: string[], refetch: () => void): 
     for (const e of events) socket.off(e, soon);
     leaveRoom(room);
   };
+}
+
+/** Calls `cb` each time the socket (re)connects, so a watcher can catch up on missed events. */
+export function onSocketConnect(cb: () => void): () => void {
+  const socket = socketFor();
+  socket.on('connect', cb);
+  return () => { socket.off('connect', cb); };
 }
 
 /** Calls `handler` with each payload of one event in `room` (for example typing). */

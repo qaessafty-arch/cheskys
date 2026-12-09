@@ -2,6 +2,7 @@ import path from 'node:path';
 import type { Pool } from 'pg';
 import { loadMigrations, migrate } from './migrate';
 import { runRetention } from './repo/ops';
+import { cleanupLiveDocs } from './repo/liveDocs';
 
 /** Where the .sql files live. Render starts the server from the repo root (npm start). */
 export const MIGRATIONS_DIR = path.join(process.cwd(), 'server', 'db', 'migrations');
@@ -24,17 +25,17 @@ export function migrateOnStart(pool: Pool, dir = MIGRATIONS_DIR): Promise<boolea
 }
 
 /**
- * Runs the retention cleanup (old security events, stale matchmaking rows) inside the server,
+ * Runs the retention cleanup (old security events, stale matchmaking rows and tickets, old rooms) inside the server,
  * once shortly after start and then every `everyMs`, so no separate paid cron job is needed.
  * Deletes are idempotent, so several instances running it is harmless.
  */
 export function startRetention(pool: Pool, ready: Promise<boolean>, everyMs = 15 * 60_000): () => void {
   let timer: ReturnType<typeof setInterval> | null = null;
   let stopped = false;
-  const tick = () => runRetention(pool)
-    .then((r) => {
-      if (r.securityEvents || r.matchmaking) {
-        console.log(`[retention] removed ${r.securityEvents} security events, ${r.matchmaking} matchmaking rows`);
+  const tick = () => Promise.all([runRetention(pool), cleanupLiveDocs(pool)])
+    .then(([r, live]) => {
+      if (r.securityEvents || r.matchmaking || live) {
+        console.log(`[retention] removed ${r.securityEvents} security events, ${r.matchmaking} matchmaking rows, ${live} old tickets/rooms`);
       }
     })
     .catch((err) => console.error('[retention] failed:', err?.code || err?.message || err));

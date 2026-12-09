@@ -13,10 +13,13 @@ import {
   where,
   serverTimestamp,
   Timestamp,
-  enableNetwork,
-  disableNetwork,
-} from 'firebase/firestore';
-import { db, handleFirestoreError, OperationType, safeAddDoc, safeSetDoc, safeUpdateDoc, safeDeleteDoc } from '../utils/firebase';
+  safeAddDoc,
+  safeSetDoc,
+  safeUpdateDoc,
+  safeDeleteDoc,
+} from '../services/liveDb';
+import { enableNetwork, disableNetwork } from 'firebase/firestore';
+import { db, handleFirestoreError, OperationType } from '../utils/firebase';
 import { soundManager } from '../utils/audio';
 import { toast } from 'sonner';
 import { createOnlineMatch, verifyOnlineMatchExists } from '../services/matchService';
