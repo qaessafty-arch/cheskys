@@ -23,6 +23,7 @@ import { createOnlineMatch, verifyOnlineMatchExists } from '../services/matchSer
 import { joinOnlineMatch, recordLocalUserCreatedRoom } from '../services/onlineMatchService';
 import { OnlineMatchPlayer, TimeControl } from '../types/chess';
 import { resolveRoom, normalizeRoomCode, getHydratedProfile } from '../utils/roomResolver';
+import { apiV2, pgSocialEnabled } from '../services/pgApi';
 
 export type RoomStatus = 'waiting' | 'ready' | 'in_progress' | 'completed' | 'aborted' | 'ended' | 'expired';
 export type ConnectionStatus = 'disconnected' | 'connecting' | 'connected';
@@ -376,11 +377,18 @@ export const RoomProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const cleanCode = normalizeRoomCode(roomCode);
     if (!cleanCode || !friendUid) return;
     const sender = getHydratedProfile(profile, user);
+    const message = `${sender.displayName || 'A friend'} invited you to room ${cleanCode}. Accept to join.`;
+    if (pgSocialEnabled()) {
+      await apiV2('POST', '/notifications', {
+        toUid: friendUid, type: 'room_invite', title: 'Game invite', message, actionData: { roomCode: cleanCode },
+      });
+      return;
+    }
     await safeAddDoc(collection(db, `users/${friendUid}/notifications`), {
       userId: friendUid,
       type: 'room_invite',
       title: 'Game invite',
-      message: `${sender.displayName || 'A friend'} invited you to room ${cleanCode}. Accept to join.`,
+      message,
       actionData: { roomCode: cleanCode },
       isRead: false,
       createdAt: new Date().toISOString(),
@@ -402,6 +410,10 @@ export const RoomProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const declineInvite = async (inviteId: string, roomCode: string) => {
     // Update notification status to read/declined
     if (!user?.uid) return;
+    if (pgSocialEnabled()) {
+      await apiV2('PATCH', `/users/${encodeURIComponent(user.uid)}/notifications/${encodeURIComponent(inviteId)}/read`);
+      return;
+    }
     await safeUpdateDoc(doc(db, `users/${user.uid}/notifications`, inviteId), { isRead: true });
   };
 
