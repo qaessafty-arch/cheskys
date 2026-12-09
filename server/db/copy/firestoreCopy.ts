@@ -38,7 +38,8 @@ const str = (v: unknown, max: number): string | null =>
   typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : null;
 const int = (v: unknown, fallback: number): number => {
   const n = typeof v === 'number' ? v : Number.parseInt(String(v ?? ''), 10);
-  return Number.isFinite(n) ? Math.round(n) : fallback;
+  // Postgres "integer" is 32-bit: a value outside that range would fail the whole page (SQLSTATE 22003).
+  return Number.isFinite(n) && Math.abs(n) <= 2147483647 ? Math.round(n) : fallback;
 };
 const ts = (v: unknown): string | null => {
   if (v && typeof v === 'object' && typeof (v as { toDate?: unknown }).toDate === 'function') {
