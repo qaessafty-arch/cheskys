@@ -59,6 +59,11 @@ const DATA: Record<Stage, SourceDoc[]> = {
     { path: 'game_logs/log-2', data: { userId: 'mallory', date: '2026-06-02T00:00:00Z' } },
     { path: 'game_logs/log-3', data: { userId: 'bob' } },
   ],
+  staff: [
+    { path: 'staff/alice', data: { uid: 'alice', role: 'admin', grantedBy: 'root' } },
+    { path: 'staff/bob', data: { uid: 'bob', role: 'owner' } },
+    { path: 'staff/mallory', data: { uid: 'mallory', role: 'moderator' } },
+  ],
 };
 
 async function run(pool: Pool) {
@@ -116,6 +121,9 @@ async function run(pool: Pool) {
   const logs = (await pool.query('SELECT id, user_id, player_color, elo_change, accuracy FROM game_logs')).rows;
   assert.deepEqual(logs.map((l) => [l.id, l.user_id, l.player_color, l.elo_change, Number(l.accuracy)]), [['log-1', 'alice', 'w', 12, 87.5]]);
 
+  // Staff: known roles for copied players only.
+  assert.deepEqual((await pool.query('SELECT uid, role FROM staff')).rows, [{ uid: 'alice', role: 'admin' }]);
+
   // Running again changes nothing ("1" with everything done), and a new label re-copies without duplicates.
   assert.equal((await runCopy(pool, fakeSource(DATA), { label: '1', pageSize: 2, log: quiet })).status, 'nothing-to-do');
   DATA.notifications[0].data.isRead = true;
@@ -130,6 +138,10 @@ async function run(pool: Pool) {
   assert.equal((await pool.query("SELECT is_read FROM notifications WHERE legacy_id = 'alice/n1'")).rows[0].is_read, true);
   const elos = (await pool.query("SELECT uid, elo_rapid FROM users WHERE uid IN ('alice','bob') ORDER BY uid")).rows;
   assert.deepEqual(elos.map((u) => u.elo_rapid), [1600, 1250]);
+  // A role set to "none" in Firestore removes it.
+  DATA.staff[0].data.role = 'none';
+  assert.equal((await runCopy(pool, fakeSource(DATA), { label: 'catchup1b', pageSize: 2, log: quiet })).status, 'finished');
+  assert.equal(Number((await pool.query('SELECT count(*) FROM staff')).rows[0].count), 0);
   // The same label does not start over a second time.
   assert.equal((await runCopy(pool, fakeSource(DATA), { label: 'catchup1', pageSize: 2, log: quiet })).status, 'nothing-to-do');
 

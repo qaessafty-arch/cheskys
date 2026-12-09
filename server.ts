@@ -5,7 +5,7 @@ import cookieParser from 'cookie-parser';
 import { resolveCaller, sessionFromCookie, playsIn } from './server/security/callerIdentity';
 import { createPool } from './server/db/pool';
 import { createApiRouter } from './server/db/api/router';
-import { migrateOnStart } from './server/db/bootstrap';
+import { migrateOnStart, startRetention } from './server/db/bootstrap';
 import { RealtimeHub } from './server/db/realtime';
 import { startFirestoreCopy } from './server/db/copy/startCopy';
 import { apiSessionFromCookie, authTimeFromIdToken } from './server/db/api/session';
@@ -376,6 +376,8 @@ if (process.env.DATABASE_URL) {
     const dbReady = migrateOnStart(pool);
     // Phase 6: copies Firestore data in the background when COPY_FROM_FIRESTORE is set.
     startFirestoreCopy(pool, dbReady, () => leaderboardDb());
+    // Old security events and stale matchmaking rows are removed every 15 minutes.
+    startRetention(pool, dbReady);
     dbRealtime.setPool(pool);
     app.use('/api/v2', createApiRouter({
       pool,

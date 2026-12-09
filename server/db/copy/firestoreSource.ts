@@ -2,7 +2,7 @@
 import { FieldPath, type Firestore } from 'firebase-admin/firestore';
 import type { CopySource, SourceDoc, Stage } from './firestoreCopy';
 
-const PLAIN: Partial<Record<Stage, string>> = { users: 'users', friend_requests: 'friend_requests', direct_chats: 'direct_messages', game_logs: 'game_logs' };
+const PLAIN: Partial<Record<Stage, string>> = { users: 'users', friend_requests: 'friend_requests', direct_chats: 'direct_messages', game_logs: 'game_logs', staff: 'staff' };
 const GROUP: Partial<Record<Stage, string>> = { friends: 'friends', blocked: 'blocked', notifications: 'notifications', dm_messages: 'messages' };
 
 export function firestoreSource(db: Firestore): CopySource {
