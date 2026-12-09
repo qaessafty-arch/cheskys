@@ -4,7 +4,7 @@ import { Pool } from 'pg';
 import { loadMigrations, migrate } from '../migrate';
 import { AccessDenied, type Caller } from './access';
 import {
-  postMatchChat, listMatchChat, deleteMatchChat, directChatId, sendDirectMessage, listDirectMessages, answerChallenge,
+  postMatchChat, listMatchChat, deleteMatchChat, directChatId, sendDirectMessage, listDirectMessages, answerChallenge, listDirectChats, markDirectChatRead,
   createTournament, joinTournament, deleteTournament, createPuzzle, updatePuzzle, likePuzzle, recordPuzzleSolve,
   deletePuzzle, submitFeedback, listFeedback, setFeedbackStatus, deleteFeedback, listAnnouncements, postAnnouncement,
 } from './content';
@@ -56,6 +56,18 @@ async function run(pool: Pool) {
   await denied(answerChallenge(pool, carol, chatId, Number(msg.id), { status: 'accepted' }));
   await answerChallenge(pool, bob, chatId, Number(msg.id), { status: 'accepted' });
   assert.deepEqual((await listDirectMessages(pool, alice, chatId))[0].challenge_data, { status: 'accepted' });
+
+  // Chat list: unread for the receiver until they mark it read; the sender's own message is never unread for them.
+  const bobChats = await listDirectChats(pool, bob);
+  assert.equal(bobChats.length, 1);
+  assert.equal(bobChats[0].unread, true);
+  await denied(markDirectChatRead(pool, carol, chatId));
+  await markDirectChatRead(pool, bob, chatId);
+  assert.equal((await listDirectChats(pool, bob))[0].unread, false);
+  assert.equal((await listDirectChats(pool, alice))[0].unread, false);
+  await sendDirectMessage(pool, bob, 'alice', { text: 'yes' });
+  assert.equal((await listDirectChats(pool, alice))[0].unread, true);
+  assert.equal((await listDirectChats(pool, bob))[0].unread, false);
 
   // Tournaments: valid bracket sizes, creator seated, no overfilling even under a race.
   await assert.rejects(createTournament(pool, alice, { id: 't0', name: 'Bad', maxPlayers: 3 }), /bracket size/);
