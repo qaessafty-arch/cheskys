@@ -1,4 +1,4 @@
-import { doc, collection, getDocs, query, orderBy, limit } from 'firebase/firestore';
+import { doc, collection, getDocs, query, orderBy, limit, where } from 'firebase/firestore';
 import { db, safeSetDoc } from '../utils/firebase';
 import { MatchLogRecord, GameMode, PieceColor } from '../types/chess';
 
@@ -60,34 +60,64 @@ export async function logCompletedGame(record: Omit<MatchLogRecord, 'id' | 'date
     details: `${newLog.reason} - Respect ${newLog.respectChange >= 0 ? '+' : ''}${newLog.respectChange}`
   });
 
-  // 3. Persist to Firestore if available
-  try {
-    const ref = doc(db, 'game_logs', newLog.id);
-    await safeSetDoc(ref, {
-      ...newLog,
-      userId: record.userId || 'guest'
-    });
-  } catch (err) {
-    console.warn('Could not sync game log to Firestore (offline/guest):', err);
+  // 3. Save to the player's cloud history so it follows them to other devices. Guests have
+  // no account to save it under (the database refuses a log that is not the player's own).
+  if (record.userId) {
+    try {
+      await safeSetDoc(doc(db, 'game_logs', newLog.id), { ...newLog, userId: record.userId });
+    } catch (err) {
+      console.warn('Could not sync game log to Firestore (offline):', err);
+    }
   }
 
   return newLog;
 }
 
+const CLOUD_LOG_LIMIT = 100;
+
+const toLogRecord = (data: Record<string, unknown>): MatchLogRecord => {
+  const { userId: _owner, ...log } = data;
+  return log as unknown as MatchLogRecord;
+};
+
+/** The signed-in player's own games from the cloud, newest first. */
 export async function fetchCloudGameLogs(userId: string): Promise<MatchLogRecord[]> {
+  const coll = collection(db, 'game_logs');
   try {
-    const coll = collection(db, 'game_logs');
-    const q = query(coll, orderBy('date', 'desc'), limit(50));
-    const snap = await getDocs(q);
-    const logs: MatchLogRecord[] = [];
-    snap.forEach(d => {
-      logs.push(d.data() as MatchLogRecord);
-    });
-    return logs;
-  } catch (err) {
-    console.warn('Could not fetch cloud game logs:', err);
-    return getLocalGameLogs();
+    const snap = await getDocs(query(coll, where('userId', '==', userId), orderBy('date', 'desc'), limit(CLOUD_LOG_LIMIT)));
+    return snap.docs.map(d => toLogRecord(d.data()));
+  } catch (err: any) {
+    // Until the (userId, date) index is deployed, read the player's logs unordered and sort here.
+    if (err?.code !== 'failed-precondition') throw err;
+    const snap = await getDocs(query(coll, where('userId', '==', userId), limit(CLOUD_LOG_LIMIT)));
+    return snap.docs.map(d => toLogRecord(d.data())).sort((a, b) => b.date.localeCompare(a.date));
   }
+}
+
+// The cloud history is read once per player per visit; games played afterwards are added
+// to this device's history as they finish.
+const syncedUsers = new Map<string, Promise<MatchLogRecord[]>>();
+
+/**
+ * Merges the player's cloud history into this device's history (by log id, newest first)
+ * and returns the result. On failure the device's history is returned unchanged.
+ */
+export function syncGameLogs(userId: string): Promise<MatchLogRecord[]> {
+  const pending = syncedUsers.get(userId);
+  if (pending) return pending.then(() => getLocalGameLogs());
+  const run = fetchCloudGameLogs(userId).then(cloud => {
+    const byId = new Map<string, MatchLogRecord>();
+    for (const log of [...getLocalGameLogs(), ...cloud]) if (log?.id && !byId.has(log.id)) byId.set(log.id, log);
+    const merged = [...byId.values()].sort((a, b) => String(b.date).localeCompare(String(a.date)));
+    saveLocalGameLogs(merged);
+    return merged;
+  });
+  syncedUsers.set(userId, run);
+  run.catch(err => {
+    console.warn('Could not load cloud game history:', err?.message ?? err);
+    syncedUsers.delete(userId);
+  });
+  return run.catch(() => getLocalGameLogs());
 }
 
 export function clearGameLogs(): void {
