@@ -1,5 +1,5 @@
 import type { Pool } from 'pg';
-import { type Caller, requireOwner, requireOwnerOrStaff } from './access';
+import { type Caller, InvalidInput, requireOwner, requireOwnerOrStaff } from './access';
 
 export interface PublicProfile {
   uid: string;
@@ -76,9 +76,9 @@ export async function updateOwnProfile(
   const sets: string[] = [];
   const values: unknown[] = [];
   for (const [key, value] of Object.entries(patch)) {
-    if (key === 'email') throw new Error('email is not a profile field');
+    if (key === 'email') throw new InvalidInput('email is not a profile field');
     const column = OWN_EDITABLE[key];
-    if (!column) throw new Error(`field not editable by the player: ${key}`);
+    if (!column) throw new InvalidInput(`field not editable by the player: ${key}`);
     values.push(value);
     sets.push(`${column} = $${values.length}`);
   }
@@ -90,7 +90,7 @@ export async function updateOwnProfile(
 /** Claims a username and sets it on the profile in one transaction. */
 export async function claimUsername(pool: Pool, caller: Caller, uid: string, name: string): Promise<void> {
   requireOwner(caller, uid);
-  if (!usernameIsValid(name)) throw new Error('invalid username');
+  if (!usernameIsValid(name)) throw new InvalidInput('invalid username');
   const client = await pool.connect();
   try {
     await client.query('BEGIN');

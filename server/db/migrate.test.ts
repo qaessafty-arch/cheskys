@@ -17,7 +17,7 @@ function testLoadRejectsBadOrder() {
 
 function testRealMigrationsLoad() {
   const list = loadMigrations(MIGRATIONS);
-  assert.deepEqual(list.map((m) => m.version), [1, 2]);
+  assert.deepEqual(list.map((m) => m.version), [1, 2, 3, 4, 5]);
   assert.ok(list.every((m) => m.checksum.length === 64));
 }
 
@@ -27,14 +27,14 @@ async function testAgainstDatabase(url: string) {
     await pool.query('DROP SCHEMA public CASCADE; CREATE SCHEMA public;');
     const list = loadMigrations(MIGRATIONS);
     const first = await migrate(pool, list);
-    assert.deepEqual(first.applied, [1, 2]);
+    assert.deepEqual(first.applied, [1, 2, 3, 4, 5]);
     const second = await migrate(pool, list);
     assert.deepEqual(second.applied, [], 'second run must apply nothing');
     const tables = await pool.query<{ table_name: string }>(
       "SELECT table_name FROM information_schema.tables WHERE table_schema='public' ORDER BY 1",
     );
     const names = tables.rows.map((r) => r.table_name);
-    for (const t of ['users', 'user_private', 'usernames', 'matches', 'game_logs', 'schema_migrations']) {
+    for (const t of ['users', 'user_private', 'usernames', 'matches', 'game_logs', 'friend_requests', 'friendships', 'blocks', 'notifications', 'staff', 'admin_audit', 'system_configs', 'config_history', 'security_events', 'matchmaking', 'match_chat', 'direct_chats', 'dm_messages', 'tournaments', 'tournament_players', 'authored_puzzles', 'puzzle_likes', 'feedbacks', 'announcements', 'schema_migrations']) {
       assert.ok(names.includes(t), `missing table ${t}`);
     }
     // A changed, already-applied file must refuse to run.
