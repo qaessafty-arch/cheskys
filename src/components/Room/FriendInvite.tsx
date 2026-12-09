@@ -16,22 +16,27 @@ interface FriendInviteProps {
 export const FriendInvite: React.FC<FriendInviteProps> = ({ onClose, onInvited }) => {
   const { profile } = useAuth();
   const { currentRoom, inviteFriend, inviteFriendNotify } = useRoom();
-  const [friends, setFriends] = useState<FriendUser[]>([]);
+  const [allFriends, setAllFriends] = useState<FriendUser[]>([]);
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [inviting, setInviting] = useState<string | null>(null);
 
   const cleanRoomCode = normalizeRoomCode(currentRoom?.roomCode);
 
+  // Subscribed once per player: the room document changes often, and each new subscription
+  // re-reads the friends list and every friend's profile.
+  const myUid = profile?.uid;
   useEffect(() => {
-    if (!profile) return;
-    const unsub = listenToFriendsList(profile.uid, (list) => {
-      const opponentId = currentRoom?.opponentId;
-      setFriends(list.filter((f) => f.uid !== profile.uid && f.uid !== opponentId));
+    if (!myUid) return;
+    const unsub = listenToFriendsList(myUid, (list) => {
+      setAllFriends(list);
       setLoading(false);
     });
     return unsub;
-  }, [profile, currentRoom]);
+  }, [myUid]);
+
+  const opponentId = currentRoom?.opponentId;
+  const friends = allFriends.filter((f) => f.uid !== myUid && f.uid !== opponentId);
 
   const toggle = (uid: string) => {
     setSelected((prev) => {

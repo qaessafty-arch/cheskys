@@ -795,10 +795,20 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
     };
   }, [matchId, myUid]);
 
+  // Read through refs so the chat listener stays open for the whole game: restarting it
+  // re-reads every message, which made each new message cost the whole chat in reads.
+  const isMutedRef = useRef(isMuted);
+  isMutedRef.current = isMuted;
+
   useEffect(() => {
     if (!matchId) return;
+    let seen = -1; // messages already shown; -1 until the first snapshot arrives
     const unsubChat = listenToInGameMessages(matchId, (msgs) => {
-      if (msgs.length > chatMessages.length) {
+      const isMuted = isMutedRef.current;
+      const firstLoad = seen < 0;
+      const hasNew = !firstLoad && msgs.length > seen;
+      seen = msgs.length;
+      if (hasNew) {
         const lastMsg = msgs[msgs.length - 1];
         const isMsgMe = lastMsg.senderUid === myUid;
         if (!isMsgMe && !isMuted) {
@@ -808,8 +818,10 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
       }
       setChatMessages(msgs);
       const lastMsg = msgs[msgs.length - 1];
+      // Messages already there when the game opens are shown in the chat, not replayed.
+      if (firstLoad && lastMsg) shownEmoteIdsRef.current.add(lastMsg.id);
       if (lastMsg && (lastMsg.type === 'emote' || lastMsg.type === 'canned')) {
-        // The listener re-subscribes as messages arrive; show each reaction once
+        // Show each reaction once
         if (shownEmoteIdsRef.current.has(lastMsg.id)) return;
         shownEmoteIdsRef.current.add(lastMsg.id);
         // Only the two players' reactions are shown, and a flood from a modified
@@ -840,7 +852,7 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
       unsubChat();
       unsubTyping();
     };
-  }, [matchId, myUid, isMuted, chatMessages.length]);
+  }, [matchId, myUid]);
 
   useEffect(() => {
     if (activeTab === 'chat') setSeenChatCount(chatMessages.length);
