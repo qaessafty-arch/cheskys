@@ -23,6 +23,8 @@ import {
 } from 'firebase/firestore';
 import { auth, db, handleFirestoreError, OperationType } from '../utils/firebase';
 import { FriendRequestItem, FriendUser, UserRole } from '../types/chess';
+import { apiV2, ensureMe, pgSocialEnabled, watchRoom } from './pgApi';
+import { friendshipMessage, rowToFriendUser, splitPendingRequests, type FriendshipResult } from './pgMapping';
 
 export const requestIdFor = (fromUid: string, toUid: string) => `${fromUid}_${toUid}`;
 
@@ -128,6 +130,16 @@ export const sendFriendRequest = async (
 ): Promise<RequestResult> => {
   if (!auth.currentUser) return { success: false, message: 'Sign in with Google to add friends.' };
   if (currentUser.uid === targetUser.uid) return { success: false, message: 'You cannot add yourself as a friend.' };
+  if (pgSocialEnabled()) {
+    try {
+      await ensureMe();
+      const { result } = await apiV2<{ result: FriendshipResult }>('POST', '/friend-requests', { toUid: targetUser.uid });
+      return friendshipMessage(result, targetUser.displayName);
+    } catch (e: any) {
+      console.error('Error sending friend request:', e);
+      return { success: false, message: e?.status === 404 ? 'That player has not joined the new server yet.' : friendlyError(e, 'Could not send the request.') };
+    }
+  }
   try {
     if ((await getDoc(doc(db, `users/${currentUser.uid}/friends/${targetUser.uid}`))).exists()) {
       return { success: false, message: `You and ${targetUser.displayName} are already friends.` };
@@ -170,6 +182,15 @@ export const sendFriendRequest = async (
 
 /** Accept or decline. Accepting writes both players' friend entries, which the rules now allow. */
 export const respondToFriendRequest = async (requestId: string, accept: boolean, currentUserId: string, otherUserId: string): Promise<boolean> => {
+  if (pgSocialEnabled()) {
+    try {
+      await apiV2('POST', `/friend-requests/${encodeURIComponent(requestId)}/answer`, { accept });
+      return true;
+    } catch (e) {
+      console.error('Error responding to friend request:', e);
+      return false;
+    }
+  }
   try {
     await updateDoc(doc(db, 'friend_requests', requestId), { status: accept ? 'accepted' : 'declined', updatedAt: new Date().toISOString() });
     if (!accept) return true;
@@ -184,6 +205,15 @@ export const respondToFriendRequest = async (requestId: string, accept: boolean,
 };
 
 export const cancelFriendRequest = async (requestId: string): Promise<boolean> => {
+  if (pgSocialEnabled()) {
+    try {
+      await apiV2('DELETE', `/friend-requests/${encodeURIComponent(requestId)}`);
+      return true;
+    } catch (e) {
+      console.error('Error cancelling friend request:', e);
+      return false;
+    }
+  }
   try {
     await deleteDoc(doc(db, 'friend_requests', requestId));
     return true;
@@ -198,6 +228,21 @@ export const listenToFriendRequests = (userId: string, callback: (incoming: Frie
   if (!userId || !auth.currentUser) {
     callback([], []);
     return () => {};
+  }
+  if (pgSocialEnabled()) {
+    let stopped = false;
+    const refetch = () => {
+      ensureMe()
+        .then(() => apiV2<Record<string, unknown>[]>('GET', '/friend-requests'))
+        .then(rows => {
+          if (stopped) return;
+          const { incoming, outgoing } = splitPendingRequests(rows, userId);
+          callback(incoming, outgoing);
+        })
+        .catch(e => console.warn('Friend requests:', e?.message));
+    };
+    const stop = watchRoom(`user:${userId}`, ['friend:request', 'friends:changed'], refetch);
+    return () => { stopped = true; stop(); };
   }
   let incoming: FriendRequestItem[] = [];
   let outgoing: FriendRequestItem[] = [];
@@ -230,6 +275,18 @@ export const listenToFriendsList = (userId: string, callback: (friends: FriendUs
   if (!userId || !auth.currentUser) {
     callback([]);
     return () => {};
+  }
+  if (pgSocialEnabled()) {
+    let stopped = false;
+    const refetch = () => {
+      ensureMe()
+        .then(() => apiV2<Record<string, unknown>[]>('GET', `/users/${encodeURIComponent(userId)}/friends`))
+        .then(rows => { if (!stopped) callback(rows.map(r => rowToFriendUser(r))); })
+        .catch(e => console.warn('Friends list:', e?.message));
+    };
+    // The minute poll in watchRoom also refreshes online status.
+    const stop = watchRoom(`user:${userId}`, ['friends:changed'], refetch);
+    return () => { stopped = true; stop(); };
   }
   let profileUnsubs: (() => void)[] = [];
   const profiles = new Map<string, FriendUser>();
@@ -304,6 +361,15 @@ async function deleteIfExists(path: string) {
 
 /** Ends the friendship on both sides; the accepted request goes first so it cannot be reused. */
 export const removeFriendRelationship = async (userId: string, friendId: string): Promise<boolean> => {
+  if (pgSocialEnabled()) {
+    try {
+      await apiV2('DELETE', `/friends/${encodeURIComponent(friendId)}`);
+      return true;
+    } catch (e) {
+      console.error('Error removing friend:', e);
+      return false;
+    }
+  }
   try {
     await deleteIfExists(`friend_requests/${requestIdFor(userId, friendId)}`);
     await deleteIfExists(`friend_requests/${requestIdFor(friendId, userId)}`);
@@ -317,6 +383,16 @@ export const removeFriendRelationship = async (userId: string, friendId: string)
 };
 
 export const blockUser = async (currentUid: string, targetUid: string, targetName: string): Promise<boolean> => {
+  if (pgSocialEnabled()) {
+    try {
+      // The server also ends the friendship and any pending request.
+      await apiV2('POST', '/blocks', { uid: targetUid });
+      return true;
+    } catch (e) {
+      console.error('Failed to block user', e);
+      return false;
+    }
+  }
   try {
     await setDoc(doc(db, `users/${currentUid}/blocked/${targetUid}`), { uid: targetUid, displayName: targetName, blockedAt: new Date().toISOString() });
     await removeFriendRelationship(currentUid, targetUid);
@@ -328,6 +404,15 @@ export const blockUser = async (currentUid: string, targetUid: string, targetNam
 };
 
 export const unblockUser = async (currentUid: string, targetUid: string): Promise<boolean> => {
+  if (pgSocialEnabled()) {
+    try {
+      await apiV2('DELETE', `/blocks/${encodeURIComponent(targetUid)}`);
+      return true;
+    } catch (e) {
+      console.error('Failed to unblock user', e);
+      return false;
+    }
+  }
   try {
     await deleteDoc(doc(db, `users/${currentUid}/blocked/${targetUid}`));
     return true;
@@ -341,6 +426,17 @@ export const listenToBlockedUsers = (userId: string, callback: (blocked: { uid: 
   if (!userId || !auth.currentUser) {
     callback([]);
     return () => {};
+  }
+  if (pgSocialEnabled()) {
+    let stopped = false;
+    const refetch = () => {
+      apiV2<{ blocked_uid: string; display_name?: string | null }[]>('GET', `/users/${encodeURIComponent(userId)}/blocks`)
+        .then(rows => { if (!stopped) callback(rows.map(r => ({ uid: r.blocked_uid, displayName: r.display_name || 'Player' }))); })
+        .catch(e => console.warn('Blocked users:', e?.message));
+    };
+    // Blocks change only from this player's own actions, so a poll plus the user room is enough.
+    const stop = watchRoom(`user:${userId}`, ['friends:changed'], refetch);
+    return () => { stopped = true; stop(); };
   }
   return onSnapshot(
     collection(db, `users/${userId}/blocked`),

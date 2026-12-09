@@ -26,8 +26,66 @@ export async function sendFriendRequest(pool: Pool, caller: Caller, toUid: strin
   return (r.rowCount ?? 0) > 0;
 }
 
-/** Only the receiver answers, and only a pending request. Accepting writes both friendship rows. */
-export async function answerFriendRequest(pool: Pool, caller: Caller, requestId: string, accept: boolean): Promise<void> {
+export type FriendshipRequestResult = 'sent' | 'accepted' | 'already_friends' | 'pending' | 'you_blocked';
+
+/**
+ * What the app's "Add friend" button does, in one transaction:
+ * already friends or you blocked them: nothing changes; they already asked you: that request is
+ * accepted; your own request is still waiting: nothing changes; an old answered request of yours
+ * is replaced by a fresh one; otherwise a new request is sent.
+ */
+export async function requestFriendship(pool: Pool, caller: Caller, toUid: string): Promise<FriendshipRequestResult> {
+  if (caller.isRestricted) throw new AccessDenied('account restricted');
+  if (toUid === caller.uid) throw new InvalidInput('cannot send a request to yourself');
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    if (!(await userExists(client, toUid))) throw new InvalidInput('player not found');
+    if (await isBlockedBy(client, toUid, caller.uid)) throw new AccessDenied();
+    const friends = await client.query('SELECT 1 FROM friendships WHERE user_id = $1 AND friend_id = $2', [caller.uid, toUid]);
+    let result: FriendshipRequestResult;
+    if ((friends.rowCount ?? 0) > 0) {
+      result = 'already_friends';
+    } else if (await isBlockedBy(client, caller.uid, toUid)) {
+      result = 'you_blocked';
+    } else {
+      // Lock both directions so two players adding each other at once end up as friends once.
+      const { rows } = await client.query(
+        'SELECT id, from_uid, status FROM friend_requests WHERE (from_uid = $1 AND to_uid = $2) OR (from_uid = $2 AND to_uid = $1) FOR UPDATE',
+        [caller.uid, toUid],
+      );
+      const theirs = rows.find((r) => r.from_uid === toUid);
+      const mine = rows.find((r) => r.from_uid === caller.uid);
+      if (theirs?.status === 'pending') {
+        await client.query("UPDATE friend_requests SET status = 'accepted', updated_at = now() WHERE id = $1", [theirs.id]);
+        await client.query(
+          'INSERT INTO friendships (user_id, friend_id) VALUES ($1, $2), ($2, $1) ON CONFLICT DO NOTHING',
+          [caller.uid, toUid],
+        );
+        result = 'accepted';
+      } else if (mine?.status === 'pending') {
+        result = 'pending';
+      } else {
+        if (mine) await client.query('DELETE FROM friend_requests WHERE id = $1', [mine.id]);
+        await client.query(
+          "INSERT INTO friend_requests (id, from_uid, to_uid, status) VALUES ($1, $2, $3, 'pending')",
+          [`${caller.uid}_${toUid}`, caller.uid, toUid],
+        );
+        result = 'sent';
+      }
+    }
+    await client.query('COMMIT');
+    return result;
+  } catch (err) {
+    await client.query('ROLLBACK');
+    throw err;
+  } finally {
+    client.release();
+  }
+}
+
+/** Only the receiver answers, and only a pending request. Accepting writes both friendship rows. Returns the sender. */
+export async function answerFriendRequest(pool: Pool, caller: Caller, requestId: string, accept: boolean): Promise<string> {
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
@@ -43,6 +101,7 @@ export async function answerFriendRequest(pool: Pool, caller: Caller, requestId:
       );
     }
     await client.query('COMMIT');
+    return req.from_uid as string;
   } catch (err) {
     await client.query('ROLLBACK');
     throw err;
@@ -61,10 +120,18 @@ export async function deleteFriendRequest(pool: Pool, caller: Caller, requestId:
   return (r.rowCount ?? 0) > 0;
 }
 
-/** The caller's own requests, sent and received. */
+/** The caller's own requests, sent and received, with the names the request list shows. */
 export async function listFriendRequests(pool: Pool, caller: Caller) {
   const { rows } = await pool.query(
-    'SELECT id, from_uid, to_uid, status, created_at FROM friend_requests WHERE from_uid = $1 OR to_uid = $1 ORDER BY created_at DESC LIMIT 200',
+    `SELECT r.id, r.from_uid, r.to_uid, r.status, r.created_at,
+            fu.display_name AS from_name, fu.username AS from_username, fu.photo_url AS from_photo,
+            fu.elo_rapid AS from_elo, fu.profile->>'honorRank' AS from_honor_rank,
+            tu.display_name AS to_name, tu.username AS to_username
+       FROM friend_requests r
+       JOIN users fu ON fu.uid = r.from_uid
+       JOIN users tu ON tu.uid = r.to_uid
+      WHERE r.from_uid = $1 OR r.to_uid = $1
+      ORDER BY r.created_at DESC LIMIT 200`,
     [caller.uid],
   );
   return rows;
@@ -74,7 +141,19 @@ export async function listFriendRequests(pool: Pool, caller: Caller) {
 
 export async function listFriends(pool: Pool, caller: Caller, uid: string) {
   requireOwnerOrAdmin(caller, uid);
-  const { rows } = await pool.query('SELECT friend_id, added_at FROM friendships WHERE user_id = $1 ORDER BY added_at DESC', [uid]);
+  // The friend's public card. elo_rapid stands in for the app's single rating until ratings are split by mode.
+  const { rows } = await pool.query(
+    `SELECT f.friend_id, f.added_at, u.display_name, u.username, u.photo_url, u.elo_rapid AS elo,
+            u.respect_points, u.is_public, u.presence, s.role,
+            u.profile->>'honorRank' AS honor_rank, u.profile->>'rankBadge' AS rank_badge,
+            u.profile->>'badgeNumber' AS badge_number
+       FROM friendships f
+       JOIN users u ON u.uid = f.friend_id
+       LEFT JOIN staff s ON s.uid = u.uid
+      WHERE f.user_id = $1
+      ORDER BY f.added_at DESC`,
+    [uid],
+  );
   return rows;
 }
 
@@ -90,7 +169,26 @@ export async function removeFriend(pool: Pool, caller: Caller, friendUid: string
 
 export async function blockPlayer(pool: Pool, caller: Caller, blockedUid: string): Promise<void> {
   if (blockedUid === caller.uid) throw new InvalidInput('cannot block yourself');
-  await pool.query('INSERT INTO blocks (user_id, blocked_uid) VALUES ($1, $2) ON CONFLICT DO NOTHING', [caller.uid, blockedUid]);
+  // Blocking also ends any friendship and pending request between the two, in one step.
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    await client.query('INSERT INTO blocks (user_id, blocked_uid) VALUES ($1, $2) ON CONFLICT DO NOTHING', [caller.uid, blockedUid]);
+    await client.query(
+      'DELETE FROM friendships WHERE (user_id = $1 AND friend_id = $2) OR (user_id = $2 AND friend_id = $1)',
+      [caller.uid, blockedUid],
+    );
+    await client.query(
+      'DELETE FROM friend_requests WHERE (from_uid = $1 AND to_uid = $2) OR (from_uid = $2 AND to_uid = $1)',
+      [caller.uid, blockedUid],
+    );
+    await client.query('COMMIT');
+  } catch (e) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw e;
+  } finally {
+    client.release();
+  }
 }
 
 export async function unblockPlayer(pool: Pool, caller: Caller, blockedUid: string): Promise<void> {
@@ -99,7 +197,10 @@ export async function unblockPlayer(pool: Pool, caller: Caller, blockedUid: stri
 
 export async function listBlocks(pool: Pool, caller: Caller, uid: string) {
   requireOwnerOrAdmin(caller, uid);
-  const { rows } = await pool.query('SELECT blocked_uid, created_at FROM blocks WHERE user_id = $1', [uid]);
+  const { rows } = await pool.query(
+    'SELECT b.blocked_uid, b.created_at, u.display_name FROM blocks b LEFT JOIN users u ON u.uid = b.blocked_uid WHERE b.user_id = $1',
+    [uid],
+  );
   return rows;
 }
 

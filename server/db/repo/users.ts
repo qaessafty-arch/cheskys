@@ -111,3 +111,28 @@ export async function getPrivateEmail(pool: Pool, caller: Caller, uid: string): 
   const { rows } = await pool.query('SELECT email FROM user_private WHERE uid = $1', [uid]);
   return rows[0]?.email ?? null;
 }
+
+/**
+ * Makes sure the signed-in player has a row, and keeps their display name and photo current.
+ * Creates the row with server defaults (rating, respect, role) when it is missing; never changes
+ * server-owned fields. Values come from the player's own Firebase profile.
+ */
+export async function ensureOwnUser(
+  pool: Pool,
+  caller: Caller,
+  p: { displayName?: unknown; photoURL?: unknown },
+): Promise<void> {
+  const name = typeof p.displayName === 'string' ? p.displayName.trim() : '';
+  const photo = typeof p.photoURL === 'string' ? p.photoURL.trim() : '';
+  if (name.length > 60) throw new InvalidInput('display name must be at most 60 characters');
+  if (photo.length > 2048) throw new InvalidInput('photo URL too long');
+  if (photo && !/^https:\/\//.test(photo)) throw new InvalidInput('photo URL must use https');
+  await pool.query(
+    `INSERT INTO users (uid, display_name, photo_url) VALUES ($1, NULLIF($2, ''), NULLIF($3, ''))
+     ON CONFLICT (uid) DO UPDATE SET
+       display_name = COALESCE(NULLIF($2, ''), users.display_name),
+       photo_url    = COALESCE(NULLIF($3, ''), users.photo_url),
+       updated_at   = now()`,
+    [caller.uid, name, photo],
+  );
+}
