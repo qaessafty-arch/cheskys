@@ -3,6 +3,9 @@ import express from 'express';
 import path from 'path';
 import cookieParser from 'cookie-parser';
 import { resolveCaller, sessionFromCookie, playsIn } from './server/security/callerIdentity';
+import { createPool } from './server/db/pool';
+import { createApiRouter } from './server/db/api/router';
+import { apiSessionFromCookie, authTimeFromIdToken } from './server/db/api/session';
 import crypto from 'node:crypto';
 import { createRateLimiter, sweepRateLimits, trustProxySetting } from './server/security/httpRateLimit';
 import { accountLookupUrl, allowedSocketOrigins, isAllowedSocketOrigin } from './server/security/gameServerAccess';
@@ -317,6 +320,12 @@ app.post('/api/auth/session-login', authRateLimit, async (req, res) => {
       return res.status(401).json({ error: 'Invalid or expired ID token.' });
     }
 
+    // The token's auth_time, used to refuse sessions that started before a revoke (Postgres API).
+    const authTimeMs = authTimeFromIdToken(idToken);
+    if (authTimeMs == null) {
+      return res.status(401).json({ error: 'Invalid or expired ID token.' });
+    }
+
     const sessionPayload = {
       uid: sanitizeString(account.localId),
       displayName: sanitizeString(account.displayName || 'Grandmaster'),
@@ -324,6 +333,7 @@ app.post('/api/auth/session-login', authRateLimit, async (req, res) => {
       phoneNumber: sanitizeString(account.phoneNumber || ''),
       photoURL: account.photoUrl || '',
       issuedAt: Date.now(),
+      authTimeMs,
       expiresAt: Date.now() + 1000 * 60 * 60 * 24 * 7, // 7 days
     };
 
@@ -344,6 +354,15 @@ app.post('/api/auth/session-login', authRateLimit, async (req, res) => {
     res.status(500).json({ error: e.message || 'Session creation failed' });
   }
 });
+
+// Postgres API (Phase 3). Mounted only when the database is configured, so the live app is unchanged
+// until DATABASE_URL is set. Callers come from the signed session cookie, never from the request.
+if (process.env.DATABASE_URL) {
+  app.use('/api/v2', createApiRouter({
+    pool: createPool(),
+    resolveSession: (req) => apiSessionFromCookie(req.signedCookies?.chesskys_auth_session),
+  }));
+}
 
 app.post('/api/auth/session-logout', (req, res) => {
   res.clearCookie('chesskys_auth_session', {

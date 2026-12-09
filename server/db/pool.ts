@@ -1,11 +1,21 @@
-import { Pool } from 'pg';
+import { Pool, type PoolConfig } from 'pg';
 
 /**
- * Pool from DATABASE_URL (Render Postgres internal URL in production).
- * TLS is on unless PGSSL=disable, which is only for local development.
+ * TLS choice for the pool.
+ * - PGSSL=disable: never (local development).
+ * - PGSSL=require: always, with certificate checks.
+ * - Otherwise: Render's internal hostnames (no dot in the host, e.g. dpg-xxxx-a) are served without
+ *   TLS, so they connect plain. External hostnames use TLS with certificate checks.
  */
+export function sslFor(url: string, env: NodeJS.ProcessEnv = process.env): PoolConfig['ssl'] {
+  if (env.PGSSL === 'disable') return false;
+  if (env.PGSSL === 'require') return { rejectUnauthorized: true };
+  const host = new URL(url).hostname;
+  return host.includes('.') ? { rejectUnauthorized: true } : false;
+}
+
+/** Pool from DATABASE_URL (Render Postgres). */
 export function createPool(url = process.env.DATABASE_URL): Pool {
   if (!url) throw new Error('DATABASE_URL is not set');
-  const ssl = process.env.PGSSL === 'disable' ? false : { rejectUnauthorized: true };
-  return new Pool({ connectionString: url, ssl, max: Number(process.env.PG_POOL_MAX || 10) });
+  return new Pool({ connectionString: url, ssl: sslFor(url), max: Number(process.env.PG_POOL_MAX || 10) });
 }
