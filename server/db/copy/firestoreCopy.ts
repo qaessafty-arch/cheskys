@@ -178,12 +178,11 @@ const writeNotifications: Writer = async (c, docs) => {
 async function ensureChat(c: PoolClient, chatId: string, at: string | null): Promise<boolean> {
   const p = chatId.split('_');
   if (p.length !== 2 || !p[0] || !p[1]) return false;
-  // The order is checked by Postgres, the same collation the table's constraint uses; JavaScript
-  // string order can disagree with it and would fail the whole page.
+  // Byte order, the same order the table's constraint uses and the app builds chat ids with.
   await c.query(
     `INSERT INTO direct_chats (id, user_a, user_b, updated_at)
      SELECT $1, $2, $3, COALESCE($4::timestamptz, now())
-      WHERE $2 < $3
+      WHERE ($2::text COLLATE "C") < ($3::text COLLATE "C")
         AND EXISTS (SELECT 1 FROM users WHERE uid = $2) AND EXISTS (SELECT 1 FROM users WHERE uid = $3)
      ON CONFLICT (id) DO UPDATE SET updated_at = GREATEST(direct_chats.updated_at, EXCLUDED.updated_at)`,
     [chatId, p[0], p[1], at],
