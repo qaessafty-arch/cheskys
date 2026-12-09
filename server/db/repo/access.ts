@@ -1,7 +1,11 @@
-/** Who is asking. Built from the verified Firebase session on the server, never from the request body. */
+/** Staff roles, as stored in the `staff` table (Firestore `staff/{uid}.role`). */
+export type StaffRole = 'developer' | 'admin' | 'moderator';
+
+/** Who is asking. Built on the server from the verified Firebase session, never from the request body. */
 export interface Caller {
   uid: string;
-  isStaff: boolean; // admin, moderator or super admin
+  role?: StaffRole | null; // 'developer' is the super admin
+  isRestricted?: boolean; // account under an active restriction
 }
 
 export class AccessDenied extends Error {
@@ -12,15 +16,24 @@ export class AccessDenied extends Error {
   }
 }
 
-/** Owner of the row, or staff. Mirrors `isOwnerOf` and staff checks in firestore.rules. */
-export function canActAs(caller: Caller, uid: string): boolean {
-  return caller.uid === uid || caller.isStaff;
-}
+// Names follow firestore.rules so the two can be compared line by line.
+export const isSuperAdmin = (c: Caller) => c.role === 'developer';
+/** firestore.rules `isDeveloper()`: super admins and admins (moderation powers). */
+export const isAdminOrAbove = (c: Caller) => c.role === 'developer' || c.role === 'admin';
+/** firestore.rules `isAnyStaff()`: any staff role, moderators included. */
+export const isAnyStaff = (c: Caller) => c.role === 'developer' || c.role === 'admin' || c.role === 'moderator';
 
-export function requireOwnerOrStaff(caller: Caller, uid: string): void {
-  if (!canActAs(caller, uid)) throw new AccessDenied();
-}
-
+/** Strictly the player themselves (own profile edits, username claims). */
 export function requireOwner(caller: Caller, uid: string): void {
   if (caller.uid !== uid) throw new AccessDenied();
+}
+
+/** firestore.rules `isOwnerOf(uid)`: the player, or an admin or super admin. */
+export function requireOwnerOrAdmin(caller: Caller, uid: string): void {
+  if (caller.uid !== uid && !isAdminOrAbove(caller)) throw new AccessDenied();
+}
+
+/** The player or any staff (private email: `isOwnerOf || isAnyStaff`). */
+export function requireOwnerOrStaff(caller: Caller, uid: string): void {
+  if (caller.uid !== uid && !isAnyStaff(caller)) throw new AccessDenied();
 }

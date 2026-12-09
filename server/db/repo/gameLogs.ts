@@ -1,5 +1,5 @@
 import type { Pool } from 'pg';
-import { type Caller, requireOwner } from './access';
+import { type Caller, requireOwnerOrAdmin } from './access';
 
 export interface GameLogInput {
   id: string;
@@ -20,9 +20,9 @@ export interface GameLogInput {
   accuracy?: number;
 }
 
-/** Owner only. The row's user_id must be the caller: nobody writes history for someone else. */
+/** firestore.rules: create if isOwnerOf(userId). Players write only their own history. */
 export async function saveGameLog(pool: Pool, caller: Caller, log: GameLogInput): Promise<void> {
-  requireOwner(caller, log.userId);
+  requireOwnerOrAdmin(caller, log.userId);
   await pool.query(
     `INSERT INTO game_logs (id, user_id, date, mode, opponent_name, opponent_elo, player_color, result, reason,
         moves_count, time_control_name, pgn, final_fen, respect_change, elo_change, accuracy)
@@ -35,9 +35,9 @@ export async function saveGameLog(pool: Pool, caller: Caller, log: GameLogInput)
   );
 }
 
-/** Owner only, newest first, bounded page. */
+/** firestore.rules: read if isOwnerOf(userId). Newest first, bounded page. */
 export async function listGameLogs(pool: Pool, caller: Caller, uid: string, limit = 100) {
-  requireOwner(caller, uid);
+  requireOwnerOrAdmin(caller, uid);
   const { rows } = await pool.query(
     'SELECT * FROM game_logs WHERE user_id = $1 ORDER BY date DESC LIMIT $2',
     [uid, Math.min(Math.max(limit, 1), 500)],
@@ -45,9 +45,9 @@ export async function listGameLogs(pool: Pool, caller: Caller, uid: string, limi
   return rows;
 }
 
-/** Owner only. Rows are never updated: history is append-only from the app's side. */
+/** firestore.rules: delete if isOwnerOf(userId); update never allowed. */
 export async function deleteGameLog(pool: Pool, caller: Caller, uid: string, logId: string): Promise<boolean> {
-  requireOwner(caller, uid);
+  requireOwnerOrAdmin(caller, uid);
   const r = await pool.query('DELETE FROM game_logs WHERE id = $1 AND user_id = $2', [logId, uid]);
   return (r.rowCount ?? 0) > 0;
 }
