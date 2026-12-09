@@ -84,21 +84,46 @@ export function ensureMe(): Promise<void> {
   return p;
 }
 
-/**
- * Calls `refetch` now, whenever the server says something changed in `room`
- * (debounced), and every minute in case a live event was missed.
- * Returns a function that stops watching.
- */
+// Rooms are shared: several watchers may listen to one room, and the socket leaves it only
+// when the last one stops. The socket re-joins every open room after a reconnect.
+const roomUsers = new Map<string, number>();
+let wiredSocket: ReturnType<typeof socketService.connect> | null = null;
+
+function socketFor() {
+  const socket = socketService.connect(auth.currentUser?.uid);
+  if (wiredSocket !== socket) {
+    wiredSocket = socket;
+    socket.on('connect', () => { for (const room of roomUsers.keys()) socket.emit('db:subscribe', room, () => {}); });
+  }
+  return socket;
+}
+
+function joinRoom(room: string) {
+  const n = roomUsers.get(room) || 0;
+  roomUsers.set(room, n + 1);
+  if (n === 0) socketFor().emit('db:subscribe', room, () => {});
+}
+
+function leaveRoom(room: string) {
+  const n = roomUsers.get(room) || 0;
+  if (n <= 1) {
+    roomUsers.delete(room);
+    socketFor().emit('db:unsubscribe', room);
+  } else {
+    roomUsers.set(room, n - 1);
+  }
+}
+
+/** Calls `refetch` now, whenever the server says something changed in `room` (debounced),
+ *  and every minute in case a live event was missed. Returns a function that stops watching. */
 export function watchRoom(room: string, events: string[], refetch: () => void): () => void {
   let timer: ReturnType<typeof setTimeout> | null = null;
   const soon = () => {
     if (timer) clearTimeout(timer);
     timer = setTimeout(() => { timer = null; refetch(); }, 250);
   };
-  const socket = socketService.connect(auth.currentUser?.uid);
-  const subscribe = () => socket.emit('db:subscribe', room, () => {});
-  subscribe();
-  socket.on('connect', subscribe);
+  const socket = socketFor();
+  joinRoom(room);
   socket.on('connect', soon); // anything missed while disconnected
   for (const e of events) socket.on(e, soon);
   const poll = setInterval(refetch, 60_000);
@@ -106,9 +131,20 @@ export function watchRoom(room: string, events: string[], refetch: () => void): 
   return () => {
     if (timer) clearTimeout(timer);
     clearInterval(poll);
-    socket.off('connect', subscribe);
     socket.off('connect', soon);
     for (const e of events) socket.off(e, soon);
-    socket.emit('db:unsubscribe', room);
+    leaveRoom(room);
+  };
+}
+
+/** Calls `handler` with each payload of one event in `room` (for example typing). */
+export function listenRoomEvent<T = unknown>(room: string, event: string, handler: (payload: T) => void): () => void {
+  const socket = socketFor();
+  const listener = (payload: T) => handler(payload);
+  socket.on(event, listener);
+  joinRoom(room);
+  return () => {
+    socket.off(event, listener);
+    leaveRoom(room);
   };
 }

@@ -67,6 +67,8 @@ export interface DirectMessageInput {
   audio?: string;
   audioMs?: number;
   challengeData?: Record<string, unknown>;
+  senderAvatar?: string | null;
+  senderBadge?: string | null;
 }
 
 export async function sendDirectMessage(pool: Pool, caller: Caller, toUid: string, m: DirectMessageInput): Promise<string> {
@@ -82,10 +84,46 @@ export async function sendDirectMessage(pool: Pool, caller: Caller, toUid: strin
     [chatId, a, b],
   );
   await pool.query(
-    'INSERT INTO dm_messages (chat_id, sender_id, sender_name, text, kind, audio, audio_ms, challenge_data) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)',
-    [chatId, caller.uid, m.senderName ?? null, m.text, m.kind ?? 'text', m.audio ?? null, m.audioMs ?? null, m.challengeData ?? null],
+    `INSERT INTO dm_messages (chat_id, sender_id, sender_name, text, kind, audio, audio_ms, challenge_data, sender_avatar, sender_badge)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
+    [chatId, caller.uid, m.senderName ?? null, m.text, m.kind ?? 'text', m.audio ?? null, m.audioMs ?? null,
+     m.challengeData ?? null, m.senderAvatar ?? null, m.senderBadge ?? null],
   );
   return chatId;
+}
+
+/** Your direct chats, newest first, with the last message and whether it is unread for you. */
+export async function listDirectChats(pool: Pool, caller: Caller) {
+  const { rows } = await pool.query(
+    `SELECT c.id, c.user_a, c.user_b, c.updated_at, lm.text AS last_text, lm.created_at AS last_at,
+            lm.sender_id AS last_sender, r.read_at,
+            (lm.sender_id IS NOT NULL AND lm.sender_id <> $1
+             AND lm.created_at > COALESCE(r.read_at, 'epoch'::timestamptz)) AS unread
+       FROM direct_chats c
+       LEFT JOIN LATERAL (SELECT text, created_at, sender_id FROM dm_messages m
+                           WHERE m.chat_id = c.id ORDER BY created_at DESC, id DESC LIMIT 1) lm ON true
+       LEFT JOIN direct_chat_reads r ON r.chat_id = c.id AND r.uid = $1
+      WHERE c.user_a = $1 OR c.user_b = $1
+      ORDER BY c.updated_at DESC
+      LIMIT 200`,
+    [caller.uid],
+  );
+  return rows;
+}
+
+/** Marks a chat read for the caller (members only). */
+export async function markDirectChatRead(pool: Pool, caller: Caller, chatId: string): Promise<void> {
+  if (!isMember(caller, chatId)) throw new AccessDenied();
+  await pool.query(
+    `INSERT INTO direct_chat_reads (chat_id, uid, read_at) VALUES ($1, $2, now())
+     ON CONFLICT (chat_id, uid) DO UPDATE SET read_at = now()`,
+    [chatId, caller.uid],
+  );
+}
+
+/** Throws unless the caller is one of the two players in the chat (admins do not count here). */
+export function assertChatMember(caller: Caller, chatId: string): void {
+  if (!isMember(caller, chatId)) throw new AccessDenied();
 }
 
 function isMember(caller: Caller, chatId: string): boolean {

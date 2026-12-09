@@ -54,3 +54,37 @@ assert.equal(n.createdAt, '2026-12-09T10:00:00.000Z');
 assert.equal(rowToNotification({ id: 'u2', user_id: 'me', type: 'info', title: 't', message: 'm', is_read: true, created_at: 'x' }).actionData, undefined);
 
 console.log('pg mapping tests passed');
+
+// Direct messages and chat summaries.
+import { chatMetaFromRow, rowToDirectMessage, unreadPartners } from './pgMapping';
+const dm = rowToDirectMessage({ id: '42', sender_id: 'bob', sender_name: 'Bob', text: 'play?', kind: 'challenge',
+  challenge_data: { status: 'pending', matchId: 'm9' }, created_at: '2026-12-09T10:05:00Z' }, 'alice_bob');
+assert.equal(dm.id, '42');
+assert.equal(dm.chatId, 'alice_bob');
+assert.equal(dm.challengeData?.status, 'pending');
+assert.equal(dm.createdAt, '2026-12-09T10:05:00.000Z');
+assert.equal(rowToDirectMessage({ id: 1, sender_id: 'x', text: 'hi', created_at: 'x' }, 'a_x').challengeData, undefined);
+
+const meta = chatMetaFromRow({ last_text: 'hi', last_at: '2026-12-09T10:05:00Z', last_sender: 'bob', read_at: null }, 'alice');
+assert.equal(meta.lastMessage, 'hi');
+assert.equal(meta.senderId, 'bob');
+assert.equal(meta['lastRead_alice'], undefined);
+
+assert.deepEqual([...unreadPartners([
+  { user_a: 'alice', user_b: 'bob', unread: true },
+  { user_a: 'carol', user_b: 'alice', unread: false },
+  { user_a: 'alice', user_b: 'dan', unread: true },
+], 'alice')].sort(), ['bob', 'dan']);
+console.log('pg chat mapping tests passed');
+
+// Voice clips and sender details come through; directory rows (uid, not friend_id) map too.
+const voice = rowToDirectMessage({ id: 9, sender_id: 'bob', sender_name: 'Bob', text: '', kind: 'voice',
+  audio: 'data:audio/webm;base64,AAA', audio_ms: 4200, sender_avatar: 'https://x.test/b.png', sender_badge: '☀️',
+  created_at: '2026-12-09T10:06:00Z' }, 'alice_bob');
+assert.equal(voice.type, 'voice');
+assert.equal(voice.audioMs, 4200);
+assert.equal(voice.senderAvatar, 'https://x.test/b.png');
+assert.equal(voice.senderBadge, '☀️');
+assert.equal(rowToDirectMessage({ id: 1, sender_id: 'x', text: 'hi', created_at: 'x' }, 'a_x').type, 'text');
+assert.equal(rowToFriendUser({ uid: 'dan', display_name: 'Dan', elo: 900 }).uid, 'dan');
+console.log('pg voice and directory mapping tests passed');

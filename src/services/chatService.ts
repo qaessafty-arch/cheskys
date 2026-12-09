@@ -1,3 +1,5 @@
+import { apiV2, ensureMe, listenRoomEvent, pgSocialEnabled, watchRoom } from './pgApi';
+import { chatMetaFromRow, rowToDirectMessage, unreadPartners } from './pgMapping';
 import { 
   collection, 
   doc, 
@@ -13,7 +15,7 @@ import {
   deleteDoc,
   updateDoc
 } from 'firebase/firestore';
-import { db, safeAddDoc, safeSetDoc } from '../utils/firebase';
+import { auth, db, safeAddDoc, safeSetDoc } from '../utils/firebase';
 import { DirectMessageItem } from '../types/chess';
 
 // --- Direct Messages (Private Friends Chat) ---
@@ -44,6 +46,22 @@ const preview = (m: OutgoingDirectMessage) =>
 
 /** Sends a message and updates the chat summary. Throws if Firestore refuses it. */
 export const sendDirectMessage = async (chatId: string, message: OutgoingDirectMessage): Promise<string> => {
+  if (pgSocialEnabled()) {
+    const toUid = chatId.split('_').find(p => p !== message.senderId) || '';
+    await ensureMe();
+    await apiV2('POST', '/direct-messages', {
+      toUid,
+      text: message.text,
+      senderName: message.senderName,
+      kind: message.type || 'text',
+      audio: message.audio,
+      audioMs: message.audioMs,
+      challengeData: message.challengeData,
+      senderAvatar: message.senderAvatar || null,
+      senderBadge: message.senderBadge || null,
+    });
+    return chatId;
+  }
   const now = new Date().toISOString();
   const clean: Record<string, unknown> = { ...message, type: message.type || 'text', createdAt: now };
   for (const k of Object.keys(clean)) if (clean[k] === undefined) delete clean[k];
@@ -63,6 +81,16 @@ export const listenToDirectMessages = (
   onError?: (message: string) => void
 ) => {
   if (!chatId) return () => {};
+  if (pgSocialEnabled()) {
+    let stopped = false;
+    const refetch = () => {
+      apiV2<Record<string, unknown>[]>('GET', `/direct-chats/${encodeURIComponent(chatId)}/messages`)
+        .then(rows => { if (!stopped) callback(rows.map(r => rowToDirectMessage(r, chatId))); })
+        .catch(() => { if (!stopped) onError?.('Could not load messages.'); });
+    };
+    const stop = watchRoom(`dm:${chatId}`, ['dm:message'], refetch);
+    return () => { stopped = true; stop(); };
+  }
   const q = query(collection(db, `direct_messages/${chatId}/messages`), orderBy('createdAt', 'desc'), limit(100));
   return onSnapshot(
     q,
@@ -76,6 +104,10 @@ export const listenToDirectMessages = (
 
 /** Marks the chat as read by `uid` (used for read receipts and unread dots). */
 export const markChatRead = async (chatId: string, uid: string) => {
+  if (pgSocialEnabled()) {
+    await apiV2('POST', `/direct-chats/${encodeURIComponent(chatId)}/read`).catch(() => {});
+    return;
+  }
   try {
     await setDoc(doc(db, 'direct_messages', chatId), { [`lastRead_${uid}`]: new Date().toISOString() }, { merge: true });
   } catch {
@@ -91,6 +123,25 @@ export interface ChatMeta {
 }
 
 export const listenToChatMeta = (chatId: string, callback: (meta: ChatMeta | null) => void) =>
+  pgSocialEnabled() ? pgChatMeta(chatId, callback) : firestoreChatMeta(chatId, callback);
+
+const pgChatMeta = (chatId: string, callback: (meta: ChatMeta | null) => void) => {
+  const me = auth.currentUser?.uid || '';
+  let stopped = false;
+  const refetch = () => {
+    apiV2<Record<string, unknown>[]>('GET', '/direct-chats')
+      .then(rows => {
+        if (stopped) return;
+        const row = rows.find(r => r.id === chatId);
+        callback(row ? (chatMetaFromRow(row, me) as ChatMeta) : null);
+      })
+      .catch(() => { if (!stopped) callback(null); });
+  };
+  const stop = watchRoom(`dm:${chatId}`, ['dm:message'], refetch);
+  return () => { stopped = true; stop(); };
+};
+
+const firestoreChatMeta = (chatId: string, callback: (meta: ChatMeta | null) => void) =>
   onSnapshot(
     doc(db, 'direct_messages', chatId),
     snap => callback(snap.exists() ? (snap.data() as ChatMeta) : null),
@@ -99,6 +150,20 @@ export const listenToChatMeta = (chatId: string, callback: (meta: ChatMeta | nul
 
 /** Friends with a message you have not read yet. */
 export const listenToUnreadChats = (myUid: string, friendUids: string[], callback: (unread: Set<string>) => void) => {
+  if (pgSocialEnabled()) {
+    let stopped = false;
+    const refetch = () => {
+      apiV2<Record<string, unknown>[]>('GET', '/direct-chats')
+        .then(rows => {
+          if (stopped) return;
+          const partners = unreadPartners(rows, myUid);
+          callback(new Set(friendUids.filter(f => partners.has(f))));
+        })
+        .catch(() => {});
+    };
+    const stop = watchRoom(`user:${myUid}`, ['dm:message'], refetch);
+    return () => { stopped = true; stop(); };
+  }
   const unread = new Set<string>();
   const unsubs = friendUids.map(friendUid =>
     listenToChatMeta(getChatId(myUid, friendUid), meta => {
@@ -113,6 +178,14 @@ export const listenToUnreadChats = (myUid: string, friendUids: string[], callbac
 
 /** Typing indicator: refreshed while typing, cleared on send. */
 export const setDirectTyping = async (chatId: string, uid: string, typing: boolean) => {
+  if (pgSocialEnabled()) {
+    // Typing is sent at most every two seconds; the receiver's side expires it on its own.
+    const now = Date.now();
+    if (typing && now - (lastTypingSent.get(chatId) || 0) < 2000) return;
+    lastTypingSent.set(chatId, now);
+    await apiV2('POST', `/direct-chats/${encodeURIComponent(chatId)}/typing`, { typing }).catch(() => {});
+    return;
+  }
   try {
     const ref = doc(db, `direct_messages/${chatId}/typing/${uid}`);
     if (typing) await setDoc(ref, { at: new Date().toISOString() });
@@ -123,6 +196,24 @@ export const setDirectTyping = async (chatId: string, uid: string, typing: boole
 };
 
 export const listenToDirectTyping = (chatId: string, otherUid: string, callback: (typing: boolean) => void) =>
+  pgSocialEnabled() ? pgTyping(chatId, otherUid, callback) : firestoreTyping(chatId, otherUid, callback);
+
+const lastTypingSent = new Map<string, number>();
+
+/** Typing from the other player: on while they type, and off after four quiet seconds. */
+const pgTyping = (chatId: string, otherUid: string, callback: (typing: boolean) => void) => {
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  const stop = listenRoomEvent<{ uid: string; typing: boolean }>(`dm:${chatId}`, 'dm:typing', p => {
+    if (p.uid !== otherUid) return;
+    callback(p.typing);
+    if (timer) clearTimeout(timer);
+    timer = p.typing ? setTimeout(() => callback(false), 4000) : null;
+  });
+  callback(false);
+  return () => { if (timer) clearTimeout(timer); stop(); };
+};
+
+const firestoreTyping = (chatId: string, otherUid: string, callback: (typing: boolean) => void) =>
   onSnapshot(
     doc(db, `direct_messages/${chatId}/typing/${otherUid}`),
     snap => callback(snap.exists() && Date.now() - Date.parse(snap.data().at) < 8000),
@@ -131,6 +222,12 @@ export const listenToDirectTyping = (chatId: string, otherUid: string, callback:
 
 /** Answers a game challenge sent in the chat. */
 export const setChallengeStatus = async (chatId: string, messageId: string, challengeData: any, status: 'accepted' | 'declined') => {
+  if (pgSocialEnabled()) {
+    await apiV2('POST', `/direct-chats/${encodeURIComponent(chatId)}/messages/${encodeURIComponent(messageId)}/challenge`, {
+      challengeData: { ...challengeData, status },
+    });
+    return;
+  }
   await updateDoc(doc(db, `direct_messages/${chatId}/messages/${messageId}`), { challengeData: { ...challengeData, status } });
 };
 

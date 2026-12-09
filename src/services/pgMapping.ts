@@ -2,7 +2,7 @@
  * Turns rows from the /api/v2 Postgres API into the shapes the app already uses.
  * Pure functions, so they can be tested without a browser or a database.
  */
-import type { FriendRequestItem, FriendUser, Notification, UserRole } from '../types/chess';
+import type { DirectMessageItem, FriendRequestItem, FriendUser, Notification, UserRole } from '../types/chess';
 
 /** A player counts as online if their app checked in within this window (matches friendService). */
 const ONLINE_WINDOW_MS = 420_000;
@@ -29,7 +29,7 @@ export function presenceOnline(presence: unknown, now = Date.now()): { isOnline:
 export function rowToFriendUser(row: Record<string, unknown>, now = Date.now()): FriendUser {
   const { isOnline, lastSeen } = presenceOnline(row.presence, now);
   return {
-    uid: String(row.friend_id),
+    uid: String(row.friend_id ?? row.uid),
     displayName: str(row.display_name) || 'Player',
     username: str(row.username),
     photoURL: str(row.photo_url),
@@ -97,4 +97,53 @@ export function rowToNotification(row: Record<string, unknown>): Notification {
     createdAt: iso(row.created_at) || new Date(0).toISOString(),
     actionData: action,
   };
+}
+
+/** A message as the chat window reads it: the app's DirectMessageItem plus voice and sender details. */
+export type DirectMessageView = DirectMessageItem & {
+  type: 'text' | 'quick' | 'voice' | 'challenge';
+  audio?: string;
+  audioMs?: number;
+  senderAvatar?: string;
+  senderBadge?: string;
+};
+
+/** A row from GET /direct-chats/:chatId/messages. */
+export function rowToDirectMessage(row: Record<string, unknown>, chatId: string): DirectMessageView {
+  const challenge = row.challenge_data && typeof row.challenge_data === 'object' ? row.challenge_data : undefined;
+  return {
+    id: String(row.id),
+    chatId,
+    senderId: String(row.sender_id),
+    senderName: str(row.sender_name) || 'Player',
+    senderAvatar: str(row.sender_avatar),
+    senderBadge: str(row.sender_badge),
+    text: String(row.text ?? ''),
+    type: (str(row.kind) as DirectMessageView['type']) || 'text',
+    audio: str(row.audio),
+    audioMs: row.audio_ms == null ? undefined : num(row.audio_ms, 0),
+    challengeData: challenge as DirectMessageItem['challengeData'],
+    createdAt: iso(row.created_at) || new Date(0).toISOString(),
+  };
+}
+
+/** The part of a chat summary the app reads (last message and read receipt for `me`). */
+export function chatMetaFromRow(row: Record<string, unknown>, me: string): Record<string, string | undefined> {
+  return {
+    lastMessage: str(row.last_text),
+    lastMessageTime: iso(row.last_at),
+    senderId: str(row.last_sender),
+    [`lastRead_${me}`]: iso(row.read_at),
+  };
+}
+
+/** Chats with an unread message for `me`, keyed by the other player's uid. */
+export function unreadPartners(rows: Record<string, unknown>[], me: string): Set<string> {
+  const out = new Set<string>();
+  for (const r of rows) {
+    if (r.unread !== true) continue;
+    const other = String(r.user_a) === me ? String(r.user_b) : String(r.user_a);
+    out.add(other);
+  }
+  return out;
 }

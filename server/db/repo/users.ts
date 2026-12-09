@@ -113,6 +113,28 @@ export async function getPrivateEmail(pool: Pool, caller: Caller, uid: string): 
 }
 
 /**
+ * Player cards for search and suggestions: by name or @username when `q` is given, otherwise
+ * the strongest players. Guest and internal accounts are left out.
+ */
+export async function searchDirectory(pool: Pool, q: string, limit = 60) {
+  const term = q.trim().replace(/^@/, '').slice(0, 40);
+  const cap = Math.min(Math.max(limit, 1), 100);
+  const { rows } = await pool.query(
+    `SELECT u.uid AS friend_id, u.display_name, u.username, u.photo_url, u.elo_rapid AS elo,
+            u.respect_points, u.is_public, u.presence, u.role,
+            u.profile->>'honorRank' AS honor_rank, u.profile->>'rankBadge' AS rank_badge,
+            u.profile->>'badgeNumber' AS badge_number
+       FROM users u
+      WHERE NOT u.is_guest AND u.uid NOT LIKE 'gm\_%'
+        AND ($1 = '' OR u.username ILIKE $1 || '%' OR u.display_name ILIKE '%' || $1 || '%')
+      ORDER BY (u.presence->>'status' = 'online') DESC, u.elo_rapid DESC
+      LIMIT $2`,
+    [term, cap],
+  );
+  return rows;
+}
+
+/**
  * Makes sure the signed-in player has a row, and keeps their display name and photo current.
  * Creates the row with server defaults (rating, respect, role) when it is missing; never changes
  * server-owned fields. Values come from the player's own Firebase profile.
