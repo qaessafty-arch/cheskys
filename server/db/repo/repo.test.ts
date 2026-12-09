@@ -6,9 +6,10 @@ import { AccessDenied, type Caller } from './access';
 import { getPublicProfile, updateOwnProfile, claimUsername, getPrivateEmail } from './users';
 import { saveGameLog, listGameLogs, deleteGameLog } from './gameLogs';
 
-const alice: Caller = { uid: 'alice', isStaff: false };
-const bob: Caller = { uid: 'bob', isStaff: false };
-const staff: Caller = { uid: 'mod1', isStaff: true };
+const alice: Caller = { uid: 'alice' };
+const bob: Caller = { uid: 'bob' };
+const staff: Caller = { uid: 'mod1', role: 'moderator' };
+const admin: Caller = { uid: 'adm1', role: 'admin' };
 
 async function expectDenied(p: Promise<unknown>) {
   await assert.rejects(p, (err: unknown) => err instanceof AccessDenied);
@@ -53,7 +54,10 @@ async function run(pool: Pool) {
   await expectDenied(saveGameLog(pool, bob, { ...log, id: 'g2' }));
   await expectDenied(saveGameLog(pool, bob, { ...log, id: 'g3', userId: 'alice' }));
   await expectDenied(listGameLogs(pool, bob, 'alice'));
+  // Moderators are not isOwnerOf; admins are (firestore.rules isDeveloper).
   await expectDenied(listGameLogs(pool, staff, 'alice'));
+  assert.equal((await listGameLogs(pool, admin, 'alice')).length, 1);
+  await expectDenied(updateOwnProfile(pool, admin, 'alice', { displayName: 'Admin edit' }));
   assert.equal(await deleteGameLog(pool, bob, 'alice', 'g1').catch((e) => e.constructor.name), 'AccessDenied');
   assert.equal(await deleteGameLog(pool, alice, 'alice', 'g1'), true);
   assert.equal(await deleteGameLog(pool, alice, 'alice', 'g1'), false);
