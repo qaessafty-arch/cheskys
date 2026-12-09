@@ -6,6 +6,7 @@ import { resolveCaller, sessionFromCookie, playsIn } from './server/security/cal
 import { createPool } from './server/db/pool';
 import { createApiRouter } from './server/db/api/router';
 import { migrateOnStart } from './server/db/bootstrap';
+import { RealtimeHub } from './server/db/realtime';
 import { apiSessionFromCookie, authTimeFromIdToken } from './server/db/api/session';
 import crypto from 'node:crypto';
 import { createRateLimiter, sweepRateLimits, trustProxySetting } from './server/security/httpRateLimit';
@@ -358,6 +359,9 @@ app.post('/api/auth/session-login', authRateLimit, async (req, res) => {
 
 // Postgres API (Phase 3). Mounted only when the database is configured, so the live app is unchanged
 // until DATABASE_URL is set. Callers come from the signed session cookie, never from the request.
+// Live updates for Postgres data. Routes publish here after each write; the socket server attaches later.
+const dbRealtime = new RealtimeHub();
+
 if (process.env.DATABASE_URL) {
   let apiPool: ReturnType<typeof createPool> | null = null;
   try {
@@ -368,10 +372,12 @@ if (process.env.DATABASE_URL) {
   }
   if (apiPool) {
     const pool = apiPool;
+    dbRealtime.setPool(pool);
     app.use('/api/v2', createApiRouter({
       pool,
       resolveSession: (req) => apiSessionFromCookie(req.signedCookies?.chesskys_auth_session),
       ready: migrateOnStart(pool),
+      publish: (room, event, payload) => dbRealtime.publish(room, event, payload),
     }));
   }
 }
@@ -634,6 +640,9 @@ async function startServer() {
       next();
     });
   });
+
+  // Postgres live updates: players subscribe to rooms they may see (checked against the database).
+  dbRealtime.attach(io as any);
 
   // Initialize Enterprise Matchmaking Engine
   const matchmaking = new MatchmakingEngine(io);

@@ -41,8 +41,12 @@ export function apiErrorStatus(err: unknown): { status: number; error: string } 
   return { status: 500, error: 'server error' };
 }
 
-export function createApiRouter(opts: { pool: Pool; resolveSession: SessionResolver; ready?: Promise<boolean> }): Router {
+/** Tells subscribers a room changed. Payloads carry ids only; clients read the data through the API. */
+export type Publisher = (room: string, event: string, payload: unknown) => void;
+
+export function createApiRouter(opts: { pool: Pool; resolveSession: SessionResolver; ready?: Promise<boolean>; publish?: Publisher }): Router {
   const { pool, resolveSession, ready } = opts;
+  const publish: Publisher = opts.publish ?? (() => undefined);
   const router = Router();
   router.use(express.json({ limit: '64kb' }));
 
@@ -73,7 +77,9 @@ export function createApiRouter(opts: { pool: Pool; resolveSession: SessionResol
     res.json(await social.listFriendRequests(pool, caller(res)));
   }));
   router.post('/friend-requests', requireCaller, wrap(async (req, res) => {
-    const sent = await social.sendFriendRequest(pool, caller(res), String(body(req).toUid ?? ''));
+    const toUid = String(body(req).toUid ?? '');
+    const sent = await social.sendFriendRequest(pool, caller(res), toUid);
+    if (sent) publish(`user:${toUid}`, 'friend:request', {});
     res.status(sent ? 201 : 200).json({ sent });
   }));
   router.post('/friend-requests/:id/answer', requireCaller, wrap(async (req, res) => {
@@ -109,12 +115,14 @@ export function createApiRouter(opts: { pool: Pool; resolveSession: SessionResol
   }));
   router.post('/notifications', requireCaller, wrap(async (req, res) => {
     const b = body(req);
-    const id = await social.sendNotification(pool, caller(res), String(b.toUid ?? ''), {
+    const toUid = String(b.toUid ?? '');
+    const id = await social.sendNotification(pool, caller(res), toUid, {
       type: String(b.type ?? ''),
       title: String(b.title ?? ''),
       message: String(b.message ?? ''),
       actionData: (b.actionData as Record<string, unknown> | null) ?? null,
     });
+    publish(`user:${toUid}`, 'notification:new', { id });
     res.status(201).json({ id });
   }));
   router.patch('/users/:uid/notifications/:id/read', requireCaller, wrap(async (req, res) => {
@@ -150,11 +158,13 @@ export function createApiRouter(opts: { pool: Pool; resolveSession: SessionResol
   }));
   router.post('/matches/:id/chat', requireCaller, wrap(async (req, res) => {
     const b = body(req);
-    await content.postMatchChat(pool, caller(res), param(req, 'id'), {
+    const matchId = param(req, 'id');
+    await content.postMatchChat(pool, caller(res), matchId, {
       text: String(b.text ?? ''),
       senderName: typeof b.senderName === 'string' ? b.senderName : undefined,
       kind: b.kind as 'text' | 'canned' | 'emote' | undefined,
     });
+    publish(`match:${matchId}`, 'chat:message', { matchId });
     res.status(201).json({ ok: true });
   }));
   router.delete('/match-chat/:id', requireCaller, wrap(async (req, res) => {
@@ -168,7 +178,8 @@ export function createApiRouter(opts: { pool: Pool; resolveSession: SessionResol
   }));
   router.post('/direct-messages', requireCaller, wrap(async (req, res) => {
     const b = body(req);
-    const chatId = await content.sendDirectMessage(pool, caller(res), String(b.toUid ?? ''), {
+    const toUid = String(b.toUid ?? '');
+    const chatId = await content.sendDirectMessage(pool, caller(res), toUid, {
       text: String(b.text ?? ''),
       senderName: typeof b.senderName === 'string' ? b.senderName : undefined,
       kind: b.kind as content.DirectMessageInput['kind'],
@@ -176,6 +187,8 @@ export function createApiRouter(opts: { pool: Pool; resolveSession: SessionResol
       audioMs: typeof b.audioMs === 'number' ? b.audioMs : undefined,
       challengeData: (b.challengeData as Record<string, unknown> | undefined) ?? undefined,
     });
+    publish(`dm:${chatId}`, 'dm:message', { chatId });
+    publish(`user:${toUid}`, 'dm:message', { chatId });
     res.status(201).json({ chatId });
   }));
   router.post('/direct-chats/:chatId/messages/:messageId/challenge', requireCaller, wrap(async (req, res) => {

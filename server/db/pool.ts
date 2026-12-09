@@ -8,9 +8,10 @@ import { Pool, type PoolConfig } from 'pg';
  *   TLS, so they connect plain. External hostnames use TLS with certificate checks.
  */
 export function sslFor(url: string, env: NodeJS.ProcessEnv = process.env): PoolConfig['ssl'] {
+  // Parse first, so a value that is not a URL fails the same way in every environment.
+  const host = new URL(url).hostname;
   if (env.PGSSL === 'disable') return false;
   if (env.PGSSL === 'require') return { rejectUnauthorized: true };
-  const host = new URL(url).hostname;
   return host.includes('.') ? { rejectUnauthorized: true } : false;
 }
 
