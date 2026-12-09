@@ -240,6 +240,19 @@ export async function markNotificationRead(pool: Pool, caller: Caller, uid: stri
   await pool.query('UPDATE notifications SET is_read = true WHERE id = $1 AND user_id = $2', [id, uid]);
 }
 
+/** Records a challenge or room-invite answer on a notification, and marks it read. */
+export async function answerNotification(pool: Pool, caller: Caller, uid: string, id: string, status: 'accepted' | 'declined'): Promise<boolean> {
+  requireOwnerOrAdmin(caller, uid);
+  const { rowCount } = await pool.query(
+    `UPDATE notifications
+        SET action_data = jsonb_set(COALESCE(action_data, '{}'::jsonb), '{status}', to_jsonb($3::text)),
+            is_read = true
+      WHERE id = $1 AND user_id = $2 AND action_data IS NOT NULL`,
+    [id, uid, status],
+  );
+  return (rowCount ?? 0) > 0;
+}
+
 export async function deleteNotification(pool: Pool, caller: Caller, uid: string, id: string): Promise<void> {
   requireOwnerOrAdmin(caller, uid);
   await pool.query('DELETE FROM notifications WHERE id = $1 AND user_id = $2', [id, uid]);

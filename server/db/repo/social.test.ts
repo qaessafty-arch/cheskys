@@ -7,7 +7,7 @@ import {
   sendFriendRequest, answerFriendRequest, deleteFriendRequest, listFriendRequests,
   listFriends, removeFriend, blockPlayer, unblockPlayer, listBlocks,
   sendNotification, listNotifications, markNotificationRead, deleteNotification,
-  requestFriendship,
+  requestFriendship, answerNotification,
 } from './social';
 import { ensureOwnUser } from './users';
 
@@ -77,6 +77,16 @@ async function run(pool: Pool) {
   await denied(deleteNotification(pool, alice, 'bob', id));
   await deleteNotification(pool, bob, 'bob', id);
   assert.equal((await listNotifications(pool, bob, 'bob')).length, 0);
+
+  // Answering a challenge notification records the answer and marks it read.
+  const challenge = await sendNotification(pool, alice, 'bob', { type: 'challenge', title: 'Game?', message: 'Play', actionData: { status: 'pending' } });
+  assert.equal(await answerNotification(pool, bob, 'bob', challenge, 'accepted'), true);
+  const answered = (await listNotifications(pool, bob, 'bob')).find((n) => n.id === challenge);
+  assert.equal(answered.action_data.status, 'accepted');
+  assert.equal(answered.is_read, true);
+  await denied(answerNotification(pool, alice, 'bob', challenge, 'declined'));
+  const plain = await sendNotification(pool, alice, 'bob', { type: 'info', title: 'Hi', message: 'Hi' });
+  assert.equal(await answerNotification(pool, bob, 'bob', plain, 'accepted'), false);
 
   // ensureOwnUser: creates the row once, updates name/photo, never touches rating.
   const dave: Caller = { uid: 'dave' };

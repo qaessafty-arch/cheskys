@@ -14,6 +14,8 @@ import { db, handleFirestoreError, OperationType, safeUpdateDoc, safeDeleteDoc, 
 import { useAuth } from './AuthContext';
 import { Notification, NotificationType } from '../types/chess';
 import { soundManager } from '../utils/audio';
+import { apiV2, ensureMe, pgSocialEnabled, watchRoom } from '../services/pgApi';
+import { rowToNotification } from '../services/pgMapping';
 import { AnimatePresence, motion } from 'motion/react';
 import { Bell, X, Check, Swords, UserPlus, Trophy, Info, MessageSquare, ShieldAlert } from 'lucide-react';
 
@@ -62,6 +64,29 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
       setNotifications([]);
       setUnreadCount(0);
       return;
+    }
+
+    if (pgSocialEnabled()) {
+      // Postgres path: re-read the list when the server says a notification arrived.
+      let stopped = false;
+      let seen = new Set<string>();
+      let first = true;
+      const refetch = () => {
+        ensureMe()
+          .then(() => apiV2<Record<string, unknown>[]>('GET', `/users/${encodeURIComponent(user.uid)}/notifications`))
+          .then(rows => {
+            if (stopped) return;
+            const list = rows.map(rowToNotification);
+            setNotifications(list);
+            setUnreadCount(list.filter(n => !n.isRead).length);
+            if (!first) list.filter(n => !n.isRead && !seen.has(n.id)).forEach(handleNewNotification);
+            seen = new Set(list.map(n => n.id));
+            first = false;
+          })
+          .catch(e => console.warn('Notifications:', e?.message));
+      };
+      const stop = watchRoom(`user:${user.uid}`, ['notification:new'], refetch);
+      return () => { stopped = true; stop(); };
     }
 
     const q = query(
@@ -169,6 +194,17 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
 
   const handleChallengeResponse = async (notif: Notification, status: 'accepted' | 'declined') => {
     if (!user) return;
+    if (pgSocialEnabled()) {
+      try {
+        await apiV2('POST', `/users/${encodeURIComponent(user.uid)}/notifications/${encodeURIComponent(notif.id)}/answer`, { status });
+        if (status === 'accepted' && notif.actionData?.matchId) {
+          window.dispatchEvent(new CustomEvent('accept-challenge', { detail: { matchId: notif.actionData.matchId } }));
+        }
+      } catch (e) {
+        console.warn('Answer challenge:', e);
+      }
+      return;
+    }
     try {
       const ref = doc(db, `users/${user.uid}/notifications/${notif.id}`);
       await safeUpdateDoc(ref, { 
@@ -190,6 +226,17 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
 
   const handleRoomInviteResponse = async (notif: Notification, status: 'accepted' | 'declined') => {
     if (!user) return;
+    if (pgSocialEnabled()) {
+      try {
+        await apiV2('POST', `/users/${encodeURIComponent(user.uid)}/notifications/${encodeURIComponent(notif.id)}/answer`, { status });
+        window.dispatchEvent(new CustomEvent('room_invite_response', {
+          detail: { status, inviteId: notif.id, roomCode: notif.actionData?.roomCode }
+        }));
+      } catch (e) {
+        console.warn('Answer invite:', e);
+      }
+      return;
+    }
     try {
       const ref = doc(db, `users/${user.uid}/notifications/${notif.id}`);
       await safeUpdateDoc(ref, { 
@@ -256,6 +303,10 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
     setNotifications(prev => prev.map(n => n.id === notificationId ? { ...n, isRead: true } : n));
     setUnreadCount(prev => Math.max(0, prev - 1));
     if (!user) return;
+    if (pgSocialEnabled()) {
+      await apiV2('PATCH', `/users/${encodeURIComponent(user.uid)}/notifications/${encodeURIComponent(notificationId)}/read`).catch(e => console.warn('Mark read:', e?.message));
+      return;
+    }
     try {
       const ref = doc(db, `users/${user.uid}/notifications/${notificationId}`);
       await safeUpdateDoc(ref, { isRead: true });
@@ -286,6 +337,10 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
 
   const deleteNotification = async (notificationId: string) => {
     if (!user) return;
+    if (pgSocialEnabled()) {
+      await apiV2('DELETE', `/users/${encodeURIComponent(user.uid)}/notifications/${encodeURIComponent(notificationId)}`).catch(e => console.warn('Delete notification:', e?.message));
+      return;
+    }
     try {
       const ref = doc(db, `users/${user.uid}/notifications/${notificationId}`);
       await safeDeleteDoc(ref);
@@ -295,6 +350,21 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
   };
 
   const sendNotification = async (userId: string, notification: Omit<Notification, 'id' | 'isRead' | 'createdAt'>) => {
+    if (pgSocialEnabled()) {
+      try {
+        await ensureMe();
+        await apiV2('POST', '/notifications', {
+          toUid: userId,
+          type: notification.type,
+          title: notification.title,
+          message: notification.message,
+          actionData: notification.actionData ?? null,
+        });
+      } catch (e) {
+        console.warn('Send notification:', e);
+      }
+      return;
+    }
     try {
       const coll = collection(db, `users/${userId}/notifications`);
       await safeAddDoc(coll, {
