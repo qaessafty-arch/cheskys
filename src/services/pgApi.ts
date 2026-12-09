@@ -21,6 +21,18 @@ export function pgSocialEnabled(): boolean {
   }
 }
 
+const GAMES_KEY = 'cheskys.pg.games';
+
+/** True when ratings, game history and leaderboards should use Postgres for this browser. */
+export function pgGamesEnabled(): boolean {
+  try {
+    if ((import.meta as any).env?.VITE_PG_GAMES === '1') return true;
+    return typeof localStorage !== 'undefined' && localStorage.getItem(GAMES_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
 export class ApiError extends Error {
   constructor(readonly status: number, message: string) {
     super(message);

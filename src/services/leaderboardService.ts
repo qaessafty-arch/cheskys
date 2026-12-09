@@ -1,6 +1,7 @@
 import { collection, query, orderBy, limit, getDocs, where, getCountFromServer } from 'firebase/firestore';
 import { db } from '../utils/firebase';
 import { INFINITE_STAT } from '../config/privilegedAccounts';
+import { apiV2, pgGamesEnabled } from './pgApi';
 
 // Real leaderboard rows built from `users` documents. Nothing here is generated:
 // a player appears only if their profile exists in Firestore, with the stats it holds.
@@ -211,7 +212,7 @@ export function arrangeBoard(
 }
 
 /**
- * Top players straight from Firestore. Rating boards only list players who have
+ * Top players from Postgres (with games on Postgres) or straight from Firestore. Rating boards only list players who have
  * finished at least one game, so untouched starting ratings do not fill the table.
  */
 export function fetchRankedPlayers(
@@ -229,6 +230,13 @@ async function readRankedPlayers(
   currentUid: string | undefined,
   mode: string
 ): Promise<RankedPlayer[]> {
+  if (pgGamesEnabled()) {
+    // Postgres keeps one rating for every mode and already leaves out private, guest and sample players.
+    const list = await apiV2<Record<string, any>[]>('GET', `/leaderboard?sort=${sortBy}&limit=${Math.min(max + 20, 220)}`);
+    const rows = list.map((d) => toRankedPlayer(String(d.uid), d, mode)).filter((r): r is RankedPlayer => !!r);
+    const { owners, sky } = await fetchPinnedPlayers();
+    return arrangeBoard(rows, owners, sky, max, currentUid);
+  }
   const field = sortBy === 'elo' ? ratingField(mode) : sortField(sortBy);
   // Over-fetch a little: placeholder or private profiles are dropped after the read.
   const snap = await getDocs(query(collection(db, 'users'), orderBy(field, 'desc'), limit(max + 20)));
@@ -250,6 +258,10 @@ async function readRankedPlayers(
  */
 export async function fetchRankForScore(sortBy: LeaderboardSort, score: number, mode: string = 'blitz'): Promise<number | null> {
   try {
+    if (pgGamesEnabled()) {
+      const { rank } = await apiV2<{ rank: number }>('GET', `/leaderboard/rank?sort=${sortBy}&score=${encodeURIComponent(String(score))}`);
+      return rank;
+    }
     const field = sortBy === 'elo' ? ratingField(mode) : sortField(sortBy);
     const ahead = await getCountFromServer(query(collection(db, 'users'), where(field, '>', score)));
     return ahead.data().count + 1;

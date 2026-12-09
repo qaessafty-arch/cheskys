@@ -62,6 +62,19 @@ async function run(pool: Pool, base: string) {
   assert.equal((await call(base, 'GET', '/direct-chats/alice_bob/messages', 'bob')).body.length, 1);
   assert.equal((await call(base, 'POST', '/direct-messages', 'alice', { toUid: 'carol', text: 'hi' })).status, 403);
 
+  // Stats: a game step, then a second step too soon (429), a bad step (400), boards and rank.
+  const won = await call(base, 'POST', '/me/stats', 'alice', { elo: 10, wins: 1, gamesPlayed: 1 });
+  assert.equal(won.status, 200);
+  assert.equal(won.body.elo, 810);
+  assert.equal((await call(base, 'POST', '/me/stats', 'alice', { respectPoints: 1 })).status, 429);
+  assert.equal((await call(base, 'POST', '/me/stats', 'bob', { elo: 10 })).status, 400);
+  assert.equal((await call(base, 'GET', '/me/stats', 'ghost')).status, 404);
+  assert.equal((await call(base, 'GET', '/me/stats')).status, 401);
+  const board = await call(base, 'GET', '/leaderboard?sort=elo&limit=10', 'bob');
+  assert.deepEqual(board.body.map((r: { uid: string }) => r.uid), ['alice']);
+  assert.equal((await call(base, 'GET', '/leaderboard?sort=nope', 'bob')).status, 400);
+  assert.equal((await call(base, 'GET', '/leaderboard/rank?sort=elo&score=800', 'bob')).body.rank, 2);
+
   // Input problems come back as 400 with the repository's message.
   const bad = await call(base, 'POST', '/tournaments', 'adm', { id: 't0', name: 'Bad', maxPlayers: 3 });
   assert.equal(bad.status, 400);

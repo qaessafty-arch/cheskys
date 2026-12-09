@@ -54,6 +54,11 @@ const DATA: Record<Stage, SourceDoc[]> = {
     { path: 'direct_messages/alice_bob/messages/m3', data: { senderId: 'mallory', text: 'not a member' } },
     { path: 'matches/m1/messages/x', data: { senderId: 'alice', text: 'match chat, not a DM' } },
   ],
+  game_logs: [
+    { path: 'game_logs/log-1', data: { userId: 'alice', date: '2026-06-02T00:00:00Z', mode: 'online', opponentName: 'Bob', opponentElo: 1210, playerColor: 'w', result: 'win', eloChange: 12, accuracy: 87.5 } },
+    { path: 'game_logs/log-2', data: { userId: 'mallory', date: '2026-06-02T00:00:00Z' } },
+    { path: 'game_logs/log-3', data: { userId: 'bob' } },
+  ],
 };
 
 async function run(pool: Pool) {
@@ -107,14 +112,24 @@ async function run(pool: Pool) {
   assert.equal(msgs[0].sender_badge, '☀️');
   assert.equal(msgs[1].audio_ms, 3000);
 
+  // Game history: only players that were copied, and only logs with a date.
+  const logs = (await pool.query('SELECT id, user_id, player_color, elo_change, accuracy FROM game_logs')).rows;
+  assert.deepEqual(logs.map((l) => [l.id, l.user_id, l.player_color, l.elo_change, Number(l.accuracy)]), [['log-1', 'alice', 'w', 12, 87.5]]);
+
   // Running again changes nothing ("1" with everything done), and a new label re-copies without duplicates.
   assert.equal((await runCopy(pool, fakeSource(DATA), { label: '1', pageSize: 2, log: quiet })).status, 'nothing-to-do');
   DATA.notifications[0].data.isRead = true;
+  // Stats a player earned on Postgres are kept; stats of players who have not played there are refreshed.
+  await pool.query("UPDATE users SET elo_rapid = 1600, stats_updated_at = now() WHERE uid = 'alice'");
+  DATA.users[0].data.elo = 1400;
+  DATA.users[1].data.elo = 1250;
   const again = await runCopy(pool, fakeSource(DATA), { label: 'catchup1', pageSize: 2, log: quiet });
   assert.equal(again.status, 'finished');
   assert.equal(Number((await pool.query('SELECT count(*) FROM notifications')).rows[0].count), 2);
   assert.equal(Number((await pool.query('SELECT count(*) FROM dm_messages')).rows[0].count), 2);
   assert.equal((await pool.query("SELECT is_read FROM notifications WHERE legacy_id = 'alice/n1'")).rows[0].is_read, true);
+  const elos = (await pool.query("SELECT uid, elo_rapid FROM users WHERE uid IN ('alice','bob') ORDER BY uid")).rows;
+  assert.deepEqual(elos.map((u) => u.elo_rapid), [1600, 1250]);
   // The same label does not start over a second time.
   assert.equal((await runCopy(pool, fakeSource(DATA), { label: 'catchup1', pageSize: 2, log: quiet })).status, 'nothing-to-do');
 
