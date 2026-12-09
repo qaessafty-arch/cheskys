@@ -120,6 +120,25 @@ async function run(pool: Pool) {
     });
     assert.equal(refused.status, 403);
     assert.equal(published.length, 0);
+
+    // A friend request tells the receiver, and refreshes the sender's own lists.
+    const sent = await fetch(base + '/friend-requests', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-test-uid': 'alice' },
+      body: JSON.stringify({ toUid: 'carol' }),
+    });
+    assert.equal(sent.status, 201);
+    assert.deepEqual(published, [
+      { room: 'user:carol', event: 'friend:request' },
+      { room: 'user:alice', event: 'friends:changed' },
+    ]);
+    published.length = 0;
+    const cancelled = await fetch(base + '/friend-requests/alice_carol', { method: 'DELETE', headers: { 'x-test-uid': 'alice' } });
+    assert.equal(cancelled.status, 200);
+    assert.deepEqual(published, [
+      { room: 'user:alice', event: 'friend:request' },
+      { room: 'user:carol', event: 'friend:request' },
+    ]);
   } finally {
     server.close();
   }

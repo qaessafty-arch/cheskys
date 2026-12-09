@@ -1,0 +1,114 @@
+/**
+ * The app's way into the Postgres API (/api/v2 on the Render server, reached through the
+ * same-origin /api rewrite). Each area of the app moves over behind its own switch, which is
+ * off unless turned on for a build (VITE_PG_SOCIAL=1) or for one browser
+ * (localStorage "cheskys.pg.social" = "1"), so testers can try it without affecting anyone else.
+ */
+import { auth } from '../utils/firebase';
+import { establishSecureSession } from '../utils/security';
+import { socketService } from '../utils/socket';
+
+const SOCIAL_KEY = 'cheskys.pg.social';
+
+/** True when friends (and later notifications and DMs) should use Postgres for this browser. */
+export function pgSocialEnabled(): boolean {
+  try {
+    if ((import.meta as any).env?.VITE_PG_SOCIAL === '1') return true;
+    return typeof localStorage !== 'undefined' && localStorage.getItem(SOCIAL_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export class ApiError extends Error {
+  constructor(readonly status: number, message: string) {
+    super(message);
+    this.name = 'ApiError';
+  }
+}
+
+let refreshing: Promise<boolean> | null = null;
+/** Re-creates the session cookie from a fresh Firebase ID token (one at a time). */
+function refreshSession(): Promise<boolean> {
+  if (!refreshing) {
+    const user = auth.currentUser;
+    refreshing = (user ? user.getIdToken(true).then(establishSecureSession) : Promise.resolve(false))
+      .catch(() => false)
+      .finally(() => { refreshing = null; });
+  }
+  return refreshing;
+}
+
+/** Calls /api/v2 and returns the parsed JSON. Retries once with a fresh session after a 401. */
+export async function apiV2<T = any>(method: string, path: string, body?: unknown, retried = false): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(`/api/v2${path}`, {
+      method,
+      credentials: 'same-origin',
+      headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  } catch {
+    throw new ApiError(0, 'You seem to be offline. Try again when connected.');
+  }
+  if (res.status === 401 && !retried && (await refreshSession())) return apiV2<T>(method, path, body, true);
+  const text = await res.text();
+  let data: any = null;
+  try {
+    data = text ? JSON.parse(text) : null;
+  } catch {
+    // An HTML page here means the API is not deployed behind this address yet.
+    throw new ApiError(503, 'The server is not ready. Try again in a moment.');
+  }
+  if (!res.ok) {
+    const msg = res.status === 401 ? 'Sign in with Google to continue.'
+      : res.status === 403 ? 'Not allowed.'
+      : typeof data?.error === 'string' ? data.error : 'Something went wrong.';
+    throw new ApiError(res.status, msg);
+  }
+  return data as T;
+}
+
+const ensured = new Map<string, Promise<void>>();
+/** Makes sure the signed-in player has a Postgres row before other calls (once per uid per page load). */
+export function ensureMe(): Promise<void> {
+  const user = auth.currentUser;
+  if (!user) return Promise.resolve();
+  let p = ensured.get(user.uid);
+  if (!p) {
+    p = apiV2('PUT', '/me', { displayName: user.displayName || '', photoURL: user.photoURL || '' }).then(() => undefined);
+    p.catch(() => ensured.delete(user.uid));
+    ensured.set(user.uid, p);
+  }
+  return p;
+}
+
+/**
+ * Calls `refetch` now, whenever the server says something changed in `room`
+ * (debounced), and every minute in case a live event was missed.
+ * Returns a function that stops watching.
+ */
+export function watchRoom(room: string, events: string[], refetch: () => void): () => void {
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  const soon = () => {
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(() => { timer = null; refetch(); }, 250);
+  };
+  const socket = socketService.connect(auth.currentUser?.uid);
+  const subscribe = () => socket.emit('db:subscribe', room, () => {});
+  subscribe();
+  socket.on('connect', subscribe);
+  socket.on('connect', soon); // anything missed while disconnected
+  for (const e of events) socket.on(e, soon);
+  const poll = setInterval(refetch, 60_000);
+  refetch();
+  return () => {
+    if (timer) clearTimeout(timer);
+    clearInterval(poll);
+    socket.off('connect', subscribe);
+    socket.off('connect', soon);
+    for (const e of events) socket.off(e, soon);
+    socket.emit('db:unsubscribe', room);
+  };
+}

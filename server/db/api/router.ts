@@ -12,6 +12,7 @@ import { loadCaller, type SessionFacts } from '../repo/ops';
 import * as social from '../repo/social';
 import * as gameLogs from '../repo/gameLogs';
 import * as content from '../repo/content';
+import * as users from '../repo/users';
 
 /** Returns the verified session for a request, or null when the visitor is signed out. */
 export type SessionResolver = (req: Request) => (SessionFacts & { uid: string }) | null;
@@ -72,40 +73,62 @@ export function createApiRouter(opts: { pool: Pool; resolveSession: SessionResol
     next();
   };
 
+  // ---------- The signed-in player ----------
+  router.put('/me', requireCaller, wrap(async (req, res) => {
+    const b = body(req);
+    await users.ensureOwnUser(pool, caller(res), { displayName: b.displayName, photoURL: b.photoURL });
+    res.json({ ok: true });
+  }));
+
   // ---------- Friends and blocks ----------
   router.get('/friend-requests', requireCaller, wrap(async (_req, res) => {
     res.json(await social.listFriendRequests(pool, caller(res)));
   }));
   router.post('/friend-requests', requireCaller, wrap(async (req, res) => {
     const toUid = String(body(req).toUid ?? '');
-    const sent = await social.sendFriendRequest(pool, caller(res), toUid);
-    if (sent) publish(`user:${toUid}`, 'friend:request', {});
-    res.status(sent ? 201 : 200).json({ sent });
+    const result = await social.requestFriendship(pool, caller(res), toUid);
+    if (result === 'sent') publish(`user:${toUid}`, 'friend:request', {});
+    if (result === 'accepted') publish(`user:${toUid}`, 'friends:changed', {});
+    if (result === 'sent' || result === 'accepted') publish(`user:${caller(res).uid}`, 'friends:changed', {});
+    res.status(result === 'sent' || result === 'accepted' ? 201 : 200).json({ result, sent: result === 'sent' });
   }));
   router.post('/friend-requests/:id/answer', requireCaller, wrap(async (req, res) => {
-    await social.answerFriendRequest(pool, caller(res), param(req, 'id'), body(req).accept === true);
+    const accept = body(req).accept === true;
+    const fromUid = await social.answerFriendRequest(pool, caller(res), param(req, 'id'), accept);
+    publish(`user:${fromUid}`, accept ? 'friends:changed' : 'friend:request', {});
+    publish(`user:${caller(res).uid}`, 'friends:changed', {});
     res.json({ ok: true });
   }));
   router.delete('/friend-requests/:id', requireCaller, wrap(async (req, res) => {
-    const removed = await social.deleteFriendRequest(pool, caller(res), param(req, 'id'));
+    const id = param(req, 'id');
+    const removed = await social.deleteFriendRequest(pool, caller(res), id);
+    // Request ids are "<from>_<to>"; Firebase uids never contain "_". Both sides refresh.
+    if (removed) for (const uid of id.split('_')) publish(`user:${uid}`, 'friend:request', {});
     res.status(removed ? 200 : 404).json({ removed });
   }));
   router.get('/users/:uid/friends', requireCaller, wrap(async (req, res) => {
     res.json(await social.listFriends(pool, caller(res), param(req, 'uid')));
   }));
   router.delete('/friends/:friendUid', requireCaller, wrap(async (req, res) => {
-    await social.removeFriend(pool, caller(res), param(req, 'friendUid'));
+    const friendUid = param(req, 'friendUid');
+    await social.removeFriend(pool, caller(res), friendUid);
+    publish(`user:${friendUid}`, 'friends:changed', {});
+    publish(`user:${caller(res).uid}`, 'friends:changed', {});
     res.json({ ok: true });
   }));
   router.get('/users/:uid/blocks', requireCaller, wrap(async (req, res) => {
     res.json(await social.listBlocks(pool, caller(res), param(req, 'uid')));
   }));
   router.post('/blocks', requireCaller, wrap(async (req, res) => {
-    await social.blockPlayer(pool, caller(res), String(body(req).uid ?? ''));
+    const blockedUid = String(body(req).uid ?? '');
+    await social.blockPlayer(pool, caller(res), blockedUid);
+    publish(`user:${blockedUid}`, 'friends:changed', {});
+    publish(`user:${caller(res).uid}`, 'friends:changed', {});
     res.status(201).json({ ok: true });
   }));
   router.delete('/blocks/:uid', requireCaller, wrap(async (req, res) => {
     await social.unblockPlayer(pool, caller(res), param(req, 'uid'));
+    publish(`user:${caller(res).uid}`, 'friends:changed', {});
     res.json({ ok: true });
   }));
 

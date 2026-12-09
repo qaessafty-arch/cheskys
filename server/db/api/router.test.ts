@@ -32,8 +32,15 @@ async function run(pool: Pool, base: string) {
   assert.equal((await call(base, 'GET', '/users/alice/friends')).status, 401);
   assert.equal((await call(base, 'POST', '/notifications', undefined, { toUid: 'bob' })).status, 401);
 
+  // PUT /me creates the caller's own row.
+  assert.equal((await call(base, 'PUT', '/me', 'zed', { displayName: 'Zed' })).status, 200);
+  assert.equal((await pool.query("SELECT display_name FROM users WHERE uid='zed'")).rows[0].display_name, 'Zed');
+  assert.equal((await call(base, 'PUT', '/me', 'zed', { photoURL: 'http://insecure' })).status, 400);
+
   // Friend requests: sent, then accepted by the receiver only.
-  assert.equal((await call(base, 'POST', '/friend-requests', 'alice', { toUid: 'bob' })).status, 201);
+  const first = await call(base, 'POST', '/friend-requests', 'alice', { toUid: 'bob' });
+  assert.equal(first.status, 201);
+  assert.equal(first.body.result, 'sent');
   const reqs = await call(base, 'GET', '/friend-requests', 'bob');
   assert.equal(reqs.status, 200);
   const id = reqs.body[0].id;

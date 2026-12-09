@@ -7,7 +7,9 @@ import {
   sendFriendRequest, answerFriendRequest, deleteFriendRequest, listFriendRequests,
   listFriends, removeFriend, blockPlayer, unblockPlayer, listBlocks,
   sendNotification, listNotifications, markNotificationRead, deleteNotification,
+  requestFriendship,
 } from './social';
+import { ensureOwnUser } from './users';
 
 const alice: Caller = { uid: 'alice' };
 const bob: Caller = { uid: 'bob' };
@@ -75,6 +77,41 @@ async function run(pool: Pool) {
   await denied(deleteNotification(pool, alice, 'bob', id));
   await deleteNotification(pool, bob, 'bob', id);
   assert.equal((await listNotifications(pool, bob, 'bob')).length, 0);
+
+  // ensureOwnUser: creates the row once, updates name/photo, never touches rating.
+  const dave: Caller = { uid: 'dave' };
+  const erin: Caller = { uid: 'erin' };
+  await ensureOwnUser(pool, dave, { displayName: 'Dave', photoURL: 'https://x.test/d.png' });
+  await ensureOwnUser(pool, erin, { displayName: 'Erin' });
+  await pool.query("UPDATE users SET elo_rapid = 1500 WHERE uid = 'dave'");
+  await ensureOwnUser(pool, dave, { displayName: 'Dave 2' });
+  const d = (await pool.query("SELECT display_name, photo_url, elo_rapid FROM users WHERE uid='dave'")).rows[0];
+  assert.deepEqual([d.display_name, d.photo_url, d.elo_rapid], ['Dave 2', 'https://x.test/d.png', 1500]);
+  await assert.rejects(ensureOwnUser(pool, dave, { photoURL: 'javascript:alert(1)' }), /https/);
+  await assert.rejects(ensureOwnUser(pool, dave, { displayName: 'x'.repeat(61) }), /60/);
+
+  // requestFriendship: sent, pending, crossing request accepts, already friends.
+  assert.equal(await requestFriendship(pool, dave, 'erin'), 'sent');
+  assert.equal(await requestFriendship(pool, dave, 'erin'), 'pending');
+  assert.equal(await requestFriendship(pool, erin, 'dave'), 'accepted');
+  assert.equal(await requestFriendship(pool, dave, 'erin'), 'already_friends');
+  const daveFriends = await listFriends(pool, dave, 'dave');
+  assert.equal(daveFriends[0].friend_id, 'erin');
+  assert.equal(daveFriends[0].display_name, 'Erin');
+  await assert.rejects(requestFriendship(pool, dave, 'dave'), /yourself/);
+  await assert.rejects(requestFriendship(pool, dave, 'ghost'), /not found/);
+
+  // A declined request can be sent again; your own block stops you.
+  await removeFriend(pool, dave, 'erin');
+  assert.equal(await requestFriendship(pool, dave, 'erin'), 'sent');
+  await answerFriendRequest(pool, erin, 'dave_erin', false);
+  assert.equal(await requestFriendship(pool, dave, 'erin'), 'sent');
+  await answerFriendRequest(pool, erin, 'dave_erin', true);
+  await blockPlayer(pool, dave, 'erin');
+  assert.equal((await listFriends(pool, erin, 'erin')).length, 0);
+  assert.equal((await pool.query("SELECT 1 FROM friend_requests WHERE from_uid='dave' AND to_uid='erin'")).rowCount, 0);
+  assert.equal(await requestFriendship(pool, dave, 'erin'), 'you_blocked');
+  await denied(requestFriendship(pool, erin, 'dave'));
 }
 
 async function main() {

@@ -1,0 +1,47 @@
+import assert from 'node:assert/strict';
+import { friendshipMessage, presenceOnline, rowToFriendRequest, rowToFriendUser, splitPendingRequests } from './pgMapping';
+
+const now = Date.parse('2026-12-09T12:00:00Z');
+
+// Friends: defaults fill missing profile fields; online follows the presence window.
+const f = rowToFriendUser({
+  friend_id: 'bob', display_name: 'Bob', username: 'bob', photo_url: null, elo: 1432,
+  respect_points: 120, is_public: true, presence: { status: 'online', lastSeen: '2026-12-09T11:58:00Z' },
+  role: null, honor_rank: null, rank_badge: null, badge_number: '7',
+}, now);
+assert.equal(f.uid, 'bob');
+assert.equal(f.elo, 1432);
+assert.equal(f.photoURL, undefined);
+assert.equal(f.honorRank, 'Peshmerga Tactician');
+assert.equal(f.rankBadge, '🌿');
+assert.equal(f.badgeNumber, 7);
+assert.equal(f.isOnline, true);
+assert.equal(rowToFriendUser({ friend_id: 'x', elo: null }, now).elo, 800);
+assert.equal(rowToFriendUser({ friend_id: 'x', display_name: '' }, now).displayName, 'Player');
+
+assert.equal(presenceOnline({ status: 'online', lastSeen: '2026-12-09T11:50:00Z' }, now).isOnline, false);
+assert.equal(presenceOnline({ status: 'offline', lastSeen: '2026-12-09T11:59:59Z' }, now).isOnline, false);
+assert.equal(presenceOnline(null, now).isOnline, false);
+assert.equal(presenceOnline({ lastSeen: 'garbage' }, now).isOnline, false);
+
+// Requests: only pending ones, split by direction.
+const rows = [
+  { id: 'a_me', from_uid: 'a', to_uid: 'me', status: 'pending', created_at: '2026-12-01T00:00:00Z', from_name: 'A', from_elo: 1200 },
+  { id: 'me_b', from_uid: 'me', to_uid: 'b', status: 'pending', created_at: '2026-12-02T00:00:00Z' },
+  { id: 'c_me', from_uid: 'c', to_uid: 'me', status: 'declined', created_at: '2026-12-03T00:00:00Z' },
+];
+const { incoming, outgoing } = splitPendingRequests(rows, 'me');
+assert.deepEqual(incoming.map((r) => r.id), ['a_me']);
+assert.deepEqual(outgoing.map((r) => r.id), ['me_b']);
+assert.equal(incoming[0].fromUserElo, 1200);
+assert.equal(incoming[0].createdAt, '2026-12-01T00:00:00.000Z');
+assert.equal(rowToFriendRequest({ id: 'x', from_uid: 'a', to_uid: 'b' }).fromUserName, 'Player');
+
+// Messages match the Firestore path word for word.
+assert.deepEqual(friendshipMessage('sent', 'Bob'), { success: true, message: 'Friend request sent to Bob.' });
+assert.deepEqual(friendshipMessage('accepted', 'Bob'), { success: true, message: 'You and Bob are now friends!' });
+assert.equal(friendshipMessage('already_friends', 'Bob').success, false);
+assert.equal(friendshipMessage('pending', 'Bob').message, 'Your request is already waiting for an answer.');
+assert.equal(friendshipMessage('you_blocked', 'Bob').message, 'You have blocked this player. Unblock them first.');
+
+console.log('pg mapping tests passed');
