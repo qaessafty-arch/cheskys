@@ -1,0 +1,113 @@
+import type { Pool } from 'pg';
+import { type Caller, requireOwner, requireOwnerOrStaff } from './access';
+
+export interface PublicProfile {
+  uid: string;
+  displayName: string | null;
+  username: string | null;
+  photoURL: string | null;
+  country: string | null;
+  flag: string | null;
+  eloBlitz: number;
+  eloRapid: number;
+  eloBullet: number;
+  respectPoints: number;
+  gamesPlayed: number;
+  wins: number;
+  losses: number;
+  draws: number;
+  isPublic: boolean;
+}
+
+// Profile fields a player may change about themselves. Anything else (role, restriction, elo)
+// is server-owned and never accepted from the client.
+// Keyed by the client's camelCase name, value is the column.
+const OWN_EDITABLE: Record<string, string> = {
+  displayName: 'display_name',
+  photoURL: 'photo_url',
+  country: 'country',
+  flag: 'flag',
+  isPublic: 'is_public',
+};
+
+const RESERVED = /^(admin|moderator|support|null|cheskys|staff|system)$/i;
+
+export function usernameIsValid(name: string): boolean {
+  return /^[a-z0-9_]{3,20}$/.test(name) && !RESERVED.test(name);
+}
+
+/** Any signed-in account may read a public profile. Email is never in this row. */
+export async function getPublicProfile(pool: Pool, uid: string): Promise<PublicProfile | null> {
+  const { rows } = await pool.query(
+    `SELECT uid, display_name, username, photo_url, country, flag, elo_blitz, elo_rapid, elo_bullet,
+            respect_points, games_played, wins, losses, draws, is_public
+       FROM users WHERE uid = $1`,
+    [uid],
+  );
+  const r = rows[0];
+  if (!r) return null;
+  return {
+    uid: r.uid,
+    displayName: r.display_name,
+    username: r.username,
+    photoURL: r.photo_url,
+    country: r.country,
+    flag: r.flag,
+    eloBlitz: r.elo_blitz,
+    eloRapid: r.elo_rapid,
+    eloBullet: r.elo_bullet,
+    respectPoints: r.respect_points,
+    gamesPlayed: r.games_played,
+    wins: r.wins,
+    losses: r.losses,
+    draws: r.draws,
+    isPublic: r.is_public,
+  };
+}
+
+/** A player updates their own display fields. Rejects unknown or server-owned keys. */
+export async function updateOwnProfile(
+  pool: Pool,
+  caller: Caller,
+  uid: string,
+  patch: Record<string, unknown>,
+): Promise<void> {
+  requireOwner(caller, uid);
+  const sets: string[] = [];
+  const values: unknown[] = [];
+  for (const [key, value] of Object.entries(patch)) {
+    if (key === 'email') throw new Error('email is not a profile field');
+    const column = OWN_EDITABLE[key];
+    if (!column) throw new Error(`field not editable by the player: ${key}`);
+    values.push(value);
+    sets.push(`${column} = $${values.length}`);
+  }
+  if (sets.length === 0) return;
+  values.push(uid);
+  await pool.query(`UPDATE users SET ${sets.join(', ')}, updated_at = now() WHERE uid = $${values.length}`, values);
+}
+
+/** Claims a username and sets it on the profile in one transaction. */
+export async function claimUsername(pool: Pool, caller: Caller, uid: string, name: string): Promise<void> {
+  requireOwner(caller, uid);
+  if (!usernameIsValid(name)) throw new Error('invalid username');
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    await client.query('INSERT INTO usernames (name, uid) VALUES ($1, $2)', [name, uid]);
+    await client.query('UPDATE users SET username = $1, updated_at = now() WHERE uid = $2', [name, uid]);
+    await client.query('COMMIT');
+  } catch (err) {
+    await client.query('ROLLBACK');
+    throw err;
+  } finally {
+    client.release();
+  }
+}
+
+/** Private email: the player and staff only. */
+export async function getPrivateEmail(pool: Pool, caller: Caller, uid: string): Promise<string | null> {
+  requireOwnerOrStaff(caller, uid);
+  const { rows } = await pool.query('SELECT email FROM user_private WHERE uid = $1', [uid]);
+  return rows[0]?.email ?? null;
+}
