@@ -5,7 +5,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { assertFails, assertSucceeds, initializeTestEnvironment, RulesTestEnvironment } from '@firebase/rules-unit-testing';
-import { deleteDoc, doc, getDoc, getDocs, collection, collectionGroup, deleteField, increment, setDoc, updateDoc, writeBatch, serverTimestamp, Timestamp } from 'firebase/firestore';
+import { deleteDoc, doc, getDoc, getDocs, collection, query, where, orderBy, limit, collectionGroup, deleteField, increment, setDoc, updateDoc, writeBatch, serverTimestamp, Timestamp } from 'firebase/firestore';
 // The test contexts return the compat Firestore type; the modular functions accept it at runtime.
 type Firestore = any;
 
@@ -589,6 +589,17 @@ async function main() {
   await check('other player cannot add many likes', () => assertFails(updateDoc(doc(bob, 'authored_puzzles/vp1'), { likesCount: 50 })));
   await check('other player cannot edit a puzzle', () => assertFails(updateDoc(doc(bob, 'authored_puzzles/vp1'), { title: 'mine now' })));
   await check('other player cannot delete a puzzle', () => assertFails(deleteDoc(doc(bob, 'authored_puzzles/vp1'))));
+
+  // Cloud game history: players save and read only their own games (the query the app runs).
+  const log = (id: string, uid: string) => ({ id, userId: uid, date: new Date().toISOString(), mode: 'ai', result: 'win' });
+  await check('player saves own game log', () => assertSucceeds(setDoc(doc(alice, 'game_logs/log-a1'), log('log-a1', 'alice'))));
+  await check('player cannot save a log for someone else', () => assertFails(setDoc(doc(alice, 'game_logs/log-x'), log('log-x', 'bob'))));
+  await check('guest-owned log is refused', () => assertFails(setDoc(doc(alice, 'game_logs/log-g'), log('log-g', 'guest'))));
+  await check('player reads own history', () =>
+    assertSucceeds(getDocs(query(collection(alice, 'game_logs'), where('userId', '==', 'alice'), orderBy('date', 'desc'), limit(100)))));
+  await check("player cannot read another player's history", () =>
+    assertFails(getDocs(query(collection(bob, 'game_logs'), where('userId', '==', 'alice'), limit(100)))));
+  await check('unfiltered history query is refused', () => assertFails(getDocs(query(collection(alice, 'game_logs'), limit(50)))));
 
   await env.cleanup();
   console.log(`\nResults: ${passed} passed, ${failed} failed.`);

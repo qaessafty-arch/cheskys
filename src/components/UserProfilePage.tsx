@@ -9,7 +9,7 @@ import { ProfileTabs, TabDef } from './profile/ProfileTabs';
 import { AchievementsTab, FriendsTab, GamesTab, OverviewTab, StatisticsTab } from './profile/ProfileSections';
 import { ChartPoint, FriendRow, MatchItem, TabId } from './profile/types';
 import { useAuth } from '../context/AuthContext';
-import { getLocalGameLogs } from '../services/loggingService';
+import { getLocalGameLogs, syncGameLogs } from '../services/loggingService';
 import { listenToFriendsList } from '../services/friendService';
 import { computeAchievements, computeProfileStats, isGameLog, outcomeOf } from '../utils/profileStats';
 import { activeDaysFrom, computeActivityStreak, dayKeyOf } from '../utils/activityStreak';
@@ -109,7 +109,15 @@ export const UserProfilePage: React.FC<UserProfilePageProps> = ({ onChallenge, o
   const rating = Number.isFinite(parsedElo) && parsedElo > 0 ? Math.round(parsedElo) : 800;
 
   // Everything below comes from this player's own game log on this device
-  const logs = useMemo(() => getLocalGameLogs(), [profile?.gamesPlayed]);
+  // Games from the player's other devices are merged in once the cloud history arrives.
+  const [historySynced, setHistorySynced] = useState(0);
+  useEffect(() => {
+    if (!user?.uid) return;
+    let alive = true;
+    syncGameLogs(user.uid).then(() => { if (alive) setHistorySynced(n => n + 1); });
+    return () => { alive = false; };
+  }, [user?.uid]);
+  const logs = useMemo(() => getLocalGameLogs(), [profile?.gamesPlayed, historySynced]);
   const stats = useMemo(() => computeProfileStats(logs, rating, TIME_CONTROLS, pgn => openingFromPgn(pgn)), [logs, rating]);
 
   const matches: MatchItem[] = useMemo(

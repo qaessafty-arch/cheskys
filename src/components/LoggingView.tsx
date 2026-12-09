@@ -10,6 +10,7 @@ import {
 } from '../types/chess';
 import { 
   getLocalGameLogs, 
+  syncGameLogs,
   clearGameLogs, 
   exportLogsToPGN, 
   exportLogsToJSON, 
@@ -83,6 +84,14 @@ export const LoggingView: React.FC<LoggingViewProps> = ({
     refreshLogs();
   }, []);
 
+  // Bring in games this player finished on their other devices.
+  useEffect(() => {
+    if (!user?.uid) return;
+    let alive = true;
+    syncGameLogs(user.uid).then(merged => { if (alive) setLogs(merged); });
+    return () => { alive = false; };
+  }, [user?.uid]);
+
   // Filtered Logs
   const filteredLogs = logs.filter(log => {
     const matchesSearch = 
@@ -151,6 +160,7 @@ export const LoggingView: React.FC<LoggingViewProps> = ({
 
     try {
       await logCompletedGame({
+        userId: user?.uid,
         mode: 'analysis',
         opponentName: importOpponentName.trim() || 'Imported PGN Opponent',
         playerColor: 'w',
