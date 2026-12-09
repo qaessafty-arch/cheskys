@@ -30,7 +30,8 @@ export function startFirestoreCopy(pool: Pool, dbReady: Promise<boolean>, firest
       console.log(`[copy] result: ${r.status}`);
     } catch (e) {
       // Progress up to the last finished page is saved; the next start resumes from there.
-      console.error('[copy] stopped by an error; progress is saved:', (e as { code?: unknown })?.code ?? (e as Error)?.name ?? 'error');
+      const err = e as { code?: unknown; message?: unknown; name?: unknown };
+      console.error('[copy] stopped by an error; progress is saved:', err?.code ?? err?.name ?? 'error', typeof err?.message === 'string' ? err.message.slice(0, 300) : '');
     }
   })();
 }
