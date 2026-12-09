@@ -76,3 +76,15 @@ assert.deepEqual([...unreadPartners([
   { user_a: 'alice', user_b: 'dan', unread: true },
 ], 'alice')].sort(), ['bob', 'dan']);
 console.log('pg chat mapping tests passed');
+
+// Voice clips and sender details come through; directory rows (uid, not friend_id) map too.
+const voice = rowToDirectMessage({ id: 9, sender_id: 'bob', sender_name: 'Bob', text: '', kind: 'voice',
+  audio: 'data:audio/webm;base64,AAA', audio_ms: 4200, sender_avatar: 'https://x.test/b.png', sender_badge: '☀️',
+  created_at: '2026-12-09T10:06:00Z' }, 'alice_bob');
+assert.equal(voice.type, 'voice');
+assert.equal(voice.audioMs, 4200);
+assert.equal(voice.senderAvatar, 'https://x.test/b.png');
+assert.equal(voice.senderBadge, '☀️');
+assert.equal(rowToDirectMessage({ id: 1, sender_id: 'x', text: 'hi', created_at: 'x' }, 'a_x').type, 'text');
+assert.equal(rowToFriendUser({ uid: 'dan', display_name: 'Dan', elo: 900 }).uid, 'dan');
+console.log('pg voice and directory mapping tests passed');

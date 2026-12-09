@@ -67,6 +67,8 @@ export interface DirectMessageInput {
   audio?: string;
   audioMs?: number;
   challengeData?: Record<string, unknown>;
+  senderAvatar?: string | null;
+  senderBadge?: string | null;
 }
 
 export async function sendDirectMessage(pool: Pool, caller: Caller, toUid: string, m: DirectMessageInput): Promise<string> {
@@ -82,8 +84,10 @@ export async function sendDirectMessage(pool: Pool, caller: Caller, toUid: strin
     [chatId, a, b],
   );
   await pool.query(
-    'INSERT INTO dm_messages (chat_id, sender_id, sender_name, text, kind, audio, audio_ms, challenge_data) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)',
-    [chatId, caller.uid, m.senderName ?? null, m.text, m.kind ?? 'text', m.audio ?? null, m.audioMs ?? null, m.challengeData ?? null],
+    `INSERT INTO dm_messages (chat_id, sender_id, sender_name, text, kind, audio, audio_ms, challenge_data, sender_avatar, sender_badge)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
+    [chatId, caller.uid, m.senderName ?? null, m.text, m.kind ?? 'text', m.audio ?? null, m.audioMs ?? null,
+     m.challengeData ?? null, m.senderAvatar ?? null, m.senderBadge ?? null],
   );
   return chatId;
 }
@@ -115,6 +119,11 @@ export async function markDirectChatRead(pool: Pool, caller: Caller, chatId: str
      ON CONFLICT (chat_id, uid) DO UPDATE SET read_at = now()`,
     [chatId, caller.uid],
   );
+}
+
+/** Throws unless the caller is one of the two players in the chat (admins do not count here). */
+export function assertChatMember(caller: Caller, chatId: string): void {
+  if (!isMember(caller, chatId)) throw new AccessDenied();
 }
 
 function isMember(caller: Caller, chatId: string): boolean {

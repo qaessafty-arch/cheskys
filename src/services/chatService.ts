@@ -1,4 +1,4 @@
-import { apiV2, ensureMe, pgSocialEnabled, watchRoom } from './pgApi';
+import { apiV2, ensureMe, listenRoomEvent, pgSocialEnabled, watchRoom } from './pgApi';
 import { chatMetaFromRow, rowToDirectMessage, unreadPartners } from './pgMapping';
 import { 
   collection, 
@@ -57,6 +57,8 @@ export const sendDirectMessage = async (chatId: string, message: OutgoingDirectM
       audio: message.audio,
       audioMs: message.audioMs,
       challengeData: message.challengeData,
+      senderAvatar: message.senderAvatar || null,
+      senderBadge: message.senderBadge || null,
     });
     return chatId;
   }
@@ -176,8 +178,14 @@ export const listenToUnreadChats = (myUid: string, friendUids: string[], callbac
 
 /** Typing indicator: refreshed while typing, cleared on send. */
 export const setDirectTyping = async (chatId: string, uid: string, typing: boolean) => {
-  // Typing indicators are not on Postgres yet, so they are simply not sent there.
-  if (pgSocialEnabled()) return;
+  if (pgSocialEnabled()) {
+    // Typing is sent at most every two seconds; the receiver's side expires it on its own.
+    const now = Date.now();
+    if (typing && now - (lastTypingSent.get(chatId) || 0) < 2000) return;
+    lastTypingSent.set(chatId, now);
+    await apiV2('POST', `/direct-chats/${encodeURIComponent(chatId)}/typing`, { typing }).catch(() => {});
+    return;
+  }
   try {
     const ref = doc(db, `direct_messages/${chatId}/typing/${uid}`);
     if (typing) await setDoc(ref, { at: new Date().toISOString() });
@@ -188,7 +196,22 @@ export const setDirectTyping = async (chatId: string, uid: string, typing: boole
 };
 
 export const listenToDirectTyping = (chatId: string, otherUid: string, callback: (typing: boolean) => void) =>
-  pgSocialEnabled() ? (callback(false), () => {}) : firestoreTyping(chatId, otherUid, callback);
+  pgSocialEnabled() ? pgTyping(chatId, otherUid, callback) : firestoreTyping(chatId, otherUid, callback);
+
+const lastTypingSent = new Map<string, number>();
+
+/** Typing from the other player: on while they type, and off after four quiet seconds. */
+const pgTyping = (chatId: string, otherUid: string, callback: (typing: boolean) => void) => {
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  const stop = listenRoomEvent<{ uid: string; typing: boolean }>(`dm:${chatId}`, 'dm:typing', p => {
+    if (p.uid !== otherUid) return;
+    callback(p.typing);
+    if (timer) clearTimeout(timer);
+    timer = p.typing ? setTimeout(() => callback(false), 4000) : null;
+  });
+  callback(false);
+  return () => { if (timer) clearTimeout(timer); stop(); };
+};
 
 const firestoreTyping = (chatId: string, otherUid: string, callback: (typing: boolean) => void) =>
   onSnapshot(

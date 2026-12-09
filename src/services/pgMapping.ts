@@ -29,7 +29,7 @@ export function presenceOnline(presence: unknown, now = Date.now()): { isOnline:
 export function rowToFriendUser(row: Record<string, unknown>, now = Date.now()): FriendUser {
   const { isOnline, lastSeen } = presenceOnline(row.presence, now);
   return {
-    uid: String(row.friend_id),
+    uid: String(row.friend_id ?? row.uid),
     displayName: str(row.display_name) || 'Player',
     username: str(row.username),
     photoURL: str(row.photo_url),
@@ -99,15 +99,29 @@ export function rowToNotification(row: Record<string, unknown>): Notification {
   };
 }
 
-/** A row from GET /direct-chats/:chatId/messages, as the app's DirectMessageItem shape. */
-export function rowToDirectMessage(row: Record<string, unknown>, chatId: string): DirectMessageItem {
+/** A message as the chat window reads it: the app's DirectMessageItem plus voice and sender details. */
+export type DirectMessageView = DirectMessageItem & {
+  type: 'text' | 'quick' | 'voice' | 'challenge';
+  audio?: string;
+  audioMs?: number;
+  senderAvatar?: string;
+  senderBadge?: string;
+};
+
+/** A row from GET /direct-chats/:chatId/messages. */
+export function rowToDirectMessage(row: Record<string, unknown>, chatId: string): DirectMessageView {
   const challenge = row.challenge_data && typeof row.challenge_data === 'object' ? row.challenge_data : undefined;
   return {
     id: String(row.id),
     chatId,
     senderId: String(row.sender_id),
     senderName: str(row.sender_name) || 'Player',
+    senderAvatar: str(row.sender_avatar),
+    senderBadge: str(row.sender_badge),
     text: String(row.text ?? ''),
+    type: (str(row.kind) as DirectMessageView['type']) || 'text',
+    audio: str(row.audio),
+    audioMs: row.audio_ms == null ? undefined : num(row.audio_ms, 0),
     challengeData: challenge as DirectMessageItem['challengeData'],
     createdAt: iso(row.created_at) || new Date(0).toISOString(),
   };

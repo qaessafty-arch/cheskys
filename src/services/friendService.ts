@@ -81,6 +81,20 @@ async function loadDirectory(): Promise<FriendUser[]> {
 export const searchUsersInDirectory = async (searchQuery: string, currentUid?: string): Promise<FriendUser[]> => {
   const clean = searchQuery.trim().toLowerCase().replace(/^@/, '');
   if (!clean || !auth.currentUser) return [];
+  if (pgSocialEnabled()) {
+    try {
+      await ensureMe();
+      const rows = await apiV2<Record<string, unknown>[]>('GET', `/users/directory?q=${encodeURIComponent(clean)}&limit=40`);
+      return rows
+        .map(r => rowToFriendUser(r))
+        .filter(p => p.uid !== (currentUid || ''))
+        .sort((a, b) => Number(b.isOnline) - Number(a.isOnline) || b.elo - a.elo)
+        .slice(0, 25);
+    } catch (e) {
+      console.error('Error searching users:', e);
+      return [];
+    }
+  }
   try {
     const found = new Map<string, FriendUser>();
     // Usernames starting with what was typed, across every player (not just the cached top list).
@@ -107,6 +121,22 @@ export const searchUsersInDirectory = async (searchQuery: string, currentUid?: s
  */
 export async function fetchSuggestedPlayers(myUid: string, myElo: number, exclude: Set<string>, max = 6): Promise<FriendUser[]> {
   if (!auth.currentUser) return [];
+  if (pgSocialEnabled()) {
+    try {
+      await ensureMe();
+      const rows = await apiV2<Record<string, unknown>[]>('GET', '/users/directory?limit=100');
+      return rows
+        .map(r => rowToFriendUser(r))
+        .filter(p => p.uid !== myUid && !exclude.has(p.uid))
+        .map(p => ({ p, score: Math.abs(p.elo - myElo) - (p.isOnline ? 400 : 0) }))
+        .sort((a, b) => a.score - b.score)
+        .slice(0, max)
+        .map(x => x.p);
+    } catch (e) {
+      console.error('Error loading suggestions:', e);
+      return [];
+    }
+  }
   try {
     const players = (await loadDirectory()).filter(p => p.uid !== myUid && !exclude.has(p.uid));
     return players

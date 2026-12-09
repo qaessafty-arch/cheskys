@@ -106,6 +106,11 @@ export function createApiRouter(opts: { pool: Pool; resolveSession: SessionResol
     if (removed) for (const uid of id.split('_')) publish(`user:${uid}`, 'friend:request', {});
     res.status(removed ? 200 : 404).json({ removed });
   }));
+  router.get('/users/directory', requireCaller, wrap(async (req, res) => {
+    const q = typeof req.query.q === 'string' ? req.query.q : '';
+    const limit = Number(req.query.limit ?? 60);
+    res.json(await users.searchDirectory(pool, q, Number.isFinite(limit) ? limit : 60));
+  }));
   router.get('/users/:uid/friends', requireCaller, wrap(async (req, res) => {
     res.json(await social.listFriends(pool, caller(res), param(req, 'uid')));
   }));
@@ -211,6 +216,8 @@ export function createApiRouter(opts: { pool: Pool; resolveSession: SessionResol
     const b = body(req);
     const toUid = String(b.toUid ?? '');
     const chatId = await content.sendDirectMessage(pool, caller(res), toUid, {
+      senderAvatar: typeof b.senderAvatar === 'string' ? b.senderAvatar.slice(0, 2048) : null,
+      senderBadge: typeof b.senderBadge === 'string' ? b.senderBadge.slice(0, 20) : null,
       text: String(b.text ?? ''),
       senderName: typeof b.senderName === 'string' ? b.senderName : undefined,
       kind: b.kind as content.DirectMessageInput['kind'],
@@ -221,6 +228,14 @@ export function createApiRouter(opts: { pool: Pool; resolveSession: SessionResol
     publish(`dm:${chatId}`, 'dm:message', { chatId });
     publish(`user:${toUid}`, 'dm:message', { chatId });
     res.status(201).json({ chatId });
+  }));
+  router.post('/direct-chats/:chatId/typing', requireCaller, wrap(async (req, res) => {
+    const chatId = param(req, 'chatId');
+    const me = caller(res);
+    content.assertChatMember(me, chatId);
+    // Typing is not stored: it is sent to the chat room only, and expires on the client.
+    publish(`dm:${chatId}`, 'dm:typing', { uid: me.uid, typing: body(req).typing === true });
+    res.json({ ok: true });
   }));
   router.get('/direct-chats', requireCaller, wrap(async (_req, res) => {
     res.json(await content.listDirectChats(pool, caller(res)));
