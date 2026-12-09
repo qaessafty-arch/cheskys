@@ -1,5 +1,5 @@
 import type { Pool, PoolClient } from 'pg';
-import { AccessDenied, type Caller, isAdminOrAbove, requireOwnerOrAdmin } from './access';
+import { AccessDenied, InvalidInput, type Caller, isAdminOrAbove, requireOwnerOrAdmin } from './access';
 
 async function isBlockedBy(db: Pool | PoolClient, owner: string, other: string): Promise<boolean> {
   const { rowCount } = await db.query('SELECT 1 FROM blocks WHERE user_id = $1 AND blocked_uid = $2', [owner, other]);
@@ -16,8 +16,8 @@ async function userExists(db: Pool | PoolClient, uid: string): Promise<boolean> 
 /** Sends a request to a real player who has not blocked the sender. Returns false if one already exists. */
 export async function sendFriendRequest(pool: Pool, caller: Caller, toUid: string): Promise<boolean> {
   if (caller.isRestricted) throw new AccessDenied('account restricted');
-  if (toUid === caller.uid) throw new Error('cannot send a request to yourself');
-  if (!(await userExists(pool, toUid))) throw new Error('player not found');
+  if (toUid === caller.uid) throw new InvalidInput('cannot send a request to yourself');
+  if (!(await userExists(pool, toUid))) throw new InvalidInput('player not found');
   if (await isBlockedBy(pool, toUid, caller.uid)) throw new AccessDenied();
   const r = await pool.query(
     "INSERT INTO friend_requests (id, from_uid, to_uid, status) VALUES ($1, $2, $3, 'pending') ON CONFLICT DO NOTHING",
@@ -34,7 +34,7 @@ export async function answerFriendRequest(pool: Pool, caller: Caller, requestId:
     const { rows } = await client.query('SELECT from_uid, to_uid, status FROM friend_requests WHERE id = $1 FOR UPDATE', [requestId]);
     const req = rows[0];
     if (!req || req.to_uid !== caller.uid) throw new AccessDenied();
-    if (req.status !== 'pending') throw new Error('request already answered');
+    if (req.status !== 'pending') throw new InvalidInput('request already answered');
     await client.query('UPDATE friend_requests SET status = $1, updated_at = now() WHERE id = $2', [accept ? 'accepted' : 'declined', requestId]);
     if (accept) {
       await client.query(
@@ -89,7 +89,7 @@ export async function removeFriend(pool: Pool, caller: Caller, friendUid: string
 // ---------- Blocks ----------
 
 export async function blockPlayer(pool: Pool, caller: Caller, blockedUid: string): Promise<void> {
-  if (blockedUid === caller.uid) throw new Error('cannot block yourself');
+  if (blockedUid === caller.uid) throw new InvalidInput('cannot block yourself');
   await pool.query('INSERT INTO blocks (user_id, blocked_uid) VALUES ($1, $2) ON CONFLICT DO NOTHING', [caller.uid, blockedUid]);
 }
 
@@ -116,8 +116,8 @@ export interface NotificationInput {
 export async function sendNotification(pool: Pool, caller: Caller, toUid: string, n: NotificationInput): Promise<string> {
   if (caller.isRestricted) throw new AccessDenied('account restricted');
   if (await isBlockedBy(pool, toUid, caller.uid)) throw new AccessDenied();
-  if (n.type.length > 40 || n.title.length > 200 || n.message.length > 1000) throw new Error('notification too long');
-  if (n.actionData != null && (typeof n.actionData !== 'object' || Array.isArray(n.actionData))) throw new Error('actionData must be an object');
+  if (n.type.length > 40 || n.title.length > 200 || n.message.length > 1000) throw new InvalidInput('notification too long');
+  if (n.actionData != null && (typeof n.actionData !== 'object' || Array.isArray(n.actionData))) throw new InvalidInput('actionData must be an object');
   const { rows } = await pool.query(
     'INSERT INTO notifications (user_id, sender_id, type, title, message, action_data) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id',
     [toUid, caller.uid, n.type, n.title, n.message, n.actionData ?? null],

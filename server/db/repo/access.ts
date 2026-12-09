@@ -41,3 +41,12 @@ export function requireOwnerOrAdmin(caller: Caller, uid: string): void {
 export function requireOwnerOrStaff(caller: Caller, uid: string): void {
   if (caller.uid !== uid && !isAnyStaff(caller)) throw new AccessDenied();
 }
+
+/** Bad input the repository refuses before touching the database. The HTTP layer maps it to 400. */
+export class InvalidInput extends Error {
+  readonly code = 'invalid-argument';
+  constructor(message: string) {
+    super(message);
+    this.name = 'InvalidInput';
+  }
+}

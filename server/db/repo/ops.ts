@@ -1,5 +1,5 @@
 import type { Pool } from 'pg';
-import { AccessDenied, type Caller, type StaffRole, isAnyStaff, isSuperAdmin } from './access';
+import { AccessDenied, InvalidInput, type Caller, type StaffRole, isAnyStaff, isSuperAdmin } from './access';
 
 export const SECURITY_EVENT_RETENTION_DAYS = 90;
 export const MATCHMAKING_RETENTION_MINUTES = 60;

@@ -1,0 +1,272 @@
+/**
+ * HTTP routes over the Postgres repository (mounted at /api/v2).
+ *
+ * The router never trusts a uid from the URL or body for who is asking. The caller is built from
+ * the verified session by `resolveSession` and `loadCaller`, and every repository function checks
+ * it. Feedback is the one route a signed-out visitor may use, under a guest id.
+ */
+import express, { Router, type Request, type Response, type NextFunction } from 'express';
+import type { Pool } from 'pg';
+import { AccessDenied, InvalidInput, type Caller } from '../repo/access';
+import { loadCaller, type SessionFacts } from '../repo/ops';
+import * as social from '../repo/social';
+import * as gameLogs from '../repo/gameLogs';
+import * as content from '../repo/content';
+
+/** Returns the verified session for a request, or null when the visitor is signed out. */
+export type SessionResolver = (req: Request) => (SessionFacts & { uid: string }) | null;
+
+const caller = (res: Response): Caller => res.locals.caller as Caller;
+const param = (req: Request, name: string): string => String(req.params[name]);
+const idParam = (req: Request, name: string): number => {
+  const n = Number(req.params[name]);
+  if (!Number.isInteger(n) || n < 1) throw new InvalidInput(`${name} must be a positive integer`);
+  return n;
+};
+const body = (req: Request): Record<string, unknown> => (req.body && typeof req.body === 'object' ? req.body : {});
+
+type Handler = (req: Request, res: Response) => Promise<void>;
+const wrap = (fn: Handler) => (req: Request, res: Response, next: NextFunction) => {
+  fn(req, res).catch(next);
+};
+
+/** Maps repository and database errors to HTTP status codes without leaking internals. */
+export function apiErrorStatus(err: unknown): { status: number; error: string } {
+  if (err instanceof AccessDenied) return { status: 403, error: 'permission denied' };
+  if (err instanceof InvalidInput) return { status: 400, error: err.message };
+  const code = (err as { code?: string })?.code;
+  if (code === '23505') return { status: 409, error: 'already exists' };
+  if (code === '23503') return { status: 404, error: 'not found' };
+  if (code === '23514' || (typeof code === 'string' && code.startsWith('22'))) return { status: 400, error: 'invalid value' };
+  return { status: 500, error: 'server error' };
+}
+
+export function createApiRouter(opts: { pool: Pool; resolveSession: SessionResolver }): Router {
+  const { pool, resolveSession } = opts;
+  const router = Router();
+  router.use(express.json({ limit: '64kb' }));
+
+  // Session for every request. Routes that need a signed-in caller call requireCaller.
+  router.use(async (req, res, next) => {
+    try {
+      const session = resolveSession(req);
+      res.locals.caller = session ? await loadCaller(pool, session.uid, session) : null;
+      next();
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  const requireCaller = (req: Request, res: Response, next: NextFunction) => {
+    if (!res.locals.caller) return res.status(401).json({ error: 'sign in required' });
+    next();
+  };
+
+  // ---------- Friends and blocks ----------
+  router.get('/friend-requests', requireCaller, wrap(async (_req, res) => {
+    res.json(await social.listFriendRequests(pool, caller(res)));
+  }));
+  router.post('/friend-requests', requireCaller, wrap(async (req, res) => {
+    const sent = await social.sendFriendRequest(pool, caller(res), String(body(req).toUid ?? ''));
+    res.status(sent ? 201 : 200).json({ sent });
+  }));
+  router.post('/friend-requests/:id/answer', requireCaller, wrap(async (req, res) => {
+    await social.answerFriendRequest(pool, caller(res), param(req, 'id'), body(req).accept === true);
+    res.json({ ok: true });
+  }));
+  router.delete('/friend-requests/:id', requireCaller, wrap(async (req, res) => {
+    const removed = await social.deleteFriendRequest(pool, caller(res), param(req, 'id'));
+    res.status(removed ? 200 : 404).json({ removed });
+  }));
+  router.get('/users/:uid/friends', requireCaller, wrap(async (req, res) => {
+    res.json(await social.listFriends(pool, caller(res), param(req, 'uid')));
+  }));
+  router.delete('/friends/:friendUid', requireCaller, wrap(async (req, res) => {
+    await social.removeFriend(pool, caller(res), param(req, 'friendUid'));
+    res.json({ ok: true });
+  }));
+  router.get('/users/:uid/blocks', requireCaller, wrap(async (req, res) => {
+    res.json(await social.listBlocks(pool, caller(res), param(req, 'uid')));
+  }));
+  router.post('/blocks', requireCaller, wrap(async (req, res) => {
+    await social.blockPlayer(pool, caller(res), String(body(req).uid ?? ''));
+    res.status(201).json({ ok: true });
+  }));
+  router.delete('/blocks/:uid', requireCaller, wrap(async (req, res) => {
+    await social.unblockPlayer(pool, caller(res), param(req, 'uid'));
+    res.json({ ok: true });
+  }));
+
+  // ---------- Notifications ----------
+  router.get('/users/:uid/notifications', requireCaller, wrap(async (req, res) => {
+    res.json(await social.listNotifications(pool, caller(res), param(req, 'uid')));
+  }));
+  router.post('/notifications', requireCaller, wrap(async (req, res) => {
+    const b = body(req);
+    const id = await social.sendNotification(pool, caller(res), String(b.toUid ?? ''), {
+      type: String(b.type ?? ''),
+      title: String(b.title ?? ''),
+      message: String(b.message ?? ''),
+      actionData: (b.actionData as Record<string, unknown> | null) ?? null,
+    });
+    res.status(201).json({ id });
+  }));
+  router.patch('/users/:uid/notifications/:id/read', requireCaller, wrap(async (req, res) => {
+    await social.markNotificationRead(pool, caller(res), param(req, 'uid'), param(req, 'id'));
+    res.json({ ok: true });
+  }));
+  router.delete('/users/:uid/notifications/:id', requireCaller, wrap(async (req, res) => {
+    await social.deleteNotification(pool, caller(res), param(req, 'uid'), param(req, 'id'));
+    res.json({ ok: true });
+  }));
+
+  // ---------- Game history ----------
+  router.get('/users/:uid/game-logs', requireCaller, wrap(async (req, res) => {
+    res.json(await gameLogs.listGameLogs(pool, caller(res), param(req, 'uid')));
+  }));
+  router.post('/users/:uid/game-logs', requireCaller, wrap(async (req, res) => {
+    const b = body(req);
+    await gameLogs.saveGameLog(pool, caller(res), {
+      ...(b as unknown as gameLogs.GameLogInput),
+      userId: param(req, 'uid'),
+      date: new Date(String(b.date ?? '')),
+    });
+    res.status(201).json({ ok: true });
+  }));
+  router.delete('/users/:uid/game-logs/:logId', requireCaller, wrap(async (req, res) => {
+    const removed = await gameLogs.deleteGameLog(pool, caller(res), param(req, 'uid'), param(req, 'logId'));
+    res.status(removed ? 200 : 404).json({ removed });
+  }));
+
+  // ---------- Match chat ----------
+  router.get('/matches/:id/chat', requireCaller, wrap(async (req, res) => {
+    res.json(await content.listMatchChat(pool, param(req, 'id')));
+  }));
+  router.post('/matches/:id/chat', requireCaller, wrap(async (req, res) => {
+    const b = body(req);
+    await content.postMatchChat(pool, caller(res), param(req, 'id'), {
+      text: String(b.text ?? ''),
+      senderName: typeof b.senderName === 'string' ? b.senderName : undefined,
+      kind: b.kind as 'text' | 'canned' | 'emote' | undefined,
+    });
+    res.status(201).json({ ok: true });
+  }));
+  router.delete('/match-chat/:id', requireCaller, wrap(async (req, res) => {
+    await content.deleteMatchChat(pool, caller(res), idParam(req, 'id'));
+    res.json({ ok: true });
+  }));
+
+  // ---------- Direct messages ----------
+  router.get('/direct-chats/:chatId/messages', requireCaller, wrap(async (req, res) => {
+    res.json(await content.listDirectMessages(pool, caller(res), param(req, 'chatId')));
+  }));
+  router.post('/direct-messages', requireCaller, wrap(async (req, res) => {
+    const b = body(req);
+    const chatId = await content.sendDirectMessage(pool, caller(res), String(b.toUid ?? ''), {
+      text: String(b.text ?? ''),
+      senderName: typeof b.senderName === 'string' ? b.senderName : undefined,
+      kind: b.kind as content.DirectMessageInput['kind'],
+      audio: typeof b.audio === 'string' ? b.audio : undefined,
+      audioMs: typeof b.audioMs === 'number' ? b.audioMs : undefined,
+      challengeData: (b.challengeData as Record<string, unknown> | undefined) ?? undefined,
+    });
+    res.status(201).json({ chatId });
+  }));
+  router.post('/direct-chats/:chatId/messages/:messageId/challenge', requireCaller, wrap(async (req, res) => {
+    const data = body(req).challengeData;
+    if (!data || typeof data !== 'object') throw new InvalidInput('challengeData is required');
+    await content.answerChallenge(pool, caller(res), param(req, 'chatId'), idParam(req, 'messageId'), data as Record<string, unknown>);
+    res.json({ ok: true });
+  }));
+
+  // ---------- Tournaments ----------
+  router.post('/tournaments', requireCaller, wrap(async (req, res) => {
+    const b = body(req);
+    await content.createTournament(pool, caller(res), {
+      id: String(b.id ?? ''),
+      name: String(b.name ?? ''),
+      maxPlayers: Number(b.maxPlayers),
+      timeControl: (b.timeControl as Record<string, unknown> | undefined) ?? undefined,
+    });
+    res.status(201).json({ ok: true });
+  }));
+  router.post('/tournaments/:id/join', requireCaller, wrap(async (req, res) => {
+    // full: true when this join filled the last seat. A join into a full tournament is a 400.
+    res.json(await content.joinTournament(pool, caller(res), param(req, 'id')));
+  }));
+  router.delete('/tournaments/:id', requireCaller, wrap(async (req, res) => {
+    await content.deleteTournament(pool, caller(res), param(req, 'id'));
+    res.json({ ok: true });
+  }));
+
+  // ---------- Puzzles ----------
+  router.post('/puzzles', requireCaller, wrap(async (req, res) => {
+    await content.createPuzzle(pool, caller(res), body(req) as unknown as content.PuzzleInput);
+    res.status(201).json({ ok: true });
+  }));
+  router.put('/puzzles/:id', requireCaller, wrap(async (req, res) => {
+    await content.updatePuzzle(pool, caller(res), { ...(body(req) as unknown as content.PuzzleInput), id: param(req, 'id') });
+    res.json({ ok: true });
+  }));
+  router.post('/puzzles/:id/like', requireCaller, wrap(async (req, res) => {
+    res.json({ added: await content.likePuzzle(pool, caller(res), param(req, 'id')) });
+  }));
+  router.post('/puzzles/:id/solve', requireCaller, wrap(async (req, res) => {
+    await content.recordPuzzleSolve(pool, caller(res), param(req, 'id'));
+    res.json({ ok: true });
+  }));
+  router.delete('/puzzles/:id', requireCaller, wrap(async (req, res) => {
+    await content.deletePuzzle(pool, caller(res), param(req, 'id'));
+    res.json({ ok: true });
+  }));
+
+  // ---------- Feedback (signed in or guest) ----------
+  router.post('/feedback', wrap(async (req, res) => {
+    const b = body(req);
+    const f = {
+      category: b.category as content.FeedbackInput['category'],
+      rating: Number(b.rating),
+      title: String(b.title ?? ''),
+      message: String(b.message ?? ''),
+      userName: String(b.userName ?? ''),
+      userEmail: typeof b.userEmail === 'string' ? b.userEmail : undefined,
+      appealFor: typeof b.appealFor === 'string' ? b.appealFor : undefined,
+      technical: typeof b.technical === 'string' ? b.technical : undefined,
+      page: typeof b.page === 'string' ? b.page : undefined,
+      userAgent: typeof b.userAgent === 'string' ? b.userAgent : undefined,
+    };
+    const sender = res.locals.caller ? caller(res) : { guestId: String(b.guestId ?? '') };
+    const id = await content.submitFeedback(pool, sender, f);
+    res.status(201).json({ id });
+  }));
+  router.get('/feedback', requireCaller, wrap(async (_req, res) => {
+    res.json(await content.listFeedback(pool, caller(res)));
+  }));
+  router.patch('/feedback/:id', requireCaller, wrap(async (req, res) => {
+    await content.setFeedbackStatus(pool, caller(res), idParam(req, 'id'), String(body(req).status ?? ''));
+    res.json({ ok: true });
+  }));
+  router.delete('/feedback/:id', requireCaller, wrap(async (req, res) => {
+    await content.deleteFeedback(pool, caller(res), idParam(req, 'id'));
+    res.json({ ok: true });
+  }));
+
+  // ---------- Announcements ----------
+  router.get('/announcements', wrap(async (_req, res) => {
+    res.json(await content.listAnnouncements(pool));
+  }));
+  router.post('/announcements', requireCaller, wrap(async (req, res) => {
+    const b = body(req);
+    const id = await content.postAnnouncement(pool, caller(res), { title: String(b.title ?? ''), body: String(b.body ?? '') });
+    res.status(201).json({ id });
+  }));
+
+  // Last: map errors to status codes. The message never includes SQL or stack traces.
+  router.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
+    const { status, error } = apiErrorStatus(err);
+    if (status === 500) console.error('api error:', err);
+    res.status(status).json({ error });
+  });
+
+  return router;
+}

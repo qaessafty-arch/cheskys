@@ -1,5 +1,5 @@
 import type { Pool } from 'pg';
-import { AccessDenied, type Caller, blockedFrom, isAdminOrAbove, isAnyStaff, isSuperAdmin } from './access';
+import { AccessDenied, InvalidInput, type Caller, blockedFrom, isAdminOrAbove, isAnyStaff, isSuperAdmin } from './access';
 
 // ---------- Feature switches ----------
 
@@ -25,8 +25,8 @@ export async function postMatchChat(
   pool: Pool, caller: Caller, matchId: string, m: { text: string; senderName?: string; kind?: 'text' | 'canned' | 'emote' },
 ): Promise<void> {
   await requireFeature(pool, caller, 'chat');
-  if (m.text.length < 1 || m.text.length > 500) throw new Error('message must be 1 to 500 characters');
-  if ((m.senderName ?? '').length > 60) throw new Error('name too long');
+  if (m.text.length < 1 || m.text.length > 500) throw new InvalidInput('message must be 1 to 500 characters');
+  if ((m.senderName ?? '').length > 60) throw new InvalidInput('name too long');
   await pool.query('INSERT INTO match_chat (match_id, sender_uid, sender_name, text, kind) VALUES ($1,$2,$3,$4,$5)', [
     matchId, caller.uid, m.senderName ?? null, m.text, m.kind ?? 'text',
   ]);
@@ -71,10 +71,10 @@ export interface DirectMessageInput {
 
 export async function sendDirectMessage(pool: Pool, caller: Caller, toUid: string, m: DirectMessageInput): Promise<string> {
   await requireFeature(pool, caller, 'chat');
-  if (toUid === caller.uid) throw new Error('cannot message yourself');
+  if (toUid === caller.uid) throw new InvalidInput('cannot message yourself');
   if (!(await areFriends(pool, caller.uid, toUid))) throw new AccessDenied('only friends can message each other');
-  if (m.text.length > 2000) throw new Error('message too long');
-  if (m.audio != null && m.audio.length > 400_000) throw new Error('voice message too long');
+  if (m.text.length > 2000) throw new InvalidInput('message too long');
+  if (m.audio != null && m.audio.length > 400_000) throw new InvalidInput('voice message too long');
   const chatId = directChatId(caller.uid, toUid);
   const [a, b] = caller.uid < toUid ? [caller.uid, toUid] : [toUid, caller.uid];
   await pool.query(
@@ -117,8 +117,8 @@ export async function createTournament(
   pool: Pool, caller: Caller, t: { id: string; name: string; maxPlayers: number; timeControl?: Record<string, unknown> },
 ): Promise<void> {
   await requireFeature(pool, caller, 'tournaments');
-  if (!BRACKET_SIZES.includes(t.maxPlayers)) throw new Error('bracket size must be 2, 4, 8, 16, 32 or 64');
-  if (t.name.length < 1 || t.name.length > 100) throw new Error('name must be 1 to 100 characters');
+  if (!BRACKET_SIZES.includes(t.maxPlayers)) throw new InvalidInput('bracket size must be 2, 4, 8, 16, 32 or 64');
+  if (t.name.length < 1 || t.name.length > 100) throw new InvalidInput('name must be 1 to 100 characters');
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
@@ -143,10 +143,10 @@ export async function joinTournament(pool: Pool, caller: Caller, tournamentId: s
     await client.query('BEGIN');
     const { rows } = await client.query('SELECT status, max_players FROM tournaments WHERE id = $1 FOR UPDATE', [tournamentId]);
     const t = rows[0];
-    if (!t) throw new Error('tournament not found');
-    if (t.status !== 'registration') throw new Error('registration is closed');
+    if (!t) throw new InvalidInput('tournament not found');
+    if (t.status !== 'registration') throw new InvalidInput('registration is closed');
     const { rows: c } = await client.query('SELECT count(*)::int AS n FROM tournament_players WHERE tournament_id = $1', [tournamentId]);
-    if (c[0].n >= t.max_players) throw new Error('tournament is full');
+    if (c[0].n >= t.max_players) throw new InvalidInput('tournament is full');
     await client.query('INSERT INTO tournament_players (tournament_id, uid, seat) VALUES ($1,$2,$3)', [tournamentId, caller.uid, c[0].n]);
     await client.query('COMMIT');
     return { full: c[0].n + 1 === t.max_players };
@@ -184,11 +184,11 @@ export interface PuzzleInput {
 }
 
 function checkPuzzle(p: PuzzleInput) {
-  if (p.title.length < 1 || p.title.length > 120) throw new Error('title must be 1 to 120 characters');
-  if ((p.description ?? '').length > 1000) throw new Error('description too long');
-  if (p.fen.length > 100) throw new Error('FEN too long');
-  if (!Array.isArray(p.solutionMoves) || p.solutionMoves.length > 60) throw new Error('at most 60 solution moves');
-  if ((p.hints ?? []).length > 10) throw new Error('at most 10 hints');
+  if (p.title.length < 1 || p.title.length > 120) throw new InvalidInput('title must be 1 to 120 characters');
+  if ((p.description ?? '').length > 1000) throw new InvalidInput('description too long');
+  if (p.fen.length > 100) throw new InvalidInput('FEN too long');
+  if (!Array.isArray(p.solutionMoves) || p.solutionMoves.length > 60) throw new InvalidInput('at most 60 solution moves');
+  if ((p.hints ?? []).length > 10) throw new InvalidInput('at most 10 hints');
 }
 
 /** Counts always start at zero; nobody can create a puzzle with likes already on it. */
@@ -208,7 +208,7 @@ export async function createPuzzle(pool: Pool, caller: Caller, p: PuzzleInput): 
 /** The author (not restricted) or an admin edits; counts are never set by an edit. */
 export async function updatePuzzle(pool: Pool, caller: Caller, p: PuzzleInput): Promise<void> {
   const { rows } = await pool.query('SELECT author_uid FROM authored_puzzles WHERE id = $1', [p.id]);
-  if (!rows[0]) throw new Error('puzzle not found');
+  if (!rows[0]) throw new InvalidInput('puzzle not found');
   const isAuthor = rows[0].author_uid === caller.uid && !caller.isRestricted;
   if (!isAuthor && !isAdminOrAbove(caller)) throw new AccessDenied();
   checkPuzzle(p);
@@ -272,7 +272,7 @@ export async function submitFeedback(
   pool: Pool, sender: Caller | { guestId: string }, f: FeedbackInput,
 ): Promise<number> {
   const userId = 'uid' in sender ? sender.uid : sender.guestId;
-  if (!('uid' in sender) && !GUEST_ID.test(sender.guestId)) throw new Error('invalid guest id');
+  if (!('uid' in sender) && !GUEST_ID.test(sender.guestId)) throw new InvalidInput('invalid guest id');
   const { rows } = await pool.query(
     `INSERT INTO feedbacks (user_id, user_name, user_email, category, rating, title, message, appeal_for, technical, page, user_agent)
      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING id`,
