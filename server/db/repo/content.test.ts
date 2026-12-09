@@ -133,6 +133,15 @@ async function run(pool: Pool) {
   await denied(postAnnouncement(pool, mod, { title: 'Hi', body: 'x' }));
   await postAnnouncement(pool, adm, { title: 'Welcome', body: 'Testing starts today' });
   assert.equal((await listAnnouncements(pool))[0].title, 'Welcome');
+
+  // Chat ids use byte order, whatever the database's text order is. Production sorts "abe" before
+  // "Zed"; JavaScript puts "Zed" first. A new chat between them must still be accepted.
+  await pool.query('ALTER TABLE direct_chats ALTER COLUMN user_a TYPE text COLLATE "en-US-x-icu", ALTER COLUMN user_b TYPE text COLLATE "en-US-x-icu"');
+  await pool.query("INSERT INTO users (uid) VALUES ('Zed'),('abe')");
+  await pool.query("INSERT INTO friendships (user_id, friend_id) VALUES ('Zed','abe'),('abe','Zed')");
+  const mixed = await sendDirectMessage(pool, { uid: 'abe' }, 'Zed', { text: 'hello' });
+  assert.equal(mixed, 'Zed_abe');
+  assert.equal((await listDirectMessages(pool, { uid: 'Zed' }, mixed)).length, 1);
 }
 
 async function main() {
