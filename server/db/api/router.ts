@@ -152,6 +152,14 @@ export function createApiRouter(opts: { pool: Pool; resolveSession: SessionResol
     await social.markNotificationRead(pool, caller(res), param(req, 'uid'), param(req, 'id'));
     res.json({ ok: true });
   }));
+  router.post('/users/:uid/notifications/:id/answer', requireCaller, wrap(async (req, res) => {
+    const status = body(req).status;
+    if (status !== 'accepted' && status !== 'declined') throw new InvalidInput('status must be accepted or declined');
+    const ok = await social.answerNotification(pool, caller(res), param(req, 'uid'), param(req, 'id'), status);
+    if (!ok) { res.status(404).json({ error: 'not found' }); return; }
+    publish(`user:${param(req, 'uid')}`, 'notification:new', {});
+    res.json({ ok: true });
+  }));
   router.delete('/users/:uid/notifications/:id', requireCaller, wrap(async (req, res) => {
     await social.deleteNotification(pool, caller(res), param(req, 'uid'), param(req, 'id'));
     res.json({ ok: true });

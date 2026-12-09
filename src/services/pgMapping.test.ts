@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { friendshipMessage, presenceOnline, rowToFriendRequest, rowToFriendUser, splitPendingRequests } from './pgMapping';
+import { friendshipMessage, presenceOnline, rowToFriendRequest, rowToFriendUser, rowToNotification, splitPendingRequests } from './pgMapping';
 
 const now = Date.parse('2026-12-09T12:00:00Z');
 
@@ -43,5 +43,14 @@ assert.deepEqual(friendshipMessage('accepted', 'Bob'), { success: true, message:
 assert.equal(friendshipMessage('already_friends', 'Bob').success, false);
 assert.equal(friendshipMessage('pending', 'Bob').message, 'Your request is already waiting for an answer.');
 assert.equal(friendshipMessage('you_blocked', 'Bob').message, 'You have blocked this player. Unblock them first.');
+
+// Notifications: read flags and challenge answers carry through.
+const n = rowToNotification({ id: 'u1', user_id: 'me', type: 'challenge', title: 'Game', message: 'Play', is_read: false,
+  created_at: '2026-12-09T10:00:00Z', action_data: { matchId: 'm1', status: 'pending' } });
+assert.equal(n.userId, 'me');
+assert.equal(n.isRead, false);
+assert.equal(n.actionData?.matchId, 'm1');
+assert.equal(n.createdAt, '2026-12-09T10:00:00.000Z');
+assert.equal(rowToNotification({ id: 'u2', user_id: 'me', type: 'info', title: 't', message: 'm', is_read: true, created_at: 'x' }).actionData, undefined);
 
 console.log('pg mapping tests passed');

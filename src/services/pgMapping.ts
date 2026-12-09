@@ -2,7 +2,7 @@
  * Turns rows from the /api/v2 Postgres API into the shapes the app already uses.
  * Pure functions, so they can be tested without a browser or a database.
  */
-import type { FriendRequestItem, FriendUser, UserRole } from '../types/chess';
+import type { FriendRequestItem, FriendUser, Notification, UserRole } from '../types/chess';
 
 /** A player counts as online if their app checked in within this window (matches friendService). */
 const ONLINE_WINDOW_MS = 420_000;
@@ -82,4 +82,19 @@ export function friendshipMessage(result: FriendshipResult, name: string): { suc
     case 'pending': return { success: false, message: 'Your request is already waiting for an answer.' };
     case 'you_blocked': return { success: false, message: 'You have blocked this player. Unblock them first.' };
   }
+}
+
+/** A row from GET /users/:uid/notifications, as the app's Notification shape. */
+export function rowToNotification(row: Record<string, unknown>): Notification {
+  const action = (row.action_data && typeof row.action_data === 'object' ? row.action_data : undefined) as Notification['actionData'];
+  return {
+    id: String(row.id),
+    userId: String(row.user_id),
+    type: String(row.type) as Notification['type'],
+    title: String(row.title ?? ''),
+    message: String(row.message ?? ''),
+    isRead: row.is_read === true,
+    createdAt: iso(row.created_at) || new Date(0).toISOString(),
+    actionData: action,
+  };
 }
