@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { apiSessionFromCookie, authTimeFromIdToken } from './session';
-import { sslFor } from '../pool';
+import { sslFor, createPool } from '../pool';
 
 const NOW = 1_700_000_000_000;
 const cookie = (o: object) => JSON.stringify(o);
@@ -25,5 +25,8 @@ assert.equal(sslFor('postgres://u:p@dpg-abc123-a/db', {}), false, 'Render intern
 assert.deepEqual(sslFor('postgres://u:p@dpg-abc123-a.oregon-postgres.render.com/db', {}), { rejectUnauthorized: true }, 'external host uses TLS');
 assert.equal(sslFor('postgres://u:p@dpg-abc123-a.oregon-postgres.render.com/db', { PGSSL: 'disable' }), false);
 assert.deepEqual(sslFor('postgres://u:p@dpg-abc123-a/db', { PGSSL: 'require' }), { rejectUnauthorized: true });
+
+// A host name without a scheme is not a database URL; createPool refuses it instead of connecting.
+assert.throws(() => createPool('dpg-dcct5s0916s73fhm04g-a'), TypeError);
 
 console.log('session tests passed');

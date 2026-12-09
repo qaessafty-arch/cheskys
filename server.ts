@@ -359,12 +359,21 @@ app.post('/api/auth/session-login', authRateLimit, async (req, res) => {
 // Postgres API (Phase 3). Mounted only when the database is configured, so the live app is unchanged
 // until DATABASE_URL is set. Callers come from the signed session cookie, never from the request.
 if (process.env.DATABASE_URL) {
-  const apiPool = createPool();
-  app.use('/api/v2', createApiRouter({
-    pool: apiPool,
-    resolveSession: (req) => apiSessionFromCookie(req.signedCookies?.chesskys_auth_session),
-    ready: migrateOnStart(apiPool),
-  }));
+  let apiPool: ReturnType<typeof createPool> | null = null;
+  try {
+    apiPool = createPool();
+  } catch (err: any) {
+    // A bad DATABASE_URL must not take the game server down. The API stays off until it is fixed.
+    console.error('[db] DATABASE_URL is not a valid Postgres URL; the API is off:', err?.code || err?.name || 'error');
+  }
+  if (apiPool) {
+    const pool = apiPool;
+    app.use('/api/v2', createApiRouter({
+      pool,
+      resolveSession: (req) => apiSessionFromCookie(req.signedCookies?.chesskys_auth_session),
+      ready: migrateOnStart(pool),
+    }));
+  }
 }
 
 app.post('/api/auth/session-logout', (req, res) => {
