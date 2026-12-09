@@ -95,13 +95,13 @@ The 306 rules tests are the safety net. Each one must have an equivalent test on
 
 Total: roughly 4–6 weeks of focused work. The live online game is the riskiest part, so it gets its own staging test before any switch.
 
-## 7. Open questions for you
+## 7. Decisions (answered)
 
-1. **Keep Firebase Auth?** Recommended: yes. It has no daily cap like this one.
-2. **Move history:** keep the full PGN only (simple), or also store each move in its own row (lets us show a move list without parsing)? Recommended: PGN only, for now.
-3. **Retention:** delete `security_events` after 90 days and matchmaking rows after an hour? Keep audit logs forever?
-4. **Guest accounts:** keep them, or leave them out of the new system? Recommended: keep, but they can't save history (as now).
-5. **Who can read the Command Center** stays the same as today, with staff roles checked on the server?
+1. **Firebase Auth:** keep it. Only the data moves to Postgres.
+2. **Move history:** full PGN only. Move lists are parsed when shown.
+3. **Retention:** `security_events` deleted after 90 days; matchmaking rows after 1 hour; audit logs kept forever.
+4. **Guest accounts:** kept in the new system. Guests still cannot save history.
+5. **Command Center access:** unchanged from today. Staff roles are checked on the server.
 
 ## 8. Risks
 
