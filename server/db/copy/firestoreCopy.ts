@@ -5,13 +5,14 @@
  * - Resumable: after each page the position is saved in copy_progress, so a copy stopped by the
  *   Firestore daily quota (or a restart) continues where it stopped.
  * - Only one copy runs at a time (a Postgres advisory lock).
- * - Emails and staff roles are not copied.
+ * - Emails are not copied. Staff roles come from the staff collection, which only the super admin
+ *   can write; role "none" removes a role.
  *
  * The Firestore side is behind the small CopySource interface, so tests use a fake source.
  */
 import type { Pool, PoolClient } from 'pg';
 
-export const STAGES = ['users', 'friends', 'blocked', 'friend_requests', 'notifications', 'direct_chats', 'dm_messages', 'game_logs'] as const;
+export const STAGES = ['users', 'friends', 'blocked', 'friend_requests', 'notifications', 'direct_chats', 'dm_messages', 'game_logs', 'staff'] as const;
 export type Stage = (typeof STAGES)[number];
 
 export interface SourceDoc {
@@ -272,6 +273,31 @@ const writeGameLogs: Writer = async (c, docs) => {
   return { copied, skipped };
 };
 
+const STAFF_ROLES = new Set(['developer', 'admin', 'moderator']);
+
+const writeStaff: Writer = async (c, docs) => {
+  let copied = 0, skipped = 0;
+  for (const { path, data: d } of docs) {
+    const s = segs(path);
+    if (s.length !== 2 || s[0] !== 'staff') { skipped++; continue; }
+    if (d.role === 'none') {
+      await c.query('DELETE FROM staff WHERE uid = $1', [s[1]]);
+      copied++;
+      continue;
+    }
+    if (typeof d.role !== 'string' || !STAFF_ROLES.has(d.role)) { skipped++; continue; }
+    const r = await c.query(
+      `INSERT INTO staff (uid, role, display_name, granted_by, granted_at)
+       SELECT $1, $2, $3, $4, COALESCE($5::timestamptz, now())
+        WHERE EXISTS (SELECT 1 FROM users WHERE uid = $1)
+       ON CONFLICT (uid) DO UPDATE SET role = EXCLUDED.role, display_name = EXCLUDED.display_name`,
+      [s[1], d.role, str(d.displayName, 60), str(d.grantedBy, 128) ?? 'firestore-copy', ts(d.grantedAt)],
+    );
+    if (r.rowCount) copied++; else skipped++;
+  }
+  return { copied, skipped };
+};
+
 const WRITERS: Record<Stage, Writer> = {
   users: writeUsers,
   friends: writeFriends,
@@ -281,6 +307,7 @@ const WRITERS: Record<Stage, Writer> = {
   direct_chats: writeChats,
   dm_messages: writeMessages,
   game_logs: writeGameLogs,
+  staff: writeStaff,
 };
 
 // ---------- the run ----------
