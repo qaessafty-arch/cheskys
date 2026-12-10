@@ -59,14 +59,14 @@ export const GameControls: React.FC<GameControlsProps> = ({
       initial="hidden"
       animate="visible"
       variants={containerVariants}
-      className="game-controls grid grid-cols-4 short-land:grid-cols-2 gap-1.5 sm:gap-2 p-2 sm:p-3 bg-[var(--glass-panel)] backdrop-blur-xl rounded-[2rem] border border-[var(--glass-border)] shadow-2xl"
+      className="game-controls grid grid-cols-4 short-land:grid-cols-2 gap-1.5 sm:gap-2 p-2 sm:p-3 bg-[var(--glass-panel)] backdrop-blur-xl rounded-[2rem] border border-[var(--glass-border)] shadow-sm"
     >
       <motion.div variants={itemVariants} className="h-full">
         <GlassButton
           id="btn-new-game"
           onClick={onNewGame}
           variant="primary"
-          className="flex-col w-full h-full !rounded-2xl !px-1 !py-2.5 shadow-[0_0_20px_rgba(245,158,11,0.2)]"
+          className="flex-col w-full h-full !rounded-2xl !px-1 !py-2.5"
           ariaLabel="Start a new chess match"
           title="New Game (Hotkey: N)"
         >
@@ -124,7 +124,7 @@ export const GameControls: React.FC<GameControlsProps> = ({
           id="btn-get-hint"
           onClick={onHint}
           variant="secondary"
-          className="flex-col w-full h-full !rounded-2xl !px-1 !py-2.5 shadow-lg"
+          className="flex-col w-full h-full !rounded-2xl !px-1 !py-2.5"
           ariaLabel="Get a hint"
           title="Hint (Hotkey: H)"
         >

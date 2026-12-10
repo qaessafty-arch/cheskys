@@ -41,6 +41,8 @@ const Preview: React.FC<{ identity: ThemeIdentity }> = ({ identity }) => {
 export const ThemeStudio: React.FC<Props> = ({ onApply }) => {
   const { user } = useAuth();
   const [activeId, setActiveId] = useState<string>(() => getActiveThemeId());
+  // Identities are one tap away; open by default only when one of them is in use
+  const [showIdentities, setShowIdentities] = useState<boolean>(() => IDENTITIES.some(identity => identity.id === getActiveThemeId()));
   const [previewId, setPreviewId] = useState<string | null>(null);
   const [catalog, setCatalog] = useState<CatalogResult | null>(null);
   const [ent, setEnt] = useState<Entitlements>(NO_ENTITLEMENTS);
@@ -132,7 +134,17 @@ export const ThemeStudio: React.FC<Props> = ({ onApply }) => {
         {notice && !catalog && <span className="sr-only">{notice}</span>}
       </div>
 
-      <div role="radiogroup" aria-label="Theme identity" className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <button
+        type="button"
+        onClick={() => setShowIdentities(v => !v)}
+        aria-expanded={showIdentities}
+        aria-controls="ts-identities"
+        className="w-full min-h-[44px] flex items-center justify-between px-4 rounded-xl border border-white/10 text-sm font-semibold text-white/80 hover:bg-white/5 transition-colors"
+      >
+        <span>Identity styles ({IDENTITIES.length})</span>
+        <span aria-hidden="true">{showIdentities ? '−' : '+'}</span>
+      </button>
+      <div id="ts-identities" role="radiogroup" aria-label="Theme identity" className={`grid grid-cols-1 sm:grid-cols-2 gap-3 ${showIdentities ? '' : 'hidden'}`}>
         {cards.map((identity, idx) => {
           const entry = entryOf(identity.id) ?? builtinCatalog().find(e => e.id === identity.id)!;
           const access = themeAccess(entry, ent);

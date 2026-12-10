@@ -57,6 +57,9 @@ import { AnimationSettings } from '../fx/AnimationSettings';
 
 export type SettingsTab = 'themes' | 'background' | 'board' | 'gameplay' | 'database' | 'logs' | 'authoring' | 'developer' | 'feedback';
 
+/** Shown first. Every other preset stays available under "More styles". */
+const RECOMMENDED_THEME_IDS: string[] = ['obsidian-blue', 'midnight', 'daylight', 'high-contrast-dark'];
+
 interface SettingsModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -174,6 +177,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const { t } = useTranslation();
   const canUseDatabase = isDeveloper || isAdmin;
   const [activeTab, setActiveTab] = useState<SettingsTab>(initialTab === 'database' && !canUseDatabase ? 'themes' : initialTab);
+  const [showMoreThemes, setShowMoreThemes] = useState(false);
   const [customThemes, setCustomThemes] = useState<UITheme[]>([]);
   const [activeThemeId, setActiveTheme] = useState<string>('peshmerga');
   const [isCustomModalOpen, setIsCustomModalOpen] = useState(false);
@@ -377,9 +381,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   </div>
                 </div>
 
-                {/* Pre-made themes grid */}
-                <div role="radiogroup" aria-label={t('settingsModal.curatedThemes')} className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {PRESET_THEMES.map(theme => (
+                {/* Pre-made themes: recommended first; every other preset is one tap away */}
+                {(() => {
+                  const renderCard = (theme: (typeof PRESET_THEMES)[number]) => (
                     <ThemeCard
                       key={theme.id}
                       theme={theme}
@@ -392,8 +396,34 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       copyHint={t('settingsModal.copyCustomizeHint')}
                       selectedLabel={t('settingsModal.selected', 'Selected')}
                     />
-                  ))}
-                </div>
+                  );
+                  const recommended = PRESET_THEMES.filter(theme => RECOMMENDED_THEME_IDS.includes(theme.id));
+                  const more = PRESET_THEMES.filter(theme => !RECOMMENDED_THEME_IDS.includes(theme.id));
+                  const moreOpen = showMoreThemes || more.some(theme => theme.id === activeThemeId);
+                  return (
+                    <>
+                      <div role="radiogroup" aria-label={t('settingsModal.curatedThemes')} className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        {recommended.map(renderCard)}
+                      </div>
+                      <div className="mt-3 space-y-3">
+                        <button
+                          type="button"
+                          onClick={() => setShowMoreThemes(v => !v)}
+                          aria-expanded={moreOpen}
+                          className="w-full min-h-[44px] flex items-center justify-between px-4 rounded-xl border border-white/10 text-sm font-semibold text-white/80 hover:bg-white/5 transition-colors"
+                        >
+                          <span>{t('settingsModal.moreThemes', 'More styles')} ({more.length})</span>
+                          <span aria-hidden>{moreOpen ? '−' : '+'}</span>
+                        </button>
+                        {moreOpen && (
+                          <div role="radiogroup" aria-label={t('settingsModal.moreThemes', 'More styles')} className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            {more.map(renderCard)}
+                          </div>
+                        )}
+                      </div>
+                    </>
+                  );
+                })()}
 
                 {/* User Custom Themes Section */}
                 <div className="pt-2 border-t border-white/10">

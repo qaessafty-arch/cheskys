@@ -32,7 +32,7 @@ export const EvalBar: React.FC<EvalBarProps> = React.memo(({ score, isFlipped, m
     <div
       key="white"
       data-eval-side="white"
-      className={`w-full bg-white/80 transition-all duration-700 ease-out flex justify-center ${isFlipped ? 'items-start pt-3' : 'items-end pb-3'}`}
+      className={`w-full bg-slate-200/75 transition-all duration-700 ease-out flex justify-center ${isFlipped ? 'items-start pt-3' : 'items-end pb-3'}`}
       style={{ height: `${whitePercentage}%` }}
     >
       <span className="hidden md:block w-full text-center px-0.5 text-[10px] leading-none font-black text-black tracking-tighter uppercase">
@@ -58,6 +58,8 @@ export const EvalBar: React.FC<EvalBarProps> = React.memo(({ score, isFlipped, m
       id="eval-bar-container"
       className="relative w-full h-full glass-premium overflow-hidden border-white/10 flex flex-col justify-between select-none"
       title={`Evaluation: ${label}`}
+      role="img"
+      aria-label={`Evaluation: ${label}`}
     >
       {/* White's side is nearest White's pieces: at the bottom normally, at the top when flipped. */}
       {isFlipped ? [whiteSegment, blackSegment] : [blackSegment, whiteSegment]}

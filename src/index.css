@@ -24,6 +24,12 @@
 :root {
   /* Fallback only. The live value comes from the theme registry (Obsidian Night, #080D17). */
   --app-bg: #080D17;
+  /* Colour roles. Blue = actions and selection. Gold = rewards and achievements.
+     Green = online and success. Amber = caution. Red = destructive or lost. */
+  --color-success: #34D399;
+  --color-warning: #FBBF24;
+  --color-danger: #F87171;
+  --color-reward: #F5C453;
   --surface-base: #0D0E2B;
   --surface-raised: #1A1B3C;
   --panel-surface: rgba(17, 24, 39, 0.8);
