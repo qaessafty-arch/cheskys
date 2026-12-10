@@ -221,6 +221,7 @@ export default function App() {
   useEffect(() => {
     const onPop = () => {
       const loc = screenFromLocation(window.location.pathname, window.location.search, appBase());
+      closeTransientUi();
       if (loc.mode === 'online_match' && loc.matchId) {
         setMatchToRestore({ id: loc.matchId, spectate: !!loc.spectate });
         return;
@@ -413,6 +414,22 @@ export default function App() {
   const [activeTacticalTab, setActiveTacticalTab] = useState<'moves' | 'chat'>('moves');
   const [localMessages, setLocalMessages] = useState<InGameMessage[]>([]);
   const [unreadChatCount, setUnreadChatCount] = useState(0);
+  // Dialogs belong to the screen they were opened on. A change of screen (Back,
+  // Forward, a tab) closes them, so no dialog is left over the next screen.
+  const closeTransientUi = () => {
+    setIsNewGameModalOpen(false);
+    setIsSettingsModalOpen(false);
+    setIsLeaderboardModalOpen(false);
+    setIsProfileModalOpen(false);
+    setIsFriendsModalOpen(false);
+    setIsWorldwideMatchModalOpen(false);
+    setIsShortcutsModalOpen(false);
+    setIsAboutUsModalOpen(false);
+    setIsProModalOpen(false);
+    setIsJudgmentModalOpen(false);
+    setActiveChatFriend(null);
+    setIsSidebarOpen(false);
+  };
 
   const handleSendLocalMessage = useCallback((text: string, type: 'text' | 'canned' | 'emote') => {
     const isAiMode = activeMode === 'ai';
@@ -1004,6 +1021,7 @@ export default function App() {
       tournaments: 'tournament',
       profile: 'profile_page',
     };
+    closeTransientUi();
     if (activeMode === 'online_match') setActiveOnlineMatchId(null);
     setActiveMode(modes[id]);
   };
@@ -1579,7 +1597,7 @@ export default function App() {
         />
       )}
       {isNewGameModalOpen && (
-        <NewGameModal isOpen={isNewGameModalOpen} onClose={() => setIsNewGameModalOpen(false)} onStartGame={handleStartGame} onOpenWorldwideMatch={() => { setIsWorldwideMatchModalOpen(true); }} onOpenDailyPuzzle={() => { setActiveMode('daily_puzzle'); }} />
+        <NewGameModal isOpen={isNewGameModalOpen} onClose={() => setIsNewGameModalOpen(false)} onStartGame={handleStartGame} onOpenWorldwideMatch={() => { setIsWorldwideMatchModalOpen(true); }} onOpenDailyPuzzle={() => { setIsNewGameModalOpen(false); setActiveMode('daily_puzzle'); }} />
       )}
       {isWorldwideMatchModalOpen && (
         <WorldwideMatchModal isOpen={isWorldwideMatchModalOpen} onClose={() => setIsWorldwideMatchModalOpen(false)} onMatchFound={matchId => { setIsWorldwideMatchModalOpen(false); setActiveOnlineMatchId(matchId); setActiveMode('online_match'); }} />
