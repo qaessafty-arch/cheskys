@@ -233,8 +233,31 @@ suites.match = async browser => {
   await page.locator('[data-testid=rail-home]').click(); await settle(page, 600);
   await page.locator('[data-testid=leave-game-leave]').click(); await settle(page, 1500);
   check('Leave goes where the player asked', path(page) === '/', path(page));
-  await page.goBack(); await settle(page, 5000);
-  check('Back returns to the game', path(page) === `/match?id=${mine}`, path(page));
+  check('the way back stays on screen after leaving', await has(page, '[data-testid=return-to-game]'));
+  await page.locator('[data-testid=rail-puzzles]').click(); await settle(page, 1200);
+  check('...on every screen', await has(page, '[data-testid=return-to-game]'));
+  await page.locator('[data-testid=return-to-game] button').click(); await settle(page, 4000);
+  check('Return reopens the game', path(page) === `/match?id=${mine}`, path(page));
+  check('the pill goes once back in the game', !(await has(page, '[data-testid=return-to-game]')));
+  // An opponent's move that arrives while a dialog is open is on the board when it closes.
+  await page.locator('[data-testid=rail-settings]').click(); await settle(page, 800);
+  await patch(`online_matches/${mine}`, { fen: 'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2', pgn: '1. e4 e5', moves: ['e4', 'e5'] });
+  await settle(page, 2500);
+  check('the game stays open behind the dialog', path(page) === `/match?id=${mine}`, path(page));
+  await page.keyboard.press('Escape'); await settle(page, 800);
+  check('the move that arrived meanwhile is on the board', await has(page, '[aria-label^="e5, black pawn"]'));
+  // Back out of the game also leaves the way back.
+  await page.goBack(); await settle(page, 2500);
+  check('Back out of a live game leaves the way back', await has(page, '[data-testid=return-to-game]'), path(page));
+  await page.goForward(); await settle(page, 5000);
+  check('Forward returns to the game', path(page) === `/match?id=${mine}`, path(page));
+  // A game that ends while the player is away drops the way back.
+  await page.locator('[data-testid=rail-home]').click(); await settle(page, 600);
+  await page.locator('[data-testid=leave-game-leave]').click(); await settle(page, 1200);
+  await patch(`online_matches/${mine}`, { status: 'completed', winner: 'other-1', reason: 'resignation' });
+  await page.locator('[data-testid=return-to-game] button').click(); await settle(page, 3000);
+  check('a finished game is not reopened from the pill', path(page) === '/', path(page));
+  check('...and the pill goes', !(await has(page, '[data-testid=return-to-game]')));
   await go(page, `/match?id=${theirs}`); await settle(page, 5000);
   check('someone else\'s match -> lobby', path(page) === '/play', path(page));
   await go(page, `/match?id=${over}`); await settle(page, 5000);
