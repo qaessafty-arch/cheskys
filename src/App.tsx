@@ -191,6 +191,10 @@ export default function App() {
   // away from /login, a match that cannot be reopened) replaces the entry instead.
   // The first sync only tidies the address the app was opened at, so it replaces.
   const replaceNextRef = useRef(true);
+  // The address of the screen on screen (kept current by the sync below), and whether
+  // any dialog is open, read by the Back handler.
+  const screenUrlRef = useRef<string>('');
+  const dialogOpenRef = useRef(false);
   const goHomeReplacing = useCallback(() => { replaceNextRef.current = true; setActiveMode('home'); }, []);
   // A match address waiting to be checked before it opens (on load or via Back/Forward).
   const [matchToRestore, setMatchToRestore] = useState<{ id: string; spectate: boolean } | null>(
@@ -198,7 +202,10 @@ export default function App() {
   );
 
   useEffect(() => {
-    if (matchToRestore) return; // the address stays on the match until it is checked
+    if (matchToRestore) { // the address stays on the match until it is checked
+      screenUrlRef.current = window.location.pathname + window.location.search;
+      return;
+    }
     const base = appBase();
     const here = screenFromLocation(window.location.pathname, window.location.search, base);
     const next: ScreenLocation = activeMode === 'online_match'
@@ -207,11 +214,12 @@ export default function App() {
     const replace = replaceNextRef.current;
     replaceNextRef.current = false;
     const target = pathForScreen(next);
+    const url = base + target;
+    screenUrlRef.current = url;
     // Same screen at its own address: nothing to do. An alias of it (/index.html,
     // /match with no id) is rewritten in place to the screen's address.
     const currentSeg = (window.location.pathname.startsWith(base) ? window.location.pathname.slice(base.length) : '').replace(/\/+$/, '').toLowerCase();
     if (sameScreen(here, next) && currentSeg === target.split('?')[0]) return;
-    const url = base + target;
     try {
       if (replace) window.history.replaceState({ cheskysScreen: true }, '', url);
       else window.history.pushState({ cheskysScreen: true }, '', url);
@@ -220,6 +228,14 @@ export default function App() {
 
   useEffect(() => {
     const onPop = () => {
+      // Back with a dialog open dismisses the dialog and keeps the screen. The browser
+      // has already moved to the entry before, so the screen's own address goes back on top.
+      if (dialogOpenRef.current) {
+        dialogOpenRef.current = false;
+        closeTransientUi();
+        try { window.history.pushState({ cheskysScreen: true }, '', screenUrlRef.current || window.location.href); } catch { /* history unavailable */ }
+        return;
+      }
       const loc = screenFromLocation(window.location.pathname, window.location.search, appBase());
       closeTransientUi();
       if (loc.mode === 'online_match' && loc.matchId) {
@@ -416,6 +432,10 @@ export default function App() {
   const [unreadChatCount, setUnreadChatCount] = useState(0);
   // Dialogs belong to the screen they were opened on. A change of screen (Back,
   // Forward, a tab) closes them, so no dialog is left over the next screen.
+  const anyDialogOpen = isNewGameModalOpen || isSettingsModalOpen || isLeaderboardModalOpen || isProfileModalOpen
+    || isFriendsModalOpen || isWorldwideMatchModalOpen || isShortcutsModalOpen || isAboutUsModalOpen || isProModalOpen
+    || isJudgmentModalOpen || !!activeChatFriend || isSidebarOpen;
+  useEffect(() => { dialogOpenRef.current = anyDialogOpen; }, [anyDialogOpen]);
   const closeTransientUi = () => {
     setIsNewGameModalOpen(false);
     setIsSettingsModalOpen(false);

@@ -224,6 +224,13 @@ suites.match = async browser => {
   check('a finished match -> lobby', path(page) === '/play', path(page));
   await go(page, `/match?id=${theirs}&watch=1`); await settle(page, 5000);
   check('watching someone else\'s match is allowed', path(page) === `/match?id=${theirs}&watch=1`, path(page));
+  // Back out of a match returns to the screen before it; Forward reopens the match.
+  await go(page, '/'); await go(page, `/match?id=${mine}`); await settle(page, 4000);
+  await page.goBack(); await settle(page, 1500);
+  check('Back from a match returns to the previous screen', path(page) === '/', path(page));
+  await page.goForward(); await settle(page, 4000);
+  check('Forward reopens the same match', path(page) === `/match?id=${mine}`, path(page));
+  check('Forward match opens without an error', await page.locator('text=Match not found').count() === 0);
   await go(page, '/match?id=bad%20id!');
   check('a malformed id -> lobby', path(page) === '/play', path(page));
   check('no page errors', errors.length === 0, errors.join(' | '));
@@ -242,8 +249,9 @@ suites.navigation = async browser => {
   await settle(page, 1200);
   check('vs AI opens the New Game dialog on /ai', /\/ai$/.test(path(page)) && await dialogs() > 0, path(page));
   await page.goBack(); await settle(page, 1200);
-  check('Back returns to Home', path(page) === '/', path(page));
-  check('Back closes the dialog left from /ai', await dialogs() === 0);
+  check('Back with a dialog open closes the dialog and stays on /ai', /\/ai$/.test(path(page)) && await dialogs() === 0, path(page));
+  await page.goBack(); await settle(page, 1200);
+  check('the next Back returns to Home', path(page) === '/', path(page));
   await page.locator('[data-testid=home-tile-online]').click({ timeout: 4000 }).catch(() => {});
   await settle(page, 1200);
   check('Play Online works after Back', path(page) === '/play', path(page));
