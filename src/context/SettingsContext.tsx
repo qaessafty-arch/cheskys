@@ -10,11 +10,9 @@ import {
   saveCustomBackground,
   applyCustomBackgroundToDOM,
   DEFAULT_CUSTOM_BG,
-  getActiveTheme,
-  applyThemeToDOM,
 } from '../utils/themePresets';
 import { resolveTheme, stampThemeChange } from '../themes/persistence';
-import { setActiveThemeId } from '../utils/themePresets';
+import { commitTheme, restoreTheme } from '../themes/resolver';
 
 interface SettingsContextType {
   settings: AppSettings;
@@ -135,8 +133,7 @@ export const SettingsProvider: React.FC<{ children: ReactNode }> = ({ children }
       if (remoteTheme.uiThemeId === prev.uiThemeId) return prev;
       const next = { ...prev, uiThemeId: remoteTheme.uiThemeId, uiThemeAt: remoteTheme.uiThemeAt };
       try {
-        setActiveThemeId(remoteTheme.uiThemeId!);
-        applyThemeToDOM(getActiveTheme());
+        commitTheme(remoteTheme.uiThemeId!);
         localStorage.setItem(LOCAL_STORAGE_KEY_SETTINGS, JSON.stringify(next));
       } catch {}
       return next;
@@ -204,8 +201,7 @@ export const SettingsProvider: React.FC<{ children: ReactNode }> = ({ children }
   // Reset to default
   const resetCustomBackground = useCallback(() => {
     setCustomBackground(DEFAULT_CUSTOM_BG);
-    const activeTheme = getActiveTheme();
-    applyThemeToDOM(activeTheme);
+    restoreTheme();
   }, [setCustomBackground]);
 
   return (

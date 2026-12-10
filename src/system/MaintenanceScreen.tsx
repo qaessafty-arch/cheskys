@@ -1,12 +1,12 @@
 import React, { useEffect } from 'react';
-import { applyThemeToDOM, getActiveTheme } from '../utils/themePresets';
+import { restoreTheme } from '../themes/resolver';
 import { SystemPage } from './SystemPage';
 import { formatRemaining } from './restrictions';
 import type { MaintenanceInfo } from './maintenance';
 
 /** Shown to players while staff have maintenance mode on; it lifts live when they turn it off. */
 const MaintenanceScreen: React.FC<{ info: MaintenanceInfo }> = ({ info }) => {
-  useEffect(() => { try { applyThemeToDOM(getActiveTheme()); } catch { /* fallback colours */ } }, []);
+  useEffect(() => { try { restoreTheme(); } catch { /* fallback colours */ } }, []);
   return (
     <SystemPage
       state="maintenance"

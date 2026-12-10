@@ -19,11 +19,11 @@ import {
   generateThemePalette, 
   saveCustomTheme, 
   generateRandomHarmoniousPalette, 
-  applyThemeToDOM,
   hexToRgba,
   isProtectedTheme,
   PRESET_THEMES
 } from '../utils/themePresets';
+import { previewTheme } from '../themes/resolver';
 import { ChessPiece } from './ChessPiece';
 import { ThemePreview } from './ThemePreview';
 import { deriveTokens } from '../utils/themeTokens';
@@ -218,7 +218,7 @@ export const CustomThemeModal: React.FC<CustomThemeModalProps> = ({
     }
 
     saveCustomTheme(newTheme);
-    applyThemeToDOM(newTheme);
+    previewTheme(newTheme); // the caller commits it through the theme resolver
     onThemeCreated(newTheme);
     onClose();
   };

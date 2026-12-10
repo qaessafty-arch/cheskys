@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { applyThemeToDOM, getActiveTheme } from '../utils/themePresets';
+import { restoreTheme } from '../themes/resolver';
 import { SystemPage } from './SystemPage';
 import { CATEGORY_LABELS, formatRemaining, type RestrictionStatus } from './restrictions';
 import { APPEAL_MAX, APPEAL_MIN, appealIsPending, submitAppeal } from './appeals';
@@ -59,7 +59,7 @@ const RestrictionScreen: React.FC<{ status: RestrictionStatus; appealSubmittedAt
   const [appealing, setAppealing] = useState(false);
   const [submittedAt, setSubmittedAt] = useState<string | null>(appealSubmittedAt ?? null);
   const [justSubmitted, setJustSubmitted] = useState(false);
-  useEffect(() => { try { applyThemeToDOM(getActiveTheme()); } catch { /* fallback colours */ } }, []);
+  useEffect(() => { try { restoreTheme(); } catch { /* fallback colours */ } }, []);
 
   if (justSubmitted) {
     return <SystemPage state="appeal-submitted" actions={{ home: onClose ?? (() => setJustSubmitted(false)) }} actionOrder={['home']} />;

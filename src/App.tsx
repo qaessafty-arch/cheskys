@@ -18,7 +18,7 @@ import { soundManager } from './utils/audio';
 import { chessEvents } from './fx/manager';
 import { useChessEventFeed, useFxSettingsSync } from './fx/useChessEventFeed';
 import { AntiCheatEngine } from "./utils/security";
-import { getActiveTheme, applyThemeToDOM } from './utils/themePresets';
+import { restoreTheme } from './themes/resolver';
 import { getRespectProfile, recordVictory, recordMercy } from './utils/respectSystem';
 import { useAuth } from './context/AuthContext';
 import { useRoom } from './context/RoomContext';
@@ -481,8 +481,7 @@ export default function App() {
 
   useEffect(() => {
     try {
-      const activeTheme = getActiveTheme();
-      applyThemeToDOM(activeTheme);
+      const activeTheme = restoreTheme();
       setSettings(prev => ({ ...prev, uiThemeId: activeTheme.id }));
     } catch (e) { console.error(e); }
   }, []);

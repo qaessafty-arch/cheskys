@@ -4,7 +4,8 @@ import { IDENTITIES } from '../themes/registry';
 import { builtinCatalog, loadCatalog, type CatalogResult } from '../themes/catalog';
 import { canApply, fetchEntitlements, NO_ENTITLEMENTS, themeAccess, type Entitlements } from '../themes/entitlements';
 import type { CatalogEntry, ThemeIdentity } from '../themes/types';
-import { DEFAULT_THEME_ID, applyThemeToDOM, getActiveTheme, getActiveThemeId, setActiveThemeId } from '../utils/themePresets';
+import { DEFAULT_THEME_ID, getActiveThemeId } from '../utils/themePresets';
+import { commitTheme, previewTheme, restoreTheme } from '../themes/resolver';
 import { useAuth } from '../context/AuthContext';
 import type { AppSettings } from '../types/chess';
 
@@ -66,14 +67,14 @@ export const ThemeStudio: React.FC<Props> = ({ onApply }) => {
   const entryOf = useCallback((id: string) => entries.find(e => e.id === id), [entries]);
   const previewing = previewId ? IDENTITIES.find(i => i.id === previewId) ?? null : null;
 
-  const restore = useCallback(() => { applyThemeToDOM(getActiveTheme()); }, []);
+  const restore = useCallback(() => { restoreTheme(); }, []);
 
   // Leaving the Studio with an uncommitted preview puts the real theme back
   useEffect(() => () => { if (!committed.current) restore(); }, [restore]);
 
   const preview = (identity: ThemeIdentity) => {
     setPreviewId(identity.id);
-    applyThemeToDOM(identity.ui);
+    previewTheme(identity.ui);
     setNotice(`Previewing ${identity.name}. Nothing is saved until you apply it.`);
   };
   const cancel = () => {
@@ -83,22 +84,19 @@ export const ThemeStudio: React.FC<Props> = ({ onApply }) => {
   };
   const commit = (identity: ThemeIdentity) => {
     committed.current = true;
-    setActiveThemeId(identity.id);
-    applyThemeToDOM(identity.ui);
+    const patch = commitTheme(identity.id);
     setActiveId(identity.id);
     setPreviewId(null);
-    onApply({ uiThemeId: identity.id, boardTheme: identity.chess.boardTheme, pieceTheme: identity.chess.pieceTheme });
+    onApply(patch);
     setNotice(`${identity.name} applied.`);
     setTimeout(() => { committed.current = false; }, 0);
   };
   const reset = () => {
     committed.current = true;
     setPreviewId(null);
-    setActiveThemeId(DEFAULT_THEME_ID);
-    const t = getActiveTheme();
-    applyThemeToDOM(t);
+    const patch = commitTheme(DEFAULT_THEME_ID, { withBoard: false });
     setActiveId(DEFAULT_THEME_ID);
-    onApply({ uiThemeId: DEFAULT_THEME_ID });
+    onApply(patch);
     setNotice('Reset to Obsidian Blue.');
     setTimeout(() => { committed.current = false; }, 0);
   };

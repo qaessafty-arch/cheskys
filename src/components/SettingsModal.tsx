@@ -37,11 +37,10 @@ import {
   getSavedCustomThemes, 
   deleteCustomTheme, 
   getActiveThemeId, 
-  setActiveThemeId, 
-  applyThemeToDOM,
   saveCustomTheme,
   hexToRgba
 } from '../utils/themePresets';
+import { commitTheme } from '../themes/resolver';
 import { CustomThemeModal } from './CustomThemeModal';
 import { ThemeStudio } from './ThemeStudio';
 import { FeedbackModal } from './FeedbackModal';
@@ -199,21 +198,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
   const handleSelectTheme = (theme: UITheme) => {
     setActiveTheme(theme.id);
-    setActiveThemeId(theme.id);
-    applyThemeToDOM(theme);
-    if (theme.id === 'brutalist') {
-      onUpdateSettings({ uiThemeId: theme.id, boardTheme: 'brutalist' });
-    } else if (theme.id === 'aot') {
-      onUpdateSettings({ uiThemeId: theme.id, boardTheme: 'aot', pieceTheme: 'aot' });
-    } else if (theme.id === 'ukh') {
-      onUpdateSettings({ uiThemeId: theme.id, boardTheme: 'ukh', pieceTheme: 'ukh' });
-    } else if (theme.id === 'peshmerga') {
-      onUpdateSettings({ uiThemeId: theme.id, boardTheme: 'peshmerga', pieceTheme: 'peshmerga' });
-    } else if (theme.isCustom) {
-      onUpdateSettings({ uiThemeId: theme.id, boardTheme: 'custom' });
-    } else {
-      onUpdateSettings({ uiThemeId: theme.id });
-    }
+    onUpdateSettings(commitTheme(theme));
     if (onThemeChange) {
       onThemeChange(theme);
     }

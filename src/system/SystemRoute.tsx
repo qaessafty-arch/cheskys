@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { applyThemeToDOM, getActiveTheme } from '../utils/themePresets';
+import { restoreTheme } from '../themes/resolver';
 import { SystemPage } from './SystemPage';
 import { ReportIssueForm } from './ReportIssueForm';
 import { homeHref } from './routes';
@@ -21,7 +21,7 @@ export const SystemRoute: React.FC<{ state: SystemStateId; base: string }> = ({ 
   const [maintenance, setMaintenanceInfo] = useState<MaintenanceInfo>(MAINTENANCE_OFF);
 
   // These pages render without the app, so they apply the player's saved theme themselves.
-  useEffect(() => { try { applyThemeToDOM(getActiveTheme()); } catch { /* defaults from system.css */ } }, []);
+  useEffect(() => { try { restoreTheme(); } catch { /* defaults from system.css */ } }, []);
   useEffect(() => (state === 'maintenance' ? subscribeMaintenance(setMaintenanceInfo) : undefined), [state]);
 
   const home = () => window.location.assign(homeHref(base));
