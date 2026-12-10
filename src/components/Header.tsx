@@ -276,7 +276,7 @@ export const Header: React.FC<HeaderProps> = ({
                 referrerPolicy="no-referrer"
               />
             ) : (
-              <div className="w-9 h-9 rounded-xl bg-[var(--app-bg)] flex items-center justify-center text-[var(--secondary-accent)] border border-[var(--glass-border)] group-hover:border-[var(--secondary-accent)] transition-all">
+              <div className="w-9 h-9 rounded-xl bg-[var(--app-bg)] flex items-center justify-center text-[var(--secondary-accent)] transition-all">
                 {user ? <span className="text-xs font-black">{userDisplayName.charAt(0).toUpperCase()}</span> : <User className="w-5 h-5" />}
               </div>
             )}

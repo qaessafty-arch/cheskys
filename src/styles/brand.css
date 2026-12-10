@@ -323,13 +323,13 @@ html[data-brand='obsidian-blue'][data-ui-style='apple'] #chess-board-container {
 html[data-brand='obsidian-blue'] #chess-board-container .board-coord {
   font-family: var(--ds-font-display);
   font-weight: 600;
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.04em;
   opacity: 0.85;
 }
 @media (max-width: 479px) {
   html[data-brand='obsidian-blue'] #chess-board-container .board-coord {
-    font-size: 8px;
+    font-size: 11px;
     top: 2px !important;
     left: 3px !important;
   }

@@ -64,7 +64,7 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
               <button type="button" onClick={onChooseUsername} className="underline underline-offset-2 cursor-pointer" style={{ color: 'var(--ds-accent, #38bdf8)' }}>
                 Choose your @username
               </button>
-            ) : <span>Guest</span>}
+            ) : <span>Guest account</span>}
           {(flag || country) && (
             <span className="inline-flex items-center gap-1">
               <span aria-hidden>·</span>

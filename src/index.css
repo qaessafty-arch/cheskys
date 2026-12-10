@@ -22,7 +22,8 @@
 @custom-variant short-land (@media (orientation: landscape) and (max-height: 500px) and (max-width: 1023px));
 
 :root {
-  --app-bg: #0A0B1E;
+  /* Fallback only. The live value comes from the theme registry (Obsidian Night, #080D17). */
+  --app-bg: #080D17;
   --surface-base: #0D0E2B;
   --surface-raised: #1A1B3C;
   --panel-surface: rgba(17, 24, 39, 0.8);

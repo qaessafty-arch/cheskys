@@ -87,7 +87,8 @@ export const CoachStage: React.FC<CoachStageProps> = ({ coach, onChangeCoach, sp
     return () => observer.disconnect();
   }, []);
   // A modelled character gets a taller stage, so the upper body is not cramped
-  const stageHeight = coachModelFor(coach) ? 300 : 200;
+  const compactStage = stageWidth > 0 && stageWidth < 480;
+  const stageHeight = coachModelFor(coach) ? (compactStage ? 240 : 300) : 200;
 
   return (
     <div className="space-y-2">
