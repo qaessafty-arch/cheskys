@@ -237,3 +237,23 @@
   .home-tile__img { transition: none; }
   .home-tile:hover .home-tile__img { transform: none; }
 }
+
+/* ---- Light themes ----
+   The theme engine colours every heading with the theme's text colour. In light themes
+   that is dark, so the panels follow the theme too (light surface, theme text and border).
+   The hero and the tiles sit on photographs and keep their dark tokens in every theme. */
+html[data-color-mode='light'] .home-dash,
+html[data-ui-style='brutalist'] .home-dash {
+  --hd-surface: var(--ds-elevated, #ffffff);
+  --hd-text: var(--ds-text, #0b1220);
+  --hd-text-2: var(--ds-text-2, #4a5568);
+  --hd-border: var(--ds-border, #d5dbe3);
+}
+.home-dash .home-hero,
+.home-dash .home-tile {
+  --hd-text: #f2f5fa;
+  --hd-text-2: #9baac0;
+  --hd-border: #1b2d43;
+  color: var(--hd-text);
+}
+html .home-dash :is(h1, h2, h3) { color: var(--hd-text); }
