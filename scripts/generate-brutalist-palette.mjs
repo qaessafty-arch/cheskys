@@ -62,6 +62,10 @@ function mapBorder(c) {
   return hsl(c.h, 0.85, 0.36);
 }
 
+// No purple in Cheskys: violet, purple and indigo hues become the brand blue
+const BLUE_HUE = 214;
+const noPurple = fn => c => (!c.brand && !c.neutral && c.h >= 245 && c.h < 315 ? fn({ ...c, h: BLUE_HUE }) : fn(c));
+
 const tokens = collectTokens();
 const SCOPE = "[data-ui-style='brutalist']";
 // Boards keep their own colours; data-nb-keep opts any element out
@@ -70,7 +74,7 @@ const NOT_KEPT = ':not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] 
 const { css, ruleCount, skipped } = buildPaletteCss({
   tokens,
   parseColor,
-  map: { text: mapText, background: mapBackground, border: mapBorder },
+  map: { text: noPurple(mapText), background: noPurple(mapBackground), border: noPurple(mapBorder) },
   scope: SCOPE,
   notKept: NOT_KEPT,
 });
