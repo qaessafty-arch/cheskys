@@ -230,6 +230,31 @@ suites.match = async browser => {
   await ctx.close();
 };
 
+// Back and Forward: a dialog opened on one screen does not survive Back, the next
+// screen is usable straight away, and the same action gives the same result however
+// the screen was reached (tab, tile, Back, Forward).
+suites.navigation = async browser => {
+  const { ctx, page, errors } = await newPage(browser);
+  await page.addInitScript(() => sessionStorage.setItem('chess_username_later', '1'));
+  const dialogs = () => page.locator('.fixed.inset-0.z-50').count();
+  await go(page, '/');
+  await page.locator('[data-testid=home-tile-ai]').click();
+  await settle(page, 1200);
+  check('vs AI opens the New Game dialog on /ai', /\/ai$/.test(path(page)) && await dialogs() > 0, path(page));
+  await page.goBack(); await settle(page, 1200);
+  check('Back returns to Home', path(page) === '/', path(page));
+  check('Back closes the dialog left from /ai', await dialogs() === 0);
+  await page.locator('[data-testid=home-tile-online]').click({ timeout: 4000 }).catch(() => {});
+  await settle(page, 1200);
+  check('Play Online works after Back', path(page) === '/play', path(page));
+  await page.goBack(); await settle(page, 1200);
+  check('Back from /play returns to Home', path(page) === '/', path(page));
+  await page.goForward(); await settle(page, 1200);
+  check('Forward returns to /play', path(page) === '/play', path(page));
+  check('no page errors', errors.length === 0, errors.join(' | '));
+  await ctx.close();
+};
+
 // Layouts: no sideways scrolling and the tab bar never covers the last section.
 suites.layout = async browser => {
   for (const [w, h] of [[360, 740], [390, 844], [430, 932], [768, 1024], [1440, 900]]) {
