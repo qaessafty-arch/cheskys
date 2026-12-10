@@ -681,7 +681,7 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
               )}
             </div>
             <div className="text-[10px] text-[#DFD0B0]/60">
-              {t('header.rating', 'Rating')}: <strong className="text-white font-mono">{profile?.elo || 800} Elo</strong> • {t('lobby.respect', 'Respect')}: <strong className="text-[#F5C453] font-mono">{profile?.respectPoints ?? 100} {t('lobby.pts', 'pts')}</strong>
+              {t('header.rating', 'Rating')}: <strong className="text-white font-mono">{profile?.elo || 800} Elo</strong> • <span title={t('lobby.respectHint', 'Earned by fair play. See Respect Points below.')}>{t('lobby.respect', 'Respect')}</span>: <strong className="text-[#F5C453] font-mono">{profile?.respectPoints ?? 100} {t('lobby.pts', 'pts')}</strong>
             </div>
           </div>
         </div>

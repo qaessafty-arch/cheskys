@@ -14,7 +14,7 @@ interface NavItem {
 }
 
 const ITEMS: NavItem[] = [
-  { id: 'home', labelKey: 'nav.home', fallback: 'Home', icon: Home },
+  { id: 'home', labelKey: 'nav.home', fallback: 'Board', icon: Home },
   { id: 'play', labelKey: 'nav.play', fallback: 'Play', icon: Swords },
   { id: 'puzzles', labelKey: 'sidebar.puzzles', fallback: 'Puzzles', icon: Puzzle },
   { id: 'analysis', labelKey: 'sidebar.analysis', fallback: 'Analysis', icon: LineChart },

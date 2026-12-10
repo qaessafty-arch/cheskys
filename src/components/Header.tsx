@@ -276,11 +276,11 @@ export const Header: React.FC<HeaderProps> = ({
                 referrerPolicy="no-referrer"
               />
             ) : (
-              <div className="w-9 h-9 rounded-xl bg-[var(--app-bg)] flex items-center justify-center text-[var(--secondary-accent)] border border-[var(--glass-border)] group-hover:border-[var(--secondary-accent)] transition-all">
+              <div className="w-9 h-9 rounded-xl bg-[var(--app-bg)] flex items-center justify-center text-[var(--secondary-accent)] transition-all">
                 {user ? <span className="text-xs font-black">{userDisplayName.charAt(0).toUpperCase()}</span> : <User className="w-5 h-5" />}
               </div>
             )}
-            {user && <span className="absolute -bottom-1 -right-1 w-3.5 h-3.5 bg-[#10B981] rounded-full border-2 border-[var(--app-bg)] shadow-sm" />}
+            {user && <span className="absolute -bottom-1 -right-1 w-3.5 h-3.5 bg-[var(--color-success)] rounded-full border-2 border-[var(--app-bg)] shadow-sm" />}
           </div>
 
           <div className="hidden xl:flex flex-col items-start leading-tight">
