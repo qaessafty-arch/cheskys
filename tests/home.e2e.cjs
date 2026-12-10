@@ -38,9 +38,10 @@ const path = page => { const u = new URL(page.url()); return u.pathname + u.sear
 const has = (page, sel) => page.locator(sel).count().then(n => n > 0);
 const boardShown = page => has(page, '[aria-label="Game board"]');
 const go = async (page, p) => { await page.goto(APP + p, { waitUntil: 'load' }); await settle(page); };
+// Phones use the bottom tab bar; wide screens use the left rail (labels may be visually hidden there).
 const clickTab = (page, label) => page.evaluate(l => {
-  const bar = document.querySelector('.app-tab-bar') && getComputedStyle(document.querySelector('.app-tab-bar')).display !== 'none' ? '.app-tab-bar' : '.app-nav-bar';
-  const b = [...document.querySelectorAll(bar + ' button')].find(x => x.innerText.trim() === l); b?.click(); return !!b;
+  const bar = document.querySelector('.app-tab-bar') && getComputedStyle(document.querySelector('.app-tab-bar')).display !== 'none' ? '.app-tab-bar' : '.app-rail nav';
+  const b = [...document.querySelectorAll(bar + ' button')].find(x => x.textContent.trim() === l); b?.click(); return !!b;
 }, label);
 // Closes the new-game dialog with its close button (the first button beside its title).
 async function closeNewGame(page) {
@@ -204,6 +205,7 @@ suites.auth = async browser => {
 suites.match = async browser => {
   const { ctx, page, errors } = await newPage(browser, { viewport: { width: 1440, height: 900 } });
   const gid = 'home-e2e-m-' + Date.now().toString(36);
+  await page.addInitScript(() => sessionStorage.setItem('chess_username_later', '1'));
   await go(page, '/');
   const uid = await signIn(page, gid, 'Match Player', `${gid}@example.com`);
   const fen = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1';
@@ -218,12 +220,29 @@ suites.match = async browser => {
   check('own active match reopens', path(page) === `/match?id=${mine}`, path(page));
   await page.reload({ waitUntil: 'load' }); await settle(page, 5000);
   check('own match survives refresh', path(page) === `/match?id=${mine}`, path(page));
+  // Leaving a game under way asks first; staying is the default.
+  await page.locator('[data-testid=rail-home]').click(); await settle(page, 800);
+  check('leaving a live game asks first', await has(page, '[data-testid=leave-game-dialog]'));
+  check('the question keeps the game open', path(page) === `/match?id=${mine}`, path(page));
+  check('Stay has the focus', await page.evaluate(() => document.activeElement?.getAttribute('data-testid') === 'leave-game-stay'));
+  await page.keyboard.press('Escape'); await settle(page, 500);
+  check('Escape stays in the game', !(await has(page, '[data-testid=leave-game-dialog]')) && path(page) === `/match?id=${mine}`, path(page));
+  await page.locator('[data-testid=rail-profile]').click(); await settle(page, 600);
+  await page.locator('[data-testid=leave-game-stay]').click(); await settle(page, 500);
+  check('Stay keeps the game', path(page) === `/match?id=${mine}`, path(page));
+  await page.locator('[data-testid=rail-home]').click(); await settle(page, 600);
+  await page.locator('[data-testid=leave-game-leave]').click(); await settle(page, 1500);
+  check('Leave goes where the player asked', path(page) === '/', path(page));
+  await page.goBack(); await settle(page, 5000);
+  check('Back returns to the game', path(page) === `/match?id=${mine}`, path(page));
   await go(page, `/match?id=${theirs}`); await settle(page, 5000);
   check('someone else\'s match -> lobby', path(page) === '/play', path(page));
   await go(page, `/match?id=${over}`); await settle(page, 5000);
   check('a finished match -> lobby', path(page) === '/play', path(page));
   await go(page, `/match?id=${theirs}&watch=1`); await settle(page, 5000);
   check('watching someone else\'s match is allowed', path(page) === `/match?id=${theirs}&watch=1`, path(page));
+  await page.locator('[data-testid=rail-home]').click(); await settle(page, 1500);
+  check('leaving a game you only watch does not ask', !(await has(page, '[data-testid=leave-game-dialog]')) && path(page) === '/', path(page));
   await go(page, '/match?id=bad%20id!');
   check('a malformed id -> lobby', path(page) === '/play', path(page));
   check('no page errors', errors.length === 0, errors.join(' | '));
@@ -251,6 +270,55 @@ suites.navigation = async browser => {
   check('Back from /play returns to Home', path(page) === '/', path(page));
   await page.goForward(); await settle(page, 1200);
   check('Forward returns to /play', path(page) === '/play', path(page));
+  check('no page errors', errors.length === 0, errors.join(' | '));
+  await ctx.close();
+};
+
+// Wide screens: a persistent left rail with every section, the open section's screens,
+// Settings, Themes and the full menu; icons only on game screens and below 1280 pixels.
+suites.rail = async browser => {
+  const { ctx, page, errors } = await newPage(browser, { viewport: { width: 1440, height: 900 } });
+  await page.addInitScript(() => sessionStorage.setItem('chess_username_later', '1'));
+  await go(page, '/');
+  const ids = await page.$$eval('.app-rail nav > button', bs => bs.map(b => b.getAttribute('data-testid')));
+  check('rail: all nine sections in order', JSON.stringify(ids) === JSON.stringify(['rail-home', 'rail-play', 'rail-puzzles', 'rail-analysis', 'rail-learn', 'rail-watch', 'rail-tournaments', 'rail-friends', 'rail-profile']), JSON.stringify(ids));
+  const labels = await page.$$eval('.app-rail nav > button', bs => bs.map(b => b.innerText.trim()));
+  check('rail: labels shown at 1440', labels.every(l => l.length > 0), JSON.stringify(labels));
+  check('rail: Home is current', await page.getAttribute('[data-testid=rail-home]', 'aria-current') === 'page');
+  const geo = await page.evaluate(() => ({ rail: document.querySelector('.app-rail').getBoundingClientRect().right, main: document.querySelector('main').getBoundingClientRect().left }));
+  check('rail: does not cover the page', geo.main >= geo.rail - 1, JSON.stringify(geo));
+  check('rail: header has no second menu', !(await has(page, 'header .app-nav-bar')));
+  await page.locator('[data-testid=rail-play]').click(); await settle(page, 1200);
+  check('rail: Play opens /play', path(page) === '/play', path(page));
+  check('rail: Play shows its screens', await has(page, '[data-testid=rail-sub-ai]') && await has(page, '[data-testid=rail-sub-private_room]') && await has(page, '[data-testid=rail-sub-pass_and_play]'));
+  await page.locator('[data-testid=rail-sub-private_room]').click(); await settle(page, 1200);
+  check('rail: Private Room opens /room', path(page) === '/room', path(page));
+  check('rail: Play stays current inside it', await page.getAttribute('[data-testid=rail-play]', 'aria-current') === 'page');
+  await page.locator('[data-testid=rail-puzzles]').click(); await settle(page, 1200);
+  check('rail: Puzzles shows Daily and Tactics', await has(page, '[data-testid=rail-sub-daily_puzzle]') && await has(page, '[data-testid=rail-sub-puzzle_practice]'));
+  await page.locator('[data-testid=rail-friends]').click(); await settle(page, 1000);
+  check('rail: Friends opens its dialog on the same screen', /\/puzzles?/.test(path(page)) && await page.locator('text=/friends/i').count() > 0, path(page));
+  await page.keyboard.press('Escape'); await settle(page, 600);
+  await page.locator('[data-testid=rail-analysis]').click(); await settle(page, 1500);
+  check('rail: icons only on a board screen', await page.getAttribute('[data-testid=app-rail]', 'data-compact') === 'true');
+  await page.locator('[data-testid=rail-more]').click(); await settle(page, 800);
+  check('rail: More opens the full menu', await page.locator('text=Leaderboard').count() > 0 && await page.locator('text=About Cheskys').count() > 0);
+  await page.keyboard.press('Escape'); await settle(page, 600);
+  await page.locator('[data-testid=rail-settings]').click(); await settle(page, 1000);
+  check('rail: Settings opens', await page.locator('text=/Settings/').count() > 0);
+  await page.keyboard.press('Escape'); await settle(page, 600);
+  await go(page, '/');
+  check('rail: wide again off the board', await page.getAttribute('[data-testid=app-rail]', 'data-compact') === 'false');
+  await page.locator('[data-testid=rail-toggle]').click(); await settle(page, 600);
+  await page.reload({ waitUntil: 'load' }); await settle(page);
+  check('rail: icons-only choice survives refresh', await page.getAttribute('[data-testid=app-rail]', 'data-compact') === 'true');
+  await page.locator('[data-testid=rail-toggle]').click(); await settle(page, 600);
+  check('rail: and can be undone', await page.getAttribute('[data-testid=app-rail]', 'data-compact') === 'false');
+  await page.setViewportSize({ width: 1100, height: 800 }); await settle(page, 600);
+  const narrow = await page.evaluate(() => ({ w: document.querySelector('.app-rail').getBoundingClientRect().width, main: document.querySelector('main').getBoundingClientRect().left }));
+  check('rail: icons only at 1100', narrow.w <= 70 && narrow.main >= narrow.w - 1, JSON.stringify(narrow));
+  await page.setViewportSize({ width: 390, height: 844 }); await settle(page, 600);
+  check('phone: rail hidden, tab bar shown', await page.evaluate(() => getComputedStyle(document.querySelector('.app-rail')).display === 'none' && getComputedStyle(document.querySelector('.app-tab-bar')).display !== 'none'));
   check('no page errors', errors.length === 0, errors.join(' | '));
   await ctx.close();
 };
