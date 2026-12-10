@@ -48,10 +48,11 @@ import { GlassButton } from './components/GlassButton';
 import { InGameChatPanel } from './components/InGameChatPanel';
 import { PromotionModal } from './components/PromotionModal';
 import { Watermark } from './components/Watermark';
-import { AppNavBar, AppTabBar, NavId, navIdForMode } from './components/AppNav';
+import { AppRail, AppTabBar, NavId, navIdForMode, RAIL_COMPACT_MODES, readRailPreference, writeRailPreference } from './components/AppNav';
 import { usePlatform } from './system/PlatformProvider';
 import { isModeDisabled, type PanelId } from './admin/platformConfig';
 import { ViewFallback } from './components/ViewFallback';
+import { LeaveGameDialog } from './components/LeaveGameDialog';
 import { appBase } from './system/routes';
 import { screenFromLocation, pathForScreen, sameScreen, type ScreenLocation } from './system/screenRoutes';
 import { loadSavedLocalGame, storeLocalGame, clearLocalGame, replayMoves, isMatchParticipant, type SavedLocalGame } from './system/gameResume';
@@ -124,7 +125,9 @@ const ResumeGamePrompt = lazy(() => import('./components/home/ResumeGamePrompt')
 const UserProfilePage = lazyPreload(() => import('./components/UserProfilePage').then(m => ({ default: m.UserProfilePage })));
 
 export default function App() {
-  const { user, profile: authProfile, updateRespectMetrics, isGuest: isGuestSession, needsUsername, loading: authLoading } = useAuth();
+  const { user, profile: authProfile, updateRespectMetrics, isGuest: isGuestSession, needsUsername, loading: authLoading, isDeveloper, isAdmin } = useAuth();
+  // The game database screen is for the team, as in Settings; its data stays guarded by the rules either way.
+  const canUseDatabase = isDeveloper || isAdmin;
   // Players without a username are asked once per visit (the login page asks on its own).
   const [usernamePromptDismissed, setUsernamePromptDismissed] = useState(() => sessionStorage.getItem('chess_username_later') === '1');
   const dismissUsernamePrompt = () => { sessionStorage.setItem('chess_username_later', '1'); setUsernamePromptDismissed(true); };
@@ -378,6 +381,11 @@ export default function App() {
   const [blackTime, setBlackTime] = useState<number>(timeControl.initialSeconds);
   const [isClockRunning, setIsClockRunning] = useState<boolean>(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  // Desktop rail: the person's own choice wins; otherwise game screens show it icons-only.
+  const [railPref, setRailPref] = useState<boolean | null>(() => readRailPreference());
+  // Whether the player is in an online game that is under way, and a move away waiting on their answer.
+  const [isPlayingLiveMatch, setIsPlayingLiveMatch] = useState(false);
+  const [pendingLeave, setPendingLeave] = useState<null | (() => void)>(null);
   const [isNewGameModalOpen, setIsNewGameModalOpen] = useState(false);
   // An unfinished game from before a refresh, offered on the game screen until answered.
   const [resumeOffer, setResumeOffer] = useState<SavedLocalGame | null>(() => loadSavedLocalGame());
@@ -1005,6 +1013,18 @@ export default function App() {
     ? { wins: authProfile.wins || 0, losses: authProfile.losses || 0, draws: authProfile.draws || 0 }
     : {};
 
+  // Leaving a game that is under way asks first; everything else goes straight through.
+  const guardLeave = (go: () => void) => {
+    if (activeMode === 'online_match' && activeOnlineMatchId && isPlayingLiveMatch) setPendingLeave(() => go);
+    else go();
+  };
+  const goToMode = (mode: GameMode) => guardLeave(() => {
+    closeTransientUi();
+    if (activeMode === 'online_match') setActiveOnlineMatchId(null);
+    setActiveMode(mode);
+  });
+  const railCompact = railPref ?? RAIL_COMPACT_MODES.includes(activeMode);
+
   // Each clock belongs to a colour; in a bot game the side that is not the player's is the bot.
   const handleNavSelect = (id: NavId) => {
     if (id === 'friends') {
@@ -1021,9 +1041,7 @@ export default function App() {
       tournaments: 'tournament',
       profile: 'profile_page',
     };
-    closeTransientUi();
-    if (activeMode === 'online_match') setActiveOnlineMatchId(null);
-    setActiveMode(modes[id]);
+    goToMode(modes[id]);
   };
   const activeNavId = navIdForMode(activeMode, isSpectatingOnlineMatch);
   // Parts of the app the team switched off (Command Center → Global Controls).
@@ -1311,30 +1329,42 @@ export default function App() {
         isOpen={isSidebarOpen}
         onClose={() => setIsSidebarOpen(false)}
         activeMode={activeMode}
-        onSelectMode={mode => {
+        onSelectMode={mode => guardLeave(() => {
           if (activeMode === 'online_match') setActiveOnlineMatchId(null);
           setActiveMode(mode);
-        }}
+        })}
         onOpenFriends={() => setIsFriendsModalOpen(true)}
         onOpenWorldwideMatch={() => setIsWorldwideMatchModalOpen(true)}
-        onOpenLeaderboard={() => setActiveMode('leaderboard')}
+        onOpenLeaderboard={() => goToMode('leaderboard')}
         onOpenThemes={() => { setSettingsTab('themes'); setIsSettingsModalOpen(true); }}
         onOpenSettings={() => { setSettingsTab('gameplay'); setIsSettingsModalOpen(true); }}
         onOpenAbout={() => setIsAboutUsModalOpen(true)}
         onOpenPro={() => setIsProModalOpen(true)}
-        onOpenProfile={() => setActiveMode('profile_page')}
+        onOpenProfile={() => goToMode('profile_page')}
         currentThemeName={settings.pieceTheme}
       />
 
       <AmbientBackground />
-      <Header onToggleSidebar={() => setIsSidebarOpen(prev => !prev)} isSidebarOpen={isSidebarOpen} onOpenProfile={() => setActiveMode('profile_page')} onOpenLogin={() => setActiveMode('login')} onOpenPro={() => setIsProModalOpen(true)} respectProfile={respectProfile}
+      <Header onToggleSidebar={() => setIsSidebarOpen(prev => !prev)} isSidebarOpen={isSidebarOpen} onOpenProfile={() => goToMode('profile_page')} onOpenLogin={() => goToMode('login')} onOpenPro={() => setIsProModalOpen(true)} respectProfile={respectProfile}
         evaluation={activeMode === 'ai' || activeMode === 'pass_and_play' ? evalScore : null}
         mateIn={activeMode === 'ai' || activeMode === 'pass_and_play' ? evalMate : null}
         resultLabel={(activeMode === 'ai' || activeMode === 'pass_and_play') && gameResult ? (gameResult.winner === 'w' ? '1-0' : gameResult.winner === 'b' ? '0-1' : '½-½') : null}
-        nav={<AppNavBar active={activeNavId} onSelect={handleNavSelect} hidden={hiddenNav} />} />
+        />
+      <AppRail
+        active={activeNavId}
+        onSelect={handleNavSelect}
+        hidden={hiddenNav}
+        mode={activeMode}
+        onSelectMode={goToMode}
+        compact={railCompact}
+        onToggleCompact={() => { const next = !railCompact; setRailPref(next); writeRailPreference(next); }}
+        onOpenSettings={() => { setSettingsTab('gameplay'); setIsSettingsModalOpen(true); }}
+        onOpenThemes={() => { setSettingsTab('themes'); setIsSettingsModalOpen(true); }}
+        onOpenMore={() => setIsSidebarOpen(true)}
+      />
 
       {SCENERY_MODES.has(activeMode) && <Scenery />}
-      <main className="flex-1 flex flex-col justify-start overflow-y-auto w-full z-10 min-h-0 pb-[calc(56px+env(safe-area-inset-bottom))] lg:pb-0 short-land:pb-0">
+      <main data-rail={railCompact ? 'compact' : 'wide'} className={`flex-1 flex flex-col justify-start overflow-y-auto w-full lg:w-auto z-10 min-h-0 pb-[calc(56px+env(safe-area-inset-bottom))] lg:pb-0 short-land:pb-0 lg:ms-[68px] short-land:ms-0 ${railCompact ? '' : 'xl:ms-[232px]'} transition-[margin] duration-200`}>
         <Suspense fallback={<ViewFallback variant={skeletonFor(activeMode)} />}>
         <AnimatePresence mode="wait" initial={false}>
           {modeOff ? (
@@ -1375,6 +1405,7 @@ export default function App() {
                 matchId={activeOnlineMatchId}
                 settings={settings}
                 isSpectatorMode={isSpectatingOnlineMatch}
+                onLiveChange={setIsPlayingLiveMatch}
                 onClose={() => {
                   setActiveOnlineMatchId(null);
                   setIsSpectatingOnlineMatch(false);
@@ -1414,7 +1445,19 @@ export default function App() {
             </motion.div>
           ) : activeMode === 'database' ? (
             <motion.div key="database-view" className="w-full h-full">
-              <DatabaseView onClose={() => setActiveMode('home')} />
+              {canUseDatabase ? (
+                <DatabaseView onClose={() => setActiveMode('home')} />
+              ) : authLoading ? (
+                <ViewFallback variant={skeletonFor(activeMode)} />
+              ) : (
+                <div className="w-full h-full flex items-center justify-center p-6" data-testid="database-restricted">
+                  <div role="status" className="max-w-md text-center p-6 rounded-2xl border border-[var(--ds-border,rgba(255,255,255,0.1))] bg-[var(--ds-elevated,rgba(255,255,255,0.03))]">
+                    <h2 className="text-lg font-semibold mb-2">The game database is for the Cheskys team</h2>
+                    <p className="text-sm text-[var(--ds-text-2,rgba(255,255,255,0.7))] mb-4">Sign in with a team account to open it. Your own games are in your profile.</p>
+                    <button type="button" className="px-4 py-2 rounded-xl bg-[var(--ds-accent,#0a84ff)] text-white text-sm font-semibold" onClick={() => setActiveMode('home')}>Go to Home</button>
+                  </div>
+                </div>
+              )}
             </motion.div>
           ) : activeMode === 'leaderboard' ? (
             <motion.div key="leaderboard-view" className="w-full h-full">
@@ -1554,6 +1597,12 @@ export default function App() {
       </main>
 
       <AppTabBar active={activeNavId} onSelect={handleNavSelect} hidden={hiddenNav} />
+      {pendingLeave && (
+        <LeaveGameDialog
+          onStay={() => setPendingLeave(null)}
+          onLeave={() => { const go = pendingLeave; setPendingLeave(null); go(); }}
+        />
+      )}
 
       <AboutUsModal isOpen={isAboutUsModalOpen} onClose={() => setIsAboutUsModalOpen(false)} />
       {isProModalOpen && <ProModal isOpen={isProModalOpen} onClose={() => setIsProModalOpen(false)} onSignIn={() => setActiveMode('login')} />}

@@ -84,6 +84,8 @@ interface OnlineMatchViewProps {
   onClose: () => void;
   onOpenChatWithOpponent?: (opponentUid: string) => void;
   isSpectatorMode?: boolean;
+  /** Told whether the player is in a game that is under way, so the app can ask before leaving it. */
+  onLiveChange?: (live: boolean) => void;
 }
 
 
@@ -125,7 +127,8 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
   settings,
   onClose,
   onOpenChatWithOpponent,
-  isSpectatorMode = false
+  isSpectatorMode = false,
+  onLiveChange,
 }) => {
   const { t } = useTranslation();
   const { profile, user, updateRespectMetrics } = useAuth();
@@ -282,6 +285,15 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
   );
 
   const isSpectator = Boolean(isSpectatorMode || (!isParticipant && !isSoloTest));
+
+  // A game the player is in and that has started: leaving it mid-game deserves a question.
+  const playingLive = Boolean(
+    !isSpectator && session && (session.status === 'in_progress' || session.status === 'active' || session.status === 'ready')
+  );
+  const onLiveChangeRef = useRef(onLiveChange);
+  onLiveChangeRef.current = onLiveChange;
+  useEffect(() => { onLiveChangeRef.current?.(playingLive); }, [playingLive]);
+  useEffect(() => () => onLiveChangeRef.current?.(false), []);
 
   // Execute or Spare after a checkmate: what each choice is worth, and the time left to choose.
   const fatePreview = useMemo(() => {

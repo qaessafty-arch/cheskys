@@ -1,7 +1,7 @@
 import React from 'react';
 import { motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
-import { Home, Swords, Puzzle, LineChart, GraduationCap, Trophy, Users, User, Eye } from 'lucide-react';
+import { Home, Swords, Puzzle, LineChart, GraduationCap, Trophy, Users, User, Eye, Settings, Palette, Menu, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { GameMode } from '../types/chess';
 
 export type NavId = 'home' | 'play' | 'puzzles' | 'analysis' | 'learn' | 'watch' | 'tournaments' | 'friends' | 'profile';
@@ -130,5 +130,144 @@ export const AppTabBar: React.FC<AppNavProps> = ({ active, onSelect, hidden = []
         })}
       </div>
     </nav>
+  );
+};
+
+/** Screens inside each section, shown under it in the rail while that section is open. */
+const SUB_ITEMS: Partial<Record<NavId, { mode: GameMode; labelKey: string; fallback: string }[]>> = {
+  play: [
+    { mode: 'multiplayer', labelKey: 'sidebar.celestialRealm', fallback: 'Play Online' },
+    { mode: 'ai', labelKey: 'sidebar.playAI', fallback: 'Play AI' },
+    { mode: 'pass_and_play', labelKey: 'nav.passAndPlay', fallback: 'Pass and play' },
+    { mode: 'private_room', labelKey: 'sidebar.astralSanctum', fallback: 'Private Room' },
+  ],
+  puzzles: [
+    { mode: 'puzzle', labelKey: 'sidebar.puzzles', fallback: 'Puzzles' },
+    { mode: 'daily_puzzle', labelKey: 'nav.dailyPuzzle', fallback: 'Daily puzzle' },
+    { mode: 'puzzle_practice', labelKey: 'sidebar.tacticsTrainer', fallback: 'Tactics Trainer' },
+  ],
+};
+
+/** Screens where the board needs the room: the rail shows icons only there. */
+export const RAIL_COMPACT_MODES: GameMode[] = ['ai', 'pass_and_play', 'online_match', 'analysis'];
+
+const RAIL_KEY = 'cheskys_rail_collapsed';
+/** The person's own choice for the rail; null while they have not chosen. */
+export function readRailPreference(): boolean | null {
+  try {
+    const v = localStorage.getItem(RAIL_KEY);
+    return v === '1' ? true : v === '0' ? false : null;
+  } catch {
+    return null;
+  }
+}
+export function writeRailPreference(collapsed: boolean) {
+  try { localStorage.setItem(RAIL_KEY, collapsed ? '1' : '0'); } catch { /* storage off: the choice lasts this visit */ }
+}
+
+interface AppRailProps extends AppNavProps {
+  /** Icons only (labels stay for screen readers and as tooltips). */
+  compact: boolean;
+  onToggleCompact: () => void;
+  mode: GameMode;
+  onSelectMode: (mode: GameMode) => void;
+  onOpenSettings: () => void;
+  onOpenThemes: () => void;
+  /** Opens the full side menu, which keeps every other destination. */
+  onOpenMore: () => void;
+}
+
+/**
+ * The left navigation rail on wide screens. It holds every main section, the screens of the
+ * section that is open, and Settings, Themes and the full menu. Between 1024 and 1280 pixels,
+ * and on game screens, it shows icons only so the board keeps its room.
+ */
+export const AppRail: React.FC<AppRailProps> = ({
+  active, onSelect, hidden = [], compact, onToggleCompact, mode, onSelectMode, onOpenSettings, onOpenThemes, onOpenMore,
+}) => {
+  const { t } = useTranslation();
+  // Labels show only when the rail is wide: from 1280 pixels and when not compact.
+  const label = compact ? 'sr-only' : 'sr-only xl:not-sr-only xl:truncate';
+  const row = `group relative flex items-center gap-3 h-10 rounded-[var(--ds-radius-sm,10px)] text-[13px] font-medium transition-colors duration-150 w-full px-0 justify-center ${compact ? '' : 'xl:px-3 xl:justify-start'}`;
+  const idle = 'text-[var(--ds-text-2,rgba(255,255,255,0.65))] hover:text-[var(--ds-text,#fff)] hover:bg-[var(--ds-fill,rgba(255,255,255,0.06))]';
+  const on = 'text-[var(--ds-text,#fff)] bg-[var(--ds-elevated,rgba(255,255,255,0.12))]';
+  const sub = SUB_ITEMS[active ?? 'home'];
+  const tip = (text: string) => (compact ? text : undefined);
+  return (
+    <aside
+      data-testid="app-rail"
+      data-compact={compact ? 'true' : 'false'}
+      data-ds-material
+      className={`app-rail hidden lg:flex short-land:hidden flex-col fixed left-0 top-14 bottom-0 z-20 w-[68px] ${compact ? '' : 'xl:w-[232px]'} border-r border-[var(--ds-border,rgba(255,255,255,0.1))] bg-[var(--glass-panel)] backdrop-blur-xl transition-[width] duration-200 rtl:left-auto rtl:right-0 rtl:border-r-0 rtl:border-l`}
+    >
+      <nav aria-label="Main" className="flex-1 min-h-0 overflow-y-auto no-scrollbar px-2.5 py-3 flex flex-col gap-0.5">
+        {ITEMS.filter(item => !hidden.includes(item.id)).map(item => {
+          const isActive = active === item.id;
+          const Icon = item.icon;
+          const text = t(item.labelKey, item.fallback);
+          return (
+            <React.Fragment key={item.id}>
+              <button
+                type="button"
+                data-testid={`rail-${item.id}`}
+                onClick={() => onSelect(item.id)}
+                aria-current={isActive ? 'page' : undefined}
+                title={tip(text)}
+                className={`${row} ${isActive ? on : idle}`}
+              >
+                {isActive && <span aria-hidden className="absolute left-0 rtl:left-auto rtl:right-0 top-2 bottom-2 w-[3px] rounded-full bg-[var(--ds-accent,var(--secondary-accent))]" />}
+                <Icon className="w-5 h-5 shrink-0" strokeWidth={isActive ? 2.2 : 1.8} />
+                <span className={label}>{text}</span>
+              </button>
+              {isActive && sub && !compact && (
+                <ul className="hidden xl:flex flex-col gap-0.5 mb-1 ml-8 rtl:ml-0 rtl:mr-8" aria-label={text}>
+                  {sub.map(s => {
+                    const here = mode === s.mode;
+                    return (
+                      <li key={s.mode}>
+                        <button
+                          type="button"
+                          data-testid={`rail-sub-${s.mode}`}
+                          onClick={() => onSelectMode(s.mode)}
+                          aria-current={here ? 'page' : undefined}
+                          className={`w-full text-left rtl:text-right h-8 px-3 rounded-[var(--ds-radius-sm,8px)] text-[12.5px] truncate transition-colors ${here ? 'text-[var(--ds-accent,var(--secondary-accent))] font-semibold' : 'text-[var(--ds-text-3,rgba(255,255,255,0.55))] hover:text-[var(--ds-text,#fff)]'}`}
+                        >
+                          {t(s.labelKey, s.fallback)}
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </React.Fragment>
+          );
+        })}
+      </nav>
+      <div className="px-2.5 py-3 flex flex-col gap-0.5 border-t border-[var(--ds-border,rgba(255,255,255,0.1))]">
+        <button type="button" data-testid="rail-settings" onClick={onOpenSettings} title={tip(t('sidebar.settings', 'Settings'))} className={`${row} ${idle}`}>
+          <Settings className="w-5 h-5 shrink-0" strokeWidth={1.8} />
+          <span className={label}>{t('sidebar.settings', 'Settings')}</span>
+        </button>
+        <button type="button" data-testid="rail-themes" onClick={onOpenThemes} title={tip(t('sidebar.astralCores', 'Themes'))} className={`${row} ${idle}`}>
+          <Palette className="w-5 h-5 shrink-0" strokeWidth={1.8} />
+          <span className={label}>{t('sidebar.astralCores', 'Themes')}</span>
+        </button>
+        <button type="button" data-testid="rail-more" onClick={onOpenMore} title={tip(t('nav.more', 'More'))} aria-haspopup="dialog" className={`${row} ${idle}`}>
+          <Menu className="w-5 h-5 shrink-0" strokeWidth={1.8} />
+          <span className={label}>{t('nav.more', 'More')}</span>
+        </button>
+        <button
+          type="button"
+          data-testid="rail-toggle"
+          onClick={onToggleCompact}
+          aria-pressed={compact}
+          title={compact ? t('nav.expandRail', 'Show labels') : t('nav.collapseRail', 'Icons only')}
+          className={`${row.replace('group relative flex', 'group relative')} ${idle} hidden xl:flex`}
+        >
+          {compact ? <PanelLeftOpen className="w-5 h-5 shrink-0 rtl:-scale-x-100" strokeWidth={1.8} /> : <PanelLeftClose className="w-5 h-5 shrink-0 rtl:-scale-x-100" strokeWidth={1.8} />}
+          <span className={label}>{compact ? t('nav.expandRail', 'Show labels') : t('nav.collapseRail', 'Icons only')}</span>
+        </button>
+      </div>
+    </aside>
   );
 };
