@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { useDialogRef } from '../system/useDialogRef';
 import SideDot from './SideDot';
 import { PanelContainer } from './PanelContainer';
 import { Chess, Square } from 'chess.js';
@@ -56,6 +57,7 @@ export const DailyPuzzleView: React.FC<DailyPuzzleViewProps> = ({
   settings,
   onNavigateMode
 }) => {
+  const calendarDialogRef = useDialogRef(() => setIsCalendarOpen(false));
   const { user, profile, updateRespectMetrics } = useAuth();
 
   const todayKey = getTodayDateKey();
@@ -712,7 +714,7 @@ export const DailyPuzzleView: React.FC<DailyPuzzleViewProps> = ({
 
       {/* Daily Puzzle Archive Calendar Modal */}
       {isCalendarOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4 animate-in fade-in">
+        <div ref={calendarDialogRef} className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4 animate-in fade-in">
           <div className="relative glass-panel rounded-3xl p-5 sm:p-7 max-w-xl w-full border border-[#F5C453]/40 shadow-2xl max-h-[90vh] overflow-y-auto">
             <button
               onClick={() => setIsCalendarOpen(false)}

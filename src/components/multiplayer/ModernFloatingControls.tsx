@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useDialogRef } from '../../system/useDialogRef';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
   Flag, 
@@ -38,6 +39,8 @@ export const ModernFloatingControls: React.FC<ModernFloatingControlsProps> = ({
   onFlipBoard,
   disabled = false
 }) => {
+  const resignDialogRef = useDialogRef(() => setShowResignModal(false));
+  const shortcutsDialogRef = useDialogRef(() => setShowShortcuts(false));
   const [showResignModal, setShowResignModal] = useState(false);
   const [isHandshakeAnimated, setIsHandshakeAnimated] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
@@ -165,7 +168,7 @@ export const ModernFloatingControls: React.FC<ModernFloatingControlsProps> = ({
       {/* Resign Warning Modal */}
       <AnimatePresence>
         {showResignModal && (
-          <div className="fixed inset-0 z-[300] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div ref={resignDialogRef} className="fixed inset-0 z-[300] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
             <motion.div
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
@@ -208,7 +211,7 @@ export const ModernFloatingControls: React.FC<ModernFloatingControlsProps> = ({
       {/* Keyboard Shortcuts Dialog */}
       <AnimatePresence>
         {showShortcuts && (
-          <div className="fixed inset-0 z-[300] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4" onClick={() => setShowShortcuts(false)}>
+          <div ref={shortcutsDialogRef} className="fixed inset-0 z-[300] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4" onClick={() => setShowShortcuts(false)}>
             <motion.div
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}

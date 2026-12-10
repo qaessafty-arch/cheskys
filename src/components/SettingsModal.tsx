@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useDialogRef } from '../system/useDialogRef';
 import { motion } from 'motion/react';
 import { AppSettings, BoardThemeId, PieceThemeId, AuthoredPuzzle } from '../types/chess';
 import { ThemeCard } from './ThemeCard';
@@ -172,6 +173,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   onSelectPuzzleToSolve,
   onOpenAnalysisWithFen
 }) => {
+  const dialogRef = useDialogRef(onClose);
   const { isDeveloper, isOwner, isAdmin, devModeUnlocked } = useAuth();
   const { t } = useTranslation();
   const canUseDatabase = isDeveloper || isAdmin;
@@ -246,7 +248,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
   return (
     <>
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-md p-2 sm:p-4">
+      <div ref={dialogRef} className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-md p-2 sm:p-4">
         <motion.div
           initial={{ scale: 0.94, opacity: 0, y: 15 }}
           animate={{ scale: 1, opacity: 1, y: 0 }}

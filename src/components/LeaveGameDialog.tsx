@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useDialogRef } from '../system/useDialogRef';
 
 interface LeaveGameDialogProps {
   onStay: () => void;
@@ -13,36 +14,15 @@ interface LeaveGameDialogProps {
 export const LeaveGameDialog: React.FC<LeaveGameDialogProps> = ({ onStay, onLeave }) => {
   const { t } = useTranslation();
   const stayRef = useRef<HTMLButtonElement>(null);
-  const boxRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const before = document.activeElement as HTMLElement | null;
-    stayRef.current?.focus();
-    return () => { before?.focus?.(); };
-  }, []);
-
-  const onKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Escape') {
-      e.stopPropagation();
-      e.nativeEvent.stopImmediatePropagation();
-      onStay();
-      return;
-    }
-    if (e.key === 'Tab') {
-      const items = boxRef.current?.querySelectorAll<HTMLElement>('button');
-      if (!items || items.length === 0) return;
-      const first = items[0];
-      const last = items[items.length - 1];
-      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
-      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
-    }
-  };
+  // Escape, Tab and focus return come from the shared dialog behaviour; Stay takes the focus.
+  const dialogRef = useDialogRef(onStay);
+  useEffect(() => { stayRef.current?.focus(); }, []);
 
   return (
-    <div className="fixed inset-0 z-[90] flex items-center justify-center p-4" onKeyDown={onKeyDown}>
+    <div className="fixed inset-0 z-[90] flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onStay} aria-hidden />
       <div
-        ref={boxRef}
+        ref={dialogRef}
         role="alertdialog"
         aria-modal="true"
         aria-labelledby="leave-game-title"

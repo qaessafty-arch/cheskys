@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useDialogRef } from '../../system/useDialogRef';
 import { avatarSrc } from '../../utils/avatar';
 import { motion } from 'motion/react';
 import { Users, UserPlus, Sparkles, X } from 'lucide-react';
@@ -14,6 +15,7 @@ interface FriendInviteProps {
 }
 
 export const FriendInvite: React.FC<FriendInviteProps> = ({ onClose, onInvited }) => {
+  const dialogRef = useDialogRef(onClose);
   const { profile } = useAuth();
   const { currentRoom, inviteFriend, inviteFriendNotify } = useRoom();
   const [allFriends, setAllFriends] = useState<FriendUser[]>([]);
@@ -64,7 +66,7 @@ export const FriendInvite: React.FC<FriendInviteProps> = ({ onClose, onInvited }
   return (
     <motion.div
       initial={{ opacity: 0 }} animate={{ opacity: 1 }}
-      className="fixed inset-0 z-[60] flex items-center justify-center p-4"
+      ref={dialogRef} className="fixed inset-0 z-[60] flex items-center justify-center p-4"
       style={{ background: 'var(--room-bg-overlay)', backdropFilter: 'blur(8px)' }}
       onClick={onClose}
     >

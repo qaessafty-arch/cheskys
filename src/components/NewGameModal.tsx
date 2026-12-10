@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useDialogRef } from '../system/useDialogRef';
 import SideDot from './SideDot';
 import { motion, AnimatePresence } from 'motion/react';
 import { BotProfile, TimeControl, PieceColor, GameMode } from '../types/chess';
@@ -29,6 +30,7 @@ export const NewGameModal: React.FC<NewGameModalProps> = ({
   onOpenDailyPuzzle,
   initialMode = 'ai'
 }) => {
+  const dialogRef = useDialogRef(onClose);
   const [selectedMode, setSelectedMode] = useState<GameMode>(initialMode === 'online_match' ? 'ai' : initialMode);
   const [selectedBot, setSelectedBot] = useState<BotProfile>(BOT_PROFILES[2]); // Default Bishop 1400
   const [selectedColor, setSelectedColor] = useState<PieceColor | 'random'>('w');
@@ -52,7 +54,7 @@ export const NewGameModal: React.FC<NewGameModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-md p-4">
+    <div ref={dialogRef} className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-md p-4">
       <AnimatePresence>
         {isOpen && (
           <motion.div

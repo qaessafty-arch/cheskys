@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useDialogRef } from '../system/useDialogRef';
 import { PanelContainer } from './PanelContainer';
 import { 
   Database, 
@@ -38,6 +39,7 @@ interface DatabaseViewProps {
 }
 
 export const DatabaseView: React.FC<DatabaseViewProps> = ({ onClose }) => {
+  const editDialogRef = useDialogRef(() => setIsEditModalOpen(false));
   const [selectedCollection, setSelectedCollection] = useState<string>('users');
   const [healthInfo, setHealthInfo] = useState<DatabaseHealthInfo | null>(null);
   const [isPinging, setIsPinging] = useState(false);
@@ -464,7 +466,7 @@ export const DatabaseView: React.FC<DatabaseViewProps> = ({ onClose }) => {
 
       {/* EDIT / CREATE DOCUMENT MODAL */}
       {isEditModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-3 animate-in fade-in">
+        <div ref={editDialogRef} className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-3 animate-in fade-in">
           <div className="glass-panel w-full max-w-2xl rounded-3xl border border-[#F5C453]/40 shadow-2xl p-5 sm:p-6 space-y-4 max-h-[90vh] flex flex-col justify-between">
             <div>
               <div className="flex items-center justify-between border-b border-white/10 pb-3">

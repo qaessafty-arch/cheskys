@@ -53,6 +53,7 @@ import { usePlatform } from './system/PlatformProvider';
 import { isModeDisabled, type PanelId } from './admin/platformConfig';
 import { ViewFallback } from './components/ViewFallback';
 import { LeaveGameDialog } from './components/LeaveGameDialog';
+import { isDialogOpen } from './system/useDialogRef';
 import { appBase } from './system/routes';
 import { screenFromLocation, pathForScreen, sameScreen, type ScreenLocation } from './system/screenRoutes';
 import { loadSavedLocalGame, storeLocalGame, clearLocalGame, replayMoves, isMatchParticipant, type SavedLocalGame } from './system/gameResume';
@@ -854,6 +855,9 @@ export default function App() {
     const handleKeyDown = (e: KeyboardEvent) => {
       // 1. Ignore if typing in text inputs, textareas, selects, or editable elements
       const target = e.target as HTMLElement | null;
+      // While a dialog is open its own keys apply (Escape closes it); the game's shortcuts
+      // (flip, sound, undo, resign) stay quiet so nothing changes behind it.
+      if (isDialogOpen()) return;
       if (
         target instanceof HTMLInputElement ||
         target instanceof HTMLTextAreaElement ||

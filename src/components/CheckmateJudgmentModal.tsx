@@ -1,4 +1,5 @@
 import React from 'react';
+import { useDialogRef } from '../system/useDialogRef';
 import { motion } from 'motion/react';
 import { Shield, Sword, HeartHandshake, X } from 'lucide-react';
 import confetti from 'canvas-confetti';
@@ -29,6 +30,7 @@ export const CheckmateJudgmentModal: React.FC<CheckmateJudgmentModalProps> = ({
   eloGain = null,
   spareEloGain = null
 }) => {
+  const dialogRef = useDialogRef(onClose);
   const rated = eloGain !== null;
   const spareShare = Math.round(SPARE_STAKE * 100);
   const confettiOn = useOptionalSettings()?.celebrationConfetti === true;
@@ -58,7 +60,7 @@ export const CheckmateJudgmentModal: React.FC<CheckmateJudgmentModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4">
+    <div ref={dialogRef} className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4">
       <motion.div
         initial={{ scale: 0.9, opacity: 0, y: 20 }}
         animate={{ scale: 1, opacity: 1, y: 0 }}

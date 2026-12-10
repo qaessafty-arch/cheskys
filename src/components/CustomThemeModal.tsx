@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useDialogRef } from '../system/useDialogRef';
 import { 
   X, 
   Sparkles, 
@@ -121,6 +122,7 @@ export const CustomThemeModal: React.FC<CustomThemeModalProps> = ({
   onThemeCreated,
   initialTheme
 }) => {
+  const dialogRef = useDialogRef(onClose);
   const { t } = useTranslation();
   const [themeName, setThemeName] = useState('My Custom Theme');
   const [primaryColor, setPrimaryColor] = useState(DEFAULTS.primary);
@@ -267,7 +269,7 @@ export const CustomThemeModal: React.FC<CustomThemeModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-xl animate-in fade-in duration-200 p-4">
+    <div ref={dialogRef} className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-xl animate-in fade-in duration-200 p-4">
       <div className="relative glass-panel rounded-3xl p-6 sm:p-7 max-w-2xl w-full shadow-2xl overflow-y-auto max-h-[92vh] border border-white/20">
         <button
           type="button"

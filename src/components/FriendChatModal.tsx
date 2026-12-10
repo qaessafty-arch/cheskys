@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useDialogRef } from '../system/useDialogRef';
 import { Check, Mic, Send, Square, Swords, Trash2, X, Zap } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { FriendUser, DirectMessageItem, TimeControl } from '../types/chess';
@@ -53,6 +54,7 @@ const timeOf = (iso: string) => {
 type Msg = DirectMessageItem & { type?: string; audio?: string; audioMs?: number };
 
 export const FriendChatModal: React.FC<FriendChatModalProps> = ({ isOpen, onClose, friend, onStartOnlineMatch }) => {
+  const dialogRef = useDialogRef(onClose);
   const { profile } = useAuth();
   const [messages, setMessages] = useState<Msg[]>([]);
   const [meta, setMeta] = useState<ChatMeta | null>(null);
@@ -217,7 +219,7 @@ export const FriendChatModal: React.FC<FriendChatModalProps> = ({ isOpen, onClos
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-2 sm:p-4" onClick={onClose}>
       <div
-        role="dialog"
+        ref={dialogRef} role="dialog"
         aria-label={`Chat with ${friend.displayName}`}
         onClick={e => e.stopPropagation()}
         className="relative obsidian-panel w-full max-w-lg h-[640px] max-h-[92vh] flex flex-col rounded-3xl border border-[#1F293D] shadow-2xl overflow-hidden"

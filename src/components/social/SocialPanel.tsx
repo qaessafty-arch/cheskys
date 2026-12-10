@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { useDialogRef } from '../../system/useDialogRef';
 import { AtSign, Ban, Link2, MoreVertical, Search, Sparkles, UserMinus, Users, X } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { FriendUser } from '../../types/chess';
@@ -20,6 +21,7 @@ interface SocialPanelProps {
 type Tab = 'friends' | 'requests' | 'find';
 
 export const SocialPanel: React.FC<SocialPanelProps> = ({ isOpen, onClose, onOpenChat, initialSearch }) => {
+  const dialogRef = useDialogRef(onClose);
   const { user, profile, isGuest, signInWithGoogle } = useAuth();
   const signedIn = !!user && !isGuest && !!profile;
   const graph = useSocialGraph(profile?.uid, isOpen && signedIn);
@@ -102,7 +104,7 @@ export const SocialPanel: React.FC<SocialPanelProps> = ({ isOpen, onClose, onOpe
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-3" onClick={onClose}>
       <div
-        role="dialog"
+        ref={dialogRef} role="dialog"
         aria-label="Friends"
         className="relative obsidian-panel w-full max-w-lg max-h-[90vh] flex flex-col rounded-3xl border border-[#1F293D] shadow-2xl overflow-hidden"
         onClick={e => e.stopPropagation()}

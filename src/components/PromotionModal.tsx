@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { useDialogRef } from '../system/useDialogRef';
 import { motion, useReducedMotion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 import { PieceType, PieceColor, PieceThemeId } from '../types/chess';
@@ -26,6 +27,7 @@ const PIECES: { type: PieceType; name: string; role: string; key: string }[] = [
  * Enter or Space choose. The board plays the matching materialize effect after the choice.
  */
 export const PromotionModal: React.FC<PromotionModalProps> = ({ color, pieceTheme, onSelect, boardTheme }) => {
+  const dialogRef = useDialogRef(null);
   const { t } = useTranslation();
   const settings = useOptionalSettings();
   const theme = fxThemeFor(boardTheme ?? settings?.boardTheme, settings?.fxThemeEffects !== false);
@@ -68,7 +70,7 @@ export const PromotionModal: React.FC<PromotionModalProps> = ({ color, pieceThem
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md px-4" data-testid="promotion-modal">
       <motion.div
-        role="dialog"
+        ref={dialogRef} role="dialog"
         aria-modal="true"
         aria-labelledby="promotion-title"
         aria-describedby="promotion-hint"

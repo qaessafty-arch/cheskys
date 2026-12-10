@@ -1,4 +1,5 @@
 import React, { useState, useEffect, Suspense, lazy } from 'react';
+import { useDialogRef } from '../system/useDialogRef';
 import { appBase, homeHref } from '../system/routes';
 import { avatarSrc } from '../utils/avatar';
 import { useAuth, UserProfileData, DEVELOPER_PROFILE_DEFAULT, SKY_PROFILE_DEFAULT } from '../context/AuthContext';
@@ -49,6 +50,7 @@ interface DeveloperSettingsModalProps {
 }
 
 export const DeveloperSettingsModal: React.FC<DeveloperSettingsModalProps> = ({ isOpen, onClose }) => {
+  const dialogRef = useDialogRef(onClose);
   const { 
     user, 
     profile, 
@@ -236,7 +238,7 @@ export const DeveloperSettingsModal: React.FC<DeveloperSettingsModalProps> = ({ 
   });
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 backdrop-blur-xl animate-in fade-in duration-200 p-3 sm:p-5">
+    <div ref={dialogRef} className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 backdrop-blur-xl animate-in fade-in duration-200 p-3 sm:p-5">
       <div className="relative glass-panel rounded-3xl p-5 sm:p-7 max-w-4xl w-full shadow-2xl border border-[#F5C453]/40 overflow-hidden max-h-[92vh] flex flex-col">
         {/* Ambient Glow */}
         <div className="absolute top-0 right-0 w-80 h-80 bg-red-600/10 rounded-full blur-3xl pointer-events-none" />

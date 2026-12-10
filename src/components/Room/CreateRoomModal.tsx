@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useDialogRef } from '../../system/useDialogRef';
 import { motion } from 'motion/react';
 import { X, Swords, ShieldCheck, Loader2, Sparkles, RefreshCw } from 'lucide-react';
 import { useRoom, RoomSettings as IRoomSettings } from '../../context/RoomContext';
@@ -24,6 +25,7 @@ export const CreateRoomModal: React.FC<CreateRoomModalProps> = ({
   onClose,
   onRoomCreated,
 }) => {
+  const dialogRef = useDialogRef(onClose);
   const room = useRoom();
   const [code, setCode] = useState<string>(generateRandomCode);
   const [settings, setSettings] = useState<RoomSettingsData>({
@@ -63,7 +65,7 @@ export const CreateRoomModal: React.FC<CreateRoomModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-md">
+    <div ref={dialogRef} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-md">
       <motion.div
         initial={{ opacity: 0, scale: 0.95, y: 15 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}

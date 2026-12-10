@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useDialogRef } from '../../system/useDialogRef';
 import { avatarSrc } from '../../utils/avatar';
 import { motion, AnimatePresence } from 'motion/react';
 import { X, Search, UserPlus, Check, Sparkles, Swords, Clock } from 'lucide-react';
@@ -20,6 +21,7 @@ interface InviteFriendModalProps {
 }
 
 export const InviteFriendModal: React.FC<InviteFriendModalProps> = ({ isOpen, onClose }) => {
+  const dialogRef = useDialogRef(onClose);
   const { profile } = useAuth();
   const room = useRoom();
   const [friends, setFriends] = useState<FriendItem[]>([]);
@@ -67,7 +69,7 @@ export const InviteFriendModal: React.FC<InviteFriendModalProps> = ({ isOpen, on
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-md">
+    <div ref={dialogRef} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-md">
       <motion.div
         initial={{ opacity: 0, scale: 0.95, y: 10 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}

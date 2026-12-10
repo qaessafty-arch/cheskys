@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useDialogRef } from '../system/useDialogRef';
 import { PanelContainer } from './PanelContainer';
 import { Chess, Square } from 'chess.js';
 import { AppSettings, OpeningInfo, PieceColor, PieceType } from '../types/chess';
@@ -35,6 +36,7 @@ export const AnalysisPanel: React.FC<AnalysisPanelProps> = ({
   initialFen,
   initialPgn
 }) => {
+  const fenDialogRef = useDialogRef(() => setShowFenModal(false));
   const [analysisGame, setAnalysisGame] = useState<Chess>(() => {
     const g = new Chess();
     if (initialPgn) {
@@ -352,7 +354,7 @@ export const AnalysisPanel: React.FC<AnalysisPanelProps> = ({
 
       {/* FEN Import Modal */}
       {showFenModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-xl p-4">
+        <div ref={fenDialogRef} className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-xl p-4">
           <div className="glass-panel rounded-3xl p-6 max-w-md w-full shadow-2xl border-white/15">
             <h3 className="text-base font-bold text-white font-ui mb-2">
               Import FEN String
