@@ -119,7 +119,8 @@
     "ar": "العربية"
   },
   "nav": {
-    "home": "Board",
+    "home": "Home",
+    "watch": "Watch",
     "play": "Play",
     "learn": "Learn",
     "tournaments": "Tournaments",
