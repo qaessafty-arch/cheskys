@@ -765,7 +765,7 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
                       className={`p-3.5 rounded-2xl border text-left transition-all cursor-pointer ${
                         isSelected
                           ? 'bg-[#52673A]/15 border-[#F5C453] shadow-lg shadow-[#F5C453]/15'
-                          : 'bg-black/40 border-white/10 hover:border-white/30 hover:bg-black/60'
+                          : 'bg-transparent border-white/15 hover:border-white/35 hover:bg-white/5'
                       }`}
                     >
                       <div className="flex items-center justify-between mb-1">
