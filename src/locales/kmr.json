@@ -125,7 +125,12 @@
     "learn": "Fêrbûn",
     "tournaments": "Tûrnûva",
     "lightMode": "Ronahî",
-    "darkMode": "Tarî"
+    "darkMode": "Tarî",
+    "more": "Zêdetir",
+    "passAndPlay": "Li ser yek amûrê bilîze",
+    "dailyPuzzle": "Mamika rojane",
+    "expandRail": "Navan nîşan bide",
+    "collapseRail": "Tenê îkon"
   },
   "board": {
     "view": "Dîtina textê",
@@ -275,5 +280,11 @@
     "howWaitTitle": "Bê bendewarî:",
     "howWait": "Ger niha tu lîstikvan ne vala be, tu dikarî yekser li dijî bota me bilîzî.",
     "minShort": "{{min}} deq"
+  },
+  "leaveGame": {
+    "title": "Ji vê lîstikê derdikevî?",
+    "body": "Lîstik didome û demjimêra te dema tu ne li vir î dixebite. Heke tu demeke dirêj dûr bimînî, dibe ku tu lîstikê winda bikî.",
+    "leave": "Derkeve",
+    "stay": "Di lîstikê de bimîne"
   }
 }
