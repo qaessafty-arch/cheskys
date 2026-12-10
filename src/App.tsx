@@ -25,6 +25,7 @@ import { useRoom } from './context/RoomContext';
 import { useSettings } from './context/SettingsContext';
 import { BoardViewToggle } from './components/BoardViewToggle';
 import { Scenery } from './brand/Scenery';
+import { verifyOnlineMatchExists } from './services/matchService';
 import { normalizeRoomCode } from './utils/roomResolver';
 import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'motion/react';
@@ -51,6 +52,9 @@ import { AppNavBar, AppTabBar, NavId, navIdForMode } from './components/AppNav';
 import { usePlatform } from './system/PlatformProvider';
 import { isModeDisabled, type PanelId } from './admin/platformConfig';
 import { ViewFallback } from './components/ViewFallback';
+import { appBase } from './system/routes';
+import { screenFromLocation, pathForScreen, sameScreen, type ScreenLocation } from './system/screenRoutes';
+import { loadSavedLocalGame, storeLocalGame, clearLocalGame, replayMoves, isMatchParticipant, type SavedLocalGame } from './system/gameResume';
 import { SystemBanners } from './system/SystemBanners';
 import type { SkeletonVariant } from './system/Skeleton';
 
@@ -61,7 +65,7 @@ function skeletonFor(mode: string): SkeletonVariant {
     case 'leaderboard': return 'leaderboard';
     case 'tournament': return 'tournament';
     case 'logging': case 'database': return 'history';
-    case 'multiplayer': case 'private_room': case 'dev_panel': case 'login': return 'dashboard';
+    case 'home': case 'watch': case 'multiplayer': case 'private_room': case 'dev_panel': case 'login': return 'dashboard';
     default: return 'match';
   }
 }
@@ -80,19 +84,11 @@ const lazyPreload = <P extends object>(load: () => Promise<{ default: React.Comp
 };
 
 // Screens that show the Obsidian Blue scenery; screens with a board stay plain
-const SCENERY_MODES = new Set<GameMode>(['coach', 'profile_page', 'leaderboard', 'tournament', 'multiplayer', 'login', 'private_room']);
-// A refresh keeps the player on the same screen. Only screens that make sense to reopen
-// are remembered: not the login page, a game in progress, rooms or developer tools.
-const REMEMBERED_MODE_KEY = 'chess_last_screen';
-const REMEMBERED_MODES = new Set<GameMode>(['puzzle_practice', 'daily_puzzle', 'puzzle', 'analysis', 'multiplayer', 'tournament', 'leaderboard', 'profile_page', 'coach']);
-function rememberedMode(): GameMode {
-  try {
-    const saved = sessionStorage.getItem(REMEMBERED_MODE_KEY) as GameMode | null;
-    return saved && REMEMBERED_MODES.has(saved) ? saved : 'ai';
-  } catch {
-    return 'ai';
-  }
-}
+const SCENERY_MODES = new Set<GameMode>(['home', 'watch', 'coach', 'profile_page', 'leaderboard', 'tournament', 'multiplayer', 'login', 'private_room']);
+// Each screen has its own address (see system/screenRoutes): the address decides
+// the screen on load, so a refresh keeps the player where they were and the app
+// never opens on a bot game by itself.
+const INITIAL_SCREEN = screenFromLocation(window.location.pathname, window.location.search, appBase());
 const AboutUsModal = lazyPreload(() => import('./components/AboutUsModal').then(m => ({ default: m.AboutUsModal })));
 const ProModal = lazyPreload(() => import('./components/ProModal').then(m => ({ default: m.ProModal })));
 const KeyboardShortcutsModal = lazyPreload(() => import('./components/KeyboardShortcutsModal').then(m => ({ default: m.KeyboardShortcutsModal })));
@@ -123,10 +119,12 @@ const PrivateRoom = lazyPreload(() => import('./components/PrivateRoom').then(m 
 const LoginPage = lazyPreload(() => import('./components/LoginPage').then(m => ({ default: m.LoginPage })));
 const UsernamePrompt = lazy(() => import('./components/social/UsernamePrompt').then(m => ({ default: m.UsernamePrompt })));
 const SpatialBoard = lazyPreload(() => import('./components/SpatialBoard').then(m => ({ default: m.SpatialBoard })));
+const HomeDashboard = lazyPreload(() => import('./components/home/HomeDashboard').then(m => ({ default: m.HomeDashboard })));
+const ResumeGamePrompt = lazy(() => import('./components/home/ResumeGamePrompt').then(m => ({ default: m.ResumeGamePrompt })));
 const UserProfilePage = lazyPreload(() => import('./components/UserProfilePage').then(m => ({ default: m.UserProfilePage })));
 
 export default function App() {
-  const { user, profile: authProfile, updateRespectMetrics, isGuest: isGuestSession, needsUsername } = useAuth();
+  const { user, profile: authProfile, updateRespectMetrics, isGuest: isGuestSession, needsUsername, loading: authLoading } = useAuth();
   // Players without a username are asked once per visit (the login page asks on its own).
   const [usernamePromptDismissed, setUsernamePromptDismissed] = useState(() => sessionStorage.getItem('chess_username_later') === '1');
   const dismissUsernamePrompt = () => { sessionStorage.setItem('chess_username_later', '1'); setUsernamePromptDismissed(true); };
@@ -182,15 +180,92 @@ export default function App() {
     }
   }, [authProfile]);
 
-  const [activeMode, setActiveMode] = useState<GameMode>(rememberedMode);
-  useEffect(() => {
-    try {
-      if (REMEMBERED_MODES.has(activeMode)) sessionStorage.setItem(REMEMBERED_MODE_KEY, activeMode);
-      else sessionStorage.removeItem(REMEMBERED_MODE_KEY);
-    } catch { /* storage unavailable: refresh starts on the home screen */ }
-  }, [activeMode]);
+  // A match address is opened only after the match is checked (see the restore effect below).
+  const [activeMode, setActiveMode] = useState<GameMode>(() => INITIAL_SCREEN.mode === 'online_match' ? 'multiplayer' : INITIAL_SCREEN.mode);
   const [activeOnlineMatchId, setActiveOnlineMatchId] = useState<string | null>(null);
   const [isSpectatingOnlineMatch, setIsSpectatingOnlineMatch] = useState<boolean>(false);
+
+  // ---- Screen addresses -------------------------------------------------------
+  // The address follows the screen: each screen change adds a history entry, so
+  // Back/Forward move between screens, and a redirect (a signed-in player sent
+  // away from /login, a match that cannot be reopened) replaces the entry instead.
+  // The first sync only tidies the address the app was opened at, so it replaces.
+  const replaceNextRef = useRef(true);
+  const goHomeReplacing = useCallback(() => { replaceNextRef.current = true; setActiveMode('home'); }, []);
+  // A match address waiting to be checked before it opens (on load or via Back/Forward).
+  const [matchToRestore, setMatchToRestore] = useState<{ id: string; spectate: boolean } | null>(
+    () => INITIAL_SCREEN.mode === 'online_match' && INITIAL_SCREEN.matchId ? { id: INITIAL_SCREEN.matchId, spectate: !!INITIAL_SCREEN.spectate } : null,
+  );
+
+  useEffect(() => {
+    if (matchToRestore) return; // the address stays on the match until it is checked
+    const base = appBase();
+    const here = screenFromLocation(window.location.pathname, window.location.search, base);
+    const next: ScreenLocation = activeMode === 'online_match'
+      ? { mode: 'online_match', matchId: activeOnlineMatchId ?? undefined, spectate: isSpectatingOnlineMatch || undefined }
+      : { mode: activeMode };
+    const replace = replaceNextRef.current;
+    replaceNextRef.current = false;
+    const target = pathForScreen(next);
+    // Same screen at its own address: nothing to do. An alias of it (/index.html,
+    // /match with no id) is rewritten in place to the screen's address.
+    const currentSeg = (window.location.pathname.startsWith(base) ? window.location.pathname.slice(base.length) : '').replace(/\/+$/, '').toLowerCase();
+    if (sameScreen(here, next) && currentSeg === target.split('?')[0]) return;
+    const url = base + target;
+    try {
+      if (replace) window.history.replaceState({ cheskysScreen: true }, '', url);
+      else window.history.pushState({ cheskysScreen: true }, '', url);
+    } catch { /* history unavailable (sandboxed frame): the screen still changes */ }
+  }, [activeMode, activeOnlineMatchId, isSpectatingOnlineMatch, matchToRestore]);
+
+  useEffect(() => {
+    const onPop = () => {
+      const loc = screenFromLocation(window.location.pathname, window.location.search, appBase());
+      if (loc.mode === 'online_match' && loc.matchId) {
+        setMatchToRestore({ id: loc.matchId, spectate: !!loc.spectate });
+        return;
+      }
+      setMatchToRestore(null);
+      setActiveOnlineMatchId(null);
+      setActiveMode(loc.mode);
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+
+  // Reopen a match from its address only when it is still being played and the
+  // signed-in player has a seat in it (or asked to watch). Otherwise go to the lobby.
+  useEffect(() => {
+    if (!matchToRestore || authLoading) return;
+    let cancelled = false;
+    const { id, spectate } = matchToRestore;
+    void verifyOnlineMatchExists(id).then(session => {
+      if (cancelled) return;
+      const ok = !!session && (spectate || isMatchParticipant(session, user?.uid));
+      if (ok) {
+        setActiveOnlineMatchId(id);
+        setIsSpectatingOnlineMatch(spectate);
+        setActiveMode('online_match');
+      } else {
+        replaceNextRef.current = true;
+        setActiveMode('multiplayer');
+        toast.info(t('routing.matchUnavailable', 'That match has ended or is no longer available.'));
+      }
+      setMatchToRestore(null);
+    }).catch(() => {
+      if (cancelled) return;
+      replaceNextRef.current = true;
+      setActiveMode('multiplayer');
+      setMatchToRestore(null);
+      toast.error(t('routing.matchCheckFailed', 'Could not reopen that match. Check your connection and try again.'));
+    });
+    return () => { cancelled = true; };
+  }, [matchToRestore, authLoading, user?.uid, t]);
+
+  // A signed-in player has no business on the login page: send them home.
+  useEffect(() => {
+    if (activeMode === 'login' && !authLoading && user && !isGuestSession) goHomeReplacing();
+  }, [activeMode, authLoading, user, isGuestSession, goHomeReplacing]);
 
   // =========================================================================
   // CRITICAL FIX: GLOBAL EVENT LISTENERS FOR PRIVATE ROOMS
@@ -209,7 +284,7 @@ export default function App() {
         }
       } catch (err: any) {
         console.error('[App] room_invite_response failure:', err);
-        setActiveMode('ai');
+        setActiveMode('home');
       }
     };
 
@@ -232,7 +307,7 @@ export default function App() {
         }
       } catch (err: any) {
         console.error('[App] accept-challenge join failure:', err);
-        setActiveMode('ai'); // Revert to home on failure
+        setActiveMode('home'); // Revert to home on failure
         // Note: RoomContext.tsx handles the toast for joinError,
         // but we can add a fallback here if needed.
       }
@@ -303,6 +378,14 @@ export default function App() {
   const [isClockRunning, setIsClockRunning] = useState<boolean>(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isNewGameModalOpen, setIsNewGameModalOpen] = useState(false);
+  // An unfinished game from before a refresh, offered on the game screen until answered.
+  const [resumeOffer, setResumeOffer] = useState<SavedLocalGame | null>(() => loadSavedLocalGame());
+  // A finished game opened in analysis (from Home or the profile).
+  const [analysisSeed, setAnalysisSeed] = useState<{ key: number; pgn?: string; fen?: string } | null>(null);
+  const openInAnalysis = useCallback((pgn?: string, fen?: string) => {
+    setAnalysisSeed({ key: Date.now(), pgn: pgn || undefined, fen: fen || undefined });
+    setActiveMode('analysis');
+  }, []);
   const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false);
   const [settingsTab, setSettingsTab] = useState<SettingsTab>('themes');
   const [isLeaderboardModalOpen, setIsLeaderboardModalOpen] = useState(false);
@@ -633,6 +716,8 @@ export default function App() {
   };
 
   const handleStartGame = (config: { mode: GameMode; bot: BotProfile; playerColor: PieceColor | 'random'; timeControl: TimeControl }) => {
+    clearLocalGame();
+    setResumeOffer(null);
     const resolvedColor: PieceColor = config.playerColor === 'random' ? (Math.random() < 0.5 ? 'w' : 'b') : config.playerColor;
     setActiveMode(config.mode);
     setCurrentBot(config.bot);
@@ -910,7 +995,8 @@ export default function App() {
       return;
     }
     const modes: Record<Exclude<NavId, 'friends'>, GameMode> = {
-      home: 'ai',
+      home: 'home',
+      watch: 'watch',
       play: 'multiplayer',
       puzzles: 'puzzle',
       analysis: 'analysis',
@@ -921,7 +1007,7 @@ export default function App() {
     if (activeMode === 'online_match') setActiveOnlineMatchId(null);
     setActiveMode(modes[id]);
   };
-  const activeNavId = navIdForMode(activeMode);
+  const activeNavId = navIdForMode(activeMode, isSpectatingOnlineMatch);
   // Parts of the app the team switched off (Command Center → Global Controls).
   const platform = usePlatform();
   const modeOff = isModeDisabled(platform, activeMode);
@@ -1019,6 +1105,85 @@ export default function App() {
   useEffect(() => {
     setGameDurationSeconds(gameResult && gameStartedAtRef.current !== null ? (Date.now() - gameStartedAtRef.current) / 1000 : null);
   }, [gameResult]);
+
+  // ---- Unfinished local games survive a refresh -------------------------------
+  // The moves, clocks, bot, colour and time control of a game in progress are kept
+  // in this tab's sessionStorage (no account data). A finished or new game clears it.
+  const clockRef = useRef({ white: whiteTime, black: blackTime });
+  clockRef.current = { white: whiteTime, black: blackTime };
+  const snapshotLocalGame = useCallback((): SavedLocalGame | null => {
+    if (activeMode !== 'ai' && activeMode !== 'pass_and_play') return null;
+    if (moveLogs.length === 0 || gameResult || isJudgmentModalOpen) return null;
+    return {
+      v: 1, mode: activeMode, botId: currentBot.id, timeControl, playerColor,
+      moves: moveLogs.map(m => ({ from: m.from, to: m.to, ...(m.promotion ? { promotion: m.promotion } : {}) })),
+      whiteTime: Math.max(0, Math.round(clockRef.current.white)), blackTime: Math.max(0, Math.round(clockRef.current.black)),
+      savedAt: Date.now(),
+    };
+  }, [activeMode, moveLogs, gameResult, isJudgmentModalOpen, currentBot.id, timeControl, playerColor]);
+  useEffect(() => {
+    if (resumeOffer) return; // an earlier game is waiting for the player's answer: keep it
+    if (activeMode !== 'ai' && activeMode !== 'pass_and_play') return;
+    const snap = snapshotLocalGame();
+    if (snap) storeLocalGame(snap); else clearLocalGame();
+  }, [snapshotLocalGame, activeMode, resumeOffer]);
+  useEffect(() => {
+    // Clocks tick between moves: write the latest times when the page goes away.
+    const flush = () => { if (!resumeOffer) { const snap = snapshotLocalGame(); if (snap) storeLocalGame(snap); } };
+    const onVisibility = () => { if (document.visibilityState === 'hidden') flush(); };
+    window.addEventListener('pagehide', flush);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => { window.removeEventListener('pagehide', flush); document.removeEventListener('visibilitychange', onVisibility); };
+  }, [snapshotLocalGame, resumeOffer]);
+
+  const resumeLocalGame = useCallback((saved: SavedLocalGame) => {
+    const replay = replayMoves(saved.moves);
+    setResumeOffer(null);
+    if (!replay) { clearLocalGame(); return; }
+    const bot = BOT_PROFILES.find(b => b.id === saved.botId) ?? currentBot;
+    chessEvents.reset();
+    chessEvents.silence('app', replay.game);
+    resultRecordedRef.current = false;
+    setActiveMode(saved.mode);
+    setCurrentBot(bot);
+    setPlayerColor(saved.playerColor);
+    setTimeControl(saved.timeControl);
+    setGame(replay.game);
+    setMoveLogs(replay.logs);
+    setRedoStack([]);
+    setViewingMoveIndex(-1);
+    const last = replay.logs[replay.logs.length - 1];
+    setLastMove(last ? { from: last.from, to: last.to } : null);
+    setEvalScore(evaluateBoard(replay.game));
+    setGameResult(null);
+    setPendingCheckmateResult(null);
+    setIsJudgmentModalOpen(false);
+    setWhiteTime(saved.whiteTime);
+    setBlackTime(saved.blackTime);
+    // The player chose to continue, so the clock of the side to move runs again.
+    setIsClockRunning(saved.timeControl.category !== 'unlimited');
+  }, [currentBot]);
+  const discardLocalGame = useCallback(() => {
+    clearLocalGame();
+    setResumeOffer(null);
+  }, []);
+
+  // The local game kept in memory while the player looks at other screens.
+  const lastLocalModeRef = useRef<'ai' | 'pass_and_play'>('ai');
+  if (activeMode === 'ai' || activeMode === 'pass_and_play') lastLocalModeRef.current = activeMode;
+  const inMemoryGameOn = moveLogs.length > 0 && !gameResult && !isJudgmentModalOpen;
+  const resumableGame = resumeOffer
+    ? { mode: resumeOffer.mode, opponent: resumeOffer.mode === 'ai' ? (BOT_PROFILES.find(b => b.id === resumeOffer.botId)?.name ?? currentBot.name) : t('resume.localOpponent', 'a friend'), moves: resumeOffer.moves.length }
+    : inMemoryGameOn
+      ? { mode: lastLocalModeRef.current, opponent: lastLocalModeRef.current === 'ai' ? currentBot.name : t('resume.localOpponent', 'a friend'), moves: moveLogs.length }
+      : null;
+  // Play vs AI: back to a game in progress (or the offer to resume one), otherwise choose a bot.
+  const handlePlayAi = useCallback(() => {
+    if (resumeOffer) { setActiveMode(resumeOffer.mode); return; }
+    if (inMemoryGameOn) { setActiveMode(lastLocalModeRef.current); return; }
+    setActiveMode('ai');
+    setIsNewGameModalOpen(true);
+  }, [resumeOffer, inMemoryGameOn]);
 
   // Records wins, losses and draws against the bot. Checkmates the player delivers are
   // recorded by the Execute judgment instead, which sets resultRecordedRef first.
@@ -1162,13 +1327,29 @@ export default function App() {
                 {activeMode !== 'profile_page' && <button type="button" className="px-4 py-2 rounded-xl bg-[var(--ds-accent,#0a84ff)] text-white text-sm font-semibold" onClick={() => setActiveMode('profile_page')}>Go to your profile</button>}
               </div>
             </motion.div>
+          ) : matchToRestore ? (
+            <motion.div key="match-restore" className="w-full h-full" aria-busy="true">
+              <ViewFallback variant="match" />
+            </motion.div>
+          ) : activeMode === 'home' ? (
+            <motion.div key="home" className="w-full">
+              <HomeDashboard
+                pieceTheme={settings.pieceTheme}
+                resumable={resumableGame}
+                onNavigate={mode => setActiveMode(mode)}
+                onPlayAi={handlePlayAi}
+                onOpenFriends={() => setIsFriendsModalOpen(true)}
+                onOpenLogin={() => setActiveMode('login')}
+                onOpenGame={log => openInAnalysis(log.pgn, log.finalFen)}
+              />
+            </motion.div>
           ) : activeMode === 'login' ? (
             <motion.div key="login" className="w-full h-full flex flex-col items-center justify-center">
-              <LoginPage onSuccess={() => setActiveMode('profile_page')} onCancel={() => setActiveMode('ai')} onNavigateHome={() => setActiveMode('ai')} />
+              <LoginPage onSuccess={() => goHomeReplacing()} onCancel={() => setActiveMode('home')} onNavigateHome={() => setActiveMode('home')} />
             </motion.div>
           ) : activeMode === 'profile_page' ? (
             <motion.div key="profile" className="w-full">
-              <UserProfilePage onChallenge={() => { setActiveMode('ai'); setIsNewGameModalOpen(true); }} onAnalyzeGame={(pgn, fen) => { try { const g = fen ? new Chess(fen) : new Chess(); setGame(g); setActiveMode('analysis'); } catch { setActiveMode('analysis'); } }} onNavigateHome={() => setActiveMode('ai')} onOpenFriends={() => setIsFriendsModalOpen(true)} onEditProfileModal={() => setIsProfileModalOpen(true)} />
+              <UserProfilePage onChallenge={() => { setActiveMode('ai'); setIsNewGameModalOpen(true); }} onAnalyzeGame={(pgn, fen) => openInAnalysis(pgn, fen)} onNavigateHome={() => setActiveMode('home')} onOpenFriends={() => setIsFriendsModalOpen(true)} onEditProfileModal={() => setIsProfileModalOpen(true)} />
             </motion.div>
           ) : activeMode === 'online_match' && activeOnlineMatchId ? (
             <motion.div key="online-match-view" className="w-full h-full">
@@ -1183,11 +1364,11 @@ export default function App() {
                 }}
               />
             </motion.div>
-          ) : (activeMode === 'multiplayer' || activeMode === 'tournament' || (activeMode === 'online_match' && !activeOnlineMatchId)) ? (
-            <motion.div key={activeMode === 'tournament' ? 'tournament-lobby' : 'multiplayer-lobby'} className="w-full h-full">
+          ) : (activeMode === 'multiplayer' || activeMode === 'tournament' || activeMode === 'watch' || (activeMode === 'online_match' && !activeOnlineMatchId)) ? (
+            <motion.div key={activeMode === 'tournament' ? 'tournament-lobby' : activeMode === 'watch' ? 'watch-lobby' : 'multiplayer-lobby'} className="w-full h-full">
               <MultiplayerLobbyView
                 settings={settings}
-                initialTab={activeMode === 'tournament' ? 'tournaments' : 'quick'}
+                initialTab={activeMode === 'tournament' ? 'tournaments' : activeMode === 'watch' ? 'spectate' : 'quick'}
                 onStartMatch={matchId => {
                   setActiveOnlineMatchId(matchId);
                   setIsSpectatingOnlineMatch(false);
@@ -1203,7 +1384,7 @@ export default function App() {
             </motion.div>
           ) : activeMode === 'private_room' ? (
             <motion.div key="private-room-view" className="w-full h-full">
-              <PrivateRoom onStartMatch={matchId => { setActiveOnlineMatchId(matchId); setActiveMode('online_match'); }} onNavigateHome={() => setActiveMode('ai')} />
+              <PrivateRoom onStartMatch={matchId => { setActiveOnlineMatchId(matchId); setActiveMode('online_match'); }} onNavigateHome={() => setActiveMode('home')} />
             </motion.div>
           ) : activeMode === 'authoring' ? (
             <motion.div key="authoring-view" className="w-full h-full">
@@ -1215,7 +1396,7 @@ export default function App() {
             </motion.div>
           ) : activeMode === 'database' ? (
             <motion.div key="database-view" className="w-full h-full">
-              <DatabaseView onClose={() => setActiveMode('ai')} />
+              <DatabaseView onClose={() => setActiveMode('home')} />
             </motion.div>
           ) : activeMode === 'leaderboard' ? (
             <motion.div key="leaderboard-view" className="w-full h-full">
@@ -1223,11 +1404,11 @@ export default function App() {
             </motion.div>
           ) : activeMode === 'dev_panel' ? (
             <motion.div key="dev-panel" className="w-full h-full">
-              <DevPanel onClose={() => setActiveMode('ai')} onNavigate={mode => setActiveMode(mode as GameMode)} />
+              <DevPanel onClose={() => setActiveMode('home')} onNavigate={mode => setActiveMode(mode as GameMode)} />
             </motion.div>
           ) : activeMode === 'daily_puzzle' ? (
             <motion.div key="daily-puzzle-view" className="w-full h-full">
-              <DailyPuzzleView settings={settings} onNavigateMode={() => setActiveMode('ai')} />
+              <DailyPuzzleView settings={settings} onNavigateMode={() => setActiveMode('home')} />
             </motion.div>
           ) : activeMode === 'puzzle' ? (
             <motion.div key="puzzle-mode" className="w-full h-full">
@@ -1235,11 +1416,11 @@ export default function App() {
             </motion.div>
       ) : activeMode === 'puzzle_practice' ? (
             <motion.div key="puzzle-practice" className="w-full h-full">
-              <PuzzlePractice settings={settings} onNavigateHome={() => setActiveMode('ai')} />
+              <PuzzlePractice settings={settings} onNavigateHome={() => setActiveMode('home')} />
             </motion.div>
           ) : activeMode === 'analysis' ? (
-            <motion.div key="analysis-panel" className="w-full h-full">
-              <AnalysisPanel settings={settings} onUpdateSettings={updates => setSettings(s => ({ ...s, ...updates }))} />
+            <motion.div key={`analysis-panel-${analysisSeed?.key ?? 0}`} className="w-full h-full">
+              <AnalysisPanel settings={settings} onUpdateSettings={updates => setSettings(s => ({ ...s, ...updates }))} initialPgn={analysisSeed?.pgn} initialFen={analysisSeed?.fen} />
             </motion.div>
           ) : activeMode === 'coach' ? (
             <motion.div key="coach-panel" className="w-full h-full">
@@ -1363,6 +1544,14 @@ export default function App() {
         <PromotionModal color={game.turn() as PieceColor} pieceTheme={settings.pieceTheme} onSelect={handlePromotionSelect} />
       )}
       <Suspense fallback={null}>
+      {resumeOffer && moveLogs.length === 0 && (activeMode === 'ai' || activeMode === 'pass_and_play') && resumableGame && (
+        <ResumeGamePrompt
+          opponent={resumableGame.opponent}
+          moves={resumableGame.moves}
+          onResume={() => resumeLocalGame(resumeOffer)}
+          onNewGame={() => { discardLocalGame(); setIsNewGameModalOpen(true); }}
+        />
+      )}
       {isJudgmentModalOpen && (
         <CheckmateJudgmentModal onExecute={handleExecuteJudgment} onMercy={handleMercyJudgment} onClose={() => { setIsJudgmentModalOpen(false); if (pendingCheckmateResult) setGameResult(pendingCheckmateResult); }} winnerName={activeMode === 'ai' ? undefined : pendingCheckmateResult?.winner === 'w' ? 'White' : 'Black'} opponentName={activeMode === 'ai' ? currentBot.name : pendingCheckmateResult?.winner === 'w' ? 'Black' : 'White'} eloGain={activeMode === 'ai' ? botGameOutcome(1, 'execute').elo : null} spareEloGain={activeMode === 'ai' ? botGameOutcome(1, 'spare').elo : null} />
       )}

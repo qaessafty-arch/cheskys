@@ -1,10 +1,10 @@
 import React from 'react';
 import { motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
-import { Home, Swords, Puzzle, LineChart, GraduationCap, Trophy, Users, User } from 'lucide-react';
+import { Home, Swords, Puzzle, LineChart, GraduationCap, Trophy, Users, User, Eye } from 'lucide-react';
 import { GameMode } from '../types/chess';
 
-export type NavId = 'home' | 'play' | 'puzzles' | 'analysis' | 'learn' | 'tournaments' | 'friends' | 'profile';
+export type NavId = 'home' | 'play' | 'puzzles' | 'analysis' | 'learn' | 'watch' | 'tournaments' | 'friends' | 'profile';
 
 interface NavItem {
   id: NavId;
@@ -14,27 +14,32 @@ interface NavItem {
 }
 
 const ITEMS: NavItem[] = [
-  { id: 'home', labelKey: 'nav.home', fallback: 'Board', icon: Home },
+  { id: 'home', labelKey: 'nav.home', fallback: 'Home', icon: Home },
   { id: 'play', labelKey: 'nav.play', fallback: 'Play', icon: Swords },
   { id: 'puzzles', labelKey: 'sidebar.puzzles', fallback: 'Puzzles', icon: Puzzle },
   { id: 'analysis', labelKey: 'sidebar.analysis', fallback: 'Analysis', icon: LineChart },
   { id: 'learn', labelKey: 'nav.learn', fallback: 'Learn', icon: GraduationCap },
+  { id: 'watch', labelKey: 'nav.watch', fallback: 'Watch', icon: Eye },
   { id: 'tournaments', labelKey: 'nav.tournaments', fallback: 'Tournaments', icon: Trophy },
   { id: 'friends', labelKey: 'sidebar.friends', fallback: 'Friends', icon: Users },
   { id: 'profile', labelKey: 'sidebar.profile', fallback: 'Profile', icon: User },
 ];
 
-/** The phone tab bar holds five items; the rest stay one tap away in the side menu. */
-const TAB_BAR_IDS: NavId[] = ['home', 'play', 'puzzles', 'learn', 'profile'];
+/** The phone tab bar holds six items; the rest stay one tap away in the side menu. */
+export const TAB_BAR_IDS: NavId[] = ['home', 'play', 'puzzles', 'learn', 'watch', 'profile'];
 
 /** Which navigation item a game mode belongs to; null when none does. */
-export function navIdForMode(mode: GameMode): NavId | null {
+export function navIdForMode(mode: GameMode, spectating = false): NavId | null {
   switch (mode) {
+    case 'home':
+      return 'home';
+    case 'watch':
+      return 'watch';
+    case 'online_match':
+      return spectating ? 'watch' : 'play';
     case 'ai':
     case 'pass_and_play':
-      return 'home';
     case 'multiplayer':
-    case 'online_match':
     case 'private_room':
       return 'play';
     case 'tournament':
@@ -97,14 +102,15 @@ export const AppNavBar: React.FC<AppNavProps> = ({ active, onSelect, hidden = []
 /** Bottom tab bar for phones and tablets. */
 export const AppTabBar: React.FC<AppNavProps> = ({ active, onSelect, hidden = [] }) => {
   const { t } = useTranslation();
+  const tabItems = ITEMS.filter(item => TAB_BAR_IDS.includes(item.id) && !hidden.includes(item.id));
   return (
     <nav
       aria-label="Main"
       data-ds-material
       className="app-tab-bar lg:hidden short-land:hidden fixed bottom-0 inset-x-0 z-40 border-t border-[var(--ds-border,rgba(255,255,255,0.1))] bg-[var(--glass-panel)] backdrop-blur-xl pb-[env(safe-area-inset-bottom)]"
     >
-      <div className="max-w-xl mx-auto grid grid-cols-5">
-        {ITEMS.filter(item => TAB_BAR_IDS.includes(item.id) && !hidden.includes(item.id)).map(item => {
+      <div className="max-w-xl mx-auto grid" style={{ gridTemplateColumns: `repeat(${tabItems.length}, minmax(0, 1fr))` }}>
+        {tabItems.map(item => {
           const isActive = active === item.id;
           const Icon = item.icon;
           return (

@@ -1,4 +1,5 @@
 import type { SystemStateId } from './states';
+import { SCREEN_SEGMENTS } from './screenRoutes';
 
 /**
  * The app itself lives at one URL (screens switch inside it), so routing only has
@@ -54,6 +55,8 @@ export function resolveRoute(pathname: string, base = '/'): Route {
     return { kind: 'system', state: 'not-found', path }; // malformed URL
   }
   if (rest === '' || rest === 'index.html') return { kind: 'app' };
+  // App screens (/play, /ai, /match?id=...): one segment each.
+  if (SCREEN_SEGMENTS.includes(rest.toLowerCase())) return { kind: 'app' };
   if (rest.toLowerCase() === DEVELOPER_PATH) return { kind: 'developer', path };
   const state = SYSTEM_PATHS[rest.toLowerCase()];
   return { kind: 'system', state: state ?? 'not-found', path };

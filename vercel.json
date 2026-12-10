@@ -8,6 +8,10 @@
       "destination": "https://cheskys.onrender.com/api/:path*"
     },
     {
+      "source": "/:screen(play|ai|local|watch|puzzles|practice|daily|analysis|learn|tournaments|leaderboard|profile|login|room|match|authoring|history|database|dev)",
+      "destination": "/index.html"
+    },
+    {
       "source": "/:page(404|403|500|503|maintenance)",
       "destination": "/index.html"
     },
