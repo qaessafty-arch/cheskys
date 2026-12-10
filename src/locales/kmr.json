@@ -286,5 +286,10 @@
     "body": "Lîstik didome û demjimêra te dema tu ne li vir î dixebite. Heke tu demeke dirêj dûr bimînî, dibe ku tu lîstikê winda bikî.",
     "leave": "Derkeve",
     "stay": "Di lîstikê de bimîne"
+  },
+  "returnToGame": {
+    "label": "Lîstika te hîn didome · Vegere",
+    "region": "Lîstik didome",
+    "offline": "Negihîşt lîstikê. Girêdana xwe kontrol bike û dîsa biceribîne."
   }
 }

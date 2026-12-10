@@ -53,6 +53,7 @@ import { usePlatform } from './system/PlatformProvider';
 import { isModeDisabled, type PanelId } from './admin/platformConfig';
 import { ViewFallback } from './components/ViewFallback';
 import { LeaveGameDialog } from './components/LeaveGameDialog';
+import { ReturnToGamePill } from './components/ReturnToGamePill';
 import { isDialogOpen } from './system/useDialogRef';
 import { appBase } from './system/routes';
 import { screenFromLocation, pathForScreen, sameScreen, type ScreenLocation } from './system/screenRoutes';
@@ -201,6 +202,17 @@ export default function App() {
     () => INITIAL_SCREEN.mode === 'online_match' && INITIAL_SCREEN.matchId ? { id: INITIAL_SCREEN.matchId, spectate: !!INITIAL_SCREEN.spectate } : null,
   );
 
+  // An online game the player stepped away from while it was still being played. A pill on
+  // every other screen leads back to it until they return or it ends.
+  const DOCK_KEY = 'cheskys_docked_match';
+  const [dockedMatchId, setDockedMatchId] = useState<string | null>(() => { try { return sessionStorage.getItem(DOCK_KEY); } catch { return null; } });
+  const dockMatch = useCallback((id: string | null) => {
+    setDockedMatchId(id);
+    try { if (id) sessionStorage.setItem(DOCK_KEY, id); else sessionStorage.removeItem(DOCK_KEY); } catch { /* storage off */ }
+  }, []);
+  // The match on screen and whether the player is in it while it is under way (read by Back/Forward).
+  const liveMatchRef = useRef<{ id: string | null; live: boolean }>({ id: null, live: false });
+
   useEffect(() => {
     if (matchToRestore) return; // the address stays on the match until it is checked
     const base = appBase();
@@ -226,6 +238,9 @@ export default function App() {
     const onPop = () => {
       const loc = screenFromLocation(window.location.pathname, window.location.search, appBase());
       closeTransientUi();
+      // Back/Forward away from a game under way leaves the way back on screen.
+      const leaving = liveMatchRef.current;
+      if (leaving.live && leaving.id && loc.matchId !== leaving.id) dockMatch(leaving.id);
       if (loc.mode === 'online_match' && loc.matchId) {
         setMatchToRestore({ id: loc.matchId, spectate: !!loc.spectate });
         return;
@@ -1027,6 +1042,35 @@ export default function App() {
     setActiveMode(mode);
   });
   const railCompact = railPref ?? RAIL_COMPACT_MODES.includes(activeMode);
+  liveMatchRef.current = { id: activeMode === 'online_match' ? activeOnlineMatchId : null, live: activeMode === 'online_match' && isPlayingLiveMatch };
+  useEffect(() => {
+    if (dockedMatchId && activeMode === 'online_match' && activeOnlineMatchId === dockedMatchId) dockMatch(null);
+  }, [dockedMatchId, activeMode, activeOnlineMatchId, dockMatch]);
+  // While away, check now and then that the game is still being played; a finished game drops the pill.
+  const dockCheckedAt = useRef(0);
+  useEffect(() => {
+    if (!dockedMatchId || Date.now() - dockCheckedAt.current < 30_000) return;
+    dockCheckedAt.current = Date.now();
+    const id = dockedMatchId;
+    void verifyOnlineMatchExists(id).then(session => {
+      if (!session || !isMatchParticipant(session, user?.uid)) dockMatch(null);
+    }).catch(() => { /* offline: keep the pill, the check runs again later */ });
+  }, [dockedMatchId, activeMode, user?.uid, dockMatch]);
+  const returnToDockedMatch = () => {
+    const id = dockedMatchId;
+    if (!id) return;
+    void verifyOnlineMatchExists(id).then(session => {
+      if (session && isMatchParticipant(session, user?.uid)) {
+        closeTransientUi();
+        setIsSpectatingOnlineMatch(false);
+        setActiveOnlineMatchId(id);
+        setActiveMode('online_match');
+      } else {
+        dockMatch(null);
+        toast.info(t('routing.matchUnavailable', 'That match has ended or is no longer available.'));
+      }
+    }).catch(() => toast.error(t('returnToGame.offline', 'Could not reach the game. Check your connection and try again.')));
+  };
 
   // Each clock belongs to a colour; in a bot game the side that is not the player's is the bot.
   const handleNavSelect = (id: NavId) => {
@@ -1600,10 +1644,11 @@ export default function App() {
       </main>
 
       <AppTabBar active={activeNavId} onSelect={handleNavSelect} hidden={hiddenNav} />
+      {dockedMatchId && activeMode !== 'online_match' && !matchToRestore && <ReturnToGamePill onReturn={returnToDockedMatch} />}
       {pendingLeave && (
         <LeaveGameDialog
           onStay={() => setPendingLeave(null)}
-          onLeave={() => { const go = pendingLeave; setPendingLeave(null); go(); }}
+          onLeave={() => { const go = pendingLeave; setPendingLeave(null); if (activeOnlineMatchId) dockMatch(activeOnlineMatchId); go(); }}
         />
       )}
 

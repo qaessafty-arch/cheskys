@@ -286,5 +286,10 @@
     "body": "The game keeps going and your clock keeps running while you are away. If you stay away too long, you can lose the game.",
     "leave": "Leave",
     "stay": "Stay in game"
+  },
+  "returnToGame": {
+    "label": "Your game is still on · Return",
+    "region": "Game in progress",
+    "offline": "Could not reach the game. Check your connection and try again."
   }
 }
