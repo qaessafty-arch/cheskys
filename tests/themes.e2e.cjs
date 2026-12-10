@@ -89,6 +89,44 @@ const VPS = [['desk',{width:1440,height:900}],['phone',{width:390,height:844}]];
       await ctx.close();
     }
   }
+  // 3. The header light/dark switch goes through the theme resolver: saved, painted and
+  //    written to settings with a timestamp (so the account sync cannot undo it).
+  {
+    const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } }); await ctx.route(FIREBASE_REAL, r => r.abort());
+    await ctx.addInitScript(() => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.setItem('chesskys_active_theme_id', 'obsidian-blue'); } });
+    const p = await ctx.newPage(); p.on('pageerror', e => errs.push('toggle pageerror: ' + e.message));
+    await p.goto(APP.replace(/\/local$/, '/'), { waitUntil: 'load' }); await p.waitForTimeout(2500);
+    await p.locator('header button[aria-label="Light mode"]').click(); await p.waitForTimeout(800);
+    const st = await p.evaluate(() => ({ mode: document.documentElement.getAttribute('data-color-mode'), saved: localStorage.getItem('chesskys_active_theme_id'), settings: JSON.parse(localStorage.getItem('chess_settings') || '{}') }));
+    ok('header switch: light mode painted', st.mode === 'light', JSON.stringify(st.mode));
+    ok('header switch: theme saved on this device', st.saved === 'daylight', st.saved);
+    ok('header switch: settings carry the theme and a timestamp', st.settings.uiThemeId === 'daylight' && typeof st.settings.uiThemeAt === 'number', JSON.stringify({ id: st.settings.uiThemeId, at: st.settings.uiThemeAt }));
+    await p.reload({ waitUntil: 'load' }); await p.waitForTimeout(2500);
+    ok('header switch: survives a reload', await p.evaluate(() => document.documentElement.getAttribute('data-color-mode')) === 'light');
+    await p.locator('header button[aria-label="Dark mode"]').click(); await p.waitForTimeout(800);
+    ok('header switch: back to dark', await p.evaluate(() => localStorage.getItem('chesskys_active_theme_id') === 'obsidian-blue' && JSON.parse(localStorage.getItem('chess_settings')).uiThemeId === 'obsidian-blue'));
+    await ctx.close();
+  }
+
+  // 4. Home stays readable in every light theme: panel headings contrast with their panel.
+  for (const id of ['daylight', 'bluesky', 'brutalist', 'clay', 'collage', 'editorial', 'bohemian', 'handwritten', 'minimalism', 'obsidian-blue', 'midnight']) {
+    const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } }); await ctx.route(FIREBASE_REAL, r => r.abort());
+    await ctx.addInitScript(([id]) => { localStorage.setItem('chesskys_active_theme_id', id); sessionStorage.setItem('chess_username_later', '1'); }, [id]);
+    const p = await ctx.newPage();
+    await p.goto(APP.replace(/\/local$/, '/'), { waitUntil: 'load' }); await p.waitForTimeout(2500);
+    const worst = await p.evaluate(() => {
+      const lum = c => { const m = c.match(/[\d.]+/g).map(Number); const [r, g, bb] = m.slice(0, 3).map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * bb; };
+      const bgOf = el => { for (let e = el; e; e = e.parentElement) { const c = getComputedStyle(e).backgroundColor; if (c && !/rgba\(.*, 0\)$/.test(c) && c !== 'transparent') return c; } return 'rgb(255,255,255)'; };
+      let min = 99, which = '';
+      for (const h of document.querySelectorAll('.home-panel__title, .home-hero h1, .home-hero h2')) {
+        const a = lum(getComputedStyle(h).color), bg = lum(bgOf(h)); const r = (Math.max(a, bg) + 0.05) / (Math.min(a, bg) + 0.05);
+        if (r < min) { min = r; which = h.textContent.trim(); }
+      }
+      return { min: Math.round(min * 100) / 100, which };
+    });
+    ok(`home/${id}: headings readable (contrast >= 4.5)`, worst.min >= 4.5, JSON.stringify(worst));
+    await ctx.close();
+  }
   console.log('console/page errors:', errs.length ? errs : 'none');
   const bad = results.filter(r => !r[0]).length;
   console.log(`\n${results.length - bad} passed, ${bad} failed`);
