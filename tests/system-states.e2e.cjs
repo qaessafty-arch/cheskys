@@ -306,6 +306,9 @@ suites.staff = async browser => {
   // (The admin account is checked separately below: it is refused.)
   await signIn(page, 'e2efounder', 'Founder Tester', 'qaessafty@gmail.com');
   const openConsole = async () => {
+    // A new account is asked to choose a username first; "Later" is the player's way past it.
+    const later = page.getByRole('dialog').getByRole('button', { name: /^later$/i });
+    if (await later.count()) { await later.first().click(); await page.waitForTimeout(600); }
     await page.locator('#header-user-avatar-btn').click(); await page.waitForTimeout(1500);
     const edit = page.getByRole('button', { name: /^settings$/i }).first();
     await edit.click(); await page.waitForTimeout(1200);

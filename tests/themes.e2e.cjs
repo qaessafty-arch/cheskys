@@ -1,6 +1,10 @@
 // Browser checks for the theme system. Needs the app on http://localhost:4173 (npm run build && npx vite preview --port 4173).
 // Run: node tests/themes.e2e.cjs [screenshot-dir]
 const { chromium } = require('playwright');
+// The board screen: since Home became the entry point, / no longer shows a board.
+const APP = process.env.APP_URL || 'http://localhost:4173/local';
+const FIREBASE_REAL = /^https?:\/\/([\w-]+\.)*(googleapis\.com|firebaseio\.com|firebaseapp\.com)\//; // never the live project
+
 const OUT = process.argv[2] || require('os').tmpdir();
 const IDS = ['minimalism','collage','clay','pixel','editorial','bohemian','aurora-night','handwritten'];
 const VPS = [['desk',{width:1440,height:900}],['phone',{width:390,height:844}]];
@@ -11,10 +15,10 @@ const VPS = [['desk',{width:1440,height:900}],['phone',{width:390,height:844}]];
 
   // 1. Studio flow, in the running page
   for (const [vn, vp] of VPS) {
-    const p = await b.newPage({ viewport: vp });
+    const p = await b.newPage({ viewport: vp }); await p.route(FIREBASE_REAL, r => r.abort());
     p.on('console', m => { if (m.type()==='error' && !/404|Failed to load resource|firestore|firebase/i.test(m.text())) errs.push(vn+': '+m.text()); });
     p.on('pageerror', e => errs.push(vn+' pageerror: '+e.message));
-    await p.goto('http://localhost:4173/', { waitUntil: 'load' });
+    await p.goto(APP, { waitUntil: 'load' });
     await p.waitForTimeout(2500);
     await p.evaluate(() => { window.__marker = 'same-page'; });
     // start a game so we can prove a theme change never resets it
@@ -25,6 +29,10 @@ const VPS = [['desk',{width:1440,height:900}],['phone',{width:390,height:844}]];
     await p.waitForTimeout(400);
     await p.locator('#sidebar-switch-theme-btn').click({ timeout: 8000 });
     await p.waitForTimeout(800);
+    // The eight identities sit in a collapsed "Identity styles" section until opened.
+    const identities = p.locator('button[aria-expanded]', { hasText: /Identity styles/ }).first();
+    if (await identities.getAttribute('aria-expanded') === 'false') { await identities.click(); await p.waitForTimeout(400); }
+    ok(`${vn}: identity styles section opens`, await identities.getAttribute('aria-expanded') === 'true');
     const studio = p.locator('#ts-title');
     ok(`${vn}: Theme Studio renders`, await studio.count() === 1);
     ok(`${vn}: eight identity cards`, await p.locator('[id^="ts-card-"]').count() === 8);
@@ -63,14 +71,14 @@ const VPS = [['desk',{width:1440,height:900}],['phone',{width:390,height:844}]];
   // 2. Each identity on a live board, seeded so we also prove it persists across a reload
   for (const [vn, vp] of VPS) {
     for (const id of IDS) {
-      const ctx = await b.newContext({ viewport: vp });
+      const ctx = await b.newContext({ viewport: vp }); await ctx.route(FIREBASE_REAL, r => r.abort());
       await ctx.addInitScript(([id]) => {
         localStorage.setItem('chesskys_active_theme_id', id);
         localStorage.setItem('chess_settings', JSON.stringify({ uiThemeId: id, boardTheme: 'custom', pieceTheme: id === 'pixel' ? 'pixel' : 'alpha', sound: false }));
       }, [id]);
       const p = await ctx.newPage();
       p.on('pageerror', e => errs.push(`${vn}/${id} pageerror: `+e.message));
-      await p.goto('http://localhost:4173/', { waitUntil: 'load' });
+      await p.goto(APP, { waitUntil: 'load' });
       await p.waitForTimeout(2200);
       const idn = await p.evaluate(() => document.documentElement.getAttribute('data-identity'));
       ok(`${vn}/${id}: identity persists across a reload`, idn === id);
