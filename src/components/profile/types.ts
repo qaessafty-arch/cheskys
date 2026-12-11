@@ -1,4 +1,4 @@
-import type { Outcome } from '../../utils/profileStats';
+import type { Category, Outcome } from '../../utils/profileStats';
 
 export type TabId = 'overview' | 'games' | 'statistics' | 'achievements' | 'friends';
 
@@ -11,6 +11,10 @@ export interface MatchItem {
   /** Null when the game was never analysed. */
   accuracy: number | null;
   timeControl: string;
+  /** Time-control family, for filtering. */
+  category: Category;
+  /** How the game was played: 'ai', 'online_match', 'pass_and_play'... */
+  mode: string;
   playerColor: 'w' | 'b';
   date: string;
   openingName: string;

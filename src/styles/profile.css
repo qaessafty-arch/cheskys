@@ -232,6 +232,8 @@
   font-size: 0.9375rem;
 }
 .pf-input::placeholder { color: var(--ds-text-3, #8a8a93); }
+/* A select in the same box: no search icon to make room for. */
+.pf-input--select { padding-inline-start: 12px; width: auto; }
 
 .pf-status {
   display: inline-flex;

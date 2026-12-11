@@ -264,15 +264,30 @@ export const OverviewTab: React.FC<OverviewProps & { streak?: ActivityStreak }> 
  * ------------------------------------------------------------------ */
 
 type Filter = 'all' | 'win' | 'loss' | 'draw';
+const PAGE = 25;
+const MODE_LABEL: Record<string, string> = { ai: 'AI bots', online_match: 'Online', pass_and_play: 'Pass & play' };
+const CATEGORY_LABEL: Record<Category, string> = { bullet: 'Bullet', blitz: 'Blitz', rapid: 'Rapid', classical: 'Classical', unlimited: 'Unlimited', other: 'Other' };
+const CATEGORY_ORDER: Category[] = ['bullet', 'blitz', 'rapid', 'classical', 'unlimited', 'other'];
 
 export const GamesTab: React.FC<{ matches: MatchItem[]; onAnalyze?: (pgn?: string, fen?: string) => void; onNewGame?: () => void }> = ({ matches, onAnalyze, onNewGame }) => {
   const [filter, setFilter] = useState<Filter>('all');
   const [query, setQuery] = useState('');
+  const [mode, setMode] = useState('all');
+  const [category, setCategory] = useState<'all' | Category>('all');
+  const [limit, setLimit] = useState(PAGE);
+  // Only the modes and time controls this player has games in.
+  const modes = useMemo(() => [...new Set(matches.map(m => m.mode).filter(Boolean))], [matches]);
+  const categories = useMemo(() => CATEGORY_ORDER.filter(c => matches.some(m => m.category === c)), [matches]);
   const shown = useMemo(() => matches.filter(m => {
     if (filter !== 'all' && m.result !== filter) return false;
+    if (mode !== 'all' && m.mode !== mode) return false;
+    if (category !== 'all' && m.category !== category) return false;
     const q = query.trim().toLowerCase();
     return !q || m.opponentName.toLowerCase().includes(q) || m.openingName.toLowerCase().includes(q);
-  }), [matches, filter, query]);
+  }), [matches, filter, mode, category, query]);
+  const page = shown.slice(0, limit);
+  // A new filter starts again from the first page.
+  const refilter = <T,>(set: (v: T) => void) => (v: T) => { set(v); setLimit(PAGE); };
 
   if (matches.length === 0) {
     return (
@@ -284,14 +299,28 @@ export const GamesTab: React.FC<{ matches: MatchItem[]; onAnalyze?: (pgn?: strin
 
   return (
     <div className="space-y-3">
-      <div className="pf-card flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="pf-card flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-3">
         <div className="pf-seg self-start" role="radiogroup" aria-label="Filter by result">
           {([['all', 'All'], ['win', 'Wins'], ['loss', 'Losses'], ['draw', 'Draws']] as [Filter, string][]).map(([id, label]) => (
-            <button key={id} type="button" role="radio" aria-checked={filter === id} onClick={() => setFilter(id)}>{label}</button>
+            <button key={id} type="button" role="radio" aria-checked={filter === id} onClick={() => refilter(setFilter)(id)}>{label}</button>
           ))}
         </div>
+        <div className="flex flex-wrap gap-2">
+          {modes.length > 1 && (
+            <select className="pf-input pf-input--select" value={mode} onChange={e => refilter(setMode)(e.target.value)} aria-label="Filter by game mode" data-testid="games-mode">
+              <option value="all">All modes</option>
+              {modes.map(m => <option key={m} value={m}>{MODE_LABEL[m] || m}</option>)}
+            </select>
+          )}
+          {categories.length > 1 && (
+            <select className="pf-input pf-input--select" value={category} onChange={e => refilter(setCategory)(e.target.value as 'all' | Category)} aria-label="Filter by time control" data-testid="games-category">
+              <option value="all">All time controls</option>
+              {categories.map(c => <option key={c} value={c}>{CATEGORY_LABEL[c]}</option>)}
+            </select>
+          )}
+        </div>
         <div className="relative sm:w-72">
-          <input className="pf-input" type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Search opponent or opening" aria-label="Search games" />
+          <input className="pf-input" type="search" value={query} onChange={e => refilter(setQuery)(e.target.value)} placeholder="Search opponent or opening" aria-label="Search games" />
           <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: 'var(--ds-text-3)' }} aria-hidden />
         </div>
       </div>
@@ -299,8 +328,8 @@ export const GamesTab: React.FC<{ matches: MatchItem[]; onAnalyze?: (pgn?: strin
       {shown.length === 0 ? (
         <section className="pf-card"><Empty title="No games match" text="Try a different filter or search." /></section>
       ) : (
-        <ul className="list-none p-0 m-0 space-y-2">
-          {shown.map(m => (
+        <ul className="list-none p-0 m-0 space-y-2" data-testid="games-list">
+          {page.map(m => (
             <li key={m.id} className="pf-card !p-3 sm:!p-4">
               <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
                 <div className="flex items-center gap-3 min-w-0 basis-full sm:basis-0 sm:flex-1">
@@ -328,6 +357,14 @@ export const GamesTab: React.FC<{ matches: MatchItem[]; onAnalyze?: (pgn?: strin
             </li>
           ))}
         </ul>
+      )}
+      {shown.length > 0 && (
+        <div className="flex flex-col items-center gap-2 pt-1">
+          <p className="pf-muted m-0" aria-live="polite" data-testid="games-count">Showing {page.length} of {shown.length} games</p>
+          {page.length < shown.length && (
+            <button type="button" className="pf-btn" onClick={() => setLimit(l => l + PAGE)} data-testid="games-more">Show more</button>
+          )}
+        </div>
       )}
     </div>
   );

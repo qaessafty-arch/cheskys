@@ -118,6 +118,50 @@ suites.presence = async browser => {
   await ctx.close();
 };
 
+// A game history the test owns: 60 games across modes and time controls, newest first.
+function history(n = 60) {
+  const modes = ['ai', 'online_match', 'pass_and_play'], tcs = ['3 min', '10 min', 'Unlimited'], results = ['win', 'loss', 'draw'];
+  return Array.from({ length: n }, (_, i) => ({
+    id: 'g' + i, date: new Date(Date.UTC(2026, 10, 30) - i * 86400000).toISOString(), mode: modes[i % 3],
+    opponentName: 'Opponent ' + i, opponentElo: 800 + i, playerColor: i % 2 ? 'b' : 'w', result: results[i % 3],
+    reason: 'checkmate', movesCount: 30 + i, timeControlName: tcs[Math.floor(i / 3) % 3], pgn: '1. e4 e5 2. Nf3 Nc6',
+    finalFen: '', respectChange: 0, eloChange: i % 3 === 0 ? 8 : i % 3 === 1 ? -8 : 0,
+  }));
+}
+const seed = (page, logs) => page.evaluate(l => localStorage.setItem('chesskys_match_history_logs', JSON.stringify(l)), logs);
+
+// Recent games: filters by mode and time control beside the result filter, 25 at a time.
+suites.games = async browser => {
+  const { ctx, page, errors } = await newPage(browser, { viewport: { width: 1280, height: 900 } });
+  await go(page, '/');
+  await signIn(page, gid('pf-games'), 'Hana Games');
+  await seed(page, history());
+  await go(page, '/profile', 3500);
+  await page.locator('#pf-tab-games').click(); await settle(page, 600);
+  const rows = () => page.locator('[data-testid=games-list] > li').count();
+  const count = () => page.locator('[data-testid=games-count]').innerText();
+  check('games: the first page is 25 games', await rows() === 25, String(await rows()));
+  check('games: says how many there are', /25 of 60/.test(await count()), await count());
+  await page.locator('[data-testid=games-more]').click(); await settle(page, 300);
+  check('games: Show more adds 25', await rows() === 50);
+  await page.locator('[data-testid=games-more]').click(); await settle(page, 300);
+  check('games: the last page shows the rest', await rows() === 60 && !(await has(page, '[data-testid=games-more]')));
+  await page.locator('[data-testid=games-mode]').selectOption('online_match'); await settle(page, 300);
+  check('games: mode filter keeps only that mode', await rows() === 20 && /20 of 20/.test(await count()), await count());
+  await page.locator('[data-testid=games-category]').selectOption('blitz'); await settle(page, 300);
+  const blitzOnline = history().filter(l => l.mode === 'online_match' && l.timeControlName === '3 min').length;
+  check('games: time-control filter combines with mode', new RegExp(`of ${blitzOnline} `).test(await count()), await count() + ' want ' + blitzOnline);
+  await page.locator('[data-testid=games-mode]').selectOption('all'); await settle(page, 300);
+  await page.getByRole('radio', { name: 'Wins' }).click(); await settle(page, 300);
+  const blitzWins = history().filter(l => l.result === 'win' && l.timeControlName === '3 min').length;
+  check('games: result filter combines too', new RegExp(`of ${blitzWins} `).test(await count()), await count() + ' want ' + blitzWins);
+  const t = await page.locator('[data-testid=games-list]').innerText().catch(() => '');
+  check('games: only wins are listed', !/Loss|Draw/.test(t) && /Win/.test(t), t.slice(0, 120));
+  check('games: the tab count is the whole history', /60/.test(await page.locator('#pf-tab-games').innerText()));
+  check('games: no page errors', errors.length === 0, errors.join(' | '));
+  await ctx.close();
+};
+
 (async () => {
   const browser = await chromium.launch({ args: ['--no-sandbox'] });
   for (const [name, fn] of Object.entries(suites)) {

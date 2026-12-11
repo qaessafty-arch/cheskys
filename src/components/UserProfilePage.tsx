@@ -11,7 +11,7 @@ import { ChartPoint, FriendRow, MatchItem, TabId } from './profile/types';
 import { useAuth } from '../context/AuthContext';
 import { getLocalGameLogs, syncGameLogs } from '../services/loggingService';
 import { listenToFriendsList } from '../services/friendService';
-import { computeAchievements, computeProfileStats, isGameLog, outcomeOf } from '../utils/profileStats';
+import { categoryOf, computeAchievements, computeProfileStats, isGameLog, outcomeOf } from '../utils/profileStats';
 import { activeDaysFrom, computeActivityStreak, dayKeyOf } from '../utils/activityStreak';
 import { loadDailyProgress } from '../utils/dailyPuzzles';
 import { TIME_CONTROLS } from '../utils/chessEngine';
@@ -121,7 +121,8 @@ export const UserProfilePage: React.FC<UserProfilePageProps> = ({ onChallenge, o
   const stats = useMemo(() => computeProfileStats(logs, rating, TIME_CONTROLS, pgn => openingFromPgn(pgn)), [logs, rating]);
 
   const matches: MatchItem[] = useMemo(
-    () => logs.filter(isGameLog).slice(0, 200).map((l, i) => ({
+    // Every game in the history; the Games tab pages through them.
+    () => logs.filter(isGameLog).map((l, i) => ({
       id: l.id || `log-${i}`,
       opponentName: l.opponentName || 'Opponent',
       opponentRating: l.opponentElo || 0,
@@ -129,6 +130,8 @@ export const UserProfilePage: React.FC<UserProfilePageProps> = ({ onChallenge, o
       ratingChange: typeof l.eloChange === 'number' ? l.eloChange : 0,
       accuracy: typeof l.accuracy === 'number' ? l.accuracy : null,
       timeControl: l.timeControlName || 'Unlimited',
+      category: categoryOf(l.timeControlName || '', TIME_CONTROLS),
+      mode: l.mode || '',
       playerColor: l.playerColor === 'b' ? 'b' : 'w',
       date: l.date ? new Date(l.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '',
       openingName: openingFromPgn(l.pgn),

@@ -68,7 +68,7 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
             ) : <span>Guest account</span>}
           {(flag || country) && (
             <span className="inline-flex items-center gap-1">
-              <span aria-hidden>·</span>
+              <span aria-hidden className="max-sm:hidden">·</span>
               {/kurd/i.test(country || '') || flag === '☀️'
                 ? <KurdishFlag className="inline-block w-[21px] h-[14px] rounded-[2px] shadow-sm align-[-2px]" title="Flag of Kurdistan" />
                 : flag && <span aria-hidden>{flag}</span>}
@@ -76,7 +76,7 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
             </span>
           )}
           {memberSince && (
-            <span className="inline-flex items-center gap-1"><span aria-hidden>·</span><span>Member since {memberSince}</span></span>
+            <span className="inline-flex items-center gap-1"><span aria-hidden className="max-sm:hidden">·</span><span>Member since {memberSince}</span></span>
           )}
         </div>
         <div className="mt-2 flex flex-wrap items-center gap-2">
