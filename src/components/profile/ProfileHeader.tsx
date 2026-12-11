@@ -14,7 +14,8 @@ interface ProfileHeaderProps {
   country?: string;
   /** Formatted join date, when known. */
   memberSince?: string;
-  online: boolean;
+  /** Presence to show. Leave it out when there is none to report (your own profile while connected). */
+  online?: boolean;
   badges?: React.ReactNode;
   respect?: React.ReactNode;
   bio?: string;
@@ -79,10 +80,12 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
           )}
         </div>
         <div className="mt-2 flex flex-wrap items-center gap-2">
-          <span className="pf-status">
-            <span className="pf-dot" style={{ background: online ? 'var(--ds-c-green, #30d158)' : 'var(--ds-text-3, #8a8a93)' }} aria-hidden />
-            {online ? 'Online' : 'Offline'}
-          </span>
+          {online !== undefined && (
+            <span className="pf-status" data-testid="profile-presence">
+              <span className="pf-dot" style={{ background: online ? 'var(--ds-c-green, #30d158)' : 'var(--ds-text-3, #8a8a93)' }} aria-hidden />
+              {online ? 'Online' : 'Offline'}
+            </span>
+          )}
           {respect}
         </div>
         {bio && <p className="pf-sub mt-2 mb-0 max-w-prose italic">“{bio}”</p>}

@@ -227,7 +227,8 @@ export const UserProfilePage: React.FC<UserProfilePageProps> = ({ onChallenge, o
         flag={profile?.flag || undefined}
         country={profile?.country || undefined}
         memberSince={joinDate((profile as { createdAt?: unknown } | null)?.createdAt)}
-        online={online}
+        // Your own profile has no presence to report; it only notes when this device is offline.
+        online={online ? undefined : false}
         badges={badges}
         respect={<RespectHonorBadge respectPoints={profile?.respectPoints ?? 100} honorRank={profile?.honorRank} rankBadge={profile?.rankBadge} variant="header-rank" />}
         bio={profile?.customStatus || undefined}

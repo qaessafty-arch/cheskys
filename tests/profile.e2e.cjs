@@ -103,6 +103,21 @@ suites.edit = async browser => {
   await ctx.close();
 };
 
+// Your own profile claims no presence; it only says so when this device loses the network.
+suites.presence = async browser => {
+  const { ctx, page, errors } = await newPage(browser);
+  await go(page, '/');
+  await signIn(page, gid('pf-pres'), 'Rezan Presence');
+  await go(page, '/profile', 3500);
+  check('presence: own profile claims no online status', !(await has(page, '[data-testid=profile-presence]')));
+  await ctx.setOffline(true); await settle(page, 800);
+  check('presence: offline device is noted', /Offline/.test(await page.locator('[data-testid=profile-presence]').innerText().catch(() => '')));
+  await ctx.setOffline(false); await settle(page, 800);
+  check('presence: the note goes when the network is back', !(await has(page, '[data-testid=profile-presence]')));
+  check('presence: no page errors', errors.length === 0, errors.join(' | '));
+  await ctx.close();
+};
+
 (async () => {
   const browser = await chromium.launch({ args: ['--no-sandbox'] });
   for (const [name, fn] of Object.entries(suites)) {
