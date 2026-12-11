@@ -236,6 +236,16 @@ app.post('/api/stripe/webhook', express.raw({ type: 'application/json', limit: '
   }
 });
 
+// Feedback is open to guests, so it is limited per address and kept small. The size check runs
+// before the body is read; a request without a length header is still bounded by the 1 MB cap below.
+const feedbackRateLimit = createRateLimiter('feedback', 10, 60 * 1000);
+const FEEDBACK_MAX_BYTES = 32 * 1024;
+app.use('/api/v2/feedback', (req, res, next) => {
+  if (Number(req.headers['content-length'] || 0) > FEEDBACK_MAX_BYTES) return res.status(413).json({ error: 'That feedback is too long.' });
+  next();
+});
+app.post('/api/v2/feedback', feedbackRateLimit);
+
 app.use(express.json({ limit: '1mb' }));
 // Signs the session cookie. A secret written in the source would let anyone forge a
 // session (it authorises the fair-play reviewer endpoints), so without SESSION_SECRET
