@@ -26,6 +26,7 @@ import { moveRateLimiter, chatRateLimiter, actionRateLimiter } from '../security
 import { generateReconnectTicket, verifyReconnectTicket } from '../security/reconnectToken.js';
 import { MovePayloadSchema } from '../schemas/moveSchema.js';
 import { fairPlay } from '../security/fairPlayService.js';
+import { sanitizeQueueClaims } from './queueClaims.js';
 
 /** Set of statuses that are still "live" for disconnect / reconnect
  *  handling. */
@@ -793,8 +794,9 @@ export class MatchmakingEngine {
   // ---- Queue ----
 
   private handleJoinQueue(socket: Socket, data: any): void {
-    const { uid: claimedUid, rating, rd, ping, pool, rated, recentColors } = data;
-    const uid = this.boundUid(socket, claimedUid);
+    // Everything else the client claims is clamped; a malformed message must not break pairing.
+    const { rating, rd, ping, pool, rated, recentColors } = sanitizeQueueClaims(data);
+    const uid = this.boundUid(socket, data?.uid);
 
     const unbanTime = this.dodgePenalties.get(uid);
     if (unbanTime && Date.now() < unbanTime) {
@@ -809,12 +811,12 @@ export class MatchmakingEngine {
     this.queue.set(uid, {
       socketId: socket.id,
       uid,
-      rating: rating ?? 1200,
-      rd: rd ?? 200,
-      ping: ping ?? 50,
-      pool: pool ?? 'rapid',
-      rated: !!rated,
-      recentColors: recentColors ?? [],
+      rating,
+      rd,
+      ping,
+      pool,
+      rated,
+      recentColors,
       joinedAt: Date.now(),
     });
 

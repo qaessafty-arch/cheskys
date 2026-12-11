@@ -3,6 +3,7 @@ import express from 'express';
 import path from 'path';
 import cookieParser from 'cookie-parser';
 import { resolveCaller, sessionFromCookie, playsIn } from './server/security/callerIdentity';
+import { claimedRating } from './server/matchmaking/queueClaims';
 import { createPool } from './server/db/pool';
 import { createApiRouter } from './server/db/api/router';
 import { migrateOnStart, startRetention } from './server/db/bootstrap';
@@ -703,7 +704,7 @@ async function startServer() {
       const game = matchmaking.createCustomRoom({
         hostUid: who.caller.uid,
         hostName: who.caller.name,
-        hostRating: playerInfo?.elo || playerInfo?.rating || 1200,
+        hostRating: claimedRating(playerInfo?.elo ?? playerInfo?.rating),
         timeControl,
         side,
         customCode
@@ -773,7 +774,7 @@ async function startServer() {
       const result = matchmaking.joinCustomRoom(id, {
         uid: who.caller.uid,
         name: who.caller.name,
-        rating: playerInfo?.elo || playerInfo?.rating || 1200
+        rating: claimedRating(playerInfo?.elo ?? playerInfo?.rating)
       });
       res.json({
         success: true,
@@ -818,7 +819,7 @@ async function startServer() {
       const result = matchmaking.joinCustomRoom(code, {
         uid: who.caller.uid,
         name: who.caller.name,
-        rating: playerInfo?.elo || playerInfo?.rating || 1200
+        rating: claimedRating(playerInfo?.elo ?? playerInfo?.rating)
       });
       res.json({
         success: true,
