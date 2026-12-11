@@ -8,6 +8,7 @@ import type { EmojiClickData, Theme } from 'emoji-picker-react';
 const EmojiPicker = lazy(() => import('emoji-picker-react'));
 import { useRoomChat } from '../../hooks/useRoomChat';
 import { useAuth } from '../../context/AuthContext';
+import { scrollToEndWithin } from '../../utils/scrollWithin';
 
 export const RoomChat: React.FC = () => {
   const { messages, pending, setPending, sending, handleSend, typingUsers, canChat } = useRoomChat();
@@ -18,7 +19,7 @@ export const RoomChat: React.FC = () => {
   const emojiRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    scrollToEndWithin(messagesEndRef.current);
   }, [messages]);
 
   // Click outside to close emoji picker

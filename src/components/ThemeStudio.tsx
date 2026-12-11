@@ -4,7 +4,7 @@ import { IDENTITIES } from '../themes/registry';
 import { builtinCatalog, loadCatalog, type CatalogResult } from '../themes/catalog';
 import { canApply, fetchEntitlements, NO_ENTITLEMENTS, themeAccess, type Entitlements } from '../themes/entitlements';
 import type { CatalogEntry, ThemeIdentity } from '../themes/types';
-import { DEFAULT_THEME_ID, getActiveThemeId } from '../utils/themePresets';
+import { DEFAULT_THEME_ID, PRESET_THEMES, getActiveThemeId } from '../utils/themePresets';
 import { commitTheme, previewTheme, restoreTheme } from '../themes/resolver';
 import { useAuth } from '../context/AuthContext';
 import type { AppSettings } from '../types/chess';
@@ -38,6 +38,8 @@ const Preview: React.FC<{ identity: ThemeIdentity }> = ({ identity }) => {
     </div>
   );
 };
+
+const SIGNATURE = [DEFAULT_THEME_ID, 'night-summit', 'brutal-bw', 'brutal-grey', 'brutal-orange', 'obsidian-blue'] as const;
 
 export const ThemeStudio: React.FC<Props> = ({ onApply }) => {
   const { user } = useAuth();
@@ -91,14 +93,19 @@ export const ThemeStudio: React.FC<Props> = ({ onApply }) => {
     setNotice(`${identity.name} applied.`);
     setTimeout(() => { committed.current = false; }, 0);
   };
-  const reset = () => {
+  /** A colour preset (not an identity): UI colours only, the board stays as it is. */
+  const commitPreset = (id: string) => {
     committed.current = true;
     setPreviewId(null);
-    const patch = commitTheme(DEFAULT_THEME_ID, { withBoard: false });
-    setActiveId(DEFAULT_THEME_ID);
+    const patch = commitTheme(id, { withBoard: false });
+    setActiveId(id);
     onApply(patch);
-    setNotice('Reset to Obsidian Blue.');
+    setNotice(`${PRESET_THEMES.find(t => t.id === id)?.name ?? 'Theme'} applied.`);
     setTimeout(() => { committed.current = false; }, 0);
+  };
+  const reset = () => {
+    commitPreset(DEFAULT_THEME_ID);
+    setNotice(`Reset to ${PRESET_THEMES.find(t => t.id === DEFAULT_THEME_ID)?.name ?? 'the default'}.`);
   };
 
   const onKey = (e: React.KeyboardEvent, idx: number) => {
@@ -118,7 +125,7 @@ export const ThemeStudio: React.FC<Props> = ({ onApply }) => {
       <div className="flex items-start justify-between gap-3">
         <div>
           <h3 id="ts-title" className="text-xs font-bold uppercase tracking-wider text-white">Theme Studio</h3>
-          <p className="text-[11px] text-[#DFD0B0]/70">Eight identities. Preview one, then apply it. Your game is never interrupted.</p>
+          <p className="text-[11px] text-[#DFD0B0]/70">{IDENTITIES.length} identities. Preview one, then apply it. Your game is never interrupted.</p>
         </div>
         <button type="button" onClick={reset} className="shrink-0 inline-flex items-center gap-1.5 py-1.5 px-3 rounded-xl text-xs font-bold border border-white/20 text-white hover:bg-white/10 min-h-[36px]">
           <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" /> Reset
@@ -130,6 +137,32 @@ export const ThemeStudio: React.FC<Props> = ({ onApply }) => {
         {offline && <><WifiOff className="w-3 h-3" aria-hidden="true" /> Theme server unreachable: showing {catalog!.source === 'cache' ? 'the last saved catalog' : 'the built-in themes'}. Everything still works.</>}
         {notice && !offline && catalog && notice}
         {notice && !catalog && <span className="sr-only">{notice}</span>}
+      </div>
+
+      {/* The signature family, one tap each: the default, Night Summit, the three dry-brutalist palettes and Obsidian Blue. */}
+      <div role="group" aria-label="Signature themes" className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2" data-testid="ts-signature">
+        {SIGNATURE.map(id => {
+          const identity = IDENTITIES.find(i => i.id === id);
+          const isActive = activeId === id;
+          const preset = PRESET_THEMES.find(t => t.id === id);
+          const label = identity?.name ?? preset?.name ?? id;
+          const base = preset?.colors;
+          const sw = identity?.swatches ?? [base?.appBg ?? '', '', '', '', base?.primary ?? '', ''];
+          return (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={isActive}
+              data-theme-pick={id}
+              onClick={() => (identity ? commit(identity) : commitPreset(id))}
+              className={`min-h-[44px] flex items-center gap-2 px-2.5 rounded-xl border text-left text-xs font-bold text-white ${isActive ? 'border-emerald-400/70' : 'border-white/15 hover:bg-white/5'}`}
+            >
+              <span aria-hidden="true" className="w-6 h-6 shrink-0 border border-white/30" style={{ background: `linear-gradient(135deg, ${sw[0]} 50%, ${sw[4] === sw[0] ? sw[2] : sw[4]} 50%)` }} />
+              <span className="truncate">{label}</span>
+              {isActive && <Check className="w-3.5 h-3.5 ms-auto text-emerald-300 shrink-0" aria-hidden="true" />}
+            </button>
+          );
+        })}
       </div>
 
       <button

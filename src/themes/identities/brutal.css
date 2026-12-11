@@ -1,0 +1,89 @@
+/* Dry brutalism (Black & White, White & Grey, White & Orange): structure instead of decoration.
+ * Square corners and no shadow come from the identity's shape and elevation; this sheet adds
+ * what tokens cannot: hard 1px borders on every surface, no blur or gradient, a heavy
+ * grotesque for headings, and an inverted active state. Every colour is a --ds token. */
+:root:is([data-identity='brutal-bw'], [data-identity='brutal-grey'], [data-identity='brutal-orange']) {
+  --brutal-line: 1px solid var(--ds-border-strong, var(--ds-border));
+}
+:root:is([data-identity='brutal-bw'], [data-identity='brutal-grey'], [data-identity='brutal-orange'])
+  :is(.glass-premium, .glass-panel, .glass-card, .glass-interactive, .glass-frost, .glass-platform, .room-glass-card, .obsidian-panel, .pf-card, .pf-tile) {
+  border: var(--brutal-line) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  background-image: none !important;
+}
+:root:is([data-identity='brutal-bw'], [data-identity='brutal-grey'], [data-identity='brutal-orange']) :is(h1, h2, h3, .pf-title) {
+  font-family: var(--ds-font-display);
+  letter-spacing: -0.01em;
+  font-weight: 800;
+}
+:root:is([data-identity='brutal-bw'], [data-identity='brutal-grey'], [data-identity='brutal-orange']) .pf-title {
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-size: 0.875rem;
+}
+:root:is([data-identity='brutal-bw'], [data-identity='brutal-grey'], [data-identity='brutal-orange']) :is(.pf-btn, .pf-input, .pf-seg, .pf-seg button, .pf-result, .pf-tab) {
+  border-radius: 0 !important;
+}
+:root:is([data-identity='brutal-bw'], [data-identity='brutal-grey'], [data-identity='brutal-orange']) .pf-btn {
+  border: var(--brutal-line);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-weight: 700;
+  font-size: 0.8125rem;
+}
+:root:is([data-identity='brutal-bw'], [data-identity='brutal-grey'], [data-identity='brutal-orange']) .pf-result {
+  border: 1px solid currentColor;
+  background: transparent !important;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+:root:is([data-identity='brutal-bw'], [data-identity='brutal-grey'], [data-identity='brutal-orange']) #chess-board-container {
+  border-radius: 0 !important;
+  box-shadow: 0 0 0 1px var(--ds-border-strong, var(--ds-border)) !important;
+}
+/* Navigation: the current screen is shown inverted, as a solid block. */
+:root:is([data-identity='brutal-bw'], [data-identity='brutal-grey'], [data-identity='brutal-orange']) .app-rail :is(a, button)[aria-current='page'] {
+  border-radius: 0 !important;
+  background: var(--ds-accent) !important;
+  color: var(--ds-on-accent) !important;
+}
+/* White & Orange: the profile hero carries one orange edge, the theme's single signal. */
+:root[data-identity='brutal-orange'] .pf-hero {
+  border-inline-start: 4px solid var(--ds-accent) !important;
+}
+/* Square corners app-wide; true circles (avatars, toggle knobs, status dots) stay round. */
+:root:is([data-identity='brutal-bw'], [data-identity='brutal-grey'], [data-identity='brutal-orange'])
+  :where([class*='rounded']):not(.rounded-full, [class*='rounded-full']) {
+  border-radius: 0 !important;
+}
+/* Home: its own Obsidian-blue values become the theme's: square corners, the theme accent. */
+:root:is([data-identity='brutal-bw'], [data-identity='brutal-grey'], [data-identity='brutal-orange']) .home-dash {
+  --hd-radius: 0;
+  --hd-blue: var(--ds-accent);
+  --hd-electric: var(--ds-accent);
+}
+:root:is([data-identity='brutal-bw'], [data-identity='brutal-grey'], [data-identity='brutal-orange']) .home-play {
+  color: var(--ds-on-accent);
+}
+:root:is([data-identity='brutal-bw'], [data-identity='brutal-grey'], [data-identity='brutal-orange']) .home-play::after {
+  background: var(--ds-accent);
+  opacity: 0.9;
+}
+:root:is([data-identity='brutal-bw'], [data-identity='brutal-grey'], [data-identity='brutal-orange']) .home-play__arrow {
+  border-radius: 0;
+  border-color: currentColor;
+  background: transparent;
+}
+:root:is([data-identity='brutal-bw'], [data-identity='brutal-grey'], [data-identity='brutal-orange']) .home-play__detail {
+  color: inherit;
+  opacity: 0.85;
+}
+:root:is([data-identity='brutal-bw'], [data-identity='brutal-grey'], [data-identity='brutal-orange']) .home-dash {
+  --hd-surface: var(--ds-elevated);
+  --hd-text: var(--ds-text);
+  --hd-text-2: var(--ds-text-2);
+  --hd-border: var(--ds-border-strong, var(--ds-border));
+}

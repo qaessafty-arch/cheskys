@@ -101,6 +101,7 @@ check('shorter history is explained', compareCounts({ games: 9, wins: 2, losses:
 check('longer history is explained', compareCounts({ games: 1, wins: 1, losses: 0, draws: 0 }, h).kind === 'history-longer');
 check('latest rating change is from the newest game', latestRatingChange(logs) === 12);
 check('no rating change without games', latestRatingChange([]) === null);
+check('a practice game is not the main rating change', latestRatingChange([...logs, { ...logs[0], id: 'px', date: '2026-02-01T00:00:00.000Z', mode: 'ai', eloChange: 30, practice: true }]) === 12);
 check('recent games newest first, puzzles left out', recentGames(logs, 3).map(l => l.date).join() === '2026-01-05,2026-01-03,2026-01-02');
 check('greeting by hour', greetingFor(8) === 'morning' && greetingFor(13) === 'afternoon' && greetingFor(21) === 'evening' && greetingFor(2) === 'evening');
 

@@ -54,20 +54,20 @@ export const UsernamePicker: React.FC<Props> = ({ onDone, onSkip, saveLabel = 'S
   };
 
   let hint: React.ReactNode = 'Friends find you by this name. Letters, numbers, _ and dots.';
-  let tone = 'text-slate-400';
+  let tone = 'pick-wait';
   if (problem) { hint = problem; tone = 'text-amber-300'; }
   else if (state === 'checking') { hint = <span className="inline-flex items-center gap-1"><Loader2 className="w-3 h-3 animate-spin" /> Checking…</span>; }
-  else if (state === 'free') { hint = <span className="inline-flex items-center gap-1"><Check className="w-3 h-3" /> @{name} is free</span>; tone = 'text-emerald-400'; }
-  else if (state === 'yours') { hint = <span className="inline-flex items-center gap-1"><Check className="w-3 h-3" /> @{name} is already yours</span>; tone = 'text-emerald-400'; }
-  else if (state === 'taken') { hint = <span className="inline-flex items-center gap-1"><X className="w-3 h-3" /> @{name} is taken. Try another.</span>; tone = 'text-rose-400'; }
+  else if (state === 'free') { hint = <span className="inline-flex items-center gap-1"><Check className="w-3 h-3" /> @{name} is free</span>; tone = 'pick-ok'; }
+  else if (state === 'yours') { hint = <span className="inline-flex items-center gap-1"><Check className="w-3 h-3" /> @{name} is already yours</span>; tone = 'pick-ok'; }
+  else if (state === 'taken') { hint = <span className="inline-flex items-center gap-1"><X className="w-3 h-3" /> @{name} is taken. Try another.</span>; tone = 'pick-bad'; }
   else if (state === 'invalid') { hint = 'That name is not allowed.'; tone = 'text-amber-300'; }
   else if (state === 'off') { hint = 'Usernames are not switched on yet. Please try again later.'; tone = 'text-amber-300'; }
 
   return (
     <form onSubmit={save} className="space-y-2" noValidate>
-      <label htmlFor="username-picker" className="text-xs font-bold text-slate-300">Username</label>
+      <label htmlFor="username-picker" className="text-xs font-bold" style={{ color: 'var(--ds-text-2, #cbd5e1)' }}>Username</label>
       <div className="relative">
-        <AtSign className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" aria-hidden="true" />
+        <AtSign className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4" style={{ color: 'var(--ds-text-3, #64748b)' }} aria-hidden="true" />
         <input
           id="username-picker"
           value={input}
@@ -78,19 +78,21 @@ export const UsernamePicker: React.FC<Props> = ({ onDone, onSkip, saveLabel = 'S
           autoCapitalize="none"
           spellCheck={false}
           aria-describedby="username-picker-hint"
-          className="w-full pl-9 pr-3 py-3 rounded-xl bg-slate-900/60 border border-white/10 text-white text-sm font-mono focus:outline-none focus:border-violet-400/60"
+          className="w-full pl-9 pr-3 py-3 rounded-xl border text-sm font-mono focus:outline-none focus-visible:ring-2"
+          style={{ background: 'var(--ds-fill, rgba(15,23,42,0.6))', borderColor: 'var(--ds-control-border, rgba(255,255,255,0.1))', color: 'var(--ds-text, #fff)', ['--tw-ring-color' as string]: 'var(--ds-focus, #a78bfa)' }}
           placeholder="yourname"
         />
       </div>
-      <p id="username-picker-hint" role="status" className={`text-[11px] font-medium ${tone}`}>{hint}</p>
-      {error && <p role="alert" className="text-[11px] font-bold text-rose-400">{error}</p>}
+      <p id="username-picker-hint" role="status" className="text-[11px] font-medium" style={{ color: tone === 'pick-ok' ? 'var(--ds-success-text, #34d399)' : tone === 'pick-bad' ? 'var(--ds-danger-text, #fb7185)' : 'var(--ds-text-3, #64748b)' }}>{hint}</p>
+      {error && <p role="alert" className="text-[11px] font-bold" style={{ color: 'var(--ds-danger-text, #fb7185)' }}>{error}</p>}
       <div className="flex gap-2 pt-1">
         <button type="submit" disabled={!canSave}
-          className="flex-1 py-3 rounded-xl bg-violet-500 hover:bg-violet-400 disabled:opacity-40 disabled:cursor-not-allowed text-white text-sm font-black transition-colors">
+          className="flex-1 py-3 rounded-xl hover:brightness-110 disabled:opacity-40 disabled:cursor-not-allowed text-sm font-black transition-[filter]"
+          style={{ background: 'var(--ds-accent, #8b5cf6)', color: 'var(--ds-on-accent, #fff)' }}>
           {saving ? 'Saving…' : saveLabel}
         </button>
         {onSkip && (
-          <button type="button" onClick={onSkip} className="px-4 py-3 rounded-xl border border-white/10 text-slate-300 text-sm font-bold hover:bg-white/5">
+          <button type="button" onClick={onSkip} className="px-4 py-3 rounded-xl border text-sm font-bold hover:bg-[var(--ds-fill-hover)]" style={{ borderColor: 'var(--ds-border, rgba(255,255,255,0.1))', color: 'var(--ds-text-2, #cbd5e1)' }}>
             Later
           </button>
         )}

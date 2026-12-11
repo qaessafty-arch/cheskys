@@ -199,9 +199,11 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, onO
 
   const handleStartEdit = () => {
     setDisplayName(profile?.displayName || (isSkyAccount ? 'sky' : (user?.displayName || 'Peshmerga Warrior')));
-    setCountry(profile?.country || 'Kurdistan');
-    setFlag(profile?.flag || (isSkyAccount ? '🦋' : '☀️'));
-    setStatusMessage(profile?.customStatus || 'Defending the mountain passes with honor');
+    // Only what the player saved: an empty field stays empty (its placeholder shows an example),
+    // so saving never writes a country, flag or status they did not choose.
+    setCountry(profile?.country || '');
+    setFlag(profile?.flag || (isSkyAccount ? '🦋' : ''));
+    setStatusMessage(profile?.customStatus || '');
     setCustomBadgeInput(profile?.customBadge || '');
     setBadgeNumberInput(profile?.badgeNumber !== undefined ? profile.badgeNumber : (isOwner ? 0 : 10));
     setProfilePhotoInput(profile?.photoURL || '');
@@ -575,11 +577,12 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, onO
              ======================================================== */
           <div className="space-y-4">
             {/* User Profile Header Card */}
+            {/* A card, not a call to action: it sits on the theme's raised surface. */}
             <div className={`p-4 rounded-2xl border flex flex-wrap items-center justify-between gap-3 ${
               isSkyAccount
                 ? 'bg-gradient-to-r from-sky-950/70 via-blue-900/40 to-sky-900/50 border-sky-400/50 shadow-[0_0_20px_rgba(56,189,248,0.2)]'
-                : 'bg-gradient-to-r from-[#52673A]/30 to-[#8C2425]/20 border-[#F5C453]/40'
-            }`}>
+                : ''
+            }`} style={isSkyAccount ? undefined : { background: 'var(--ds-surface-2, rgba(255,255,255,0.04))', borderColor: 'var(--ds-border, rgba(255,255,255,0.1))' }}>
               {/* Hidden File Input for Avatar Upload */}
               <input
                 type="file"
@@ -620,7 +623,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, onO
                     <h3 className="text-base font-black text-white">
                       {profile?.displayName || (isSkyAccount ? 'sky' : user?.displayName || 'Peshmerga Warrior')}
                     </h3>
-                    <span className="text-sm">{profile?.flag || (isSkyAccount ? '🦋' : '☀️')}</span>
+                    {(profile?.flag || isSkyAccount) && <span className="text-sm">{profile?.flag || '🦋'}</span>}
 
                     {/* Role & Badge Number Pill */}
                     {isOwner || isDeveloper || badgeNumber === 0 ? (
@@ -651,8 +654,8 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, onO
                       </span>
                     )}
                   </div>
-                  <p className="text-xs text-[#DFD0B0]/70 font-mono">
-                    {profile?.country || (isSkyAccount ? 'Kurdistan / Sky Realm' : 'Kurdistan')} • {profile?.email || (isSkyAccount ? 'sky.celestial@chesskys.pro' : isGuest ? 'Local Guest Session' : user?.email)}
+                  <p className="text-xs font-mono" style={{ color: 'var(--ds-text-2, rgba(223,208,176,0.7))' }}>
+                    {(profile?.country || isSkyAccount) && <>{profile?.country || 'Kurdistan / Sky Realm'} • </>}{profile?.email || (isSkyAccount ? 'sky.celestial@chesskys.pro' : isGuest ? 'Local Guest Session' : user?.email)}
                   </p>
                   {profile?.customStatus && (
                     <p className="text-xs text-sky-200/80 italic mt-0.5">
@@ -1051,6 +1054,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, onO
                       type="text"
                       value={country}
                       onChange={e => setCountry(e.target.value)}
+                      placeholder="e.g. Kurdistan"
                       className="w-full px-3 py-1.5 rounded-xl bg-white/5 border border-white/15 text-white text-xs focus:border-[#F5C453] outline-none"
                     />
                   </div>

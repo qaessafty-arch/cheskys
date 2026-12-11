@@ -65,12 +65,26 @@ export function loadMemory(accountId: string): CoachMemory {
   }
 }
 
-export function saveMemory(accountId: string, memory: CoachMemory): void {
+/** Fired after the coach's records change on this device, so the account copy can follow. */
+export const COACH_SAVED_EVENT = 'cheskys:coach-saved';
+/** Fired after records from the account were merged into this device's copy. */
+export const COACH_MERGED_EVENT = 'cheskys:coach-merged';
+
+export function notifyCoachSaved(accountId: string): void {
+  if (typeof window === 'undefined' || typeof CustomEvent === 'undefined') return;
+  window.dispatchEvent(new CustomEvent(COACH_SAVED_EVENT, { detail: { accountId } }));
+}
+
+export function saveMemory(accountId: string, memory: CoachMemory, opts: { quiet?: boolean } = {}): void {
   try {
-    localStorage.setItem(storageKey(accountId), JSON.stringify(memory));
+    const next = JSON.stringify(memory);
+    if (localStorage.getItem(storageKey(accountId)) === next) return; // unchanged: nothing to sync
+    localStorage.setItem(storageKey(accountId), next);
   } catch {
     // Storage full or blocked: the coach still works for this session.
+    return;
   }
+  if (!opts.quiet) notifyCoachSaved(accountId);
 }
 
 /** Counts a new coaching session when the last one was more than an hour ago. */

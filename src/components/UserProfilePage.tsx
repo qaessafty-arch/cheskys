@@ -11,7 +11,10 @@ import { ChartPoint, FriendRow, MatchItem, TabId } from './profile/types';
 import { useAuth } from '../context/AuthContext';
 import { getLocalGameLogs, syncGameLogs } from '../services/loggingService';
 import { listenToFriendsList } from '../services/friendService';
-import { computeAchievements, computeProfileStats, isGameLog, outcomeOf } from '../utils/profileStats';
+import { categoryOf, computeProfileStats, isGameLog, outcomeOf } from '../utils/profileStats';
+import { computeMilestones, longestRun } from '../utils/milestones';
+import { computeChessDna } from '../utils/chessDna';
+import { loadMemory } from '../services/coachMemory';
 import { activeDaysFrom, computeActivityStreak, dayKeyOf } from '../utils/activityStreak';
 import { loadDailyProgress } from '../utils/dailyPuzzles';
 import { TIME_CONTROLS } from '../utils/chessEngine';
@@ -60,7 +63,7 @@ const joinDate = (value: unknown): string | undefined => {
 const chip = 'inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold';
 
 export const UserProfilePage: React.FC<UserProfilePageProps> = ({ onChallenge, onAnalyzeGame, onEditProfileModal, onNavigateHome, onOpenFriends }) => {
-  const { user, profile, isSkyAccount, isOwner, signOut } = useAuth();
+  const { user, profile, isSkyAccount, isOwner, signOut, updateProfileDetails } = useAuth();
   const handleSignOut = async () => {
     await signOut();
     onNavigateHome?.();
@@ -121,7 +124,8 @@ export const UserProfilePage: React.FC<UserProfilePageProps> = ({ onChallenge, o
   const stats = useMemo(() => computeProfileStats(logs, rating, TIME_CONTROLS, pgn => openingFromPgn(pgn)), [logs, rating]);
 
   const matches: MatchItem[] = useMemo(
-    () => logs.filter(isGameLog).slice(0, 200).map((l, i) => ({
+    // Every game in the history; the Games tab pages through them.
+    () => logs.filter(isGameLog).map((l, i) => ({
       id: l.id || `log-${i}`,
       opponentName: l.opponentName || 'Opponent',
       opponentRating: l.opponentElo || 0,
@@ -129,6 +133,8 @@ export const UserProfilePage: React.FC<UserProfilePageProps> = ({ onChallenge, o
       ratingChange: typeof l.eloChange === 'number' ? l.eloChange : 0,
       accuracy: typeof l.accuracy === 'number' ? l.accuracy : null,
       timeControl: l.timeControlName || 'Unlimited',
+      category: categoryOf(l.timeControlName || '', TIME_CONTROLS),
+      mode: l.mode || '',
       playerColor: l.playerColor === 'b' ? 'b' : 'w',
       date: l.date ? new Date(l.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '',
       openingName: openingFromPgn(l.pgn),
@@ -158,14 +164,22 @@ export const UserProfilePage: React.FC<UserProfilePageProps> = ({ onChallenge, o
   const overviewChart = useMemo(() => chartFor('ALL'), [stats]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Activity streak: finished games and solved daily puzzles, on this device
-  const streak = useMemo(() => {
-    const gameTimes = logs.filter(isGameLog).map(l => l.date).filter(Boolean);
-    const puzzleDays = loadDailyProgress().solvedDates ?? [];
-    return computeActivityStreak(activeDaysFrom(gameTimes, puzzleDays), dayKeyOf(Date.now()));
-  }, [logs]);
+  const puzzleDays = useMemo(() => loadDailyProgress().solvedDates ?? [], [logs]); // eslint-disable-line react-hooks/exhaustive-deps
+  const activeDays = useMemo(() => activeDaysFrom(logs.filter(isGameLog).map(l => l.date).filter(Boolean), puzzleDays), [logs, puzzleDays]);
+  const streak = useMemo(() => computeActivityStreak(activeDays, dayKeyOf(Date.now())), [activeDays]);
 
-  const achievements = useMemo(() => computeAchievements(stats, Number(profile?.respectPoints) || 0), [stats, profile?.respectPoints]);
+  // Milestones are worked out from the player's own records each time; nothing is awarded or stored.
+  const coachAccount = user?.uid || profile?.uid || 'guest';
+  const achievements = useMemo(() => computeMilestones({
+    logs, stats, respectPoints: Number(profile?.respectPoints) || 0, puzzleDays, activeDays,
+    coach: loadMemory(coachAccount), friends: friends.length,
+  }), [logs, stats, profile?.respectPoints, puzzleDays, activeDays, coachAccount, friends.length]);
   const earned = achievements.filter(a => a.earned).length;
+  const dna = useMemo(() => computeChessDna(logs, loadMemory(coachAccount), openingFromPgn), [logs, coachAccount]);
+  const bestStreak = useMemo(() => longestRun(activeDays).longest, [activeDays]);
+  // The latest game's rating change, when the log recorded one.
+  const lastGame = useMemo(() => logs.filter(isGameLog)[0], [logs]);
+  const ratingDelta = typeof lastGame?.eloChange === 'number' ? lastGame.eloChange : null;
 
   const friendRows: FriendRow[] = friends.map(f => ({ id: f.uid, name: f.displayName, rating: f.elo, online: !!f.isOnline, badge: f.rankBadge || '', avatar: f.photoURL || '' }));
 
@@ -175,7 +189,10 @@ export const UserProfilePage: React.FC<UserProfilePageProps> = ({ onChallenge, o
     setTimeout(() => setCopied(false), 3000);
   };
 
-  if (profile && profile.isPublic === false && !isOwner) {
+  // `isOwner` is the app's owner role, not this profile's owner: the private gate is about
+  // whether the person looking is the player whose profile this is.
+  const viewingOwnProfile = !!user && (!profile?.uid || profile.uid === user.uid);
+  if (profile && profile.isPublic === false && !viewingOwnProfile) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[400px] text-center px-4" style={{ color: 'var(--ds-text)' }}>
         <Lock className="w-12 h-12 mb-4" style={{ color: 'var(--ds-text-3)' }} aria-hidden />
@@ -224,29 +241,41 @@ export const UserProfilePage: React.FC<UserProfilePageProps> = ({ onChallenge, o
         flag={profile?.flag || undefined}
         country={profile?.country || undefined}
         memberSince={joinDate((profile as { createdAt?: unknown } | null)?.createdAt)}
-        online={online}
+        // Your own profile has no presence to report; it only notes when this device is offline.
+        online={online ? undefined : false}
         badges={badges}
         respect={<RespectHonorBadge respectPoints={profile?.respectPoints ?? 100} honorRank={profile?.honorRank} rankBadge={profile?.rankBadge} variant="header-rank" />}
         bio={profile?.customStatus || undefined}
         rating={rating}
+        ratingDelta={ratingDelta}
         peak={stats.peak}
         games={stats.total.games}
+        wins={stats.total.wins}
+        losses={stats.total.losses}
+        winRate={stats.total.winRate}
+        streak={streak.length}
+        bestStreak={bestStreak}
         copied={copied}
         onNewGame={onChallenge}
         onFriends={onOpenFriends}
         onShare={handleShare}
         onSettings={onEditProfileModal}
         onSignOut={profile ? handleSignOut : undefined}
+        bannerId={profile?.bannerId}
+        onChangeBanner={profile ? id => { void updateProfileDetails({ bannerId: id }); } : undefined}
       />
 
       <ProfileTabs tabs={tabs} active={activeTab} onChange={setActiveTab} />
 
       <div role="tabpanel" id={`pf-panel-${activeTab}`} aria-labelledby={`pf-tab-${activeTab}`} tabIndex={0} className="outline-none">
         {activeTab === 'overview' && (
-          <OverviewTab stats={stats} rating={rating} matches={matches} chartData={overviewChart} earned={earned} totalAchievements={achievements.length} onTab={setActiveTab} onNewGame={onChallenge} streak={streak} />
+          <OverviewTab stats={stats} rating={rating} matches={matches} chartData={overviewChart} earned={earned} totalAchievements={achievements.length} onTab={setActiveTab} onNewGame={onChallenge} streak={streak} dna={dna} milestones={achievements} />
         )}
         {activeTab === 'games' && <GamesTab matches={matches} onAnalyze={onAnalyzeGame} onNewGame={onChallenge} />}
-        {activeTab === 'statistics' && <StatisticsTab stats={stats} rating={rating} chartFor={chartFor} />}
+        {activeTab === 'statistics' && <StatisticsTab stats={stats} rating={rating} chartFor={chartFor} practice={profile && !profile.isGuest ? {
+          rating: typeof profile.practiceRating === 'number' ? profile.practiceRating : null,
+          games: profile.practiceGames || 0, wins: profile.practiceWins || 0, losses: profile.practiceLosses || 0, draws: profile.practiceDraws || 0,
+        } : undefined} />}
         {activeTab === 'achievements' && <AchievementsTab achievements={achievements} />}
         {activeTab === 'friends' && <FriendsTab friends={friendRows} signedIn={!!user && !profile?.isGuest} onOpenFriends={onOpenFriends} />}
       </div>

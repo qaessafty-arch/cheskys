@@ -37,6 +37,8 @@ interface ChessBoardProps {
    * (default). Pass false where the caller draws its own switch and 3D board.
    */
   allowSpatial?: boolean;
+  /** Squares a coach hint points at; outlined on the board. */
+  hintSquares?: string[];
 }
 
 const PIECE_NAMES: Record<PieceType, string> = {
@@ -46,6 +48,19 @@ const PIECE_NAMES: Record<PieceType, string> = {
   r: 'rook',
   q: 'queen',
   k: 'king',
+};
+
+/** The Kurdish board's squares are cut from one inlaid-wood picture: each square shows its own
+ * part of it (file a on the left, rank 8 at the top), so a flipped board keeps the same woods. */
+const KURDISH_SQUARES = `url(${import.meta.env.BASE_URL}kurdish/board-squares.webp)`;
+const kurdishSquareStyle = (square: string): React.CSSProperties => {
+  const col = square.charCodeAt(0) - 97;
+  const row = 8 - Number(square[1]);
+  return {
+    backgroundImage: KURDISH_SQUARES,
+    backgroundSize: '800% 800%',
+    backgroundPosition: `${(col / 7) * 100}% ${(row / 7) * 100}%`,
+  };
 };
 
 const THEME_STYLES: Record<
@@ -212,6 +227,17 @@ const THEME_STYLES: Record<
     glow: 'shadow-[8px_8px_0_0_#0B0B0B]',
     marker: 'bg-[#0B0B0B]/70',
     captureRing: 'border-[#0B0B0B]/75'
+  },
+  kurdish: {
+    // The squares are inlaid wood from public/kurdish/board-squares.webp (set per square below);
+    // these colours are the same woods, used while the picture loads.
+    light: 'bg-[#E2C595]',
+    dark: 'bg-[#6B4129]',
+    lightText: 'text-[#6B4129]',
+    darkText: 'text-[#F1E2C2]',
+    border: 'border-[#C9A45C]',
+    glow: 'shadow-[0_18px_40px_-12px_rgba(40,22,10,0.55)]',
+    lastMove: 'bg-[#C9A45C]/35 shadow-[inset_0_0_0_2px_rgba(201,164,92,0.75)]',
   },
   peshmerga: {
     light: 'bg-[#DFD0B0]',
@@ -397,7 +423,8 @@ const ChessBoardInner: React.FC<ChessBoardProps> = React.memo(({
   showWeather = false,
   showTerritory = false,
   is3dPerspective = false,
-  showGameOverOverlay = true
+  showGameOverOverlay = true,
+  hintSquares
 }) => {
   const [selectedSquare, setSelectedSquare] = useState<Square | null>(null);
   const [draggingSquare, setDraggingSquare] = useState<Square | null>(null);
@@ -655,6 +682,7 @@ const ChessBoardInner: React.FC<ChessBoardProps> = React.memo(({
   const isBatmanBoard = boardTheme === 'batman' || boardTheme === 'gotham-city';
   const isOnePieceBoard = boardTheme === 'one-piece';
   const isPeshmergaBoard = boardTheme === 'peshmerga';
+  const isKurdishBoard = boardTheme === 'kurdish';
 
   // Board ranks and files
   const files = useMemo(() => ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'], []);
@@ -982,7 +1010,10 @@ const ChessBoardInner: React.FC<ChessBoardProps> = React.memo(({
   }, []);
 
   return (
-    <div className="relative block w-full flex-1 min-w-[240px] max-w-[min(760px,88svh)] select-none touch-none mx-auto p-2 sm:p-4 board-3d-frame rounded-2xl" dir="ltr">
+    <div
+      className={`relative block w-full flex-1 min-w-[240px] max-w-[min(760px,88svh)] select-none touch-none mx-auto board-3d-frame ${isKurdishBoard ? 'kurdish-board-frame p-1 sm:p-1.5' : 'p-2 sm:p-4 rounded-2xl'}`}
+      dir="ltr"
+    >
       {/* 3D Rim Lighting for tactical feel */}
       <div className="absolute inset-0 rounded-2xl pointer-events-none shadow-[inset_0_2px_4px_rgba(255,255,255,0.1),inset_0_-2px_4px_rgba(0,0,0,0.4)] z-50" />
       
@@ -1015,6 +1046,7 @@ const ChessBoardInner: React.FC<ChessBoardProps> = React.memo(({
               (lastMove.from === square || lastMove.to === square);
             const isKingInCheck = kingInCheckSquare === square;
             const isHiddenByDrag = draggingSquare === square;
+            const isHint = !!hintSquares && hintSquares.includes(square);
 
             return (
               <div
@@ -1032,11 +1064,13 @@ const ChessBoardInner: React.FC<ChessBoardProps> = React.memo(({
                   }
                 }}
                 role="gridcell"
-                aria-label={`${square}${piece ? `, ${piece.color === 'w' ? 'white' : 'black'} ${PIECE_NAMES[piece.type]}` : ', empty'}${isLegalTarget ? `, ${isLegalTarget.isCapture ? 'capture' : 'legal'} move` : ''}`}
+                aria-label={`${square}${piece ? `, ${piece.color === 'w' ? 'white' : 'black'} ${PIECE_NAMES[piece.type]}` : ', empty'}${isLegalTarget ? `, ${isLegalTarget.isCapture ? 'capture' : 'legal'} move` : ''}${isHint ? ', hint' : ''}`}
                 aria-selected={isSelected}
+                data-hint={isHint || undefined}
                 className={`relative flex items-center justify-center transition-all duration-200 ${
                   piece || isLegalTarget ? 'cursor-pointer' : 'cursor-default'
                 } ${isLight ? theme.light : theme.dark} group`}
+                style={isKurdishBoard ? kurdishSquareStyle(square) : undefined}
               >
                 {/* Gradient Square Overlays for Premium Look */}
                 <div className="absolute inset-0 bg-gradient-to-br from-white/5 to-transparent pointer-events-none" />
@@ -1048,6 +1082,10 @@ const ChessBoardInner: React.FC<ChessBoardProps> = React.memo(({
                   ) : (
                     <div className="absolute inset-0 bg-yellow-500/20 border border-yellow-400/30 shadow-[inset_0_0_12px_rgba(234,179,8,0.2)] pointer-events-none z-10" />
                   )
+                )}
+
+                {isHint && (
+                  <div className="absolute inset-[3px] pointer-events-none z-20 motion-safe:animate-pulse" style={{ boxShadow: '0 0 0 3px var(--ds-focus, #0a84ff), inset 0 0 0 2px rgba(255,255,255,0.6)' }} aria-hidden />
                 )}
 
                 {/* Selected Square Highlight (green glow for Iron Wall, moon yellow for Night City) */}

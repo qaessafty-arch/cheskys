@@ -1,9 +1,11 @@
 import React, { useMemo, useState } from 'react';
-import { Activity, Award, BarChart3, Check, ChevronRight, Clock, Flame, Layers, Lock, Search, Sparkles, Swords, TrendingUp, Trophy, Users, Zap } from 'lucide-react';
-import type { Achievement, ProfileStats, Category, Record3 } from '../../utils/profileStats';
+import { Activity, Award, BarChart3, Bot, Check, ChevronRight, Clock, Flame, Layers, Lock, Search, Sparkles, Swords, TrendingUp, Trophy, Users, Zap } from 'lucide-react';
+import type { ProfileStats, Category, Record3 } from '../../utils/profileStats';
 import { ChartPoint, FriendRow, MatchItem, RESULT_CLASS, RESULT_LABEL, TabId } from './types';
 import { StreakCard } from './StreakCard';
 import type { ActivityStreak } from '../../utils/activityStreak';
+import { MILESTONE_CATEGORIES, type Milestone, type MilestoneCategory } from '../../utils/milestones';
+import type { ChessDna, DnaArea } from '../../utils/chessDna';
 
 const pct = (r: Record3) => (r.winRate === null ? '—' : `${r.winRate}%`);
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -147,12 +149,125 @@ interface OverviewProps {
   totalAchievements: number;
   onTab: (t: TabId) => void;
   onNewGame?: () => void;
+  /** Worked out from the player's own records; absent areas are shown as not measured yet. */
+  dna?: ChessDna;
+  milestones?: Milestone[];
 }
 
-export const OverviewTab: React.FC<OverviewProps & { streak?: ActivityStreak }> = ({ stats, rating, matches, chartData, earned, totalAchievements, onTab, onNewGame, streak }) => {
+/* Radar of the measured areas: only drawn when four or more are measured, so the shape means something. */
+const DnaRadar: React.FC<{ areas: DnaArea[] }> = ({ areas }) => {
+  const size = 160, c = size / 2, r = 60;
+  const pt = (i: number, f: number) => {
+    const a = (Math.PI * 2 * i) / areas.length - Math.PI / 2;
+    return [c + Math.cos(a) * r * f, c + Math.sin(a) * r * f] as const;
+  };
+  const ring = (f: number) => areas.map((_, i) => pt(i, f).join(',')).join(' ');
+  const shape = areas.map((a, i) => pt(i, (a.score ?? 0) / 100).join(',')).join(' ');
+  return (
+    <svg viewBox={`0 0 ${size} ${size}`} className="w-40 h-40 mx-auto block" role="img" aria-label={`Chess DNA: ${areas.map(a => `${a.label} ${a.score}%`).join(', ')}`} data-testid="dna-radar">
+      {[0.25, 0.5, 0.75, 1].map(f => <polygon key={f} points={ring(f)} fill="none" stroke="var(--ds-border)" strokeWidth="1" />)}
+      {areas.map((_, i) => { const [x, y] = pt(i, 1); return <line key={i} x1={c} y1={c} x2={x} y2={y} stroke="var(--ds-border)" strokeWidth="1" />; })}
+      <polygon points={shape} fill="var(--ds-accent-soft)" stroke="var(--ds-accent)" strokeWidth="1.5" />
+    </svg>
+  );
+};
+
+const ChessDnaCard: React.FC<{ dna: ChessDna }> = ({ dna }) => (
+  <Section icon={<Sparkles className="w-5 h-5" aria-hidden />} title="Chess DNA">
+    <div data-testid="chess-dna" data-measured={dna.measured.length} className="flex flex-col gap-3 flex-1">
+      {dna.radar && <DnaRadar areas={dna.measured} />}
+      <ul className="list-none p-0 m-0 space-y-2.5">
+        {dna.areas.map(a => (
+          <li key={a.id} data-dna={a.id} title={a.source}>
+            <div className="pf-dna-bar">
+              <span className="text-sm truncate" style={{ color: 'var(--ds-text)' }}>{a.label}</span>
+              {a.score === null
+                ? <span className="pf-muted truncate">Not measured yet</span>
+                : <div className="pf-progress" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={a.score} aria-label={a.label}><span style={{ width: `${a.score}%` }} /></div>}
+              <span className="pf-num text-right text-sm" style={{ color: a.score === null ? 'var(--ds-text-3)' : 'var(--ds-text)' }}>{a.score === null ? '—' : `${a.score}%`}</span>
+            </div>
+            <div className="pf-muted mt-0.5">{a.score === null ? a.needs : a.sample}</div>
+          </li>
+        ))}
+      </ul>
+      {dna.strongest && dna.weakest && dna.strongest.id !== dna.weakest.id && (
+        <p className="pf-sub m-0" data-testid="dna-summary">
+          Strongest: <b style={{ color: 'var(--ds-text)' }}>{dna.strongest.label}</b> · To work on: <b style={{ color: 'var(--ds-text)' }}>{dna.weakest.label}</b>
+        </p>
+      )}
+      <p className="pf-muted m-0 mt-auto">Measured from your own games and coach exercises on this device. Strategy has no fair measure yet, so it is not shown.</p>
+    </div>
+  </Section>
+);
+
+/** Earned milestones, newest first, then the ones closest to being earned. */
+const highlightMilestones = (all: Milestone[], n = 6): Milestone[] => {
+  const earned = all.filter(m => m.earned).sort((a, b) => (b.earnedAt ?? '').localeCompare(a.earnedAt ?? ''));
+  const next = all.filter(m => !m.earned).sort((a, b) => ((b.current ?? 0) / (b.target || 1)) - ((a.current ?? 0) / (a.target || 1)));
+  return [...earned, ...next].slice(0, n);
+};
+
+const initialsOf = (name: string) => name.trim().split(/\s+/).map(w => w.match(/[\p{L}\p{N}]/u)?.[0] ?? '').join('').slice(0, 2).toUpperCase() || '?';
+
+export const OverviewTab: React.FC<OverviewProps & { streak?: ActivityStreak }> = ({ stats, rating, matches, chartData, earned, totalAchievements, onTab, onNewGame, streak, dna, milestones }) => {
   const none = stats.total.games === 0;
   return (
     <div className="space-y-4">
+      <div className="pf-trio" data-testid="profile-trio">
+        {dna && <ChessDnaCard dna={dna} />}
+
+        <Section
+          icon={<Award className="w-5 h-5" aria-hidden />}
+          title="Achievements"
+          action={<button type="button" className="pf-link" onClick={() => onTab('achievements')}>View all<ChevronRight className="w-4 h-4" aria-hidden /></button>}
+        >
+          <div className="pf-sub mb-2"><b className="pf-num" style={{ color: 'var(--ds-text)' }}>{earned}</b> of {totalAchievements} earned</div>
+          <div className="pf-progress mb-3" role="progressbar" aria-valuemin={0} aria-valuemax={totalAchievements} aria-valuenow={earned} aria-label="Achievements earned"><span style={{ width: `${(earned / (totalAchievements || 1)) * 100}%` }} /></div>
+          {milestones && milestones.length > 0 && (
+            <ul className="pf-badge-grid list-none p-0 m-0" data-testid="milestone-highlights">
+              {highlightMilestones(milestones).map(m => (
+                <li key={m.id} className="pf-badge" data-earned={m.earned} title={m.desc}>
+                  <span className="pf-badge__icon" aria-hidden>{m.icon}</span>
+                  <span className="pf-badge__name">{m.name}</span>
+                  <span className="pf-muted">{m.earned ? 'Earned' : m.progress ?? 'Not yet'}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Section>
+
+        <Section
+          icon={<Activity className="w-5 h-5" aria-hidden />}
+          title="Recent games"
+          action={matches.length > 0 ? <button type="button" className="pf-link" onClick={() => onTab('games')}>View all<ChevronRight className="w-4 h-4" aria-hidden /></button> : undefined}
+        >
+          {stats.form.length > 0 && (
+            <div className="flex flex-wrap gap-1.5 mb-1" role="img" aria-label={`Last ${stats.form.length} results, oldest first: ${stats.form.map(f => RESULT_LABEL[f]).join(', ')}`}>
+              {stats.form.map((f, i) => <span key={i} className={`pf-form-chip ${RESULT_CLASS[f]}`} aria-hidden>{RESULT_LABEL[f][0]}</span>)}
+            </div>
+          )}
+          {matches.length === 0 ? (
+            <Empty title="No games yet" text="Your last games will be listed here." />
+          ) : (
+            <ul className="list-none p-0 m-0" data-testid="recent-games">
+              {matches.slice(0, 5).map(m => (
+                <li key={m.id} className="pf-row">
+                  <span className="pf-initials" aria-hidden>{initialsOf(m.opponentName)}</span>
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate font-medium text-sm" style={{ color: 'var(--ds-text)' }}>{m.opponentName}{m.opponentRating ? <span className="pf-muted"> ({m.opponentRating})</span> : null}</div>
+                    <div className="pf-muted truncate">{m.timeControl}{m.date ? ` · ${m.date}` : ''}</div>
+                  </div>
+                  <span className={`pf-result ${RESULT_CLASS[m.result]}`}>{RESULT_LABEL[m.result]}</span>
+                  <span className="pf-num shrink-0 w-10 text-right text-sm" style={{ color: m.ratingChange > 0 ? 'var(--ds-c-green-text)' : m.ratingChange < 0 ? 'var(--ds-c-red-text)' : 'var(--ds-text-2)' }}>
+                    {m.ratingChange > 0 ? `+${m.ratingChange}` : m.ratingChange}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Section>
+      </div>
+
       {streak && <StreakCard streak={streak} onPlay={onNewGame} />}
       {none && (
         <section className="pf-card">
@@ -206,7 +321,7 @@ export const OverviewTab: React.FC<OverviewProps & { streak?: ActivityStreak }> 
         </div>
       </Section>
 
-      {!none && <div className="grid gap-4 lg:grid-cols-2">
+      {!none && <div className="grid gap-4">
         <Section
           icon={<TrendingUp className="w-5 h-5" aria-hidden />}
           title="Rating progress"
@@ -214,47 +329,7 @@ export const OverviewTab: React.FC<OverviewProps & { streak?: ActivityStreak }> 
         >
           {chartData.length > 1 ? <RatingChart data={chartData} compact /> : <Empty title="No rating history yet" text="Your rating graph appears after your first rated games." />}
         </Section>
-
-        <Section
-          icon={<Activity className="w-5 h-5" aria-hidden />}
-          title="Recent games"
-          action={matches.length > 3 ? <button type="button" className="pf-link" onClick={() => onTab('games')}>All {matches.length}<ChevronRight className="w-4 h-4" aria-hidden /></button> : undefined}
-        >
-          {stats.form.length > 0 && (
-            <div className="flex flex-wrap gap-1.5 mb-3" role="img" aria-label={`Last ${stats.form.length} results, oldest first: ${stats.form.map(f => RESULT_LABEL[f]).join(', ')}`}>
-              {stats.form.map((f, i) => <span key={i} className={`pf-form-chip ${RESULT_CLASS[f]}`} aria-hidden>{RESULT_LABEL[f][0]}</span>)}
-            </div>
-          )}
-          {matches.length === 0 ? (
-            <Empty title="No games yet" text="Your last games will be listed here." />
-          ) : (
-            <ul className="list-none p-0 m-0 space-y-2">
-              {matches.slice(0, 3).map(m => (
-                <li key={m.id} className="pf-tile flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <span className={`pf-result ${RESULT_CLASS[m.result]}`}>{RESULT_LABEL[m.result]}</span>
-                    <div className="min-w-0">
-                      <div className="truncate font-medium" style={{ color: 'var(--ds-text)' }}>{m.opponentName}</div>
-                      <div className="pf-muted truncate">{m.timeControl} · {m.date}</div>
-                    </div>
-                  </div>
-                  <span className="pf-num shrink-0" style={{ color: m.ratingChange > 0 ? 'var(--ds-c-green-text)' : m.ratingChange < 0 ? 'var(--ds-c-red-text)' : 'var(--ds-text-2)' }}>
-                    {m.ratingChange > 0 ? `+${m.ratingChange}` : m.ratingChange}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Section>
       </div>}
-
-      <Section
-        icon={<Award className="w-5 h-5" aria-hidden />}
-        title="Achievements"
-        action={<button type="button" className="pf-link" onClick={() => onTab('achievements')}>{earned} of {totalAchievements} earned<ChevronRight className="w-4 h-4" aria-hidden /></button>}
-      >
-        <div className="pf-progress" role="progressbar" aria-valuemin={0} aria-valuemax={totalAchievements} aria-valuenow={earned} aria-label="Achievements earned"><span style={{ width: `${(earned / (totalAchievements || 1)) * 100}%` }} /></div>
-      </Section>
     </div>
   );
 };
@@ -264,15 +339,30 @@ export const OverviewTab: React.FC<OverviewProps & { streak?: ActivityStreak }> 
  * ------------------------------------------------------------------ */
 
 type Filter = 'all' | 'win' | 'loss' | 'draw';
+const PAGE = 25;
+const MODE_LABEL: Record<string, string> = { ai: 'AI bots', online_match: 'Online', pass_and_play: 'Pass & play' };
+const CATEGORY_LABEL: Record<Category, string> = { bullet: 'Bullet', blitz: 'Blitz', rapid: 'Rapid', classical: 'Classical', unlimited: 'Unlimited', other: 'Other' };
+const CATEGORY_ORDER: Category[] = ['bullet', 'blitz', 'rapid', 'classical', 'unlimited', 'other'];
 
 export const GamesTab: React.FC<{ matches: MatchItem[]; onAnalyze?: (pgn?: string, fen?: string) => void; onNewGame?: () => void }> = ({ matches, onAnalyze, onNewGame }) => {
   const [filter, setFilter] = useState<Filter>('all');
   const [query, setQuery] = useState('');
+  const [mode, setMode] = useState('all');
+  const [category, setCategory] = useState<'all' | Category>('all');
+  const [limit, setLimit] = useState(PAGE);
+  // Only the modes and time controls this player has games in.
+  const modes = useMemo(() => [...new Set(matches.map(m => m.mode).filter(Boolean))], [matches]);
+  const categories = useMemo(() => CATEGORY_ORDER.filter(c => matches.some(m => m.category === c)), [matches]);
   const shown = useMemo(() => matches.filter(m => {
     if (filter !== 'all' && m.result !== filter) return false;
+    if (mode !== 'all' && m.mode !== mode) return false;
+    if (category !== 'all' && m.category !== category) return false;
     const q = query.trim().toLowerCase();
     return !q || m.opponentName.toLowerCase().includes(q) || m.openingName.toLowerCase().includes(q);
-  }), [matches, filter, query]);
+  }), [matches, filter, mode, category, query]);
+  const page = shown.slice(0, limit);
+  // A new filter starts again from the first page.
+  const refilter = <T,>(set: (v: T) => void) => (v: T) => { set(v); setLimit(PAGE); };
 
   if (matches.length === 0) {
     return (
@@ -284,14 +374,28 @@ export const GamesTab: React.FC<{ matches: MatchItem[]; onAnalyze?: (pgn?: strin
 
   return (
     <div className="space-y-3">
-      <div className="pf-card flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="pf-card flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-3">
         <div className="pf-seg self-start" role="radiogroup" aria-label="Filter by result">
           {([['all', 'All'], ['win', 'Wins'], ['loss', 'Losses'], ['draw', 'Draws']] as [Filter, string][]).map(([id, label]) => (
-            <button key={id} type="button" role="radio" aria-checked={filter === id} onClick={() => setFilter(id)}>{label}</button>
+            <button key={id} type="button" role="radio" aria-checked={filter === id} onClick={() => refilter(setFilter)(id)}>{label}</button>
           ))}
         </div>
+        <div className="flex flex-wrap gap-2">
+          {modes.length > 1 && (
+            <select className="pf-input pf-input--select" value={mode} onChange={e => refilter(setMode)(e.target.value)} aria-label="Filter by game mode" data-testid="games-mode">
+              <option value="all">All modes</option>
+              {modes.map(m => <option key={m} value={m}>{MODE_LABEL[m] || m}</option>)}
+            </select>
+          )}
+          {categories.length > 1 && (
+            <select className="pf-input pf-input--select" value={category} onChange={e => refilter(setCategory)(e.target.value as 'all' | Category)} aria-label="Filter by time control" data-testid="games-category">
+              <option value="all">All time controls</option>
+              {categories.map(c => <option key={c} value={c}>{CATEGORY_LABEL[c]}</option>)}
+            </select>
+          )}
+        </div>
         <div className="relative sm:w-72">
-          <input className="pf-input" type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Search opponent or opening" aria-label="Search games" />
+          <input className="pf-input" type="search" value={query} onChange={e => refilter(setQuery)(e.target.value)} placeholder="Search opponent or opening" aria-label="Search games" />
           <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: 'var(--ds-text-3)' }} aria-hidden />
         </div>
       </div>
@@ -299,8 +403,8 @@ export const GamesTab: React.FC<{ matches: MatchItem[]; onAnalyze?: (pgn?: strin
       {shown.length === 0 ? (
         <section className="pf-card"><Empty title="No games match" text="Try a different filter or search." /></section>
       ) : (
-        <ul className="list-none p-0 m-0 space-y-2">
-          {shown.map(m => (
+        <ul className="list-none p-0 m-0 space-y-2" data-testid="games-list">
+          {page.map(m => (
             <li key={m.id} className="pf-card !p-3 sm:!p-4">
               <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
                 <div className="flex items-center gap-3 min-w-0 basis-full sm:basis-0 sm:flex-1">
@@ -329,6 +433,14 @@ export const GamesTab: React.FC<{ matches: MatchItem[]; onAnalyze?: (pgn?: strin
           ))}
         </ul>
       )}
+      {shown.length > 0 && (
+        <div className="flex flex-col items-center gap-2 pt-1">
+          <p className="pf-muted m-0" aria-live="polite" data-testid="games-count">Showing {page.length} of {shown.length} games</p>
+          {page.length < shown.length && (
+            <button type="button" className="pf-btn" onClick={() => setLimit(l => l + PAGE)} data-testid="games-more">Show more</button>
+          )}
+        </div>
+      )}
     </div>
   );
 };
@@ -339,11 +451,15 @@ export const GamesTab: React.FC<{ matches: MatchItem[]; onAnalyze?: (pgn?: strin
 
 type Range = '1W' | '1M' | '1Y' | 'ALL';
 
+/** Games against the computer: their own rating, kept apart from the main (online) rating. */
+export interface PracticeRecord { rating: number | null; games: number; wins: number; losses: number; draws: number }
+
 export const StatisticsTab: React.FC<{
   stats: ProfileStats;
   rating: number;
   chartFor: (range: Range) => ChartPoint[];
-}> = ({ stats, rating, chartFor }) => {
+  practice?: PracticeRecord;
+}> = ({ stats, rating, chartFor, practice }) => {
   const [range, setRange] = useState<Range>('ALL');
   const data = chartFor(range);
   const trend = data.length > 1 ? data[data.length - 1].rating - data[0].rating : 0;
@@ -374,6 +490,25 @@ export const StatisticsTab: React.FC<{
           <Empty title="Not enough rated games" text={stats.total.games === 0 ? 'Your rating graph appears after your first rated games.' : 'Play more rated games in this range to draw the graph.'} />
         )}
       </Section>
+
+      {practice && (
+        <Section icon={<Bot className="w-5 h-5" aria-hidden />} title="Practice rating">
+          <div data-testid="practice-rating">
+            {practice.games > 0 && practice.rating !== null ? (
+              <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] items-center">
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="pf-tile"><div className="pf-tile-label">Practice rating</div><div className="pf-tile-value pf-num">{practice.rating}</div></div>
+                  <div className="pf-tile"><div className="pf-tile-label">Games</div><div className="pf-tile-value pf-num">{practice.games}</div></div>
+                </div>
+                <ResultBar record={{ games: practice.games, wins: practice.wins, losses: practice.losses, draws: practice.draws, winRate: Math.round((practice.wins / practice.games) * 100) }} label="Against the computer" />
+              </div>
+            ) : (
+              <Empty title="No practice games yet" text="Games against the computer have their own rating, kept apart from your main rating." />
+            )}
+            <p className="pf-sub mt-3 mb-0 text-sm">Your main rating comes only from online games and is saved by the game server.</p>
+          </div>
+        </Section>
+      )}
 
       <div className="grid gap-4 md:grid-cols-2">
         <Section icon={<Trophy className="w-5 h-5" aria-hidden />} title="Results">
@@ -448,35 +583,63 @@ export const StatisticsTab: React.FC<{
  * Achievements
  * ------------------------------------------------------------------ */
 
-export const AchievementsTab: React.FC<{ achievements: Achievement[] }> = ({ achievements }) => (
-  <ul className="list-none p-0 m-0 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-    {achievements.map(a => {
-      const have = a.current ?? 0;
-      const need = a.target ?? 1;
+const CATEGORY_ICON: Record<MilestoneCategory, React.ReactNode> = {
+  competitive: <Trophy className="w-5 h-5" aria-hidden />,
+  tactics: <Zap className="w-5 h-5" aria-hidden />,
+  learning: <Sparkles className="w-5 h-5" aria-hidden />,
+  consistency: <Flame className="w-5 h-5" aria-hidden />,
+  community: <Users className="w-5 h-5" aria-hidden />,
+};
+const earnedOn = (at?: string) => {
+  if (!at) return null;
+  const d = new Date(/^\d{4}-\d{2}-\d{2}$/.test(at) ? `${at}T12:00:00` : at);
+  return Number.isNaN(d.getTime()) ? null : d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+};
+
+export const AchievementsTab: React.FC<{ achievements: Milestone[] }> = ({ achievements }) => (
+  <div className="space-y-4">
+    <p className="pf-sub m-0" data-testid="milestones-note">Milestones are worked out from your own records each time you open this page. Nothing here is awarded or stored, and a date is shown only when a record says when it happened.</p>
+    {MILESTONE_CATEGORIES.map(cat => {
+      const items = achievements.filter(a => a.category === cat.id);
+      if (!items.length) return null;
+      const done = items.filter(a => a.earned).length;
       return (
-        <li key={a.id} className="pf-card !p-4">
-          <div className="flex items-start gap-3">
-            <span aria-hidden style={{ fontSize: '1.75rem', lineHeight: 1, filter: a.earned ? 'none' : 'grayscale(1)', opacity: a.earned ? 1 : 0.7 }}>{a.icon}</span>
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center justify-between gap-2">
-                <h3 className="m-0 text-base font-semibold" style={{ color: 'var(--ds-text)' }}>{a.name}</h3>
-                {a.earned
-                  ? <span className="pf-result w inline-flex gap-1"><Check className="w-3.5 h-3.5" aria-hidden />Earned</span>
-                  : <span className="pf-result d inline-flex gap-1"><Lock className="w-3.5 h-3.5" aria-hidden />Locked</span>}
-              </div>
-              <p className="pf-sub mt-0.5 mb-2">{a.desc}</p>
-              {!a.earned && a.target !== undefined && (
-                <>
-                  <div className="pf-progress" role="progressbar" aria-valuemin={0} aria-valuemax={need} aria-valuenow={have} aria-label={`${a.name} progress`}><span style={{ width: `${Math.min(100, (have / need) * 100)}%` }} /></div>
-                  <div className="pf-muted mt-1 pf-num">{a.progress}</div>
-                </>
-              )}
-            </div>
-          </div>
-        </li>
+        <Section key={cat.id} icon={CATEGORY_ICON[cat.id]} title={cat.label} action={<span className="pf-muted pf-num">{done} / {items.length}</span>}>
+          <p className="pf-muted mt-0 mb-3">{cat.source}</p>
+          <ul className="list-none p-0 m-0 grid gap-3 sm:grid-cols-2 lg:grid-cols-3" data-testid={`milestones-${cat.id}`}>
+            {items.map(a => {
+              const have = a.current ?? 0;
+              const need = a.target ?? 1;
+              const on = earnedOn(a.earnedAt);
+              return (
+                <li key={a.id} className="pf-tile" data-milestone={a.id} data-earned={a.earned ? 'true' : 'false'}>
+                  <div className="flex items-start gap-3">
+                    <span aria-hidden style={{ fontSize: '1.75rem', lineHeight: 1, filter: a.earned ? 'none' : 'grayscale(1)', opacity: a.earned ? 1 : 0.7 }}>{a.icon}</span>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <h3 className="m-0 text-base font-semibold" style={{ color: 'var(--ds-text)' }}>{a.name}</h3>
+                        {a.earned
+                          ? <span className="pf-result w inline-flex gap-1"><Check className="w-3.5 h-3.5" aria-hidden />Earned</span>
+                          : <span className="pf-result d inline-flex gap-1"><Lock className="w-3.5 h-3.5" aria-hidden />Locked</span>}
+                      </div>
+                      <p className="pf-sub mt-0.5 mb-2">{a.desc}</p>
+                      {a.earned && on && <div className="pf-muted" data-testid="milestone-date">Earned {on}</div>}
+                      {!a.earned && a.target !== undefined && (
+                        <>
+                          <div className="pf-progress" role="progressbar" aria-valuemin={0} aria-valuemax={need} aria-valuenow={have} aria-label={`${a.name} progress`}><span style={{ width: `${Math.min(100, (have / need) * 100)}%` }} /></div>
+                          <div className="pf-muted mt-1 pf-num">{a.progress}</div>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </Section>
       );
     })}
-  </ul>
+  </div>
 );
 
 /* ------------------------------------------------------------------ *

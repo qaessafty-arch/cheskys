@@ -27,6 +27,11 @@ const logs = [log(0, 'win', 20), log(1, 'win', 15), log(2, 'loss', -10), log(3, 
 const stats = computeProfileStats([...logs].reverse(), 1225, TIME_CONTROLS, () => "King's Pawn");
 check('history is rebuilt from the changes', JSON.stringify(stats.history.map(p => p.rating)) === JSON.stringify([1200, 1220, 1235, 1225]), JSON.stringify(stats.history.map(p => p.rating)));
 check('peak is the highest real rating', stats.peak === 1235);
+// Practice games (against the computer) move the practice rating, not the main rating's history.
+const withPractice = computeProfileStats([...logs, log(4, 'win', 30, { practice: true })], 1225, TIME_CONTROLS, () => '');
+check('practice games are left out of the rating history', JSON.stringify(withPractice.history.map(p => p.rating)) === JSON.stringify([1200, 1220, 1235, 1225]), JSON.stringify(withPractice.history.map(p => p.rating)));
+check('a practice game does not raise the peak', withPractice.peak === 1235);
+check('practice games still count as games played', withPractice.total.games === stats.total.games + 1);
 check('totals add up', stats.total.games === 4 && stats.total.wins === 2 && stats.total.losses === 1 && stats.total.draws === 1 && stats.total.winRate === 50);
 check('records split by time control', stats.byCategory.blitz.games === 3 && stats.byCategory.bullet.games === 1 && stats.byCategory.rapid.games === 0);
 check('longest win streak', stats.longestWinStreak === 2);

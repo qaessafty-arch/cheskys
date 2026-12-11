@@ -19,6 +19,7 @@ export const SCREEN_PATHS: Record<GameMode, string> = {
   daily_puzzle: 'daily',
   analysis: 'analysis',
   coach: 'learn',
+  academy: 'academy',
   tournament: 'tournaments',
   leaderboard: 'leaderboard',
   profile_page: 'profile',

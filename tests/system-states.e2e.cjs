@@ -310,7 +310,7 @@ suites.staff = async browser => {
     const later = page.getByRole('dialog').getByRole('button', { name: /^later$/i });
     if (await later.count()) { await later.first().click(); await page.waitForTimeout(600); }
     await page.locator('#header-user-avatar-btn').click(); await page.waitForTimeout(1500);
-    const edit = page.locator('main').getByRole('button', { name: /^settings$/i }).first(); // the profile's own button, not the rail's
+    const edit = page.locator('main [data-testid=profile-edit]').first(); // the profile's own Edit profile button, not the rail's Settings
     await edit.click(); await page.waitForTimeout(1200);
     await page.getByRole('button', { name: /open console/i }).first().click(); await page.waitForTimeout(1500);
   };

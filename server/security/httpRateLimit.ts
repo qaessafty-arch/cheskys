@@ -9,7 +9,7 @@ import { clientIpHeader, forwardedClientIp } from './gameServerAccess';
  * let any client pick a new "address" per request and skip every limit.
  * Expired windows are swept so the stores do not grow without bound.
  */
-export type RateLimitCategory = 'auth' | 'chat' | 'friend' | 'move' | 'telemetry' | 'ai' | 'aiAccount';
+export type RateLimitCategory = 'auth' | 'chat' | 'friend' | 'move' | 'telemetry' | 'ai' | 'aiAccount' | 'academy';
 
 interface RateLimitBucket {
   count: number;
@@ -24,6 +24,7 @@ export const rateLimitStores: Record<RateLimitCategory, Map<string, RateLimitBuc
   telemetry: new Map(),
   ai: new Map(),
   aiAccount: new Map(),
+  academy: new Map(),
 };
 
 const forwardedHeader = clientIpHeader();

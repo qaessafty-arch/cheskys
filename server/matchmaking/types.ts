@@ -76,4 +76,12 @@ export interface MatchSession {
   rematchOfferedBy?: string | null;
   precisionClock?: import('./preciseClock.js').PrecisionMatchClock;
   moveSeq?: number;
+  /** The server followed this game from the opening position (not rebuilt mid-game from a browser's record). */
+  fromOpening?: boolean;
+  /** Accounts that made a move in this game from a verified sign-in, as the side they sit on. */
+  movedVerified?: Set<string>;
+  /** After checkmate in a rated game: the winner's Execute/Spare choice, decided on the server. */
+  pendingFate?: { winner: 'w' | 'b'; deadline: number; timer: NodeJS.Timeout };
+  /** The result was handed to the rating writer (once per game). */
+  resultRecorded?: boolean;
 }

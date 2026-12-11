@@ -6,6 +6,7 @@ import { TRAINING_EXERCISES, TrainingExercise } from '../data/coachExercises';
 import { VERIFIED_PUZZLES } from '../data/verifiedPuzzles';
 import { MistakeMotif } from './mistakes';
 import { ReviewedMistake } from './review';
+import { notifyCoachSaved } from '../services/coachMemory';
 
 export interface LoggedMistake {
   id: string;
@@ -54,12 +55,19 @@ export function recordMistakes(accountId: string, mistakes: ReviewedMistake[], o
       date: now,
     }));
   const next = [...fresh.reverse(), ...existing].slice(0, MAX_ENTRIES);
+  saveMistakes(accountId, next, { quiet: fresh.length === 0 });
+  return next;
+}
+
+/** Stores the whole list (used by the account sync after a merge). */
+export function saveMistakes(accountId: string, list: LoggedMistake[], opts: { quiet?: boolean } = {}): void {
   try {
-    localStorage.setItem(key(accountId), JSON.stringify(next));
+    localStorage.setItem(key(accountId), JSON.stringify(list.slice(0, MAX_ENTRIES)));
   } catch {
     // Storage full or blocked: the review still works, it just is not remembered.
+    return;
   }
-  return next;
+  if (!opts.quiet) notifyCoachSaved(accountId);
 }
 
 /** Earlier mistakes of the same kind, newest first, leaving out those recorded at `excludeDate` (the game under review). */

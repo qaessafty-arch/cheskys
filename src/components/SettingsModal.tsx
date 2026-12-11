@@ -58,7 +58,7 @@ import { AnimationSettings } from '../fx/AnimationSettings';
 export type SettingsTab = 'themes' | 'background' | 'board' | 'gameplay' | 'database' | 'logs' | 'authoring' | 'developer' | 'feedback';
 
 /** Shown first. Every other preset stays available under "More styles". */
-const RECOMMENDED_THEME_IDS: string[] = ['obsidian-blue', 'midnight', 'daylight', 'high-contrast-dark'];
+const RECOMMENDED_THEME_IDS: string[] = ['midnight-industrial', 'night-summit', 'obsidian-blue', 'midnight', 'daylight', 'high-contrast-dark'];
 
 interface SettingsModalProps {
   isOpen: boolean;
@@ -79,6 +79,7 @@ const BOARD_THEMES: { id: BoardThemeId; name: string; lightBg: string; darkBg: s
   { id: 'natural-wood', name: 'Natural Wood', lightBg: '#EBD3AE', darkBg: '#B5835A', desc: 'Maple and oak' },
   { id: 'silver', name: 'Minimal Silver', lightBg: '#F2F3F5', darkBg: '#B9BFC9', desc: 'Quiet, cool and bright' },
   { id: 'aot', name: '⚔️ Iron Wall', lightBg: '#5d6f54', darkBg: '#1f232b', desc: 'Weathered dark stone & rampart green' },
+  { id: 'kurdish', name: '☀️ Kurdish Inlay', lightBg: '#E2C595', darkBg: '#6B4129', desc: 'Maple and walnut with Kurdish knotwork and a gold border' },
   { id: 'peshmerga', name: '☀️ Peshmerga Tactical', lightBg: '#DFD0B0', darkBg: '#435433', desc: 'Sandstone Khaki & Military Olive' },
   { id: 'ukh', name: '🎓 UKH Chancellor', lightBg: '#E8EEF5', darkBg: '#1A3B5C', desc: 'Parchment White & Chancellor Navy' },
   { id: 'emerald', name: 'Emerald Tournament', lightBg: '#eeeed2', darkBg: '#769656', desc: 'Classic FIDE Green' },
@@ -91,6 +92,13 @@ const BOARD_THEMES: { id: BoardThemeId; name: string; lightBg: string; darkBg: s
 ];
 
 const PIECE_THEMES: { id: PieceThemeId; name: string; tag: string; desc: string; icon: string }[] = [
+  {
+    id: 'kurdish',
+    name: '☀️ Kurdish Figures',
+    tag: 'KURDISTAN',
+    desc: 'Carved figures: a turbaned king with sceptre, a queen in a coin headdress, a scholar, a horse rider, a stone tower and a spearman',
+    icon: '☀️'
+  },
   {
     id: 'pixel',
     name: '▦ Pixel Art',

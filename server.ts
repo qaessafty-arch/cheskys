@@ -3,6 +3,7 @@ import express from 'express';
 import path from 'path';
 import cookieParser from 'cookie-parser';
 import { resolveCaller, sessionFromCookie, playsIn } from './server/security/callerIdentity';
+import { claimedRating } from './server/matchmaking/queueClaims';
 import { createPool } from './server/db/pool';
 import { createApiRouter } from './server/db/api/router';
 import { migrateOnStart, startRetention } from './server/db/bootstrap';
@@ -21,6 +22,10 @@ import { initializeApp, getApps, getApp } from 'firebase/app';
 import { getFirestore, collection, getDocs, doc, getDoc, setLogLevel } from 'firebase/firestore';
 import { initializeApp as initAdminApp, getApps as getAdminApps, cert as adminCert } from 'firebase-admin/app';
 import { getFirestore as getAdminFirestore, type Firestore as AdminFirestore } from 'firebase-admin/firestore';
+import { getAuth as getAdminAuth } from 'firebase-admin/auth';
+import { firestoreRatings, type RatingWriter } from './server/ratings/firestoreRatings';
+import { academyLedger, AcademyError, type AcademyLedger } from './server/academy/ledger';
+import { privilegedAccountForEmail } from './src/config/privilegedAccounts';
 
 // Silence expected gRPC idle stream disconnect warnings
 try {
@@ -38,13 +43,45 @@ const redis = new Redis();
 // anonymous clients, so the server reads through the Admin SDK with a service account kept in
 // the host's secrets (FIREBASE_SERVICE_ACCOUNT_JSON). The response is still a fixed field list.
 let adminFirestore: AdminFirestore | null = null;
+/** Admin access: the service account in production; the local emulators need none. */
+function adminAvailable(): boolean {
+  return !!process.env.FIREBASE_SERVICE_ACCOUNT_JSON || !!process.env.FIRESTORE_EMULATOR_HOST;
+}
+function adminApp() {
+  if (getAdminApps().length > 0) return getAdminApps()[0];
+  const raw = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
+  return raw
+    ? initAdminApp({ credential: adminCert(JSON.parse(raw)) })
+    : initAdminApp({ projectId: firebaseConfig.projectId });
+}
 function leaderboardDb(): AdminFirestore {
   if (adminFirestore) return adminFirestore;
-  const raw = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
-  if (!raw) throw Object.assign(new Error('Leaderboard unavailable: FIREBASE_SERVICE_ACCOUNT_JSON is not set on the server.'), { status: 503 });
-  const app = getAdminApps().length > 0 ? getAdminApps()[0] : initAdminApp({ credential: adminCert(JSON.parse(raw)) });
-  adminFirestore = getAdminFirestore(app, firebaseConfig.firestoreDatabaseId);
+  if (!adminAvailable()) throw Object.assign(new Error('Leaderboard unavailable: FIREBASE_SERVICE_ACCOUNT_JSON is not set on the server.'), { status: 503 });
+  adminFirestore = getAdminFirestore(adminApp(), firebaseConfig.firestoreDatabaseId);
   return adminFirestore;
+}
+
+/**
+ * Online results are saved by this server, never by the players' browsers (firestore.rules no
+ * longer lets a player change their own rating). Without admin access nothing is saved, and the
+ * server says so at start-up.
+ */
+function onlineRatings(): RatingWriter | null {
+  if (!adminAvailable()) {
+    console.warn('[Ratings] FIREBASE_SERVICE_ACCOUNT_JSON is not set: online games will not change ratings.');
+    return null;
+  }
+  // The founders' accounts keep fixed stats (shown as infinite), as before.
+  const fixed = new Map<string, Promise<boolean>>();
+  const keepsOwnStats = (uid: string) => {
+    if (!fixed.has(uid)) {
+      fixed.set(uid, getAdminAuth(adminApp()).getUser(uid)
+        .then((u) => u.emailVerified === true && !!privilegedAccountForEmail(u.email))
+        .catch(() => false));
+    }
+    return fixed.get(uid)!;
+  };
+  return firestoreRatings(leaderboardDb(), keepsOwnStats);
 }
 
 // Every profile read counts against the Firestore daily quota, so the player list is read
@@ -441,6 +478,47 @@ function requireAiSession(req: express.Request, res: express.Response, next: exp
   next();
 }
 
+// ----------------------------------------------------
+// ACADEMY: the KÛRO ledger
+// ----------------------------------------------------
+// The browser sends what the learner did (a quiz answer, a lesson's moves, a purchase); this
+// server grades it against the shared curriculum and quiz bank and changes the balance in a
+// Firestore transaction. Amounts and prices never come from the request.
+const academyRateLimit = createRateLimiter('academy', 120, 60 * 1000, Date.now, req => `uid:${(req as any).learnerUid}`);
+let academy: AcademyLedger | null = null;
+function academyStore(): AcademyLedger {
+  if (!academy) academy = academyLedger(leaderboardDb());
+  return academy;
+}
+function requireLearner(req: express.Request, res: express.Response, next: express.NextFunction) {
+  const uid = sessionUid(req);
+  if (!uid) return res.status(401).json({ error: 'Sign in to earn and spend KÛRO.', signInRequired: true });
+  (req as any).learnerUid = uid;
+  next();
+}
+async function academyRoute(res: express.Response, run: () => Promise<unknown>) {
+  try {
+    res.json(await run());
+  } catch (e: any) {
+    if (e instanceof AcademyError) return res.status(e.status).json({ error: e.message });
+    if (e?.status === 503) return res.status(503).json({ error: 'KÛRO is not available on this server right now.', unavailable: true });
+    console.error('[Academy]', e);
+    res.status(500).json({ error: 'The Academy could not save that. Please try again.' });
+  }
+}
+const learner = (req: express.Request): string => (req as any).learnerUid;
+app.get('/api/academy/me', requireLearner, academyRateLimit, (req, res) => academyRoute(res, () => academyStore().summary(learner(req))));
+app.post('/api/academy/quiz/answer', requireLearner, academyRateLimit, (req, res) =>
+  academyRoute(res, () => academyStore().answer(learner(req), req.body?.questionId, req.body?.answer)));
+app.post('/api/academy/lesson/complete', requireLearner, academyRateLimit, (req, res) =>
+  academyRoute(res, () => academyStore().completeLesson(learner(req), req.body?.lessonId, req.body?.attempts)));
+app.post('/api/academy/level/claim', requireLearner, academyRateLimit, (req, res) =>
+  academyRoute(res, () => academyStore().claimLevel(learner(req), req.body?.level)));
+app.post('/api/academy/shop/buy', requireLearner, academyRateLimit, (req, res) =>
+  academyRoute(res, () => academyStore().buy(learner(req), req.body?.itemId)));
+app.post('/api/academy/shop/equip', requireLearner, academyRateLimit, (req, res) =>
+  academyRoute(res, () => academyStore().equip(learner(req), req.body?.category, req.body?.itemId ?? null)));
+
 // Client signals: weak evidence, stored for context only.
 app.post('/api/security/telemetry-report', telemetryRateLimit, (req, res) => {
   const reason = typeof req.body?.reason === 'string' ? req.body.reason : '';
@@ -651,7 +729,7 @@ async function startServer() {
   dbRealtime.attach(io as any);
 
   // Initialize Enterprise Matchmaking Engine
-  const matchmaking = new MatchmakingEngine(io);
+  const matchmaking = new MatchmakingEngine(io, { ratings: onlineRatings() });
   console.log('[Matchmaking] Enterprise Real-Time Engine Initialized.');
 
   
@@ -703,7 +781,7 @@ async function startServer() {
       const game = matchmaking.createCustomRoom({
         hostUid: who.caller.uid,
         hostName: who.caller.name,
-        hostRating: playerInfo?.elo || playerInfo?.rating || 1200,
+        hostRating: claimedRating(playerInfo?.elo ?? playerInfo?.rating),
         timeControl,
         side,
         customCode
@@ -773,7 +851,7 @@ async function startServer() {
       const result = matchmaking.joinCustomRoom(id, {
         uid: who.caller.uid,
         name: who.caller.name,
-        rating: playerInfo?.elo || playerInfo?.rating || 1200
+        rating: claimedRating(playerInfo?.elo ?? playerInfo?.rating)
       });
       res.json({
         success: true,
@@ -818,7 +896,7 @@ async function startServer() {
       const result = matchmaking.joinCustomRoom(code, {
         uid: who.caller.uid,
         name: who.caller.name,
-        rating: playerInfo?.elo || playerInfo?.rating || 1200
+        rating: claimedRating(playerInfo?.elo ?? playerInfo?.rating)
       });
       res.json({
         success: true,

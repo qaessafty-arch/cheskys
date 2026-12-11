@@ -230,6 +230,93 @@ export const IDENTITIES: ThemeIdentity[] = [
     },
     swatches: ['#F2EBDD', '#FBF7EE', '#28251F', '#777064', '#A64F3C', '#64785E'],
   },
+
+  // Dry brutalism: one family, three palettes. Square corners, thin hard borders, no shadow,
+  // blur or gradient; a heavy grotesque for headings. Black & White is the signature look.
+  {
+    id: 'brutal-bw', version: 1, name: 'Black & White', tagline: 'Dry brutalism, monochrome',
+    description: 'Near-black workspace, white ink, grey hierarchy and hard 1px borders. Nothing but structure and the board.',
+    availability: 'free', mode: 'dark',
+    ui: {
+      id: 'brutal-bw', name: 'Black & White', description: 'Dry brutalism in black, white and grey.', category: 'luxury',
+      colors: {
+        primary: '#F4F4F2', primaryHover: '#FFFFFF', secondary: '#A3A3A0', accentGlow: 'rgba(0,0,0,0)',
+        appBg: '#0B0B0B', mesh1: 'rgba(0,0,0,0)', mesh2: 'rgba(0,0,0,0)', mesh3: 'rgba(0,0,0,0)',
+        cardBg: '#131313', cardBorder: 'rgba(244,244,242,0.24)', cardHoverBg: '#1B1B1B', cardHoverBorder: 'rgba(244,244,242,0.55)', panelBg: '#101010',
+        textMain: '#F4F4F2', textMuted: '#A8A8A4',
+        boardLight: '#E9E9E6', boardDark: '#6F6F6B', boardBorder: '#2A2A2A',
+      },
+    },
+    type: {
+      display: "'Archivo', 'Inter', system-ui, sans-serif",
+      text: "'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif",
+      mono: "'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace",
+      fontsHref: 'https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&display=swap',
+    },
+    shape: { xs: 0, sm: 0, md: 0, lg: 0, xl: 0, control: 0, card: 0 },
+    elevation: { sm: 'none', md: 'none', lg: '0 0 0 1px rgba(244,244,242,0.24)' },
+    motion: { fast: 90, normal: 140, slow: 180, ease: 'cubic-bezier(0.2, 0, 0, 1)' },
+    chess: { boardTheme: 'custom', pieceTheme: 'alpha',
+      markers: { last: 'rgba(20,20,20,0.30)', selected: 'rgba(20,20,20,0.45)', legal: 'rgba(11,11,11,0.45)', check: '#FF5A5F' }
+    },
+    swatches: ['#0B0B0B', '#131313', '#F4F4F2', '#A8A8A4', '#F4F4F2', '#6F6F6B'],
+  },
+  {
+    id: 'brutal-grey', version: 1, name: 'White & Grey', tagline: 'Dry brutalism, editorial',
+    description: 'Paper white and structured greys with charcoal ink. Calm contrast, hard edges, editorial order.',
+    availability: 'free', mode: 'light',
+    ui: {
+      id: 'brutal-grey', name: 'White & Grey', description: 'Dry brutalism in whites and greys.', category: 'luxury',
+      colors: {
+        primary: '#111111', primaryHover: '#000000', secondary: '#5C5C58', accentGlow: 'rgba(0,0,0,0)',
+        appBg: '#EFEFEC', mesh1: 'rgba(0,0,0,0)', mesh2: 'rgba(0,0,0,0)', mesh3: 'rgba(0,0,0,0)',
+        cardBg: '#F8F8F6', cardBorder: 'rgba(17,17,17,0.30)', cardHoverBg: '#F2F2EF', cardHoverBorder: 'rgba(17,17,17,0.65)', panelBg: '#F8F8F6',
+        textMain: '#111111', textMuted: '#55554F',
+        boardLight: '#F1F1EE', boardDark: '#8E8E89', boardBorder: '#111111',
+      },
+    },
+    type: {
+      display: "'Archivo', 'Inter', system-ui, sans-serif",
+      text: "'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif",
+      mono: "'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace",
+      fontsHref: 'https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&display=swap',
+    },
+    shape: { xs: 0, sm: 0, md: 0, lg: 0, xl: 0, control: 0, card: 0 },
+    elevation: { sm: 'none', md: 'none', lg: '0 0 0 1px rgba(17,17,17,0.30)' },
+    motion: { fast: 90, normal: 140, slow: 180, ease: 'cubic-bezier(0.2, 0, 0, 1)' },
+    chess: { boardTheme: 'custom', pieceTheme: 'alpha',
+      markers: { last: 'rgba(17,17,17,0.16)', selected: 'rgba(17,17,17,0.32)', legal: 'rgba(17,17,17,0.40)', check: '#C92A2A' }
+    },
+    swatches: ['#EFEFEC', '#F8F8F6', '#111111', '#55554F', '#111111', '#8E8E89'],
+  },
+  {
+    id: 'brutal-orange', version: 1, name: 'White & Orange', tagline: 'Dry brutalism, one signal colour',
+    description: 'White and grey structure with orange kept for what matters: the selected item, the main action, a win.',
+    availability: 'free', mode: 'light',
+    ui: {
+      id: 'brutal-orange', name: 'White & Orange', description: 'Dry brutalism with a controlled orange accent.', category: 'vibrant',
+      colors: {
+        primary: '#EA5A0C', primaryHover: '#C94A06', secondary: '#111111', accentGlow: 'rgba(0,0,0,0)',
+        appBg: '#F1F0EE', mesh1: 'rgba(0,0,0,0)', mesh2: 'rgba(0,0,0,0)', mesh3: 'rgba(0,0,0,0)',
+        cardBg: '#FAFAF8', cardBorder: 'rgba(17,17,17,0.30)', cardHoverBg: '#F4F3F0', cardHoverBorder: 'rgba(17,17,17,0.65)', panelBg: '#FAFAF8',
+        textMain: '#111111', textMuted: '#55554F',
+        boardLight: '#F3F1EE', boardDark: '#9A9792', boardBorder: '#111111',
+      },
+    },
+    type: {
+      display: "'Archivo', 'Inter', system-ui, sans-serif",
+      text: "'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif",
+      mono: "'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace",
+      fontsHref: 'https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&display=swap',
+    },
+    shape: { xs: 0, sm: 0, md: 0, lg: 0, xl: 0, control: 0, card: 0 },
+    elevation: { sm: 'none', md: 'none', lg: '0 0 0 1px rgba(17,17,17,0.30)' },
+    motion: { fast: 90, normal: 140, slow: 180, ease: 'cubic-bezier(0.2, 0, 0, 1)' },
+    chess: { boardTheme: 'custom', pieceTheme: 'alpha',
+      markers: { last: 'rgba(234,90,12,0.55)', selected: 'rgba(234,90,12,0.42)', legal: 'rgba(17,17,17,0.40)', check: '#C92A2A' }
+    },
+    swatches: ['#F1F0EE', '#FAFAF8', '#111111', '#55554F', '#EA5A0C', '#9A9792'],
+  },
 ];
 
 export const IDENTITY_IDS = IDENTITIES.map(i => i.id) as IdentityId[];

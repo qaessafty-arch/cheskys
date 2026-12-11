@@ -44,6 +44,9 @@ export function parseStatDelta(input: unknown): Required<StatDelta> {
   const noGame = g === 0 && w === 0 && l === 0 && d === 0 && elo === 0;
   const oneGame = g === 1 && w + l + d === 1 && (w === 0 || elo >= 0) && (l === 0 || elo <= 0);
   if (!noGame && !oneGame) throw new InvalidInput('a rating change must come with exactly one finished game');
+  // The rating and the win/loss record are saved only by the game server (server/ratings);
+  // a player's own step may carry Respect and the Execute/Spare counters, nothing else.
+  if (!noGame) throw new InvalidInput('the rating and record are saved by the game server');
   return out;
 }
 

@@ -52,6 +52,8 @@ export function startMatchTimers(
     blackMs?: number;
     activeColor?: string;
   }) => void,
+  /** Called once when a clock runs out, with the side whose time ran out. */
+  onFlag?: (flaggedColor: 'w' | 'b') => void,
 ): NodeJS.Timeout {
   if (match.gameInterval) clearInterval(match.gameInterval);
   if (match.precisionClock) match.precisionClock.destroy();
@@ -77,6 +79,7 @@ export function startMatchTimers(
         white: Math.round(match.whiteSecondsRemaining),
         black: Math.round(match.blackSecondsRemaining),
       });
+      onFlag?.(flaggedColor);
     }
   );
 

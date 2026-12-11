@@ -214,6 +214,18 @@ export interface UserProfileData {
   throneSeat?: number;
   customBadge?: string;
   customStatus?: string;
+  /** Preset profile banner (src/utils/profileBanners.ts). */
+  bannerId?: string;
+  /**
+   * Practice rating: games against the computer, saved by the player's own browser. The main
+   * rating (elo, wins, losses, draws, gamesPlayed) comes only from online games and is saved by
+   * the game server (server/ratings).
+   */
+  practiceRating?: number;
+  practiceGames?: number;
+  practiceWins?: number;
+  practiceLosses?: number;
+  practiceDraws?: number;
   isPublic?: boolean;
   isOwner?: boolean;
   isAdmin?: boolean;
@@ -283,11 +295,13 @@ interface AuthContextType {
     draws?: number;
     gamesPlayed?: number;
   }) => Promise<void>;
+  /** Re-reads the saved rating and record, after the game server saved an online result. */
+  refreshStats: () => Promise<void>;
   /** Takes a unique username for the signed-in player (throws UsernameError with a readable message). */
   setUsername: (name: string) => Promise<string>;
   /** Signed in with a real account but no username of their own yet. */
   needsUsername: boolean;
-  updateProfileDetails: (details: { displayName?: string; country?: string; flag?: string; customStatus?: string; photoURL?: string; customBadge?: string; badgeNumber?: number }) => Promise<void>;
+  updateProfileDetails: (details: { displayName?: string; country?: string; flag?: string; customStatus?: string; photoURL?: string; customBadge?: string; badgeNumber?: number; bannerId?: string }) => Promise<void>;
   updateProfilePhoto: (photoURL: string) => Promise<void>;
   deleteAccount: (confirmText: string) => Promise<void>;
   linkProvider: (providerId: string) => Promise<void>;
@@ -602,8 +616,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
               displayName: currentUser.displayName || (isDev ? 'q.brz' : 'Peshmerga Warrior'),
               email: currentUser.email || null,
               photoURL: initialPhoto,
-              country: 'Kurdistan',
-              flag: isDev ? '👑' : '☀️',
+              // Country, flag and status are the player's to choose; a new account starts without them.
+              country: isDev ? 'Kurdistan' : '',
+              flag: isDev ? '👑' : '',
               // Everyone starts from the same real baseline; the owner badge comes from role, not stats.
               elo: 800,
               respectPoints: 100,
@@ -619,7 +634,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
               ...(isDev ? { throneSeat: founderSeat(currentUser.email) } : {}),
               badgeNumber: assignedBadgeNumber,
               customBadge: isDev ? '👑 FOUNDER #0' : `#${assignedBadgeNumber}`,
-              customStatus: isDev ? '👑 Peshmerga Chess Architect & Master of the Realm' : 'Defending the mountain passes with honor',
+              customStatus: isDev ? '👑 Peshmerga Chess Architect & Master of the Realm' : '',
               isOwner: isDev,
               isAdmin: isDev,
               isDeveloper: isDev,
@@ -646,8 +661,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             displayName: currentUser.displayName || (isDev ? 'q.brz' : 'Peshmerga Warrior'),
             email: currentUser.email || null,
             photoURL: currentUser.photoURL || cachedUserAvatar || (isDev ? DEVELOPER_PROFILE_DEFAULT.photoURL : ''),
-            country: 'Kurdistan',
-            flag: isDev ? '👑' : '☀️',
+            country: isDev ? 'Kurdistan' : '',
+            flag: isDev ? '👑' : '',
             elo: isDev ? 3000 : 800,
             respectPoints: isDev ? 5000 : 100,
             executions: isDev ? 500 : 0,
@@ -659,7 +674,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             role: isDev ? 'owner' : 'member',
             badgeNumber: isDev ? 0 : 10,
             customBadge: isDev ? '👑 FOUNDER #0' : '#10',
-            customStatus: isDev ? '👑 Peshmerga Chess Architect' : 'Defending the realm with honor',
+            customStatus: isDev ? '👑 Peshmerga Chess Architect' : '',
             isOwner: isDev,
             isAdmin: isDev,
             isDeveloper: isDev
@@ -930,6 +945,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       .catch((e) => console.warn('Stats load notice:', e?.message));
   };
 
+  /**
+   * A finished practice game (against the computer) or a reward (puzzles, Execute/Spare in a
+   * game on one device). `elo`, `wins`, `losses`, `draws` and `gamesPlayed` here are the practice
+   * game's and go to the practice rating; the main rating only changes through the game server.
+   */
   const updateRespectMetrics = async (delta: {
     respectPoints?: number;
     elo?: number;
@@ -946,33 +966,34 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     const targetUid = profile.uid;
     const currentRespect = typeof profile.respectPoints === 'number' ? profile.respectPoints : 100;
-    const currentElo = typeof profile.elo === 'number' ? profile.elo : 800;
     const currentExecutions = typeof profile.executions === 'number' ? profile.executions : 0;
     const currentMercies = typeof profile.merciesGranted === 'number' ? profile.merciesGranted : 0;
+    // The practice rating starts where the main rating stands.
+    const currentPractice = typeof profile.practiceRating === 'number' ? profile.practiceRating
+      : typeof profile.elo === 'number' ? profile.elo : 800;
 
     const newRespect = Math.max(0, currentRespect + (delta.respectPoints || 0));
-    const newElo = Math.max(100, currentElo + (delta.elo || 0));
     const newExecutions = currentExecutions + (delta.executions || 0);
     const newMercies = currentMercies + (delta.merciesGranted || 0);
-    const newWins = (profile.wins || 0) + (delta.wins || 0);
-    const newLosses = (profile.losses || 0) + (delta.losses || 0);
-    const newDraws = (profile.draws || 0) + (delta.draws || 0);
-    const newGames = (profile.gamesPlayed || 0) + (delta.gamesPlayed || 0);
+    const playedPractice = !!(delta.gamesPlayed || delta.wins || delta.losses || delta.draws || delta.elo);
+    const practice = playedPractice ? {
+      practiceRating: Math.max(100, Math.round(currentPractice + (delta.elo || 0))),
+      practiceGames: (profile.practiceGames || 0) + (delta.gamesPlayed || 0),
+      practiceWins: (profile.practiceWins || 0) + (delta.wins || 0),
+      practiceLosses: (profile.practiceLosses || 0) + (delta.losses || 0),
+      practiceDraws: (profile.practiceDraws || 0) + (delta.draws || 0),
+    } : {};
 
-    const rank = profile.isOwner 
-      ? { title: 'SUPREME OWNER & CREATOR 👑', badge: '👑' } 
+    const rank = profile.isOwner
+      ? { title: 'SUPREME OWNER & CREATOR 👑', badge: '👑' }
       : getHonorRank(newRespect);
 
     const updatedProfile: UserProfileData = {
       ...profile,
+      ...practice,
       respectPoints: newRespect,
-      elo: newElo,
       executions: newExecutions,
       merciesGranted: newMercies,
-      wins: newWins,
-      losses: newLosses,
-      draws: newDraws,
-      gamesPlayed: newGames,
       honorRank: rank.title,
       rankBadge: rank.badge
     };
@@ -981,14 +1002,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     if (profile.isGuest) {
       localStorage.setItem('chess_guest_profile', JSON.stringify(updatedProfile));
+      return;
     }
 
-    if (!profile.isGuest && pgGamesEnabled()) {
-      // The server applies the step and returns the stored values, which replace the guess above.
+    if (pgGamesEnabled()) {
+      // Respect and the Execute/Spare counts live in Postgres in this mode; the server applies
+      // the step and returns the stored values. The practice rating stays on the profile below.
       const step = {
-        respectPoints: Math.round(delta.respectPoints || 0), elo: Math.round(delta.elo || 0),
+        respectPoints: Math.round(delta.respectPoints || 0), elo: 0,
         executions: delta.executions || 0, merciesGranted: delta.merciesGranted || 0,
-        wins: delta.wins || 0, losses: delta.losses || 0, draws: delta.draws || 0, gamesPlayed: delta.gamesPlayed || 0,
+        wins: 0, losses: 0, draws: 0, gamesPlayed: 0,
       };
       const send = () => apiV2<Partial<UserProfileData>>('POST', '/me/stats', step);
       try {
@@ -1006,26 +1029,45 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       } catch (e: any) {
         console.warn('Profile metric sync notice:', e?.message);
       }
+      if (!playedPractice) return;
+      try {
+        await safeUpdateDoc(doc(db, 'users', targetUid), { ...practice, updatedAt: serverTimestamp() });
+      } catch (e: any) {
+        console.warn('Practice rating sync notice:', e?.message);
+      }
       return;
     }
 
     try {
       const userDocRef = doc(db, 'users', targetUid);
       await safeUpdateDoc(userDocRef, {
+        ...practice,
         respectPoints: newRespect,
-        elo: newElo,
         executions: newExecutions,
         merciesGranted: newMercies,
-        wins: newWins,
-        losses: newLosses,
-        draws: newDraws,
-        gamesPlayed: newGames,
         honorRank: rank.title,
         rankBadge: rank.badge,
         updatedAt: serverTimestamp()
       });
     } catch (e: any) {
       console.warn('Profile metric sync notice:', e?.message);
+    }
+  };
+
+  const STAT_FIELDS = ['elo', 'wins', 'losses', 'draws', 'gamesPlayed', 'respectPoints', 'executions', 'merciesGranted', 'honorRank', 'rankBadge'] as const;
+  const refreshStats = async () => {
+    if (!profile || profile.isGuest || isSkyAccount || privilegedAccountOf(user)) return;
+    const uid = profile.uid;
+    try {
+      if (pgGamesEnabled()) { overlayPgStats(uid); return; }
+      const snap = await getDoc(doc(db, 'users', uid));
+      if (!snap.exists()) return;
+      const data = snap.data() as Record<string, unknown>;
+      const fresh: Partial<UserProfileData> = {};
+      for (const k of STAT_FIELDS) if (data[k] !== undefined) (fresh as any)[k] = data[k];
+      setProfile(p => (p && p.uid === uid ? { ...p, ...fresh } : p));
+    } catch (e: any) {
+      console.warn('Stats refresh notice:', e?.message);
     }
   };
 
@@ -1038,6 +1080,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     customBadge?: string;
     badgeNumber?: number;
   isPublic?: boolean;
+    /** A preset id from src/utils/profileBanners.ts; the rules refuse anything else. */
+    bannerId?: string;
   }) => {
     if (!profile) return;
     const targetUid = profile.uid;
@@ -1319,6 +1363,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setOwnerBadgeAndStatus,
         signOut,
         updateRespectMetrics,
+        refreshStats,
         updateProfileDetails,
         setUsername,
         needsUsername,

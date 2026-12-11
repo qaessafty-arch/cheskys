@@ -29,23 +29,29 @@ async function run(pool: Pool) {
   await bad(applyOwnStats(pool, alice, { elo: 5, losses: 1, gamesPlayed: 1 }));
   await bad(applyOwnStats(pool, alice, { elo: 1.5, wins: 1, gamesPlayed: 1 }));
   await bad(applyOwnStats(pool, alice, { executions: -1 }));
+  // The rating and record belong to the game server: even an honest one-game step is refused.
+  await bad(applyOwnStats(pool, alice, { elo: 12, wins: 1, gamesPlayed: 1 }));
+  await bad(applyOwnStats(pool, alice, { losses: 1, gamesPlayed: 1 }));
+  await bad(applyOwnStats(pool, alice, { draws: 1, gamesPlayed: 1 }));
 
-  // A win moves all three ratings and the counters; a second step within 5 seconds waits.
-  const won = await applyOwnStats(pool, alice, { elo: 12, respectPoints: 5, wins: 1, gamesPlayed: 1, executions: 1 });
-  assert.deepEqual([won.elo, won.respectPoints, won.wins, won.gamesPlayed, won.executions], [1212, 105, 1, 1, 1]);
+  // An Execute moves Respect and the counter, never the rating; a second step within 5 seconds waits.
+  const won = await applyOwnStats(pool, alice, { respectPoints: 5, executions: 1 });
+  assert.deepEqual([won.elo, won.respectPoints, won.wins, won.gamesPlayed, won.executions], [1200, 105, 0, 0, 1]);
   const { rows: [r] } = await pool.query("SELECT elo_blitz, elo_bullet, profile->>'honorRank' AS hr FROM users WHERE uid = 'alice'");
-  assert.deepEqual([r.elo_blitz, r.elo_bullet], [1212, 1212]);
+  assert.deepEqual([r.elo_blitz, r.elo_bullet], [1200, 1200]);
   assert.equal(r.hr, won.honorRank);
   await assert.rejects(applyOwnStats(pool, alice, { respectPoints: 1 }), (e: unknown) => e instanceof TooSoon);
   // A step with no change never waits and changes nothing.
-  assert.equal((await applyOwnStats(pool, alice, {})).elo, 1212);
+  assert.equal((await applyOwnStats(pool, alice, {})).elo, 1200);
   await back(pool, 'alice');
-  const drew = await applyOwnStats(pool, alice, { draws: 1, gamesPlayed: 1, merciesGranted: 1 });
-  assert.deepEqual([drew.elo, drew.draws, drew.gamesPlayed, drew.merciesGranted], [1212, 1, 2, 1]);
+  const spared = await applyOwnStats(pool, alice, { respectPoints: 25, merciesGranted: 1 });
+  assert.deepEqual([spared.elo, spared.respectPoints, spared.gamesPlayed, spared.merciesGranted], [1200, 130, 0, 1]);
 
-  // Floors: rating never below 100, respect never below 0.
-  const low = await applyOwnStats(pool, { uid: 'low' }, { elo: -50, respectPoints: -50, losses: 1, gamesPlayed: 1 });
-  assert.deepEqual([low.elo, low.respectPoints], [100, 0]);
+  // Floor: respect never below 0; the rating is untouched.
+  const low = await applyOwnStats(pool, { uid: 'low' }, { respectPoints: -50 });
+  assert.deepEqual([low.elo, low.respectPoints], [120, 0]);
+  // Games reach the boards through the game server; stand in for it here.
+  await pool.query("UPDATE users SET games_played = CASE uid WHEN 'alice' THEN 2 WHEN 'low' THEN 1 END WHERE uid IN ('alice','low')");
 
   // Boards: public, not guests, not built-in rows; the rating board needs a game.
   await pool.query(`INSERT INTO users (uid, display_name, respect_points, games_played, is_guest) VALUES ('guest','G',999,5,true)`);

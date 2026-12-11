@@ -24,7 +24,7 @@ interface GameOverModalProps {
   rematchState?: 'none' | 'offered_by_me' | 'offered_by_opponent';
   onAcceptRematch?: () => void;
   /** Set only when a rating change was really recorded; `after` when the new rating is known. */
-  ratingChange?: { delta: number; after?: number } | null;
+  ratingChange?: { delta: number; after?: number; practice?: boolean } | null;
   /** The colour the viewer played; the result is then told as Victory / Defeat / Draw. */
   playerColor?: 'w' | 'b' | null;
   /** Half-moves played. */
@@ -117,7 +117,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
   if (ratingChange) {
     stats.push({
       key: 'rating',
-      label: t('result.rating', 'Rating'),
+      label: ratingChange.practice ? t('result.practiceRating', 'Practice rating') : t('result.rating', 'Rating'),
       value: (
         <span className={ratingChange.delta > 0 ? 'text-[var(--ds-success,#22c55e)]' : ratingChange.delta < 0 ? 'text-[var(--ds-danger,#ef4444)]' : ''}>
           {ratingChange.delta > 0 ? '+' : ratingChange.delta < 0 ? '−' : '±'}{Math.abs(delta)}

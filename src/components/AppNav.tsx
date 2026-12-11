@@ -51,6 +51,7 @@ export function navIdForMode(mode: GameMode, spectating = false): NavId | null {
     case 'analysis':
       return 'analysis';
     case 'coach':
+    case 'academy':
       return 'learn';
     case 'profile_page':
       return 'profile';

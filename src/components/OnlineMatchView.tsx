@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { useDialogRef } from '../system/useDialogRef';
-import { gameOutcome, resultMetrics, endingFromReason, baseRatingChange, SPARE_STAKE, RESPECT_FOR, FATE_SECONDS } from '../utils/rating';
+import { baseRatingChange, SPARE_STAKE, RESPECT_FOR, FATE_SECONDS } from '../utils/rating';
 import { GameOverModal } from "./GameOverModal";
 import { chessEvents } from "../fx/manager";
 import { useChessEventFeed } from "../fx/useChessEventFeed";
@@ -134,7 +134,7 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
   const endedDialogRef = useDialogRef(onClose);
   const promotionDialogRef = useDialogRef(null);
   const { t } = useTranslation();
-  const { profile, user, updateRespectMetrics } = useAuth();
+  const { profile, user, refreshStats } = useAuth();
   const [session, setSession] = useState<OnlineMatchSession | null>(null);
   const [loadState, setLoadState] = useState<'loading' | 'ready' | 'missing'>('loading');
   // Server-computed rating result for a rated game. Shown on the game-over screen.
@@ -212,36 +212,9 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
 
   const myColor: PieceColor = isWhitePlayer ? 'w' : 'b';
 
-  // Online results count toward the player's own Elo and respect. Each player records
-  // only their own side (the rules let players write only their own stats), once per match.
-  const resultSavedRef = useRef<string | null>(null);
-  useEffect(() => {
-    if (!session || !matchId || !user || profile?.isGuest || session.vsBot || !isGameOver()) return;
-    const winner = session.winner;
-    if (winner !== 'w' && winner !== 'b' && winner !== 'draw') return;
-    const key = `cheskys_result_${matchId}_${user.uid}`;
-    if (resultSavedRef.current === key) return;
-    resultSavedRef.current = key;
-    try {
-      if (localStorage.getItem(key)) return;
-      localStorage.setItem(key, '1');
-    } catch { /* private mode: the ref still stops repeats */ }
-
-    const opponent = myColor === 'w' ? session.blackPlayer : session.whitePlayer;
-    const score = winner === 'draw' ? 0.5 : winner === myColor ? 1 : 0;
-    const serverDelta = ratingChanges ? (myColor === 'w' ? ratingChanges.whiteDelta : ratingChanges.blackDelta) : null;
-    // How the game ended sets the result: Execute or Spare after checkmate, resignation, time...
-    const outcome = gameOutcome({
-      own: typeof profile?.elo === 'number' ? profile.elo : 800,
-      opponent: Number(opponent?.elo) || 800,
-      score,
-      gamesPlayed: profile?.gamesPlayed || 0,
-      ending: endingFromReason(session.reason, session.status),
-      serverDelta,
-    });
-    updateRespectMetrics(resultMetrics(score, outcome));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [session?.status, session?.winner, session?.reason, matchId, user?.uid, isGameOver]);
+  // Online results are saved by the game server for both players (server/ratings): it knows who
+  // played, how the game ended and both stored ratings. This screen shows what it saved
+  // (onRatingSaved below) and tells it the winner's Execute or Spare.
   const liveHistory = useMemo(() => game.history({ verbose: true }), [game]);
   const isReviewing = reviewPly !== null && reviewPly < liveHistory.length;
   const reviewGame = useMemo(() => {
@@ -610,6 +583,13 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
       // The result's sound and animation play when the session records it (see the event feed).
     };
 
+    // The game server saved the result for both players: show its numbers and re-read our own.
+    const onRatingSaved = (p: { matchId?: string; white?: { ratingDelta: number; newRating: number }; black?: { ratingDelta: number; newRating: number } }) => {
+      if (!p || p.matchId !== matchId || !p.white || !p.black) return;
+      setRatingChanges({ whiteDelta: p.white.ratingDelta, blackDelta: p.black.ratingDelta, newWhiteRating: p.white.newRating, newBlackRating: p.black.newRating });
+      void refreshStats();
+    };
+
     const onMatchAborted = (data: { reason: string }) => {
       setSession(prev => prev ? { ...prev, status: 'aborted', reason: data.reason || 'Match was cancelled.' } : prev);
     };
@@ -730,6 +710,7 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
     socket.on('drawDeclined', onDrawDeclined);
 
     socket.on('game_over', onGameOver);
+    socket.on('rating_saved', onRatingSaved);
     socket.on('gameOver', onGameOver);
     socket.on('match_aborted', onMatchAborted);
     socket.on('matchAborted', onMatchAborted);
@@ -789,6 +770,7 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
       socket.off('drawDeclined', onDrawDeclined);
 
       socket.off('game_over', onGameOver);
+      socket.off('rating_saved', onRatingSaved);
       socket.off('gameOver', onGameOver);
       socket.off('match_aborted', onMatchAborted);
       socket.off('matchAborted', onMatchAborted);
@@ -1556,7 +1538,7 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
                       <div className="flex flex-col sm:flex-row gap-4 w-full max-w-sm">
                         <button
                           onClick={async () => {
-                            try { await resolveFate(matchId, 'execute', myUid, { eloChange: fatePreview.execute }); } catch (e) { console.error(e); }
+                            socketService.getSocket()?.emit('resolve_fate', { matchId, choice: 'execute' }); try { await resolveFate(matchId, 'execute', myUid, { eloChange: fatePreview.execute }); } catch (e) { console.error(e); }
                           }}
                           className="flex-1 py-4 px-6 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-black text-sm uppercase tracking-widest transition-all active:scale-95 shadow-lg shadow-rose-900/40 border border-rose-400/30 cursor-pointer"
                         >
@@ -1565,7 +1547,7 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
                         </button>
                         <button
                           onClick={async () => {
-                            try { await resolveFate(matchId, 'spare', myUid, { eloChange: fatePreview.spare }); } catch (e) { console.error(e); }
+                            socketService.getSocket()?.emit('resolve_fate', { matchId, choice: 'spare' }); try { await resolveFate(matchId, 'spare', myUid, { eloChange: fatePreview.spare }); } catch (e) { console.error(e); }
                           }}
                           className="flex-1 py-4 px-6 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-sm uppercase tracking-widest transition-all active:scale-95 shadow-lg shadow-emerald-900/40 border border-emerald-400/30 cursor-pointer"
                         >

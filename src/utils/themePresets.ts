@@ -45,6 +45,82 @@ export const PRESET_THEMES: UITheme[] = [
     }
   },
   {
+    id: 'night-summit',
+    name: 'Night Summit',
+    description: 'Deep navy, a bright summit blue and crisp white type.',
+    category: 'dark',
+    colors: {
+      // Taken from the Cheskys home reference: navy surfaces, one clear blue, white headings.
+      // The blue and the secondary text are the lightest steps that read 4.5:1 on every surface.
+      // UI only: the board keeps the Obsidian Blue squares and the background is the player's own.
+      primary: '#60A6FF',
+      primaryHover: '#86BDFF',
+      secondary: '#60A6FF',
+      accentGlow: 'rgba(45, 116, 218, 0.34)',
+      appBg: '#0A1120',
+      mesh1: 'rgba(45, 116, 218, 0.10)',
+      mesh2: 'rgba(76, 154, 255, 0.05)',
+      mesh3: 'rgba(20, 44, 84, 0.12)',
+      cardBg: '#111B2D',
+      cardBorder: 'rgba(148, 163, 184, 0.14)',
+      cardHoverBg: '#17253B',
+      cardHoverBorder: 'rgba(148, 163, 184, 0.26)',
+      panelBg: '#0D1526',
+      textMain: '#F3F6FB',
+      textMuted: '#C0CAD7',
+      boardLight: '#C8D2DF',
+      boardDark: '#43617F',
+      boardBorder: '#26354A'
+    },
+    categoryColors: {
+      purple: ['#4C9AFF', '#1B3F73'],
+      indigo: ['#4C9AFF', '#2D74DA'],
+      cyan: ['#4C9AFF', '#1B3F73'],
+      green: ['#3CCB8A', '#1A8A5A'],
+      orange: ['#F5A524', '#B7791F'],
+      red: ['#F0616D', '#C0392B'],
+    }
+  },
+  {
+    id: 'midnight-industrial',
+    name: 'Midnight Industrial',
+    description: 'Midnight slate and steel blue with Kurdish editorial accents: antique gold, turquoise, burgundy. Solid surfaces, no glow. The Cheskys default.',
+    category: 'dark',
+    colors: {
+      // Midnight Industrial × Kurdish Editorial: #111820 night, #202B36 slate, #344B60 steel,
+      // #426B91 blue, #D8D9D5 mist, #F1F0EB paper. Flat surfaces: no meshes, no glow.
+      // The accent is the steel blue lifted to the first step that reads 4.5:1 as text on the night
+      // and slate surfaces; the second accent is the antique gold lifted the same way. #426B91
+      // itself is the board's dark square and the hover edge.
+      primary: '#9BB7D1',
+      primaryHover: '#B0C6DB',
+      secondary: '#CFAF6F',
+      accentGlow: 'rgba(0, 0, 0, 0)',
+      appBg: '#111820',
+      mesh1: 'rgba(0, 0, 0, 0)',
+      mesh2: 'rgba(0, 0, 0, 0)',
+      mesh3: 'rgba(0, 0, 0, 0)',
+      cardBg: '#202B36',
+      cardBorder: 'rgba(52, 75, 96, 0.9)',
+      cardHoverBg: '#263341',
+      cardHoverBorder: 'rgba(66, 107, 145, 0.9)',
+      panelBg: '#18212B',
+      textMain: '#F1F0EB',
+      textMuted: '#D8D9D5',
+      boardLight: '#D8D9D5',
+      boardDark: '#426B91',
+      boardBorder: '#344B60'
+    },
+    categoryColors: {
+      purple: ['#6F95BA', '#344B60'],
+      indigo: ['#6F95BA', '#426B91'],
+      cyan: ['#3FA7A3', '#2A6F6C'],
+      green: ['#3FA7A3', '#2A6F6C'],
+      orange: ['#C9A45C', '#8F7238'],
+      red: ['#C98B8B', '#8E2F3C'],
+    }
+  },
+  {
     id: 'midnight',
     name: 'Midnight',
     description: 'Quiet near-black surfaces, one blue accent and the board as the focus. Apple-inspired.',
@@ -625,13 +701,28 @@ export const PRESET_THEMES: UITheme[] = [
 ];
 
 const LOCAL_STORAGE_KEY_THEME = 'chesskys_active_theme_id';
-// Obsidian Blue is the Cheskys identity: new visitors start on it; a theme they pick is remembered instead.
-export const DEFAULT_THEME_ID = 'obsidian-blue';
+// Night Summit is the default look: anyone who has not picked a theme starts on it; a theme they
+// pick is remembered instead. Obsidian Blue stays as it was, one tap away in Themes.
+export const DEFAULT_THEME_ID = 'midnight-industrial';
+
+/**
+ * Which backdrop a preset shows behind screens without a board: Obsidian Blue keeps its layered
+ * kilim-and-ridgeline art; the dark presets show the flag over the night summit, the light one the
+ * golden mountain village.
+ */
+export type SceneryKind = 'layers' | 'night' | 'village';
+export const SCENERY_BY_THEME: Record<string, SceneryKind> = {
+  'obsidian-blue': 'layers',
+  'midnight-industrial': 'night',
+  'night-summit': 'night',
+  midnight: 'night',
+  daylight: 'village',
+};
 /** Set once a browser has been moved onto the Obsidian Blue identity. */
 const BRAND_MIGRATION_KEY = 'cheskys_brand_obsidian_blue_v1';
 
 /** The Apple-inspired presets and the colour mode each one uses. */
-export const APPLE_THEME_MODES: Record<string, 'dark' | 'light'> = { 'obsidian-blue': 'dark', midnight: 'dark', daylight: 'light' };
+export const APPLE_THEME_MODES: Record<string, 'dark' | 'light'> = { 'midnight-industrial': 'dark', 'night-summit': 'dark', 'obsidian-blue': 'dark', midnight: 'dark', daylight: 'light' };
 const LOCAL_STORAGE_KEY_CUSTOM_THEMES = 'chesskys_custom_themes_list';
 
 // Helper: Convert HEX to RGBA string
@@ -646,7 +737,7 @@ export function hexToRgba(hex: string, alpha: number): string {
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
 
-export const PROTECTED_PRESET_IDS = ['obsidian-blue', 'peshmerga', 'ukh', 'midnight', 'daylight'];
+export const PROTECTED_PRESET_IDS = ['midnight-industrial', 'night-summit', 'obsidian-blue', 'peshmerga', 'ukh', 'midnight', 'daylight'];
 
 export function isProtectedTheme(themeId: string): boolean {
   return PROTECTED_PRESET_IDS.includes(themeId) || PRESET_THEMES.some(t => t.id === themeId);
@@ -735,8 +826,12 @@ export function applyThemeToDOM(theme: UITheme, background: CustomBackgroundConf
     root.removeAttribute('data-theme');
   }
   // The brand's materials (obsidian surfaces, chrome edges, blue light) layer on top of the tokens
-  if (theme.id === 'obsidian-blue') root.setAttribute('data-brand', 'obsidian-blue');
+  if (theme.id === 'obsidian-blue' || theme.id === 'night-summit' || theme.id === 'midnight-industrial') root.setAttribute('data-brand', theme.id);
   else root.removeAttribute('data-brand');
+  // The picture behind screens without a board (src/brand/Scenery.tsx). Only Cheskys' own presets have one.
+  const scenery = SCENERY_BY_THEME[theme.id];
+  if (scenery) root.setAttribute('data-scenery', scenery);
+  else root.removeAttribute('data-scenery');
 
   // Every theme except Brutalist is rendered through the semantic token engine:
   // one set of rules (src/styles/apple.css, apple-palette.css), tokens derived

@@ -125,8 +125,9 @@ export function computeProfileStats(
     }
   }
 
-  // Walk back from the current rating through each rated game's change
-  const rated = sorted.filter(l => typeof l.eloChange === 'number' && l.eloChange !== 0);
+  // Walk back from the current rating through each rated game's change. Practice games
+  // (against the computer) move the practice rating, not this one.
+  const rated = sorted.filter(l => !l.practice && typeof l.eloChange === 'number' && l.eloChange !== 0);
   const history: RatingPoint[] = [];
   let rating = currentRating;
   for (let i = rated.length - 1; i >= 0; i--) {

@@ -27,7 +27,6 @@
   background-color: #ffd23f;
 }
 
-[data-ui-style='brutalist'] .from-\[\#52673A\]\/30:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *)),
 [data-ui-style='brutalist'] .from-\[\#52673A\]\/40:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *)),
 [data-ui-style='brutalist'] .from-\[\#8C2425\]\/40:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *)),
 [data-ui-style='brutalist'] .from-\[\#F5C453\]\/10:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *)),
@@ -371,6 +370,10 @@
   background-color: hsl(195 90% 88%);
 }
 
+[data-ui-style='brutalist'] .bg-\[\#6B4129\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *)) {
+  background-color: hsl(20 75% 62%);
+}
+
 [data-ui-style='brutalist'] .bg-sky-500\/10:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *)),
 [data-ui-style='brutalist'] .bg-sky-500\/20:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *)),
 [data-ui-style='brutalist'] .bg-sky-500\/30:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *)) {
@@ -432,14 +435,6 @@
   background-color: hsl(25 95% 62%);
 }
 
-[data-ui-style='brutalist'] .bg-violet-500\/15:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *)) {
-  background-color: hsl(260 90% 88%);
-}
-
-[data-ui-style='brutalist'] .bg-violet-500:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *)) {
-  background-color: hsl(260 95% 62%);
-}
-
 [data-ui-style='brutalist'] .bg-purple-400\/20:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *)) {
   background-color: hsl(270 90% 88%);
 }
@@ -481,6 +476,7 @@
   background-color: hsl(345 95% 62%);
 }
 
+[data-ui-style='brutalist'] .bg-\[\#E2C595\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *)),
 [data-ui-style='brutalist'] .bg-\[\#d4a359\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *)),
 [data-ui-style='brutalist'] .bg-\[\#e2c499\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *)) {
   background-color: hsl(35 75% 62%);
@@ -518,6 +514,10 @@
 [data-ui-style='brutalist'] .bg-red-600\/70:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *)),
 [data-ui-style='brutalist'] .bg-red-600\/75:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *)) {
   background-color: hsl(355 95% 62%);
+}
+
+[data-ui-style='brutalist'] .bg-\[\#C9A45C\]\/35:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *)) {
+  background-color: hsl(40 90% 88%);
 }
 
 [data-ui-style='brutalist'] .bg-amber-400\/10:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *)),
@@ -576,6 +576,7 @@
 [data-ui-style='brutalist'] .text-\[\#E8EEF5\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *)),
 [data-ui-style='brutalist'] .text-\[\#EBD3AE\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *)),
 [data-ui-style='brutalist'] .text-\[\#F0E9DA\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *)),
+[data-ui-style='brutalist'] .text-\[\#F1E2C2\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *)),
 [data-ui-style='brutalist'] .text-\[\#F2F3F5\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *)),
 [data-ui-style='brutalist'] .text-\[\#F5F8FF\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *)),
 [data-ui-style='brutalist'] .text-\[\#FDFCF7\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *)),
@@ -706,6 +707,10 @@
   color: hsl(195 90% 22%);
 }
 
+[data-ui-style='brutalist'] .text-\[\#6B4129\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *)) {
+  color: hsl(20 65% 22%);
+}
+
 [data-ui-style='brutalist'] .text-sky-300:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *)) {
   color: hsl(200 90% 22%);
 }
@@ -756,10 +761,6 @@
 [data-ui-style='brutalist'] .text-\[\#B5835A\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *)),
 [data-ui-style='brutalist'] .text-\[\#b58863\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *)) {
   color: hsl(25 65% 22%);
-}
-
-[data-ui-style='brutalist'] .text-violet-300:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *)) {
-  color: hsl(255 90% 32%);
 }
 
 [data-ui-style='brutalist'] .text-purple-300:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *)),
@@ -867,6 +868,7 @@
 [data-ui-style='brutalist'] .border-\[\#8F7259\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *)),
 [data-ui-style='brutalist'] .border-\[\#9198A3\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *)),
 [data-ui-style='brutalist'] .border-\[\#9C7A45\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *)),
+[data-ui-style='brutalist'] .border-\[\#C9A45C\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *)),
 [data-ui-style='brutalist'] .border-\[\#D4AF37\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *)),
 [data-ui-style='brutalist'] .border-\[\#EF4444\]\/20:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *)),
 [data-ui-style='brutalist'] .border-\[\#EF4444\]\/30:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *)),
@@ -1168,10 +1170,6 @@
   background-color: hsl(220 90% 88%);
 }
 
-[data-ui-style='brutalist'] .hover\:bg-violet-400:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *)):hover {
-  background-color: hsl(255 95% 62%);
-}
-
 [data-ui-style='brutalist'] .hover\:bg-purple-950\/20:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *)):hover {
   background-color: hsl(275 90% 88%);
 }
@@ -1319,10 +1317,6 @@
 
 [data-ui-style='brutalist'] .focus\:border-blue-400:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *)):focus {
   border-color: hsl(210 85% 36%);
-}
-
-[data-ui-style='brutalist'] .focus\:border-violet-400\/60:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *)):focus {
-  border-color: hsl(255 85% 36%);
 }
 
 [data-ui-style='brutalist'] .hover\:border-\[\#1F293D\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *)):hover,

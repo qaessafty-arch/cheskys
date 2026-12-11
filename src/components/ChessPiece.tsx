@@ -21,6 +21,28 @@ export const ChessPiece = React.memo<ChessPieceProps>(({
 
   const getPieceContent = () => {
     if (theme === 'pixel') return <PixelPiece type={type} color={color} className={className} />;
+    // --- Kurdish figures: carved ivory and walnut, from public/kurdish/pieces ---
+    if (theme === 'kurdish') {
+      return (
+        <img
+          src={`${import.meta.env.BASE_URL}kurdish/pieces/${color}${type}.webp`}
+          alt=""
+          aria-hidden
+          draggable={false}
+          decoding="async"
+          className={`${className} object-contain object-bottom select-none pointer-events-none`}
+          style={{
+            // Figures are tall and narrow, so they stand a little larger than the square's piece box.
+            transform: 'scale(1.16)',
+            transformOrigin: '50% 92%',
+            // Ivory gets a dark edge on maple, walnut a warm light edge on walnut.
+            filter: isWhite
+              ? 'drop-shadow(0 0 0.6px rgba(40,22,10,0.85)) drop-shadow(0 2px 2px rgba(0,0,0,0.4))'
+              : 'drop-shadow(0 0 0.8px rgba(255,228,170,0.95)) drop-shadow(0 0 1.5px rgba(255,220,150,0.45)) drop-shadow(0 2px 2px rgba(0,0,0,0.45))',
+          }}
+        />
+      );
+    }
     // --- Theme 1: ☀️ Peshmerga Royal (Kurdish) ---
     if (theme === 'peshmerga') {
     const mainBody = isWhite ? '#FDFCF7' : '#1E2818';

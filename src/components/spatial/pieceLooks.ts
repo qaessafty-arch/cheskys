@@ -32,9 +32,29 @@ export const PIECE_LOOKS_3D: Record<PieceThemeId, { w: PieceFinish; b: PieceFini
   neo:          { w: { color: '#eaf4ff', roughness: 0.18, metalness: 0.1, clearcoat: 1 }, b: { color: '#1f6fd1', roughness: 0.18, metalness: 0.2, clearcoat: 1 } },
   // carved wood: boxwood against walnut
   vintage:      { w: { color: '#d9b98a', roughness: 0.65, metalness: 0, clearcoat: 0.2 }, b: { color: '#5a3820', roughness: 0.6, metalness: 0, clearcoat: 0.2 } },
+  // Kurdish figures: carved ivory-boxwood against dark walnut
+  kurdish:      { w: { color: '#dcc49a', roughness: 0.55, metalness: 0, clearcoat: 0.35 }, b: { color: '#4a3324', roughness: 0.5, metalness: 0, clearcoat: 0.4 } },
   // pixel: flat, matte, bright
   pixel:        { w: { color: '#ffffff', roughness: 0.9, metalness: 0, clearcoat: 0 }, b: { color: '#2b2f45', roughness: 0.9, metalness: 0, clearcoat: 0 } },
 };
+
+/** Which shapes the 3D pieces take: the turned Staunton set, or the Kurdish figures. */
+export type PieceShape = 'staunton' | 'kurdish';
+export const pieceShapeFor = (theme: PieceThemeId | undefined): PieceShape => (theme === 'kurdish' ? 'kurdish' : 'staunton');
+
+/** Trim colours per shape: the Staunton inlays contrast with the side; the figures are gilded. */
+export function pieceTrim(shape: PieceShape, color: 'w' | 'b') {
+  if (shape === 'kurdish') return { accent: '#b8913f', felt: '#1d1611' };
+  return { accent: color === 'w' ? '#3a3128' : '#d2c5a4', felt: '#2a241e' };
+}
+
+/** How a piece stands: Staunton knights turn three-quarters; the figures face the opponent, turned
+ * a little toward the player so faces and shields read. */
+export function pieceYaw(shape: PieceShape, type: string, color: 'w' | 'b'): number {
+  if (shape === 'kurdish') return color === 'w' ? Math.PI - Math.PI / 6 : -Math.PI / 6;
+  if (type === 'n') return color === 'w' ? Math.PI / 4 : Math.PI + Math.PI / 4;
+  return 0;
+}
 
 export function pieceLook3D(theme: PieceThemeId | undefined) {
   return PIECE_LOOKS_3D[theme ?? 'classic'] ?? PIECE_LOOKS_3D.classic;

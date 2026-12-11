@@ -186,7 +186,9 @@ service cloud.firestore {
     function isValidUserProfile(data) {
       return data.keys().hasAll(['uid', 'displayName'])
         && data.uid is string && data.uid.size() <= 128
-        && data.displayName is string && data.displayName.size() <= 100;
+        && data.displayName is string && data.displayName.size() <= 100
+        // Profile banner: one of the presets the app ships (src/utils/profileBanners.ts).
+        && data.get('bannerId', 'default') in ['default', 'summit', 'board', 'night', 'kurdistan'];
     }
 
     /* Leaderboard integrity: players write their own stats from the client, so each
@@ -372,36 +374,38 @@ service cloud.firestore {
       return incoming().get(field, startValue) - existing().get(field, startValue);
     }
 
-    // A rating change only comes with one finished game: one more game played, exactly one more
-    // win, loss or draw, at most 50 points, never down for a win and never up for a loss.
-    // Respect points and the execution and mercy counters may change without a game.
-    function isConsistentGameResult() {
-      let elo = statStep('elo', 800);
-      let w = statStep('wins', 0);
-      let l = statStep('losses', 0);
-      let d = statStep('draws', 0);
-      let g = statStep('gamesPlayed', 0);
-      return (g == 0 && w == 0 && l == 0 && d == 0 && elo == 0)
+    // The main rating and record (elo, wins, losses, draws, gamesPlayed) are saved only by the game
+    // server, through the Admin SDK (server/ratings), which these rules do not govern. A player's
+    // own writes may move Respect, the Execute/Spare counters and the practice rating (games
+    // against the computer), within what one finished game can.
+    //
+    // Practice: a rating change only comes with one finished game: one more game played, exactly
+    // one more win, loss or draw, at most 50 points, never down for a win and never up for a loss.
+    // The first practice game starts from the main rating.
+    function isConsistentPracticeResult() {
+      let before = existing().get('practiceRating', existing().get('elo', 800));
+      let r = incoming().get('practiceRating', before) - before;
+      let w = statStep('practiceWins', 0);
+      let l = statStep('practiceLosses', 0);
+      let d = statStep('practiceDraws', 0);
+      let g = statStep('practiceGames', 0);
+      return (g == 0 && w == 0 && l == 0 && d == 0 && r == 0)
         || (g == 1 && w + l + d == 1
-          && elo >= -50 && elo <= 50
-          && (w == 0 || elo >= 0)
-          && (l == 0 || elo <= 0));
+          && r >= -50 && r <= 50
+          && (w == 0 || r >= 0)
+          && (l == 0 || r <= 0));
     }
 
     function isValidStatUpdate() {
       let changed = incoming().diff(existing()).affectedKeys();
-      return !changed.hasAny(['elo', 'respectPoints', 'wins', 'losses', 'draws', 'gamesPlayed', 'executions', 'merciesGranted']) || (
-        isPacedStatWrite()
-        && stepWithin(changed, 'elo', 800, -50, 50)
-        && stepWithin(changed, 'respectPoints', 100, -50, 50)
-        && stepWithin(changed, 'wins', 0, 0, 1)
-        && stepWithin(changed, 'losses', 0, 0, 1)
-        && stepWithin(changed, 'draws', 0, 0, 1)
-        && stepWithin(changed, 'gamesPlayed', 0, 0, 1)
-        && stepWithin(changed, 'executions', 0, 0, 1)
-        && stepWithin(changed, 'merciesGranted', 0, 0, 1)
-        && isConsistentGameResult()
-      );
+      return !changed.hasAny(['elo', 'wins', 'losses', 'draws', 'gamesPlayed']) && (
+        !changed.hasAny(['respectPoints', 'executions', 'merciesGranted', 'practiceRating', 'practiceGames', 'practiceWins', 'practiceLosses', 'practiceDraws']) || (
+          isPacedStatWrite()
+          && stepWithin(changed, 'respectPoints', 100, -50, 50)
+          && stepWithin(changed, 'executions', 0, 0, 1)
+          && stepWithin(changed, 'merciesGranted', 0, 0, 1)
+          && isConsistentPracticeResult()
+        ));
     }
 
     function keepsPrivilegedFields() {
@@ -415,9 +419,12 @@ service cloud.firestore {
       return data.get('role', 'member') == 'member'
         && data.get('isDeveloper', false) == false
         && data.get('isSample', false) == false
-        && data.get('elo', 800) is number && data.get('elo', 800) <= 1200
+        // A new profile starts at the baseline; ratings only grow through games.
+        && data.get('elo', 800) == 800
         && data.get('respectPoints', 100) is number && data.get('respectPoints', 100) <= 200
         && data.get('gamesPlayed', 0) == 0 && data.get('wins', 0) == 0
+        && data.get('losses', 0) == 0 && data.get('draws', 0) == 0
+        && !data.keys().hasAny(['practiceRating', 'practiceGames', 'practiceWins', 'practiceLosses', 'practiceDraws'])
         && data.get('badgeNumber', 10) is number && data.get('badgeNumber', 10) >= 10
         && data.get('restriction', null) == null;
     }
@@ -596,6 +603,34 @@ service cloud.firestore {
 
       match /blocked/{blockedId} {
         allow read, write: if isOwnerOf(userId);
+      }
+
+      // The coach's records (exercise progress and logged mistakes), so they follow the player
+      // to other devices. Only the player themself, signed in with a real account (guests keep
+      // theirs on the device); staff have no reason to read them. Shapes and sizes are bounded.
+      match /coach/{docId} {
+        function isCoachOwner() {
+          return isRegisteredAccount() && uid() == userId;
+        }
+        function validCoachMemory(d) {
+          return d.keys().hasOnly(['version', 'exercises', 'history', 'movesAnalysed', 'movesMatchingEngine', 'sessions', 'lastSessionAt', 'updatedAt'])
+            && d.version == 1
+            && d.exercises is map && d.exercises.size() <= 500
+            && d.history is list && d.history.size() <= 100
+            && d.movesAnalysed is number && d.movesMatchingEngine is number && d.sessions is number
+            && (d.lastSessionAt == null || d.lastSessionAt is number)
+            && d.updatedAt is timestamp;
+        }
+        function validCoachMistakes(d) {
+          return d.keys().hasOnly(['items', 'updatedAt'])
+            && d.items is list && d.items.size() <= 200
+            && d.updatedAt is timestamp;
+        }
+        allow read: if isCoachOwner() && docId in ['memory', 'mistakes'];
+        allow create, update: if isCoachOwner() && (
+          (docId == 'memory' && validCoachMemory(incoming()))
+          || (docId == 'mistakes' && validCoachMistakes(incoming())));
+        allow delete: if isCoachOwner();
       }
     }
 
@@ -1065,6 +1100,18 @@ service cloud.firestore {
     match /user_invites/{inviteId} {
       allow read: if isSignedIn();
       allow write: if isDeveloper();
+    }
+
+    // The Academy's KÛRO wallet and graded progress, kept by the game server (Admin SDK). The
+    // learner may read their own; no browser may write, so balances only change server-side.
+    match /academy/{learnerId} {
+      allow read: if isOwnerOf(learnerId);
+      allow write: if false;
+
+      match /ledger/{entryId} {
+        allow read: if isOwnerOf(learnerId);
+        allow write: if false;
+      }
     }
   }
 }

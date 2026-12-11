@@ -23,7 +23,9 @@ import {
   engineMatchRate,
   strengthTier,
   recommendNext,
+  COACH_MERGED_EVENT,
 } from '../services/coachMemory';
+import { mergeMemory } from '../coach/coachMerge';
 import {
   Sparkles,
   Lightbulb,
@@ -49,6 +51,7 @@ import { LoggedMistake, loadMistakes, practiceFor, recordMistakes, similarMistak
 import { winningChance } from '../utils/chessEngine';
 import { CoachStage } from './coach/CoachStage';
 import { ReviewPanel, ReviewView, RetryTask } from './coach/ReviewPanel';
+import { hintFor, HINT_LEVELS, type HintStep } from '../coach/hints';
 
 interface CoachPanelProps {
   settings: AppSettings;
@@ -58,6 +61,8 @@ interface CoachPanelProps {
   /** A finished game the coach can review; reviewed straight away when `autoReview` is set. */
   reviewGame?: CoachReviewRequest | null;
   autoReview?: boolean;
+  /** Opens the Academy's lessons and quizzes. */
+  onOpenAcademy?: () => void;
 }
 
 export interface CoachReviewRequest {
@@ -144,7 +149,8 @@ export const CoachPanel: React.FC<CoachPanelProps> = ({
   initialFen,
   initialPgn,
   reviewGame: reviewRequest,
-  autoReview
+  autoReview,
+  onOpenAcademy
 }) => {
   const { user, profile } = useAuth();
   const accountId = user?.uid || profile?.uid || 'guest';
@@ -422,7 +428,24 @@ export const CoachPanel: React.FC<CoachPanelProps> = ({
     }
   };
 
+  // Graduated help for the move the player is on; cleared when that move is played.
+  const [hint, setHint] = useState<HintStep | null>(null);
+  const giveHint = (fen: string, exercise: TrainingExercise, step: number, level: number) => {
+    const h = hintFor(fen, exercise.solution[step], exercise.hint, level);
+    setHint(h);
+    return h;
+  };
+  const askForHint = () => {
+    if (!currentExercise || currentExerciseStep % 2 === 1) return;
+    const level = Math.min((hint?.level ?? 0) + 1, HINT_LEVELS);
+    if (hint && hint.level >= HINT_LEVELS) return;
+    exerciseMistakesRef.current += 1; // help counts, so the exercise comes back sooner
+    const h = giveHint(analysisGame.fen(), currentExercise, currentExerciseStep, level);
+    if (h) say('advice', h.text, 'medium');
+  };
+
   const loadExercisePosition = (exercise: TrainingExercise) => {
+    setHint(null);
     const g = new Chess(exercise.fen);
     setAnalysisGame(g);
     setHistoryFens([exercise.fen]);
@@ -449,6 +472,7 @@ export const CoachPanel: React.FC<CoachPanelProps> = ({
     const updated = recordAttempt(memoryRef.current, exercise, { solved, mistakes, timeMs, at: Date.now() });
     setMemory(updated);
     setCurrentExercise(null);
+    setHint(null);
     if (solved) {
       const clean = mistakes === 0 ? ' Flawless!' : ` (${mistakes} miss${mistakes === 1 ? '' : 'es'} on the way.)`;
       say('celebration', `Exercise completed in ${Math.max(1, Math.round(timeMs / 1000))}s.${clean} Outstanding work!`, 'high');
@@ -481,9 +505,12 @@ export const CoachPanel: React.FC<CoachPanelProps> = ({
     const correct = move.san === expected || (expected.endsWith('#') && next.isCheckmate());
     if (!correct) {
       exerciseMistakesRef.current += 1;
-      say('warning', `Not quite — ${move.san} isn't it. ${currentExercise.hint || 'Think about the key tactical idea.'}`, 'medium', move.san);
+      // Each miss gives a little more away: the idea, then the piece, then the square.
+      const h = giveHint(analysisGame.fen(), currentExercise, currentExerciseStep, Math.max(exerciseMistakesRef.current, hint?.level ?? 0));
+      say('warning', `Not quite — ${move.san} isn't it. ${h?.text ?? 'Think about the key tactical idea.'}`, 'medium', move.san);
       return; // The board stays on the exercise position so the player can try again.
     }
+    setHint(null);
 
     const { newFens, newSans } = pushPosition(next, move.san);
     const step = currentExerciseStep + 1;
@@ -560,6 +587,16 @@ export const CoachPanel: React.FC<CoachPanelProps> = ({
   const evalCacheRef = useRef(new Map<string, number>());
   const [mistakeLog, setMistakeLog] = useState<LoggedMistake[]>(() => loadMistakes(accountId));
   useEffect(() => setMistakeLog(loadMistakes(accountId)), [accountId]);
+  // Records from the player's other devices arrive here once the account sync has merged them.
+  useEffect(() => {
+    const onMerged = (e: Event) => {
+      if ((e as CustomEvent).detail?.accountId !== accountId) return;
+      setMemory(m => mergeMemory(m, loadMemory(accountId)));
+      setMistakeLog(loadMistakes(accountId));
+    };
+    window.addEventListener(COACH_MERGED_EVENT, onMerged);
+    return () => window.removeEventListener(COACH_MERGED_EVENT, onMerged);
+  }, [accountId]);
 
   const reviewSearch = (fen: string) => engine.search({ fen }, { depth: 12, timeMs: 500 });
   /** Evaluation in pawns for the side to move (mates as +/-50), cached per position. */
@@ -819,12 +856,27 @@ export const CoachPanel: React.FC<CoachPanelProps> = ({
           showLegalMoves={settings.showLegalMoves}
           lastMove={null}
           onMove={handleBoardMove}
+          hintSquares={currentExercise && hint ? hint.squares : undefined}
           showTerritory={settings.showTerritory}
           showWeather={settings.showWeather}
         />
       </div>
 
       <div className="w-full lg:w-96 flex flex-col gap-3">
+        {onOpenAcademy && (
+          <button
+            type="button"
+            onClick={onOpenAcademy}
+            className="glass-card px-4 py-3 text-left flex items-center gap-3 hover:border-[var(--ds-focus,#0a84ff)] focus-visible:outline-2 focus-visible:outline-[var(--ds-focus,#0a84ff)]"
+            data-testid="open-academy"
+          >
+            <span className="text-2xl" aria-hidden>🎓</span>
+            <span className="min-w-0">
+              <span className="block font-bold text-sm">CHESKYS Academy</span>
+              <span className="block text-xs opacity-70">Lessons, quizzes and KÛRO, level 0 to 10</span>
+            </span>
+          </button>
+        )}
         <div className="glass-card p-4 shadow-xl space-y-3">
           <CoachStage
             coach={coach}
@@ -887,7 +939,16 @@ export const CoachPanel: React.FC<CoachPanelProps> = ({
                 </span>
               </div>
               <p className="text-xs text-white/75 leading-relaxed mb-2">{currentExercise.description}</p>
+              {hint && (
+                <p className="text-xs leading-relaxed mb-2 flex items-start gap-1.5" style={{ color: 'var(--ds-text, #fff)' }} role="status" data-testid="exercise-hint">
+                  <Lightbulb className="w-3.5 h-3.5 mt-0.5 shrink-0" aria-hidden />
+                  <span><span className="sr-only">Hint {hint.level} of {HINT_LEVELS}: </span>{hint.text}</span>
+                </p>
+              )}
               <div className="flex gap-2">
+                <button onClick={askForHint} disabled={currentExerciseStep % 2 === 1 || (hint?.level ?? 0) >= HINT_LEVELS} data-testid="exercise-hint-btn" className="flex-1 py-2 rounded-lg bg-white/[0.06] hover:bg-white/10 disabled:opacity-40 disabled:cursor-not-allowed border border-white/10 text-[11px] font-black uppercase tracking-wider flex items-center justify-center gap-1.5">
+                  <Lightbulb className="w-3.5 h-3.5" aria-hidden /> Hint{hint ? ` ${hint.level}/${HINT_LEVELS}` : ''}
+                </button>
                 <button onClick={restartExercise} className="flex-1 py-2 rounded-lg bg-white/[0.06] hover:bg-white/10 border border-white/10 text-[11px] font-black uppercase tracking-wider flex items-center justify-center gap-1.5">
                   <RotateCcw className="w-3.5 h-3.5" /> Restart
                 </button>

@@ -287,24 +287,56 @@ async function main() {
   await check('an unknown status is still refused', () => assertFails(updateDoc(doc(as('pw'), 'online_matches/live1'), { status: 'pending_doom' })));
 
   /* ---------------- Ratings ---------------- */
-  const raters = ['rw', 'rl', 'rd', 'rbig', 'rnog', 'rwdown', 'rldup', 'rtwo', 'rresp', 'rlossup', 'rexec', 'rspare', 'rspared', 'rpp'];
+  // The main rating and record are saved only by the game server (Admin SDK, server/ratings):
+  // a player's own write can never move them, even by what one honest game would.
+  const raters = ['rw', 'rl', 'rd', 'rbig', 'rnog', 'rwdown', 'rldup', 'rtwo', 'rresp', 'rlossup', 'rexec', 'rspare', 'rspared', 'rpp',
+    'mw', 'ml', 'md', 'mg', 'pfirst', 'pfirstbig', 'pnext', 'pfast'];
   await env.withSecurityRulesDisabled(async ctx => { for (const u of raters) await setDoc(doc(ctx.firestore(), `users/${u}`), profile(u)); });
   const stat = (uid: string, d: Record<string, number>) => updateDoc(doc(as(uid), `users/${uid}`), { ...d, updatedAt: serverTimestamp() });
-  await check('a won game raises the rating', () => assertSucceeds(stat('rw', { elo: 830, wins: 1, gamesPlayed: 1 })));
-  await check('a lost game lowers the rating', () => assertSucceeds(stat('rl', { elo: 780, losses: 1, gamesPlayed: 1 })));
-  await check('a drawn game may move the rating either way', () => assertSucceeds(stat('rd', { elo: 795, draws: 1, gamesPlayed: 1 })));
-  await check('more than 50 points for one game is refused', () => assertFails(stat('rbig', { elo: 860, wins: 1, gamesPlayed: 1 })));
-  await check('a rating change without a game is refused', () => assertFails(stat('rnog', { elo: 840 })));
-  await check('a win that lowers the rating is refused', () => assertFails(stat('rwdown', { elo: 780, wins: 1, gamesPlayed: 1 })));
-  await check('a loss that raises the rating is refused', () => assertFails(stat('rlossup', { elo: 820, losses: 1, gamesPlayed: 1 })));
-  await check('a result without a game played is refused', () => assertFails(stat('rldup', { wins: 1 })));
-  await check('two results for one game are refused', () => assertFails(stat('rtwo', { wins: 1, losses: 1, gamesPlayed: 1 })));
+  await check('a player cannot raise their own rating, even with a won game', () => assertFails(stat('mw', { elo: 830, wins: 1, gamesPlayed: 1 })));
+  await check('a player cannot record their own loss', () => assertFails(stat('ml', { elo: 780, losses: 1, gamesPlayed: 1 })));
+  await check('a player cannot record their own draw', () => assertFails(stat('md', { draws: 1, gamesPlayed: 1 })));
+  await check('a player cannot change their games played', () => assertFails(stat('mg', { gamesPlayed: 1 })));
+  // Practice (against the computer): the same one-game rules as the rating had.
+  await check('a won practice game raises the practice rating', () => assertSucceeds(stat('rw', { practiceRating: 830, practiceWins: 1, practiceGames: 1 })));
+  await check('a lost practice game lowers it', () => assertSucceeds(stat('rl', { practiceRating: 780, practiceLosses: 1, practiceGames: 1 })));
+  await check('a drawn practice game may move it either way', () => assertSucceeds(stat('rd', { practiceRating: 795, practiceDraws: 1, practiceGames: 1 })));
+  await check('more than 50 points for one practice game is refused', () => assertFails(stat('rbig', { practiceRating: 860, practiceWins: 1, practiceGames: 1 })));
+  await check('a practice change without a game is refused', () => assertFails(stat('rnog', { practiceRating: 840 })));
+  await check('a practice win that lowers it is refused', () => assertFails(stat('rwdown', { practiceRating: 780, practiceWins: 1, practiceGames: 1 })));
+  await check('a practice loss that raises it is refused', () => assertFails(stat('rlossup', { practiceRating: 820, practiceLosses: 1, practiceGames: 1 })));
+  await check('a practice result without a game is refused', () => assertFails(stat('rldup', { practiceWins: 1 })));
+  await check('two results for one practice game are refused', () => assertFails(stat('rtwo', { practiceWins: 1, practiceLosses: 1, practiceGames: 1 })));
   await check('respect points may change without a game', () => assertSucceeds(stat('rresp', { respectPoints: 125 })));
-  // The stats writes src/utils/rating.ts makes for each ending (profiles start at elo 800, respect 100).
-  await check('an Execute win: full rating, +10 Respect, one execution', () => assertSucceeds(stat('rexec', { elo: 820, wins: 1, gamesPlayed: 1, respectPoints: 110, executions: 1 })));
-  await check('a Spare win: 75% rating, +25 Respect, one mercy', () => assertSucceeds(stat('rspare', { elo: 815, wins: 1, gamesPlayed: 1, respectPoints: 125, merciesGranted: 1 })));
-  await check('the spared player loses less', () => assertSucceeds(stat('rspared', { elo: 785, losses: 1, gamesPlayed: 1 })));
+  await check('the first practice game starts from the main rating', () => assertSucceeds(stat('pfirst', { practiceRating: 820, practiceWins: 1, practiceGames: 1 })));
+  await check('the first practice game cannot jump away from the main rating', () => assertFails(stat('pfirstbig', { practiceRating: 2000, practiceWins: 1, practiceGames: 1 })));
+  // The stats writes src/utils/rating.ts makes for each ending against the computer.
+  await check('an Execute win: full change, +10 Respect, one execution', () => assertSucceeds(stat('rexec', { practiceRating: 820, practiceWins: 1, practiceGames: 1, respectPoints: 110, executions: 1 })));
+  await check('a Spare win: 75% change, +25 Respect, one mercy', () => assertSucceeds(stat('rspare', { practiceRating: 815, practiceWins: 1, practiceGames: 1, respectPoints: 125, merciesGranted: 1 })));
+  await check('the spared side loses less', () => assertSucceeds(stat('rspared', { practiceRating: 785, practiceLosses: 1, practiceGames: 1 })));
   await check('a pass-and-play mercy counts only the mercy', () => assertSucceeds(stat('rpp', { merciesGranted: 1 })));
+  await check('practice writes are paced: two in a row are refused', async () => {
+    await assertSucceeds(stat('pfast', { practiceRating: 820, practiceWins: 1, practiceGames: 1 }));
+    return assertFails(stat('pfast', { practiceRating: 840, practiceWins: 2, practiceGames: 2 }));
+  });
+  await check('a new profile cannot start above the baseline rating', () => assertFails(setDoc(doc(as('newhigh'), 'users/newhigh'), { uid: 'newhigh', displayName: 'n', elo: 1200 })));
+  await check('a new profile cannot bring a practice rating', () => assertFails(setDoc(doc(as('newprac'), 'users/newprac'), { uid: 'newprac', displayName: 'n', elo: 800, practiceRating: 2000 })));
+  await check('a new profile at the baseline is fine', () => assertSucceeds(setDoc(doc(as('newok'), 'users/newok'), { uid: 'newok', displayName: 'n', elo: 800, gamesPlayed: 0, wins: 0 })));
+  await check('rated game records are server-only', () => assertFails(getDoc(doc(as('rw'), 'rated_games/any'))));
+  await check('players cannot write rated game records', () => assertFails(setDoc(doc(as('rw'), 'rated_games/fake'), { winner: 'w' })));
+  // KÛRO: the owner reads, nobody writes from a browser (the game server keeps the ledger).
+  await env.withSecurityRulesDisabled(async ctx => {
+    await setDoc(doc(ctx.firestore(), 'academy/rw'), { kuro: 40 });
+    await setDoc(doc(ctx.firestore(), 'academy/rw/ledger/e1'), { kind: 'earn', amount: 40 });
+  });
+  await check('a learner reads their own KÛRO wallet', () => assertSucceeds(getDoc(doc(as('rw'), 'academy/rw'))));
+  await check('a learner reads their own KÛRO history', () => assertSucceeds(getDoc(doc(as('rw'), 'academy/rw/ledger/e1'))));
+  await check("nobody reads someone else's wallet", () => assertFails(getDoc(doc(as('rb'), 'academy/rw'))));
+  await check("nobody reads someone else's KÛRO history", () => assertFails(getDoc(doc(as('rb'), 'academy/rw/ledger/e1'))));
+  await check('a learner cannot set their own balance', () => assertFails(setDoc(doc(as('rw'), 'academy/rw'), { kuro: 99999 })));
+  await check('a learner cannot change their balance', () => assertFails(updateDoc(doc(as('rw'), 'academy/rw'), { kuro: 99999 })));
+  await check('a learner cannot add a history entry', () => assertFails(setDoc(doc(as('rw'), 'academy/rw/ledger/fake'), { kind: 'earn', amount: 500 })));
+  await check('a learner cannot create a wallet', () => assertFails(setDoc(doc(as('rnew'), 'academy/rnew'), { kuro: 10 })));
   // A real profile (every stat present, a timestamp from its last write) used to push a counter-only
   // write past Firestore's 1000-expression limit, which refused it.
   await env.withSecurityRulesDisabled(async ctx => {
@@ -600,6 +632,29 @@ async function main() {
   await check("player cannot read another player's history", () =>
     assertFails(getDocs(query(collection(bob, 'game_logs'), where('userId', '==', 'alice'), limit(100)))));
   await check('unfiltered history query is refused', () => assertFails(getDocs(query(collection(alice, 'game_logs'), limit(50)))));
+
+  // Coach records follow the player across devices: only the player, never anyone else.
+  const coachMem = () => ({ version: 1, exercises: { mate_back_rank: { attempts: 1, solved: 1, mistakes: 0, bestTimeMs: 4000, lastAttemptAt: 1, lastSolvedAt: 1 } },
+    history: [{ id: 'mate_back_rank', theme: 'checkmate', solved: true, mistakes: 0, at: 1 }], movesAnalysed: 3, movesMatchingEngine: 2, sessions: 1, lastSessionAt: 1, updatedAt: serverTimestamp() });
+  await check('player saves own coach memory', () => assertSucceeds(setDoc(doc(alice, 'users/alice/coach/memory'), coachMem())));
+  await check('player reads own coach memory', () => assertSucceeds(getDoc(doc(alice, 'users/alice/coach/memory'))));
+  await check('player saves own mistake log', () => assertSucceeds(setDoc(doc(alice, 'users/alice/coach/mistakes'), { items: [{ fenBefore: 'x', playedSan: 'e4', date: 1 }], updatedAt: serverTimestamp() })));
+  await check("another player cannot read someone's coach memory", () => assertFails(getDoc(doc(bob, 'users/alice/coach/memory'))));
+  await check("another player cannot write someone's coach memory", () => assertFails(setDoc(doc(bob, 'users/alice/coach/memory'), coachMem())));
+  await check('a guest cannot keep coach records on an account', () => assertFails(setDoc(doc(anonGuest, 'users/anon1/coach/memory'), coachMem())));
+  await check('unknown coach document is refused', () => assertFails(setDoc(doc(alice, 'users/alice/coach/other'), { updatedAt: serverTimestamp() })));
+  await check('unknown field in coach memory is refused', () => assertFails(setDoc(doc(alice, 'users/alice/coach/memory'), { ...coachMem(), role: 'owner' })));
+  await check('oversized mistake log is refused', () => assertFails(setDoc(doc(alice, 'users/alice/coach/mistakes'), { items: Array.from({ length: 201 }, (_, i) => ({ date: i })), updatedAt: serverTimestamp() })));
+  await check('oversized coach history is refused', () => assertFails(setDoc(doc(alice, 'users/alice/coach/memory'), { ...coachMem(), history: Array.from({ length: 101 }, (_, i) => ({ at: i })) })));
+  await check('player can clear own coach records', () => assertSucceeds(deleteDoc(doc(alice, 'users/alice/coach/mistakes'))));
+
+  // Profile banners: only the presets the app ships.
+  await check('player picks a preset banner', () => assertSucceeds(updateDoc(doc(alice, 'users/alice'), { bannerId: 'summit' })));
+  await check('player picks the kurdistan banner', () => assertSucceeds(updateDoc(doc(alice, 'users/alice'), { bannerId: 'kurdistan' })));
+  await check('unknown banner id is refused', () => assertFails(updateDoc(doc(alice, 'users/alice'), { bannerId: 'https://evil.example/x.png' })));
+  await check('non-string banner id is refused', () => assertFails(updateDoc(doc(alice, 'users/alice'), { bannerId: 3 })));
+  await check("another player cannot set someone's banner", () => assertFails(updateDoc(doc(bob, 'users/alice'), { bannerId: 'night' })));
+  await check('player resets to the default banner', () => assertSucceeds(updateDoc(doc(alice, 'users/alice'), { bannerId: 'default' })));
 
   await env.cleanup();
   console.log(`\nResults: ${passed} passed, ${failed} failed.`);

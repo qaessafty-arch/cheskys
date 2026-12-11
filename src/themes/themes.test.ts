@@ -23,12 +23,15 @@ const BRIEF: Record<string, [string, string]> = {
   minimalism: ['#F5F5F2', '#245DCE'], collage: ['#171719', '#E65A3D'], clay: ['#E9E5DF', '#D77B57'],
   pixel: ['#10141D', '#64D7A4'], editorial: ['#F0EEE9', '#8A332C'], bohemian: ['#F0E8DA', '#A65C3F'],
   'aurora-night': ['#080D17', '#2878DB'], handwritten: ['#F2EBDD', '#A64F3C'],
+  // Dry brutalism: Black & White, White & Grey, White & Orange
+  'brutal-bw': ['#0B0B0B', '#F4F4F2'], 'brutal-grey': ['#EFEFEC', '#111111'], 'brutal-orange': ['#F1F0EE', '#EA5A0C'],
 };
+const COUNT = Object.keys(BRIEF).length; // eleven
 
 (async () => {
   // ── Registry ──
-  check('eight identities', IDENTITIES.length === 8 && IDENTITY_IDS.length === 8);
-  check('ids are unique', new Set(IDENTITY_IDS).size === 8);
+  check('eleven identities, one per brief entry', IDENTITIES.length === COUNT && IDENTITY_IDS.length === COUNT && COUNT === 11);
+  check('ids are unique', new Set(IDENTITY_IDS).size === COUNT);
   check('every identity has a stylesheet-scoped id lookup', IDENTITIES.every(i => identityById(i.id) === i));
   check('no identity id collides with an existing preset id (the old preset would shadow it)', PRESET_THEMES.every(p => !IDENTITY_IDS.includes(p.id as any)));
   check('all built-in identities are free (nothing is paywalled)', IDENTITIES.every(i => i.availability === 'free'));
@@ -69,8 +72,8 @@ const BRIEF: Record<string, [string, string]> = {
 
   // ── Catalog ──
   const b = builtinCatalog();
-  check('built-in catalog lists all eight', b.length === 8);
-  check('validation accepts a well-formed catalog', validateCatalog({ themes: b }).length === 8);
+  check('built-in catalog lists all of them', b.length === COUNT);
+  check('validation accepts a well-formed catalog', validateCatalog({ themes: b }).length === COUNT);
   const rejects = (x: unknown) => { try { validateCatalog(x); return false; } catch { return true; } };
   check('validation rejects a non-array', rejects({ themes: 'x' }));
   check('validation rejects a bad version', rejects({ themes: [{ id: 'clay', name: 'x', version: 0, availability: 'free' }] }));
@@ -83,7 +86,7 @@ const BRIEF: Record<string, [string, string]> = {
   const r1 = await loadCatalog({ url: 'https://x/catalog.json', fetchImpl: okFetch(remote), storage: store });
   check('remote catalog is used when reachable', r1.source === 'remote');
   check('server decides availability and version', r1.entries.find(e => e.id === 'aurora-night')!.availability === 'pro' && r1.entries.find(e => e.id === 'aurora-night')!.version === 3);
-  check('themes the server omits stay as shipped', r1.entries.find(e => e.id === 'clay')!.availability === 'free' && r1.entries.length === 8);
+  check('themes the server omits stay as shipped', r1.entries.find(e => e.id === 'clay')!.availability === 'free' && r1.entries.length === COUNT);
   check('a valid catalog is cached', !!store.getItem(CATALOG_CACHE_KEY));
 
   const offline = (async () => { throw new Error('offline'); }) as unknown as typeof fetch;
@@ -91,7 +94,7 @@ const BRIEF: Record<string, [string, string]> = {
   check('offline: last valid catalog is kept', r2.source === 'cache' && r2.entries.find(e => e.id === 'aurora-night')!.availability === 'pro');
   check('offline: error is reported, not hidden', r2.error === 'offline');
   const r3 = await loadCatalog({ url: 'https://x/catalog.json', fetchImpl: offline, storage: memory() });
-  check('offline with no cache: built-in catalog', r3.source === 'builtin' && r3.entries.length === 8);
+  check('offline with no cache: built-in catalog', r3.source === 'builtin' && r3.entries.length === COUNT);
   const r4 = await loadCatalog({ url: 'https://x/catalog.json', fetchImpl: okFetch({ themes: [{ id: 'clay', name: 'x', version: 'nope', availability: 'free' }] }), storage: store });
   check('a malformed response never replaces the cached catalog', r4.source === 'cache');
   const r5 = await loadCatalog({ url: 'https://x/catalog.json', fetchImpl: okFetch({}, 503), storage: store });
@@ -99,7 +102,7 @@ const BRIEF: Record<string, [string, string]> = {
   const r6 = await loadCatalog({ url: undefined, storage: memory() });
   check('no catalog URL configured: built-in, no network', r6.source === 'builtin' && !r6.error);
   check('a bumped version invalidates the cached asset', isOutdated(1, { ...b[0], version: 2 }) && !isOutdated(2, { ...b[0], version: 2 }) && isOutdated(undefined, b[0]));
-  check('merge keeps all eight', mergeCatalog([]).length === 8);
+  check('merge keeps all of them', mergeCatalog([]).length === COUNT);
 
   // ── Entitlements ──
   check('no backend configured: unavailable, never "verified"', (await fetchEntitlements({ url: undefined })).status === 'unavailable');

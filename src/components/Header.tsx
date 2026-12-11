@@ -2,12 +2,15 @@ import React, { useState, useEffect, useRef } from 'react';
 import { GameMode, RespectProfile, Notification } from '../types/chess';
 import { Menu, X, User, Crown, Bell, Swords, UserPlus, Trophy, Info, Check, Sun, Moon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { APPLE_THEME_MODES, PRESET_THEMES } from '../utils/themePresets';
+import { APPLE_THEME_MODES, DEFAULT_THEME_ID, PRESET_THEMES } from '../utils/themePresets';
 import { commitTheme } from '../themes/resolver';
 import { useSettings } from '../context/SettingsContext';
 import { useAuth } from '../context/AuthContext';
 import { useNotification } from '../context/NotificationContext';
 import { motion, AnimatePresence } from 'motion/react';
+
+/** The dark theme a player left for light mode, so the switch can bring it back. */
+const LAST_DARK_KEY = 'cheskys_last_dark_theme';
 import { formatDistanceToNow } from 'date-fns';
 import { BrandLogo, Wordmark } from '../brand/Brand';
 
@@ -46,8 +49,9 @@ const ColorModeToggle: React.FC = () => {
 
   const { updateSettings } = useSettings();
   if (!mode) return null;
-  // Dark mode is the Cheskys identity (Obsidian Blue); light mode is Daylight
-  const next = mode === 'dark' ? 'daylight' : 'obsidian-blue';
+  // Light mode is Daylight; dark mode returns to the dark theme you left (Night Summit if none).
+  const lastDark = (() => { try { return localStorage.getItem(LAST_DARK_KEY); } catch { return null; } })();
+  const next = mode === 'dark' ? 'daylight' : (lastDark && APPLE_THEME_MODES[lastDark] === 'dark' ? lastDark : DEFAULT_THEME_ID);
   const label = mode === 'dark' ? t('nav.lightMode', 'Light mode') : t('nav.darkMode', 'Dark mode');
   return (
     <button
@@ -55,6 +59,7 @@ const ColorModeToggle: React.FC = () => {
       onClick={() => {
         const theme = PRESET_THEMES.find(th => th.id === next);
         if (!theme || !APPLE_THEME_MODES[next]) return;
+        if (mode === 'dark') { try { const cur = localStorage.getItem('chesskys_active_theme_id'); if (cur) localStorage.setItem(LAST_DARK_KEY, cur); } catch { /* private mode */ } }
         // Saved, painted and synced like any other theme change (it used to skip the account)
         updateSettings(commitTheme(theme, { withBoard: false }));
       }}
