@@ -198,9 +198,9 @@ export const AppRail: React.FC<AppRailProps> = ({
       data-testid="app-rail"
       data-compact={compact ? 'true' : 'false'}
       data-ds-material
-      className={`app-rail hidden lg:flex short-land:hidden flex-col fixed left-0 top-14 bottom-0 z-20 w-[68px] ${compact ? '' : 'xl:w-[232px]'} border-r border-[var(--ds-border,rgba(255,255,255,0.1))] bg-[var(--glass-panel)] backdrop-blur-xl transition-[width] duration-200 rtl:left-auto rtl:right-0 rtl:border-r-0 rtl:border-l`}
+      className={`app-rail hidden lg:flex short-land:flex flex-col fixed left-0 top-14 bottom-0 z-20 w-[68px] ${compact ? '' : 'xl:w-[232px]'} border-r border-[var(--ds-border,rgba(255,255,255,0.1))] bg-[var(--glass-panel)] backdrop-blur-xl transition-[width] duration-200 rtl:left-auto rtl:right-0 rtl:border-r-0 rtl:border-l`}
     >
-      <nav aria-label="Main" className="flex-1 min-h-0 overflow-y-auto no-scrollbar px-2.5 py-3 flex flex-col gap-0.5">
+      <nav aria-label="Main" className="flex-1 min-h-0 overflow-y-auto no-scrollbar px-2.5 py-3 short-land:py-2 flex flex-col gap-0.5">
         {ITEMS.filter(item => !hidden.includes(item.id)).map(item => {
           const isActive = active === item.id;
           const Icon = item.icon;
@@ -212,8 +212,8 @@ export const AppRail: React.FC<AppRailProps> = ({
                 data-testid={`rail-${item.id}`}
                 onClick={() => onSelect(item.id)}
                 aria-current={isActive ? 'page' : undefined}
-                title={tip(text)}
-                className={`${row} ${isActive ? on : idle}`}
+                title={tip(text) ?? text}
+                className={`${row} ${isActive ? on : idle} ${TAB_BAR_IDS.includes(item.id) ? '' : 'short-land:hidden'}`}
               >
                 {isActive && <span aria-hidden className="absolute left-0 rtl:left-auto rtl:right-0 top-2 bottom-2 w-[3px] rounded-full bg-[var(--ds-accent,var(--secondary-accent))]" />}
                 <Icon className="w-5 h-5 shrink-0" strokeWidth={isActive ? 2.2 : 1.8} />
@@ -243,16 +243,16 @@ export const AppRail: React.FC<AppRailProps> = ({
           );
         })}
       </nav>
-      <div className="px-2.5 py-3 flex flex-col gap-0.5 border-t border-[var(--ds-border,rgba(255,255,255,0.1))]">
-        <button type="button" data-testid="rail-settings" onClick={onOpenSettings} title={tip(t('sidebar.settings', 'Settings'))} className={`${row} ${idle}`}>
+      <div className="px-2.5 py-3 short-land:py-1.5 flex flex-col gap-0.5 border-t border-[var(--ds-border,rgba(255,255,255,0.1))]">
+        <button type="button" data-testid="rail-settings" onClick={onOpenSettings} title={tip(t('sidebar.settings', 'Settings'))} className={`${row} ${idle} short-land:hidden`}>
           <Settings className="w-5 h-5 shrink-0" strokeWidth={1.8} />
           <span className={label}>{t('sidebar.settings', 'Settings')}</span>
         </button>
-        <button type="button" data-testid="rail-themes" onClick={onOpenThemes} title={tip(t('sidebar.astralCores', 'Themes'))} className={`${row} ${idle}`}>
+        <button type="button" data-testid="rail-themes" onClick={onOpenThemes} title={tip(t('sidebar.astralCores', 'Themes'))} className={`${row} ${idle} short-land:hidden`}>
           <Palette className="w-5 h-5 shrink-0" strokeWidth={1.8} />
           <span className={label}>{t('sidebar.astralCores', 'Themes')}</span>
         </button>
-        <button type="button" data-testid="rail-more" onClick={onOpenMore} title={tip(t('nav.more', 'More'))} aria-haspopup="dialog" className={`${row} ${idle}`}>
+        <button type="button" data-testid="rail-more" onClick={onOpenMore} title={tip(t('nav.more', 'More')) ?? t('nav.more', 'More')} aria-haspopup="dialog" className={`${row} ${idle}`}>
           <Menu className="w-5 h-5 shrink-0" strokeWidth={1.8} />
           <span className={label}>{t('nav.more', 'More')}</span>
         </button>
