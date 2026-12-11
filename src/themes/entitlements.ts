@@ -1,16 +1,12 @@
 /**
  * Who may use Pro themes.
  *
- * Cheskys has no entitlement backend today: Pro is sold through payment links, and nothing
- * on the server records a purchase against an account. So this module reports the truth,
- * "unavailable", and never grants Pro from a client-side flag, a localStorage value or a
- * query string. All eight built-in themes are free, so nothing existing is locked.
- *
- * Integration point: set VITE_ENTITLEMENTS_URL to a server endpoint that checks the signed-in
- * account's purchase and answers { "themes": ["id", ...] }. The request carries the Firebase
- * ID token; the server must verify it. The answer only decides what the picker offers: any
- * Pro asset the server delivers must be authorised there too, because a client check is a
- * convenience, not security.
+ * Pro themes are bought with KÛRO in the Academy shop. The game server's ledger records the
+ * purchase, and GET /api/academy/entitlements answers { "themes": ["id", ...] } for the
+ * signed-in account (its session cookie). This module never grants Pro from a client-side flag,
+ * a localStorage value or a query string: if the server cannot be asked, Pro stays closed.
+ * VITE_ENTITLEMENTS_URL can point somewhere else. The answer only decides what the pickers
+ * offer: a theme is CSS in the player's own browser, so this is a convenience, not security.
  */
 import type { CatalogEntry } from './types';
 
@@ -23,6 +19,9 @@ export interface Entitlements {
 }
 
 export const NO_ENTITLEMENTS: Entitlements = { status: 'unavailable', themes: [] };
+
+/** The game server's KÛRO entitlement endpoint, unless the build points elsewhere. */
+export const DEFAULT_ENTITLEMENTS_URL = '/api/academy/entitlements';
 
 export interface EntitlementOptions {
   url?: string;
@@ -38,7 +37,8 @@ export async function fetchEntitlements(opts: EntitlementOptions = {}): Promise<
   if (!token) return { status: 'signed-out', themes: [] };
   const doFetch = opts.fetchImpl ?? fetch;
   try {
-    const res = await doFetch(url, { headers: { authorization: `Bearer ${token}`, accept: 'application/json' }, credentials: 'omit' });
+    const res = await doFetch(url, { headers: { authorization: `Bearer ${token}`, accept: 'application/json' }, credentials: 'same-origin' });
+    if (res.status === 401) return { status: 'signed-out', themes: [] };
     if (!res.ok) return NO_ENTITLEMENTS;
     const body = (await res.json()) as { themes?: unknown };
     if (!Array.isArray(body.themes) || !body.themes.every(t => typeof t === 'string')) return NO_ENTITLEMENTS;
@@ -58,3 +58,8 @@ export function themeAccess(entry: Pick<CatalogEntry, 'id' | 'availability'>, en
 }
 
 export const canApply = (access: ThemeAccess) => access === 'open' || access === 'owned';
+
+/** The same rule for any theme id: free unless the KÛRO shop sells it. */
+export function themeIdAccess(id: string, isSold: (id: string) => boolean, ent: Entitlements): ThemeAccess {
+  return themeAccess({ id, availability: isSold(id) ? 'pro' : 'free' }, ent);
+}

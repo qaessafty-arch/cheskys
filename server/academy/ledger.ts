@@ -14,7 +14,8 @@ import { questionById } from '../../src/academy/quizBank';
 import { solves } from '../../src/academy/practice';
 import { grade } from '../../src/academy/grading';
 import {
-  QUESTION_REWARD, DAILY_QUIZ_CAP, lessonReward, levelReward, shopItem, utcDay, type ShopCategory,
+  QUESTION_REWARD, DAILY_QUIZ_CAP, DAILY_PLAY_CAP, PLAY_REWARD, lessonReward, levelReward, shopItem, utcDay,
+  isEquipCategory, ownedThemeIds, type ShopCategory,
 } from '../../src/academy/economy';
 import { levelMastery, allMastery, EMPTY_PROGRESS, type ProgressState } from '../../src/academy/mastery';
 
@@ -24,13 +25,13 @@ export interface AcademyDoc extends ProgressState {
   spent: number;
   owned: string[];
   equipped: Partial<Record<ShopCategory, string>>;
-  daily: { day: string; quiz: number };
+  daily: { day: string; quiz: number; play: number };
 }
 
 export interface LedgerEntry {
   kind: 'earn' | 'spend';
   amount: number;
-  reason: 'question' | 'lesson' | 'level' | 'purchase';
+  reason: 'question' | 'lesson' | 'level' | 'purchase' | 'game' | 'topup';
   ref: string;
   balance: number;
   at: number;
@@ -43,11 +44,13 @@ export class AcademyError extends Error {
 const UID = /^[A-Za-z0-9_-]{1,128}$/;
 const ID = /^[A-Za-z0-9_-]{1,96}$/;
 
-function read(data: Partial<AcademyDoc> | undefined): AcademyDoc {
+export function readAcademy(data: Partial<AcademyDoc> | undefined): AcademyDoc {
+  const d = data?.daily;
   return {
     ...EMPTY_PROGRESS,
-    kuro: 0, earned: 0, spent: 0, owned: [], equipped: {}, daily: { day: '', quiz: 0 },
+    kuro: 0, earned: 0, spent: 0, owned: [], equipped: {},
     ...(data ?? {}),
+    daily: { day: typeof d?.day === 'string' ? d.day : '', quiz: Number(d?.quiz) || 0, play: Number(d?.play) || 0 },
     lessons: { ...(data?.lessons ?? {}) },
     firstTry: { ...(data?.firstTry ?? {}) },
     correct: { ...(data?.correct ?? {}) },
@@ -70,30 +73,47 @@ export interface AcademySummary {
   ledger: LedgerEntry[];
 }
 
+/** Credits or debits inside a transaction, with a ledger entry. */
+export function postEntry(tx: Transaction, ref: DocumentReference, doc: AcademyDoc, entry: Omit<LedgerEntry, 'balance' | 'at'>, at: number) {
+  const delta = entry.kind === 'earn' ? entry.amount : -entry.amount;
+  doc.kuro += delta;
+  if (entry.kind === 'earn') doc.earned += entry.amount; else doc.spent += entry.amount;
+  tx.create(ref.collection('ledger').doc(), { ...entry, balance: doc.kuro, at });
+}
+
+export function writeAcademy(tx: Transaction, ref: DocumentReference, doc: AcademyDoc, exists: boolean) {
+  const body = { ...doc, updatedAt: FieldValue.serverTimestamp() };
+  if (exists) tx.set(ref, body); else tx.create(ref, body);
+}
+
+/**
+ * KÛRO for one rated online game, within the daily cap. Changes `doc` and returns the amount;
+ * the caller posts it in the same transaction that saves the game, so it is paid once.
+ */
+export function playCredit(doc: AcademyDoc, score: 0 | 0.5 | 1, now: Date): number {
+  const today = utcDay(now);
+  if (doc.daily.day !== today) doc.daily = { day: today, quiz: 0, play: 0 };
+  const base = score === 1 ? PLAY_REWARD.win : score === 0.5 ? PLAY_REWARD.draw : PLAY_REWARD.loss;
+  const paid = Math.min(base, Math.max(0, DAILY_PLAY_CAP - doc.daily.play));
+  doc.daily.play += paid;
+  return paid;
+}
+
 export function academyLedger(db: Firestore, now: () => Date = () => new Date()) {
   const docRef = (uid: string) => {
     if (!UID.test(uid)) throw new AcademyError(400, 'bad account');
     return db.doc(`academy/${uid}`);
   };
 
-  /** Credits or debits inside a transaction, with a ledger entry. */
-  function post(tx: Transaction, ref: DocumentReference, doc: AcademyDoc, entry: Omit<LedgerEntry, 'balance' | 'at'>) {
-    const delta = entry.kind === 'earn' ? entry.amount : -entry.amount;
-    doc.kuro += delta;
-    if (entry.kind === 'earn') doc.earned += entry.amount; else doc.spent += entry.amount;
-    tx.create(ref.collection('ledger').doc(), { ...entry, balance: doc.kuro, at: now().getTime() });
-  }
-
-  function write(tx: Transaction, ref: DocumentReference, doc: AcademyDoc, exists: boolean) {
-    const body = { ...doc, updatedAt: FieldValue.serverTimestamp() };
-    if (exists) tx.set(ref, body); else tx.create(ref, body);
-  }
+  const post = (tx: Transaction, ref: DocumentReference, doc: AcademyDoc, entry: Omit<LedgerEntry, 'balance' | 'at'>) =>
+    postEntry(tx, ref, doc, entry, now().getTime());
+  const write = writeAcademy;
 
   return {
     async summary(uid: string): Promise<AcademySummary> {
       const ref = docRef(uid);
       const [snap, hist] = await Promise.all([ref.get(), ref.collection('ledger').orderBy('at', 'desc').limit(30).get()]);
-      const doc = read(snap.data() as Partial<AcademyDoc> | undefined);
+      const doc = readAcademy(snap.data() as Partial<AcademyDoc> | undefined);
       const today = utcDay(now());
       return {
         kuro: doc.kuro, earned: doc.earned, spent: doc.spent,
@@ -116,7 +136,7 @@ export function academyLedger(db: Firestore, now: () => Date = () => new Date())
       const ref = docRef(uid);
       return db.runTransaction(async tx => {
         const snap = await tx.get(ref);
-        const doc = read(snap.data() as Partial<AcademyDoc> | undefined);
+        const doc = readAcademy(snap.data() as Partial<AcademyDoc> | undefined);
         const firstAttempt = !(q.id in doc.firstTry);
         if (firstAttempt) doc.firstTry[q.id] = right;
         let paid = 0;
@@ -124,7 +144,7 @@ export function academyLedger(db: Firestore, now: () => Date = () => new Date())
         if (newlyCorrect) {
           doc.correct[q.id] = true;
           const today = utcDay(now());
-          if (doc.daily.day !== today) doc.daily = { day: today, quiz: 0 };
+          if (doc.daily.day !== today) doc.daily = { day: today, quiz: 0, play: 0 };
           paid = Math.min(QUESTION_REWARD[q.difficulty], Math.max(0, DAILY_QUIZ_CAP - doc.daily.quiz));
           if (paid > 0) {
             doc.daily.quiz += paid;
@@ -148,7 +168,7 @@ export function academyLedger(db: Firestore, now: () => Date = () => new Date())
       const ref = docRef(uid);
       return db.runTransaction(async tx => {
         const snap = await tx.get(ref);
-        const doc = read(snap.data() as Partial<AcademyDoc> | undefined);
+        const doc = readAcademy(snap.data() as Partial<AcademyDoc> | undefined);
         if (doc.lessons[lesson.id]) return { paid: 0, kuro: doc.kuro, already: true };
         doc.lessons[lesson.id] = now().getTime();
         const paid = lessonReward(lesson.level);
@@ -164,7 +184,7 @@ export function academyLedger(db: Firestore, now: () => Date = () => new Date())
       const ref = docRef(uid);
       return db.runTransaction(async tx => {
         const snap = await tx.get(ref);
-        const doc = read(snap.data() as Partial<AcademyDoc> | undefined);
+        const doc = readAcademy(snap.data() as Partial<AcademyDoc> | undefined);
         const m = levelMastery(doc, level);
         if (m.claimed) return { paid: 0, kuro: doc.kuro, already: true };
         if (!m.mastered) throw new AcademyError(409, 'level not mastered yet');
@@ -184,7 +204,7 @@ export function academyLedger(db: Firestore, now: () => Date = () => new Date())
       const ref = docRef(uid);
       return db.runTransaction(async tx => {
         const snap = await tx.get(ref);
-        const doc = read(snap.data() as Partial<AcademyDoc> | undefined);
+        const doc = readAcademy(snap.data() as Partial<AcademyDoc> | undefined);
         if (doc.owned.includes(item.id)) return { kuro: doc.kuro, owned: doc.owned, already: true };
         if (item.requiresLevel !== undefined && !levelMastery(doc, item.requiresLevel).mastered) throw new AcademyError(403, `master level ${item.requiresLevel} first`);
         if (doc.kuro < item.price) throw new AcademyError(402, 'not enough KÛRO');
@@ -197,22 +217,48 @@ export function academyLedger(db: Firestore, now: () => Date = () => new Date())
 
     /** Equips an owned item in its category, or clears the category. */
     async equip(uid: string, category: unknown, itemId: unknown) {
-      if (category !== 'title' && category !== 'emblem' && category !== 'ink') throw new AcademyError(400, 'bad category');
+      if (!isEquipCategory(category)) throw new AcademyError(400, 'bad category');
       if (itemId !== null && (typeof itemId !== 'string' || !ID.test(itemId))) throw new AcademyError(400, 'bad item');
       const ref = docRef(uid);
       return db.runTransaction(async tx => {
         const snap = await tx.get(ref);
-        const doc = read(snap.data() as Partial<AcademyDoc> | undefined);
+        const doc = readAcademy(snap.data() as Partial<AcademyDoc> | undefined);
         if (itemId === null) {
-          delete doc.equipped[category];
+          delete doc.equipped[category as ShopCategory];
         } else {
           const item = shopItem(itemId as string);
           if (!item || item.category !== category) throw new AcademyError(400, 'item is not in that category');
           if (!doc.owned.includes(item.id)) throw new AcademyError(403, 'not owned');
-          doc.equipped[category] = item.id;
+          doc.equipped[category as ShopCategory] = item.id;
         }
         write(tx, ref, doc, snap.exists);
         return { equipped: doc.equipped };
+      });
+    },
+
+    /** Theme and identity ids this account has unlocked (the theme pickers ask for this). */
+    async entitlements(uid: string): Promise<{ themes: string[] }> {
+      const snap = await docRef(uid).get();
+      return { themes: ownedThemeIds(readAcademy(snap.data() as Partial<AcademyDoc> | undefined).owned) };
+    },
+
+    /**
+     * Credits a paid top-up once per payment reference (a Stripe Checkout session id). The
+     * marker in academy_topups/{ref} makes a repeated webhook a no-op.
+     */
+    async topUp(uid: string, amount: number, paymentRef: string): Promise<{ credited: boolean; kuro: number }> {
+      if (!Number.isInteger(amount) || amount <= 0 || amount > 100000) throw new AcademyError(400, 'bad amount');
+      if (!/^[A-Za-z0-9_-]{1,200}$/.test(paymentRef)) throw new AcademyError(400, 'bad payment reference');
+      const ref = docRef(uid);
+      const marker = db.doc(`academy_topups/${paymentRef}`);
+      return db.runTransaction(async tx => {
+        const [snap, seen] = await tx.getAll(ref, marker);
+        const doc = readAcademy(snap.data() as Partial<AcademyDoc> | undefined);
+        if (seen.exists) return { credited: false, kuro: doc.kuro };
+        post(tx, ref, doc, { kind: 'earn', amount, reason: 'topup', ref: paymentRef.slice(0, 96) });
+        write(tx, ref, doc, snap.exists);
+        tx.create(marker, { uid, amount, at: FieldValue.serverTimestamp() });
+        return { credited: true, kuro: doc.kuro };
       });
     },
   };

@@ -3,6 +3,9 @@ import { useDialogRef } from '../system/useDialogRef';
 import { motion } from 'motion/react';
 import { AppSettings, BoardThemeId, PieceThemeId, AuthoredPuzzle } from '../types/chess';
 import { ThemeCard } from './ThemeCard';
+import { useThemeEntitlements } from '../themes/useThemeEntitlements';
+import { themeIdAccess, canApply } from '../themes/entitlements';
+import { themeItemFor, CURRENCY } from '../academy/economy';
 import { UITheme } from '../types/theme';
 import { 
   Volume2, 
@@ -183,6 +186,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 }) => {
   const dialogRef = useDialogRef(onClose);
   const { isDeveloper, isOwner, isAdmin, devModeUnlocked } = useAuth();
+  const themeEnt = useThemeEntitlements();
+  const [themeLockNote, setThemeLockNote] = useState('');
   const { t } = useTranslation();
   const canUseDatabase = isDeveloper || isAdmin;
   const [activeTab, setActiveTab] = useState<SettingsTab>(initialTab === 'database' && !canUseDatabase ? 'themes' : initialTab);
@@ -207,6 +212,15 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   if (!isOpen) return null;
 
   const handleSelectTheme = (theme: UITheme) => {
+    // A Pro theme you have not unlocked is not applied (your current theme stays as it is).
+    if (!theme.isCustom && theme.id !== activeThemeId && !canApply(themeIdAccess(theme.id, id => !!themeItemFor(id), themeEnt))) {
+      const item = themeItemFor(theme.id);
+      setThemeLockNote(themeEnt.status === 'signed-out'
+        ? `${theme.name} is a Pro theme. Sign in to buy it with ${CURRENCY}.`
+        : `${theme.name} is a Pro theme: unlock it for ${item?.price} ${CURRENCY} in the Academy shop.`);
+      return;
+    }
+    setThemeLockNote('');
     setActiveTheme(theme.id);
     onUpdateSettings(commitTheme(theme));
     if (onThemeChange) {
@@ -390,6 +404,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       copyLabel={t('settingsModal.copyCustomize')}
                       copyHint={t('settingsModal.copyCustomizeHint')}
                       selectedLabel={t('settingsModal.selected', 'Selected')}
+                      lockedPrice={!canApply(themeIdAccess(theme.id, id => !!themeItemFor(id), themeEnt)) ? themeItemFor(theme.id)?.price : undefined}
+                      currency={CURRENCY}
                     />
                   );
                   const recommended = PRESET_THEMES.filter(theme => RECOMMENDED_THEME_IDS.includes(theme.id));
@@ -400,6 +416,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       <div role="radiogroup" aria-label={t('settingsModal.curatedThemes')} className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         {recommended.map(renderCard)}
                       </div>
+                      {themeLockNote && (
+                        <p role="status" className="mt-3 text-sm rounded-xl px-3 py-2" style={{ background: 'var(--ds-fill)', color: 'var(--ds-text)' }} data-testid="theme-lock-note">
+                          {themeLockNote} <a href="/academy" className="underline font-semibold">Open the shop</a>
+                        </p>
+                      )}
                       <div className="mt-3 space-y-3">
                         <button
                           type="button"

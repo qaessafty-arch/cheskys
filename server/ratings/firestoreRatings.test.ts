@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { initializeApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import { firestoreRatings } from './firestoreRatings';
+import { PLAY_REWARD, DAILY_PLAY_CAP } from '../../src/academy/economy';
 
 if (!process.env.FIRESTORE_EMULATOR_HOST) {
   console.log('SKIP: FIRESTORE_EMULATOR_HOST is not set (needs the Firestore emulator).');
@@ -56,6 +57,29 @@ const W = `rw-${run}`, B = `rb-${run}`, F = `rf-${run}`;
     assert.equal(r!.white.saved, false);
     assert.equal((await db.doc(`users/${F}`).get()).get('elo'), 9999);
     assert.equal((await db.doc(`users/${W}`).get()).get('gamesPlayed'), 3);
+  });
+  await t('rated games pay KÛRO with the game: a win, a draw, never twice', async () => {
+    const acad = async (uid: string) => (await db.doc(`academy/${uid}`).get()).data() ?? { kuro: 0 };
+    // W won m1 (+10), lost m2 and m3 (a loss pays nothing); B won m2, saved once.
+    assert.equal((await acad(W)).kuro, PLAY_REWARD.win);
+    assert.equal((await acad(B)).kuro, PLAY_REWARD.win);
+    const r = await writer.save({ matchId: `md-${run}`, whiteUid: W, blackUid: B, winner: 'draw', ending: 'draw' });
+    assert.equal(r!.white.kuro, PLAY_REWARD.draw);
+    assert.equal((await acad(W)).kuro, PLAY_REWARD.win + PLAY_REWARD.draw);
+    const again = await writer.save({ matchId: `md-${run}`, whiteUid: W, blackUid: B, winner: 'draw', ending: 'draw' });
+    assert.ok(again!.alreadySaved);
+    assert.equal((await acad(W)).kuro, PLAY_REWARD.win + PLAY_REWARD.draw);
+    const entries = await db.collection(`academy/${W}/ledger`).where('reason', '==', 'game').get();
+    assert.equal(entries.size, 2);
+  });
+  await t('play pay stops at the daily cap', async () => {
+    const X = `rx-${run}`, Y = `ry-${run}`;
+    await db.doc(`users/${X}`).set({ uid: X, elo: 800 });
+    await db.doc(`users/${Y}`).set({ uid: Y, elo: 800 });
+    let paid = 0;
+    for (let i = 0; i < 10; i++) paid += (await writer.save({ matchId: `cap${i}-${run}`, whiteUid: X, blackUid: Y, winner: 'w', ending: 'resign' }))!.white.kuro ?? 0;
+    assert.equal(paid, DAILY_PLAY_CAP);
+    assert.equal((await db.doc(`academy/${X}`).get()).get('kuro'), DAILY_PLAY_CAP);
   });
   await t('a missing profile saves nothing', async () => {
     assert.equal(await writer.save({ matchId: `m4-${run}`, whiteUid: W, blackUid: `nobody-${run}`, winner: 'w', ending: 'resign' }), null);
