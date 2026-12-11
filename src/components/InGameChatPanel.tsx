@@ -12,6 +12,7 @@ import { InGameMessage } from '../services/chatService';
 import { soundManager } from '../utils/audio';
 import { sanitizeChatText } from '../utils/security';
 import { GlassButton } from './GlassButton';
+import { scrollToEndWithin } from '../utils/scrollWithin';
 
 interface InGameChatPanelProps {
   messages: InGameMessage[];
@@ -59,7 +60,7 @@ export const InGameChatPanel: React.FC<InGameChatPanelProps> = ({
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   const scrollToBottom = (behavior: ScrollBehavior = 'smooth') => {
-    messagesEndRef.current?.scrollIntoView({ behavior });
+    scrollToEndWithin(messagesEndRef.current, behavior);
   };
 
   useEffect(() => {

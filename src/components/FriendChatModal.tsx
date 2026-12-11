@@ -18,6 +18,7 @@ import {
 import { acceptOnlineMatchChallenge, createOnlineMatchChallenge } from '../services/onlineMatchService';
 import { useVoiceRecorder } from '../hooks/useVoiceRecorder';
 import { PlayerAvatar, lastSeenText } from './social/PlayerRow';
+import { scrollToEndWithin } from '../utils/scrollWithin';
 
 interface FriendChatModalProps {
   isOpen: boolean;
@@ -92,10 +93,10 @@ export const FriendChatModal: React.FC<FriendChatModalProps> = ({ isOpen, onClos
   const lastId = messages[messages.length - 1]?.id;
   useEffect(() => {
     if (isOpen && chatId && lastId) markChatRead(chatId, myUid);
-    endRef.current?.scrollIntoView({ behavior: 'smooth' });
+    scrollToEndWithin(endRef.current);
   }, [isOpen, chatId, lastId, myUid]);
   useEffect(() => {
-    if (friendTyping) endRef.current?.scrollIntoView({ behavior: 'smooth' });
+    if (friendTyping) scrollToEndWithin(endRef.current);
   }, [friendTyping]);
 
   // A voice clip that reached the 30-second limit sends itself.
