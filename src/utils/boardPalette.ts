@@ -24,6 +24,8 @@ export interface BoardLook {
   frameMetal: number;
   /** A small emblem set into the frame. */
   emblem?: 'sun';
+  /** A picture of all 64 squares (file a at the left, rank 8 at the top) laid over the squares. */
+  squaresImage?: string;
 }
 
 const look = (light: string, dark: string, frame: string, inlay: string, grain: Grain, extra: Partial<BoardLook> = {}): BoardLook => ({
@@ -54,7 +56,7 @@ const LOOKS: Record<Exclude<BoardThemeId, 'custom'>, BoardLook> = {
   premium: look('#334155', '#0f172a', '#070b14', '#64748b', 'marble', { roughness: 0.3, clearcoat: 0.7 }),
   marble: look('#e8ebf0', '#8ca2b0', '#3b4650', '#c6d0d8', 'marble', { roughness: 0.25, clearcoat: 0.75 }),
   // Inlaid maple and walnut with an antique-gold border, as in the Kurdish board art.
-  kurdish: look('#E2C595', '#6B4129', '#4a2c1c', '#C9A45C', 'wood', { clearcoat: 0.4, emblem: 'sun' }),
+  kurdish: look('#E2C595', '#6B4129', '#4a2c1c', '#C9A45C', 'wood', { clearcoat: 0.4, emblem: 'sun', squaresImage: 'kurdish/board-squares.webp' }),
 };
 
 const cssColor = (name: string, fallback: string): string => {

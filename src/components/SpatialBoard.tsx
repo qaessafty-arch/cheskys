@@ -26,6 +26,7 @@ import type { CameraPreset } from './room/kit';
 import { BoardLook, boardLook, mixHex } from '../utils/boardPalette';
 import { glyphTexture, marbleTexture, sunTexture, woodTexture } from './spatialTextures';
 import { pieceParts } from './spatialPieces';
+import { kurdishParts } from './spatial/kurdishPieces';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { ContactShadows, MergedPiece, mergePiece } from './spatial/pieceMesh';
 import { occupancyFromBoard, planTransition, Occupancy } from './spatial/movePlan';
@@ -34,7 +35,7 @@ import { AdaptiveQuality, PROFILES, QualityLevel, QualitySetting, QUALITY_LEVELS
 import { SpatialFxPlayer } from '../fx/spatialFx';
 import { chessEvents } from '../fx/manager';
 import { BoardFxLayer } from '../fx/BoardFxLayer';
-import { pieceLook3D } from './spatial/pieceLooks';
+import { pieceLook3D, pieceShapeFor, pieceTrim, pieceYaw, type PieceShape } from './spatial/pieceLooks';
 
 interface SpatialBoardProps {
   game: Chess;
@@ -88,7 +89,7 @@ interface BoardBuild {
   dispose: () => void;
 }
 
-function buildBoard(look: BoardLook): BoardBuild {
+function buildBoard(look: BoardLook, onTexture?: () => void): BoardBuild {
   const group = new THREE.Group();
   const disposables: { dispose: () => void }[] = [];
   const own = <T extends { dispose: () => void }>(d: T): T => (disposables.push(d), d);
@@ -106,7 +107,15 @@ function buildBoard(look: BoardLook): BoardBuild {
       clearcoat: look.clearcoat, clearcoatRoughness: 0.3,
     }));
   };
-  const mats: [THREE.MeshPhysicalMaterial, THREE.MeshPhysicalMaterial] = [squareMaterial(look.light, 3), squareMaterial(look.dark, 9)];
+  // A board drawn from a picture (the Kurdish inlay) shares one material: each square shows its own part
+  const picture = look.squaresImage
+    ? own(new THREE.TextureLoader().load(`${import.meta.env.BASE_URL}${look.squaresImage}`, () => onTexture?.()))
+    : null;
+  if (picture) { picture.colorSpace = THREE.SRGBColorSpace; picture.anisotropy = 4; }
+  const pictureMat = picture
+    ? own(new THREE.MeshPhysicalMaterial({ color: '#ffffff', map: picture, roughness: look.roughness, metalness: 0, clearcoat: look.clearcoat, clearcoatRoughness: 0.35 }))
+    : null;
+  const mats: [THREE.MeshPhysicalMaterial, THREE.MeshPhysicalMaterial] = pictureMat ? [pictureMat, pictureMat] : [squareMaterial(look.light, 3), squareMaterial(look.dark, 9)];
 
   // 64 squares welded into two meshes (light, dark): two draw calls instead of sixty-four.
   // Each keeps its own slice of the grain and a softly rounded edge that catches the light.
@@ -122,7 +131,8 @@ function buildBoard(look: BoardLook): BoardBuild {
       const uv = geo.attributes.uv as THREE.BufferAttribute;
       const ox = ((n * 0.37) % 1) * 0.5;
       const oy = ((n * 0.61) % 1) * 0.5;
-      for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 0.5 + ox, uv.getY(i) * 0.5 + oy);
+      if (picture) for (let i = 0; i < uv.count; i++) uv.setXY(i, (f + uv.getX(i)) / 8, (r - 1 + uv.getY(i)) / 8);
+      else for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 0.5 + ox, uv.getY(i) * 0.5 + oy);
       n++;
       const [x, z] = squareToXZ(sq);
       geo.translate(x, -0.05, z);
@@ -223,6 +233,18 @@ type Anim = {
 };
 type Pulse = { mesh: THREE.Mesh; start: number; duration: number };
 
+/** One piece's merged geometry for a shape, built once and kept for the board's life. */
+function mergedFor(refs: { merged: Map<string, MergedPiece> }, shape: PieceShape, type: string, color: 'w' | 'b'): MergedPiece {
+  const key = `${shape}:${type}${color}`;
+  let m = refs.merged.get(key);
+  if (!m) {
+    const trim = pieceTrim(shape, color);
+    m = mergePiece(shape === 'kurdish' ? kurdishParts(type) : pieceParts(type), { accent: new THREE.Color(trim.accent), felt: new THREE.Color(trim.felt) });
+    refs.merged.set(key, m);
+  }
+  return m;
+}
+
 interface SceneRefs {
   renderer: THREE.WebGLRenderer;
   scene: THREE.Scene;
@@ -237,6 +259,8 @@ interface SceneRefs {
   contact: ContactShadows;
   materials: { w: THREE.Material; b: THREE.Material; wTrim: THREE.Material; bTrim: THREE.Material };
   merged: Map<string, MergedPiece>;
+  /** The piece shapes on the board now; a change rebuilds every piece. */
+  shape?: PieceShape;
   key: THREE.DirectionalLight;
   cameraPreset: CameraPreset;
   /** The room's ceiling parts, hidden while the camera is above them. */
@@ -796,7 +820,7 @@ export const SpatialBoard: React.FC<SpatialBoardProps> = ({
   useEffect(() => {
     const refs = sceneRef.current;
     if (!refs) return;
-    const build = buildBoard(look);
+    const build = buildBoard(look, () => refs.invalidate());
     refs.scene.add(build.group);
     refs.board = build;
     refs.invalidate();
@@ -809,6 +833,7 @@ export const SpatialBoard: React.FC<SpatialBoardProps> = ({
 
   // The pieces take the colour and finish of the piece style chosen in Settings
   const pieceTheme = settings.pieceTheme;
+  const pieceShape = pieceShapeFor(pieceTheme);
   useEffect(() => {
     const refs = sceneRef.current;
     if (!refs) return;
@@ -910,19 +935,14 @@ export const SpatialBoard: React.FC<SpatialBoardProps> = ({
       pieceAt: sq => refs.pieces.get(sq),
       sideMaterials: side => (side === 'w' ? [refs.materials.w, refs.materials.wTrim] : [refs.materials.b, refs.materials.bTrim]),
       ghostPiece: (type, color) => {
-        const mk = `${type}${color}`;
-        if (!refs.merged.has(mk)) {
-          const accent = new THREE.Color(color === 'w' ? '#3a3128' : '#d2c5a4');
-          refs.merged.set(mk, mergePiece(pieceParts(type), { accent, felt: new THREE.Color('#2a241e') }));
-        }
-        const m = refs.merged.get(mk)!;
+        const m = mergedFor(refs, refs.shape ?? 'staunton', type, color);
         const group = new THREE.Group();
         for (const geo of [m.body, m.trim]) {
           const mat = new THREE.MeshBasicMaterial({ color: color === 'w' ? '#f3ead8' : '#4a4038', transparent: true, opacity: 0, depthWrite: false });
           ghostMats.push(mat);
           group.add(new THREE.Mesh(geo, mat));
         }
-        if (type === 'n') group.rotation.y = color === 'w' ? Math.PI / 4 : Math.PI + Math.PI / 4;
+        group.rotation.y = pieceYaw(refs.shape ?? 'staunton', type, color);
         group.scale.setScalar(PIECE_SCALE);
         return group;
       },
@@ -961,13 +981,16 @@ export const SpatialBoard: React.FC<SpatialBoardProps> = ({
     const reduceMotion = readReduced();
     const fx = propsRef.current.effectsOn && !reduceMotion;
 
+    // A change of piece shapes (Staunton or the Kurdish figures) redraws every piece in the new one
+    if (refs.shape !== pieceShape) {
+      for (const mesh of refs.pieces.values()) { mesh.removeFromParent(); refs.live.delete(mesh); }
+      refs.animations = refs.animations.filter(a => !(a.mesh as THREE.Object3D).userData?.square);
+      refs.pieces.clear();
+      refs.shape = pieceShape;
+    }
+
     const makePiece = (type: string, color: 'w' | 'b', sq: string) => {
-      const mk = `${type}${color}`;
-      if (!refs.merged.has(mk)) {
-        const accent = new THREE.Color(color === 'w' ? '#3a3128' : '#d2c5a4');
-        refs.merged.set(mk, mergePiece(pieceParts(type), { accent, felt: new THREE.Color('#2a241e') }));
-      }
-      const m = refs.merged.get(mk)!;
+      const m = mergedFor(refs, pieceShape, type, color);
       const group = new THREE.Group();
       const body = new THREE.Mesh(m.body, refs.materials[color]);
       body.castShadow = true;
@@ -975,8 +998,8 @@ export const SpatialBoard: React.FC<SpatialBoardProps> = ({
       const trim = new THREE.Mesh(m.trim, color === 'w' ? refs.materials.wTrim : refs.materials.bTrim);
       trim.receiveShadow = true;
       group.add(body, trim);
-      // Knights turn three-quarters toward the opponent so their profile reads from either side
-      if (type === 'n') group.rotation.y = color === 'w' ? Math.PI / 4 : Math.PI + Math.PI / 4;
+      // Staunton knights turn three-quarters; the figures face the opponent (see pieceYaw)
+      group.rotation.y = pieceYaw(pieceShape, type, color);
       group.scale.setScalar(PIECE_SCALE);
       const [x, z] = squareToXZ(sq);
       group.position.set(x, 0, z);
@@ -1047,7 +1070,7 @@ export const SpatialBoard: React.FC<SpatialBoardProps> = ({
     contact_sync(refs);
     setSelected(null);
     refs.invalidate();
-  }, [fen, ready]);
+  }, [fen, ready, pieceShape]);
 
   // Highlights: last move, selection, legal targets, check
   useEffect(() => {
