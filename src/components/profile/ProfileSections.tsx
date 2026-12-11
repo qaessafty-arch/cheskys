@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Activity, Award, BarChart3, Check, ChevronRight, Clock, Flame, Layers, Lock, Search, Sparkles, Swords, TrendingUp, Trophy, Users, Zap } from 'lucide-react';
+import { Activity, Award, BarChart3, Bot, Check, ChevronRight, Clock, Flame, Layers, Lock, Search, Sparkles, Swords, TrendingUp, Trophy, Users, Zap } from 'lucide-react';
 import type { ProfileStats, Category, Record3 } from '../../utils/profileStats';
 import { ChartPoint, FriendRow, MatchItem, RESULT_CLASS, RESULT_LABEL, TabId } from './types';
 import { StreakCard } from './StreakCard';
@@ -451,11 +451,15 @@ export const GamesTab: React.FC<{ matches: MatchItem[]; onAnalyze?: (pgn?: strin
 
 type Range = '1W' | '1M' | '1Y' | 'ALL';
 
+/** Games against the computer: their own rating, kept apart from the main (online) rating. */
+export interface PracticeRecord { rating: number | null; games: number; wins: number; losses: number; draws: number }
+
 export const StatisticsTab: React.FC<{
   stats: ProfileStats;
   rating: number;
   chartFor: (range: Range) => ChartPoint[];
-}> = ({ stats, rating, chartFor }) => {
+  practice?: PracticeRecord;
+}> = ({ stats, rating, chartFor, practice }) => {
   const [range, setRange] = useState<Range>('ALL');
   const data = chartFor(range);
   const trend = data.length > 1 ? data[data.length - 1].rating - data[0].rating : 0;
@@ -486,6 +490,25 @@ export const StatisticsTab: React.FC<{
           <Empty title="Not enough rated games" text={stats.total.games === 0 ? 'Your rating graph appears after your first rated games.' : 'Play more rated games in this range to draw the graph.'} />
         )}
       </Section>
+
+      {practice && (
+        <Section icon={<Bot className="w-5 h-5" aria-hidden />} title="Practice rating">
+          <div data-testid="practice-rating">
+            {practice.games > 0 && practice.rating !== null ? (
+              <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] items-center">
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="pf-tile"><div className="pf-tile-label">Practice rating</div><div className="pf-tile-value pf-num">{practice.rating}</div></div>
+                  <div className="pf-tile"><div className="pf-tile-label">Games</div><div className="pf-tile-value pf-num">{practice.games}</div></div>
+                </div>
+                <ResultBar record={{ games: practice.games, wins: practice.wins, losses: practice.losses, draws: practice.draws, winRate: Math.round((practice.wins / practice.games) * 100) }} label="Against the computer" />
+              </div>
+            ) : (
+              <Empty title="No practice games yet" text="Games against the computer have their own rating, kept apart from your main rating." />
+            )}
+            <p className="pf-sub mt-3 mb-0 text-sm">Your main rating comes only from online games and is saved by the game server.</p>
+          </div>
+        </Section>
+      )}
 
       <div className="grid gap-4 md:grid-cols-2">
         <Section icon={<Trophy className="w-5 h-5" aria-hidden />} title="Results">

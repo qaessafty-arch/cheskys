@@ -22,6 +22,9 @@ import { initializeApp, getApps, getApp } from 'firebase/app';
 import { getFirestore, collection, getDocs, doc, getDoc, setLogLevel } from 'firebase/firestore';
 import { initializeApp as initAdminApp, getApps as getAdminApps, cert as adminCert } from 'firebase-admin/app';
 import { getFirestore as getAdminFirestore, type Firestore as AdminFirestore } from 'firebase-admin/firestore';
+import { getAuth as getAdminAuth } from 'firebase-admin/auth';
+import { firestoreRatings, type RatingWriter } from './server/ratings/firestoreRatings';
+import { privilegedAccountForEmail } from './src/config/privilegedAccounts';
 
 // Silence expected gRPC idle stream disconnect warnings
 try {
@@ -39,13 +42,45 @@ const redis = new Redis();
 // anonymous clients, so the server reads through the Admin SDK with a service account kept in
 // the host's secrets (FIREBASE_SERVICE_ACCOUNT_JSON). The response is still a fixed field list.
 let adminFirestore: AdminFirestore | null = null;
+/** Admin access: the service account in production; the local emulators need none. */
+function adminAvailable(): boolean {
+  return !!process.env.FIREBASE_SERVICE_ACCOUNT_JSON || !!process.env.FIRESTORE_EMULATOR_HOST;
+}
+function adminApp() {
+  if (getAdminApps().length > 0) return getAdminApps()[0];
+  const raw = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
+  return raw
+    ? initAdminApp({ credential: adminCert(JSON.parse(raw)) })
+    : initAdminApp({ projectId: firebaseConfig.projectId });
+}
 function leaderboardDb(): AdminFirestore {
   if (adminFirestore) return adminFirestore;
-  const raw = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
-  if (!raw) throw Object.assign(new Error('Leaderboard unavailable: FIREBASE_SERVICE_ACCOUNT_JSON is not set on the server.'), { status: 503 });
-  const app = getAdminApps().length > 0 ? getAdminApps()[0] : initAdminApp({ credential: adminCert(JSON.parse(raw)) });
-  adminFirestore = getAdminFirestore(app, firebaseConfig.firestoreDatabaseId);
+  if (!adminAvailable()) throw Object.assign(new Error('Leaderboard unavailable: FIREBASE_SERVICE_ACCOUNT_JSON is not set on the server.'), { status: 503 });
+  adminFirestore = getAdminFirestore(adminApp(), firebaseConfig.firestoreDatabaseId);
   return adminFirestore;
+}
+
+/**
+ * Online results are saved by this server, never by the players' browsers (firestore.rules no
+ * longer lets a player change their own rating). Without admin access nothing is saved, and the
+ * server says so at start-up.
+ */
+function onlineRatings(): RatingWriter | null {
+  if (!adminAvailable()) {
+    console.warn('[Ratings] FIREBASE_SERVICE_ACCOUNT_JSON is not set: online games will not change ratings.');
+    return null;
+  }
+  // The founders' accounts keep fixed stats (shown as infinite), as before.
+  const fixed = new Map<string, Promise<boolean>>();
+  const keepsOwnStats = (uid: string) => {
+    if (!fixed.has(uid)) {
+      fixed.set(uid, getAdminAuth(adminApp()).getUser(uid)
+        .then((u) => u.emailVerified === true && !!privilegedAccountForEmail(u.email))
+        .catch(() => false));
+    }
+    return fixed.get(uid)!;
+  };
+  return firestoreRatings(leaderboardDb(), keepsOwnStats);
 }
 
 // Every profile read counts against the Firestore daily quota, so the player list is read
@@ -652,7 +687,7 @@ async function startServer() {
   dbRealtime.attach(io as any);
 
   // Initialize Enterprise Matchmaking Engine
-  const matchmaking = new MatchmakingEngine(io);
+  const matchmaking = new MatchmakingEngine(io, { ratings: onlineRatings() });
   console.log('[Matchmaking] Enterprise Real-Time Engine Initialized.');
 
   

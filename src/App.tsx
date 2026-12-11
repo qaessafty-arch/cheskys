@@ -1025,19 +1025,27 @@ export default function App() {
 
   // Rating change for a finished bot game, using the same rules as rated games in
   // backend/elo.js: K by experience, capped at 50 per game.
+  // Games against the computer move the practice rating (it starts where the main rating stands);
+  // the main rating comes only from online games, saved by the game server.
   const botGameOutcome = (score: 0 | 0.5 | 1, ending: GameEnding) => gameOutcome({
-    own: typeof authProfile?.elo === 'number' ? authProfile.elo : STARTING_RATING,
+    own: typeof authProfile?.practiceRating === 'number' ? authProfile.practiceRating
+      : typeof authProfile?.elo === 'number' ? authProfile.elo : STARTING_RATING,
     opponent: currentBot.elo,
     score,
-    gamesPlayed: authProfile?.gamesPlayed || 0,
+    gamesPlayed: authProfile?.practiceGames || 0,
     ending,
   });
 
   // The player's own rating and record for the clock card: the account's when signed in,
   // otherwise the local profile kept for guests.
-  const playerRating = typeof authProfile?.elo === 'number' ? authProfile.elo : Number(respectProfile.elo) || STARTING_RATING;
+  // Against the computer it is the practice rating and record.
+  const mainRating = typeof authProfile?.elo === 'number' ? authProfile.elo : Number(respectProfile.elo) || STARTING_RATING;
+  const practiceView = activeMode === 'ai';
+  const playerRating = practiceView && typeof authProfile?.practiceRating === 'number' ? authProfile.practiceRating : mainRating;
   const playerRecord = authProfile && !authProfile.isGuest
-    ? { wins: authProfile.wins || 0, losses: authProfile.losses || 0, draws: authProfile.draws || 0 }
+    ? practiceView
+      ? { wins: authProfile.practiceWins || 0, losses: authProfile.practiceLosses || 0, draws: authProfile.practiceDraws || 0 }
+      : { wins: authProfile.wins || 0, losses: authProfile.losses || 0, draws: authProfile.draws || 0 }
     : {};
 
   // Leaving a game that is under way asks first; everything else goes straight through.
@@ -1358,7 +1366,8 @@ export default function App() {
         opponentAvatar: activeMode === 'ai' ? currentBot.avatar : '♚', opponentElo: activeMode === 'ai' ? currentBot.elo : 800,
         playerColor, result: resultType, reason: gameResult.reason, movesCount: moveLogs.length,
         timeControlName: timeControl.name, pgn: exportPgn, finalFen: game.fen(),
-        respectChange: 0, eloChange: activeMode === 'ai' ? lastEloDeltaRef.current : 0
+        respectChange: 0, eloChange: activeMode === 'ai' ? lastEloDeltaRef.current : 0,
+        ...(activeMode === 'ai' ? { practice: true } : {}),
       });
     } catch (e) { console.warn(e); }
   }, [gameResult]);
@@ -1677,7 +1686,7 @@ export default function App() {
         />
       )}
       {isJudgmentModalOpen && (
-        <CheckmateJudgmentModal onExecute={handleExecuteJudgment} onMercy={handleMercyJudgment} onClose={() => { setIsJudgmentModalOpen(false); if (pendingCheckmateResult) setGameResult(pendingCheckmateResult); }} winnerName={activeMode === 'ai' ? undefined : pendingCheckmateResult?.winner === 'w' ? 'White' : 'Black'} opponentName={activeMode === 'ai' ? currentBot.name : pendingCheckmateResult?.winner === 'w' ? 'Black' : 'White'} eloGain={activeMode === 'ai' ? botGameOutcome(1, 'execute').elo : null} spareEloGain={activeMode === 'ai' ? botGameOutcome(1, 'spare').elo : null} />
+        <CheckmateJudgmentModal onExecute={handleExecuteJudgment} onMercy={handleMercyJudgment} onClose={() => { setIsJudgmentModalOpen(false); if (pendingCheckmateResult) setGameResult(pendingCheckmateResult); }} winnerName={activeMode === 'ai' ? undefined : pendingCheckmateResult?.winner === 'w' ? 'White' : 'Black'} opponentName={activeMode === 'ai' ? currentBot.name : pendingCheckmateResult?.winner === 'w' ? 'Black' : 'White'} eloGain={activeMode === 'ai' ? botGameOutcome(1, 'execute').elo : null} spareEloGain={activeMode === 'ai' ? botGameOutcome(1, 'spare').elo : null} ratingUnit={activeMode === 'ai' ? 'practice' : 'Elo'} />
       )}
       {gameResult && !isJudgmentModalOpen && resultPanelReady && (activeMode === 'ai' || activeMode === 'pass_and_play') && (
         <GameOverModal
@@ -1699,7 +1708,7 @@ export default function App() {
           playerColor={activeMode === 'ai' ? playerColor : null}
           plies={moveLogs.length}
           durationSeconds={gameDurationSeconds}
-          ratingChange={activeMode === 'ai' && resultRecordedRef.current ? { delta: lastEloDeltaRef.current } : null}
+          ratingChange={activeMode === 'ai' && resultRecordedRef.current ? { delta: lastEloDeltaRef.current, practice: true } : null}
         />
       )}
       {isNewGameModalOpen && (

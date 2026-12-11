@@ -42,6 +42,8 @@ export interface MatchLogRecord {
   finalFen: string;
   respectChange: number;
   eloChange: number;
+  /** A game against the computer: eloChange is the practice rating's, not the main rating's. */
+  practice?: boolean;
   accuracy?: number;
 }
 

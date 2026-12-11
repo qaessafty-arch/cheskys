@@ -17,6 +17,8 @@ interface CheckmateJudgmentModalProps {
   eloGain?: number | null;
   /** Rating change for Spare (smaller), or null when the game is unrated. */
   spareEloGain?: number | null;
+  /** Word after the rating change: 'Elo' for the main rating, 'practice' against the computer. */
+  ratingUnit?: string;
 }
 
 const signed = (n: number) => `${n >= 0 ? '+' : ''}${n}`;
@@ -28,7 +30,8 @@ export const CheckmateJudgmentModal: React.FC<CheckmateJudgmentModalProps> = ({
   winnerName,
   opponentName = 'Opponent',
   eloGain = null,
-  spareEloGain = null
+  spareEloGain = null,
+  ratingUnit = 'Elo'
 }) => {
   const dialogRef = useDialogRef(onClose);
   const rated = eloGain !== null;
@@ -120,7 +123,7 @@ export const CheckmateJudgmentModal: React.FC<CheckmateJudgmentModalProps> = ({
             <div className="w-full mt-4 pt-3 border-t border-[#1F293D] flex items-center justify-between text-[10px] font-black uppercase tracking-tighter">
               <span className="text-[#94A3B8]">Reward</span>
               <span className="text-right">
-                <span className="text-[#EF4444]">{rated ? `${signed(eloGain as number)} Elo` : 'Unrated'}</span>
+                <span className="text-[#EF4444]">{rated ? `${signed(eloGain as number)} ${ratingUnit}` : 'Unrated'}</span>
                 {rated && <span className="text-[#F59E0B]"> · +{RESPECT_FOR.execute} Respect</span>}
               </span>
             </div>
@@ -152,7 +155,7 @@ export const CheckmateJudgmentModal: React.FC<CheckmateJudgmentModalProps> = ({
               <span className="text-[#94A3B8]">Reward</span>
               <span className="text-right">
                 {rated && spareEloGain !== null
-                  ? <><span className="text-[#10B981]">{signed(spareEloGain)} Elo</span><span className="text-[#F59E0B]"> · +{RESPECT_FOR.spare} Respect</span></>
+                  ? <><span className="text-[#10B981]">{signed(spareEloGain)} {ratingUnit}</span><span className="text-[#F59E0B]"> · +{RESPECT_FOR.spare} Respect</span></>
                   : <span className="text-[#10B981]">Unrated</span>}
               </span>
             </div>

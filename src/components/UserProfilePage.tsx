@@ -272,7 +272,10 @@ export const UserProfilePage: React.FC<UserProfilePageProps> = ({ onChallenge, o
           <OverviewTab stats={stats} rating={rating} matches={matches} chartData={overviewChart} earned={earned} totalAchievements={achievements.length} onTab={setActiveTab} onNewGame={onChallenge} streak={streak} dna={dna} milestones={achievements} />
         )}
         {activeTab === 'games' && <GamesTab matches={matches} onAnalyze={onAnalyzeGame} onNewGame={onChallenge} />}
-        {activeTab === 'statistics' && <StatisticsTab stats={stats} rating={rating} chartFor={chartFor} />}
+        {activeTab === 'statistics' && <StatisticsTab stats={stats} rating={rating} chartFor={chartFor} practice={profile && !profile.isGuest ? {
+          rating: typeof profile.practiceRating === 'number' ? profile.practiceRating : null,
+          games: profile.practiceGames || 0, wins: profile.practiceWins || 0, losses: profile.practiceLosses || 0, draws: profile.practiceDraws || 0,
+        } : undefined} />}
         {activeTab === 'achievements' && <AchievementsTab achievements={achievements} />}
         {activeTab === 'friends' && <FriendsTab friends={friendRows} signedIn={!!user && !profile?.isGuest} onOpenFriends={onOpenFriends} />}
       </div>

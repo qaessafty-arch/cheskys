@@ -44,9 +44,9 @@ export function compareCounts(account: StatCounts | null, history: StatCounts): 
     : { kind: 'history-longer', history: history.games, account: account.games };
 }
 
-/** The rating change of the most recent rated game, or null if there is none. */
+/** The main rating's change from the most recent rated game (not practice), or null if there is none. */
 export function latestRatingChange(logs: MatchLogRecord[]): number | null {
-  const newest = logs.filter(isGameLog).sort((a, b) => timeOf(b) - timeOf(a))[0];
+  const newest = logs.filter(l => isGameLog(l) && !l.practice).sort((a, b) => timeOf(b) - timeOf(a))[0];
   if (!newest || typeof newest.eloChange !== 'number' || !Number.isFinite(newest.eloChange) || newest.eloChange === 0) return null;
   return Math.round(newest.eloChange);
 }
