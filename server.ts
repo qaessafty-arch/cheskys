@@ -24,6 +24,7 @@ import { initializeApp as initAdminApp, getApps as getAdminApps, cert as adminCe
 import { getFirestore as getAdminFirestore, type Firestore as AdminFirestore } from 'firebase-admin/firestore';
 import { getAuth as getAdminAuth } from 'firebase-admin/auth';
 import { firestoreRatings, type RatingWriter } from './server/ratings/firestoreRatings';
+import { academyLedger, AcademyError, type AcademyLedger } from './server/academy/ledger';
 import { privilegedAccountForEmail } from './src/config/privilegedAccounts';
 
 // Silence expected gRPC idle stream disconnect warnings
@@ -476,6 +477,47 @@ function requireAiSession(req: express.Request, res: express.Response, next: exp
   (req as any).aiUid = uid;
   next();
 }
+
+// ----------------------------------------------------
+// ACADEMY: the KÛRO ledger
+// ----------------------------------------------------
+// The browser sends what the learner did (a quiz answer, a lesson's moves, a purchase); this
+// server grades it against the shared curriculum and quiz bank and changes the balance in a
+// Firestore transaction. Amounts and prices never come from the request.
+const academyRateLimit = createRateLimiter('academy', 120, 60 * 1000, Date.now, req => `uid:${(req as any).learnerUid}`);
+let academy: AcademyLedger | null = null;
+function academyStore(): AcademyLedger {
+  if (!academy) academy = academyLedger(leaderboardDb());
+  return academy;
+}
+function requireLearner(req: express.Request, res: express.Response, next: express.NextFunction) {
+  const uid = sessionUid(req);
+  if (!uid) return res.status(401).json({ error: 'Sign in to earn and spend KÛRO.', signInRequired: true });
+  (req as any).learnerUid = uid;
+  next();
+}
+async function academyRoute(res: express.Response, run: () => Promise<unknown>) {
+  try {
+    res.json(await run());
+  } catch (e: any) {
+    if (e instanceof AcademyError) return res.status(e.status).json({ error: e.message });
+    if (e?.status === 503) return res.status(503).json({ error: 'KÛRO is not available on this server right now.', unavailable: true });
+    console.error('[Academy]', e);
+    res.status(500).json({ error: 'The Academy could not save that. Please try again.' });
+  }
+}
+const learner = (req: express.Request): string => (req as any).learnerUid;
+app.get('/api/academy/me', requireLearner, academyRateLimit, (req, res) => academyRoute(res, () => academyStore().summary(learner(req))));
+app.post('/api/academy/quiz/answer', requireLearner, academyRateLimit, (req, res) =>
+  academyRoute(res, () => academyStore().answer(learner(req), req.body?.questionId, req.body?.answer)));
+app.post('/api/academy/lesson/complete', requireLearner, academyRateLimit, (req, res) =>
+  academyRoute(res, () => academyStore().completeLesson(learner(req), req.body?.lessonId, req.body?.attempts)));
+app.post('/api/academy/level/claim', requireLearner, academyRateLimit, (req, res) =>
+  academyRoute(res, () => academyStore().claimLevel(learner(req), req.body?.level)));
+app.post('/api/academy/shop/buy', requireLearner, academyRateLimit, (req, res) =>
+  academyRoute(res, () => academyStore().buy(learner(req), req.body?.itemId)));
+app.post('/api/academy/shop/equip', requireLearner, academyRateLimit, (req, res) =>
+  academyRoute(res, () => academyStore().equip(learner(req), req.body?.category, req.body?.itemId ?? null)));
 
 // Client signals: weak evidence, stored for context only.
 app.post('/api/security/telemetry-report', telemetryRateLimit, (req, res) => {

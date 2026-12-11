@@ -252,7 +252,7 @@ export const VERIFIED_PUZZLES: VerifiedPuzzle[] = [
   {
     id: 'pattern-epaulette',
     title: 'Epaulette Mate',
-    fen: '3rkr2/8/8/8/8/8/8/4Q1K1 w - - 0 1',
+    fen: '3rkr2/8/8/8/2Q5/8/8/6K1 w - - 0 1',
     playerColor: 'w',
     solutionMoves: ['Qe6#'],
     rating: 1000,

@@ -30,6 +30,7 @@ import {
   Info,
   Terminal,
   BrainCircuit,
+  GraduationCap,
   Target
 } from 'lucide-react';
 
@@ -178,6 +179,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
       icon: <Glasses className="w-5 h-5 text-sky-400" />,
       action: () => {
         onSelectMode('analysis');
+        onClose();
+      }
+    },
+    {
+      id: 'academy',
+      mode: 'academy' as GameMode,
+      label: t('sidebar.academy', 'Academy'),
+      icon: <GraduationCap className="w-5 h-5 text-amber-300" />,
+      action: () => {
+        onSelectMode('academy');
         onClose();
       }
     },

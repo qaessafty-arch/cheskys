@@ -1101,5 +1101,17 @@ service cloud.firestore {
       allow read: if isSignedIn();
       allow write: if isDeveloper();
     }
+
+    // The Academy's KÛRO wallet and graded progress, kept by the game server (Admin SDK). The
+    // learner may read their own; no browser may write, so balances only change server-side.
+    match /academy/{learnerId} {
+      allow read: if isOwnerOf(learnerId);
+      allow write: if false;
+
+      match /ledger/{entryId} {
+        allow read: if isOwnerOf(learnerId);
+        allow write: if false;
+      }
+    }
   }
 }

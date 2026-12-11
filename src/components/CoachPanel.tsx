@@ -61,6 +61,8 @@ interface CoachPanelProps {
   /** A finished game the coach can review; reviewed straight away when `autoReview` is set. */
   reviewGame?: CoachReviewRequest | null;
   autoReview?: boolean;
+  /** Opens the Academy's lessons and quizzes. */
+  onOpenAcademy?: () => void;
 }
 
 export interface CoachReviewRequest {
@@ -147,7 +149,8 @@ export const CoachPanel: React.FC<CoachPanelProps> = ({
   initialFen,
   initialPgn,
   reviewGame: reviewRequest,
-  autoReview
+  autoReview,
+  onOpenAcademy
 }) => {
   const { user, profile } = useAuth();
   const accountId = user?.uid || profile?.uid || 'guest';
@@ -860,6 +863,20 @@ export const CoachPanel: React.FC<CoachPanelProps> = ({
       </div>
 
       <div className="w-full lg:w-96 flex flex-col gap-3">
+        {onOpenAcademy && (
+          <button
+            type="button"
+            onClick={onOpenAcademy}
+            className="glass-card px-4 py-3 text-left flex items-center gap-3 hover:border-[var(--ds-focus,#0a84ff)] focus-visible:outline-2 focus-visible:outline-[var(--ds-focus,#0a84ff)]"
+            data-testid="open-academy"
+          >
+            <span className="text-2xl" aria-hidden>🎓</span>
+            <span className="min-w-0">
+              <span className="block font-bold text-sm">CHESKYS Academy</span>
+              <span className="block text-xs opacity-70">Lessons, quizzes and KÛRO, level 0 to 10</span>
+            </span>
+          </button>
+        )}
         <div className="glass-card p-4 shadow-xl space-y-3">
           <CoachStage
             coach={coach}

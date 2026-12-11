@@ -324,6 +324,19 @@ async function main() {
   await check('a new profile at the baseline is fine', () => assertSucceeds(setDoc(doc(as('newok'), 'users/newok'), { uid: 'newok', displayName: 'n', elo: 800, gamesPlayed: 0, wins: 0 })));
   await check('rated game records are server-only', () => assertFails(getDoc(doc(as('rw'), 'rated_games/any'))));
   await check('players cannot write rated game records', () => assertFails(setDoc(doc(as('rw'), 'rated_games/fake'), { winner: 'w' })));
+  // KÛRO: the owner reads, nobody writes from a browser (the game server keeps the ledger).
+  await env.withSecurityRulesDisabled(async ctx => {
+    await setDoc(doc(ctx.firestore(), 'academy/rw'), { kuro: 40 });
+    await setDoc(doc(ctx.firestore(), 'academy/rw/ledger/e1'), { kind: 'earn', amount: 40 });
+  });
+  await check('a learner reads their own KÛRO wallet', () => assertSucceeds(getDoc(doc(as('rw'), 'academy/rw'))));
+  await check('a learner reads their own KÛRO history', () => assertSucceeds(getDoc(doc(as('rw'), 'academy/rw/ledger/e1'))));
+  await check("nobody reads someone else's wallet", () => assertFails(getDoc(doc(as('rb'), 'academy/rw'))));
+  await check("nobody reads someone else's KÛRO history", () => assertFails(getDoc(doc(as('rb'), 'academy/rw/ledger/e1'))));
+  await check('a learner cannot set their own balance', () => assertFails(setDoc(doc(as('rw'), 'academy/rw'), { kuro: 99999 })));
+  await check('a learner cannot change their balance', () => assertFails(updateDoc(doc(as('rw'), 'academy/rw'), { kuro: 99999 })));
+  await check('a learner cannot add a history entry', () => assertFails(setDoc(doc(as('rw'), 'academy/rw/ledger/fake'), { kind: 'earn', amount: 500 })));
+  await check('a learner cannot create a wallet', () => assertFails(setDoc(doc(as('rnew'), 'academy/rnew'), { kuro: 10 })));
   // A real profile (every stat present, a timestamp from its last write) used to push a counter-only
   // write past Firestore's 1000-expression limit, which refused it.
   await env.withSecurityRulesDisabled(async ctx => {

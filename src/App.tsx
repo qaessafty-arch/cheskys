@@ -87,7 +87,7 @@ const lazyPreload = <P extends object>(load: () => Promise<{ default: React.Comp
 };
 
 // Screens that show the Obsidian Blue scenery; screens with a board stay plain
-const SCENERY_MODES = new Set<GameMode>(['home', 'watch', 'coach', 'profile_page', 'leaderboard', 'tournament', 'multiplayer', 'login', 'private_room']);
+const SCENERY_MODES = new Set<GameMode>(['home', 'watch', 'coach', 'academy', 'profile_page', 'leaderboard', 'tournament', 'multiplayer', 'login', 'private_room']);
 // Each screen has its own address (see system/screenRoutes): the address decides
 // the screen on load, so a refresh keeps the player where they were and the app
 // never opens on a bot game by itself.
@@ -105,6 +105,7 @@ const AnalysisPanel = lazyPreload(() => import('./components/AnalysisPanel').the
 import { gameOutcome, resultMetrics, endingFromReason, STARTING_RATING, type GameEnding } from './utils/rating';
 import type { CoachReviewRequest } from './components/CoachPanel';
 const CoachPanel = lazyPreload(() => import('./components/CoachPanel').then(m => ({ default: m.CoachPanel })));
+const AcademyView = lazyPreload(() => import('./components/academy/AcademyView').then(m => ({ default: m.AcademyView })));
 const CheckmateJudgmentModal = lazyPreload(() => import('./components/CheckmateJudgmentModal').then(m => ({ default: m.CheckmateJudgmentModal })));
 const LeaderboardModal = lazyPreload(() => import('./components/LeaderboardModal').then(m => ({ default: m.LeaderboardModal })));
 const ProfileModal = lazyPreload(() => import('./components/ProfileModal').then(m => ({ default: m.ProfileModal })));
@@ -1550,7 +1551,11 @@ export default function App() {
             </motion.div>
           ) : activeMode === 'coach' ? (
             <motion.div key="coach-panel" className="w-full h-full">
-              <CoachPanel settings={settings} onUpdateSettings={updates => setSettings(s => ({ ...s, ...updates }))} reviewGame={coachReview} autoReview={autoCoachReview} />
+              <CoachPanel settings={settings} onUpdateSettings={updates => setSettings(s => ({ ...s, ...updates }))} reviewGame={coachReview} autoReview={autoCoachReview} onOpenAcademy={() => goToMode('academy')} />
+            </motion.div>
+          ) : activeMode === 'academy' ? (
+            <motion.div key="academy-view" className="w-full h-full">
+              <AcademyView settings={settings} onOpenCoach={() => goToMode('coach')} />
             </motion.div>
           ) : (
             <motion.div key="local-game-view" className="w-full max-w-[1400px] mx-auto px-3 sm:px-6 lg:px-8 py-3 sm:py-5 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(320px,380px)] short-land:grid-cols-[auto_minmax(0,1fr)] short-land:py-2 gap-4 lg:gap-8 items-start justify-center relative z-10">
