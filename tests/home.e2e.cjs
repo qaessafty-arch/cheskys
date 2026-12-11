@@ -342,8 +342,35 @@ suites.rail = async browser => {
   check('rail: icons only at 1100', narrow.w <= 70 && narrow.main >= narrow.w - 1, JSON.stringify(narrow));
   await page.setViewportSize({ width: 390, height: 844 }); await settle(page, 600);
   check('phone: rail hidden, tab bar shown', await page.evaluate(() => getComputedStyle(document.querySelector('.app-rail')).display === 'none' && getComputedStyle(document.querySelector('.app-tab-bar')).display !== 'none'));
+  // Phone held sideways: the tab bar gives the board its height back, and a slim rail with the
+  // same destinations (plus More) keeps navigation on screen.
+  await page.setViewportSize({ width: 844, height: 390 }); await settle(page, 700);
+  const land = await page.evaluate(() => {
+    const rail = document.querySelector('.app-rail'); const r = rail.getBoundingClientRect();
+    const shown = [...rail.querySelectorAll('button')].filter(b => getComputedStyle(b).display !== 'none' && b.getBoundingClientRect().height > 0);
+    return { rail: getComputedStyle(rail).display, tab: getComputedStyle(document.querySelector('.app-tab-bar')).display, ids: shown.map(b => b.getAttribute('data-testid')), right: r.right, main: document.querySelector('main').getBoundingClientRect().left, fits: shown.every(b => b.getBoundingClientRect().bottom <= innerHeight) };
+  });
+  check('landscape: slim rail shown, tab bar hidden', land.rail !== 'none' && land.tab === 'none', JSON.stringify(land));
+  check('landscape: tab-bar destinations plus More', JSON.stringify(land.ids) === JSON.stringify(['rail-home', 'rail-play', 'rail-puzzles', 'rail-learn', 'rail-watch', 'rail-profile', 'rail-more']), JSON.stringify(land.ids));
+  check('landscape: every rail button fits on screen', land.fits);
+  check('landscape: rail does not cover the page', land.main >= land.right - 1, JSON.stringify(land));
+  await page.locator('[data-testid=rail-learn]').click(); await settle(page, 1200);
+  check('landscape: rail navigates', path(page) === '/learn', path(page));
   check('no page errors', errors.length === 0, errors.join(' | '));
   await ctx.close();
+
+  // Touch screens: text fields keep at least 16px type, so focusing one does not zoom the page.
+  const touch = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, bypassCSP: true, reducedMotion: 'reduce' });
+  await touch.route(FIREBASE_REAL, r => r.abort());
+  const tp = await touch.newPage();
+  for (const route of ['/leaderboard', '/history', '/practice']) {
+    await go(tp, route);
+    const small = await tp.evaluate(() => [...document.querySelectorAll('input, select, textarea')]
+      .filter(el => !['checkbox', 'radio', 'range', 'color', 'file', 'hidden'].includes(el.type) && el.getBoundingClientRect().width > 0)
+      .map(el => ({ tag: el.tagName, size: parseFloat(getComputedStyle(el).fontSize) })).filter(x => x.size < 16));
+    check(`touch ${route}: text fields are 16px or larger`, small.length === 0, JSON.stringify(small));
+  }
+  await touch.close();
 };
 
 // Layouts: no sideways scrolling and the tab bar never covers the last section.
