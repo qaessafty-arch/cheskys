@@ -162,6 +162,29 @@ suites.games = async browser => {
   await ctx.close();
 };
 
+// Milestones: grouped by category, dated by the record that met them, nothing earned without one.
+suites.milestones = async browser => {
+  const { ctx, page, errors } = await newPage(browser, { viewport: { width: 1280, height: 900 } });
+  await go(page, '/');
+  await signIn(page, gid('pf-ms'), 'Lana Milestones');
+  await go(page, '/profile', 3500);
+  await page.locator('#pf-tab-achievements').click(); await settle(page, 600);
+  check('milestones: an honest note says where they come from', await has(page, '[data-testid=milestones-note]'));
+  for (const c of ['competitive', 'tactics', 'learning', 'consistency', 'community']) check(`milestones: ${c} section`, await has(page, `[data-testid=milestones-${c}]`));
+  check('milestones: a new player has none earned', await page.locator('[data-earned=true]').count() === 0);
+  await seed(page, history(12));
+  await go(page, '/profile', 3500);
+  await page.locator('#pf-tab-achievements').click(); await settle(page, 600);
+  const first = page.locator('[data-milestone=first_win]');
+  check('milestones: first win earned from the history', await first.getAttribute('data-earned') === 'true');
+  const want = new Date(history(12).filter(l => l.result === 'win').map(l => l.date).sort()[0]).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' });
+  check('milestones: first win carries the date of that game', (await first.locator('[data-testid=milestone-date]').innerText().catch(() => '')).includes(want), want);
+  check('milestones: 10 games earned', await page.locator('[data-milestone=games_10]').getAttribute('data-earned') === 'true');
+  check('milestones: 50 games still locked with progress', await page.locator('[data-milestone=games_50]').getAttribute('data-earned') === 'false' && /12 \/ 50/.test(await page.locator('[data-milestone=games_50]').innerText()));
+  check('milestones: no page errors', errors.length === 0, errors.join(' | '));
+  await ctx.close();
+};
+
 (async () => {
   const browser = await chromium.launch({ args: ['--no-sandbox'] });
   for (const [name, fn] of Object.entries(suites)) {

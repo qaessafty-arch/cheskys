@@ -11,7 +11,9 @@ import { ChartPoint, FriendRow, MatchItem, TabId } from './profile/types';
 import { useAuth } from '../context/AuthContext';
 import { getLocalGameLogs, syncGameLogs } from '../services/loggingService';
 import { listenToFriendsList } from '../services/friendService';
-import { categoryOf, computeAchievements, computeProfileStats, isGameLog, outcomeOf } from '../utils/profileStats';
+import { categoryOf, computeProfileStats, isGameLog, outcomeOf } from '../utils/profileStats';
+import { computeMilestones } from '../utils/milestones';
+import { loadMemory } from '../services/coachMemory';
 import { activeDaysFrom, computeActivityStreak, dayKeyOf } from '../utils/activityStreak';
 import { loadDailyProgress } from '../utils/dailyPuzzles';
 import { TIME_CONTROLS } from '../utils/chessEngine';
@@ -161,13 +163,16 @@ export const UserProfilePage: React.FC<UserProfilePageProps> = ({ onChallenge, o
   const overviewChart = useMemo(() => chartFor('ALL'), [stats]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Activity streak: finished games and solved daily puzzles, on this device
-  const streak = useMemo(() => {
-    const gameTimes = logs.filter(isGameLog).map(l => l.date).filter(Boolean);
-    const puzzleDays = loadDailyProgress().solvedDates ?? [];
-    return computeActivityStreak(activeDaysFrom(gameTimes, puzzleDays), dayKeyOf(Date.now()));
-  }, [logs]);
+  const puzzleDays = useMemo(() => loadDailyProgress().solvedDates ?? [], [logs]); // eslint-disable-line react-hooks/exhaustive-deps
+  const activeDays = useMemo(() => activeDaysFrom(logs.filter(isGameLog).map(l => l.date).filter(Boolean), puzzleDays), [logs, puzzleDays]);
+  const streak = useMemo(() => computeActivityStreak(activeDays, dayKeyOf(Date.now())), [activeDays]);
 
-  const achievements = useMemo(() => computeAchievements(stats, Number(profile?.respectPoints) || 0), [stats, profile?.respectPoints]);
+  // Milestones are worked out from the player's own records each time; nothing is awarded or stored.
+  const coachAccount = user?.uid || profile?.uid || 'guest';
+  const achievements = useMemo(() => computeMilestones({
+    logs, stats, respectPoints: Number(profile?.respectPoints) || 0, puzzleDays, activeDays,
+    coach: loadMemory(coachAccount), friends: friends.length,
+  }), [logs, stats, profile?.respectPoints, puzzleDays, activeDays, coachAccount, friends.length]);
   const earned = achievements.filter(a => a.earned).length;
 
   const friendRows: FriendRow[] = friends.map(f => ({ id: f.uid, name: f.displayName, rating: f.elo, online: !!f.isOnline, badge: f.rankBadge || '', avatar: f.photoURL || '' }));

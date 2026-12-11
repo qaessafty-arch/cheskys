@@ -1,9 +1,10 @@
 import React, { useMemo, useState } from 'react';
 import { Activity, Award, BarChart3, Check, ChevronRight, Clock, Flame, Layers, Lock, Search, Sparkles, Swords, TrendingUp, Trophy, Users, Zap } from 'lucide-react';
-import type { Achievement, ProfileStats, Category, Record3 } from '../../utils/profileStats';
+import type { ProfileStats, Category, Record3 } from '../../utils/profileStats';
 import { ChartPoint, FriendRow, MatchItem, RESULT_CLASS, RESULT_LABEL, TabId } from './types';
 import { StreakCard } from './StreakCard';
 import type { ActivityStreak } from '../../utils/activityStreak';
+import { MILESTONE_CATEGORIES, type Milestone, type MilestoneCategory } from '../../utils/milestones';
 
 const pct = (r: Record3) => (r.winRate === null ? '—' : `${r.winRate}%`);
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -485,35 +486,63 @@ export const StatisticsTab: React.FC<{
  * Achievements
  * ------------------------------------------------------------------ */
 
-export const AchievementsTab: React.FC<{ achievements: Achievement[] }> = ({ achievements }) => (
-  <ul className="list-none p-0 m-0 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-    {achievements.map(a => {
-      const have = a.current ?? 0;
-      const need = a.target ?? 1;
+const CATEGORY_ICON: Record<MilestoneCategory, React.ReactNode> = {
+  competitive: <Trophy className="w-5 h-5" aria-hidden />,
+  tactics: <Zap className="w-5 h-5" aria-hidden />,
+  learning: <Sparkles className="w-5 h-5" aria-hidden />,
+  consistency: <Flame className="w-5 h-5" aria-hidden />,
+  community: <Users className="w-5 h-5" aria-hidden />,
+};
+const earnedOn = (at?: string) => {
+  if (!at) return null;
+  const d = new Date(/^\d{4}-\d{2}-\d{2}$/.test(at) ? `${at}T12:00:00` : at);
+  return Number.isNaN(d.getTime()) ? null : d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+};
+
+export const AchievementsTab: React.FC<{ achievements: Milestone[] }> = ({ achievements }) => (
+  <div className="space-y-4">
+    <p className="pf-sub m-0" data-testid="milestones-note">Milestones are worked out from your own records each time you open this page. Nothing here is awarded or stored, and a date is shown only when a record says when it happened.</p>
+    {MILESTONE_CATEGORIES.map(cat => {
+      const items = achievements.filter(a => a.category === cat.id);
+      if (!items.length) return null;
+      const done = items.filter(a => a.earned).length;
       return (
-        <li key={a.id} className="pf-card !p-4">
-          <div className="flex items-start gap-3">
-            <span aria-hidden style={{ fontSize: '1.75rem', lineHeight: 1, filter: a.earned ? 'none' : 'grayscale(1)', opacity: a.earned ? 1 : 0.7 }}>{a.icon}</span>
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center justify-between gap-2">
-                <h3 className="m-0 text-base font-semibold" style={{ color: 'var(--ds-text)' }}>{a.name}</h3>
-                {a.earned
-                  ? <span className="pf-result w inline-flex gap-1"><Check className="w-3.5 h-3.5" aria-hidden />Earned</span>
-                  : <span className="pf-result d inline-flex gap-1"><Lock className="w-3.5 h-3.5" aria-hidden />Locked</span>}
-              </div>
-              <p className="pf-sub mt-0.5 mb-2">{a.desc}</p>
-              {!a.earned && a.target !== undefined && (
-                <>
-                  <div className="pf-progress" role="progressbar" aria-valuemin={0} aria-valuemax={need} aria-valuenow={have} aria-label={`${a.name} progress`}><span style={{ width: `${Math.min(100, (have / need) * 100)}%` }} /></div>
-                  <div className="pf-muted mt-1 pf-num">{a.progress}</div>
-                </>
-              )}
-            </div>
-          </div>
-        </li>
+        <Section key={cat.id} icon={CATEGORY_ICON[cat.id]} title={cat.label} action={<span className="pf-muted pf-num">{done} / {items.length}</span>}>
+          <p className="pf-muted mt-0 mb-3">{cat.source}</p>
+          <ul className="list-none p-0 m-0 grid gap-3 sm:grid-cols-2 lg:grid-cols-3" data-testid={`milestones-${cat.id}`}>
+            {items.map(a => {
+              const have = a.current ?? 0;
+              const need = a.target ?? 1;
+              const on = earnedOn(a.earnedAt);
+              return (
+                <li key={a.id} className="pf-tile" data-milestone={a.id} data-earned={a.earned ? 'true' : 'false'}>
+                  <div className="flex items-start gap-3">
+                    <span aria-hidden style={{ fontSize: '1.75rem', lineHeight: 1, filter: a.earned ? 'none' : 'grayscale(1)', opacity: a.earned ? 1 : 0.7 }}>{a.icon}</span>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <h3 className="m-0 text-base font-semibold" style={{ color: 'var(--ds-text)' }}>{a.name}</h3>
+                        {a.earned
+                          ? <span className="pf-result w inline-flex gap-1"><Check className="w-3.5 h-3.5" aria-hidden />Earned</span>
+                          : <span className="pf-result d inline-flex gap-1"><Lock className="w-3.5 h-3.5" aria-hidden />Locked</span>}
+                      </div>
+                      <p className="pf-sub mt-0.5 mb-2">{a.desc}</p>
+                      {a.earned && on && <div className="pf-muted" data-testid="milestone-date">Earned {on}</div>}
+                      {!a.earned && a.target !== undefined && (
+                        <>
+                          <div className="pf-progress" role="progressbar" aria-valuemin={0} aria-valuemax={need} aria-valuenow={have} aria-label={`${a.name} progress`}><span style={{ width: `${Math.min(100, (have / need) * 100)}%` }} /></div>
+                          <div className="pf-muted mt-1 pf-num">{a.progress}</div>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </Section>
       );
     })}
-  </ul>
+  </div>
 );
 
 /* ------------------------------------------------------------------ *
