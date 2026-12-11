@@ -19,6 +19,7 @@
 @import "./styles/brand.css";
 @import "./styles/kurdish-board.css";
 @import "./styles/academy.css";
+@import "./styles/chain-locks.css";
 
 /* Phone held sideways: short and wide. */
 @custom-variant short-land (@media (orientation: landscape) and (max-height: 500px) and (max-width: 1023px));

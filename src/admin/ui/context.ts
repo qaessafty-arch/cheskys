@@ -6,7 +6,7 @@ import type { PlatformConfig } from '../platformConfig';
 
 export type SectionId =
   | 'overview' | 'controls' | 'users' | 'moderation' | 'security' | 'threats' | 'emergency'
-  | 'data' | 'backups' | 'infrastructure' | 'api' | 'database' | 'configuration' | 'audit';
+  | 'data' | 'backups' | 'infrastructure' | 'api' | 'database' | 'configuration' | 'audit' | 'locks';
 
 export interface SectionDef { id: SectionId; label: string; group: string; needs: Capability; keywords: string }
 
@@ -17,6 +17,7 @@ export const SECTIONS: SectionDef[] = [
   { id: 'moderation', label: 'Moderation', group: 'People', needs: 'view', keywords: 'appeals reports investigations warnings' },
   { id: 'security', label: 'Security Center', group: 'Security', needs: 'view', keywords: 'findings review integrity win trading rating' },
   { id: 'threats', label: 'Threat Detection', group: 'Security', needs: 'view', keywords: 'events feed alerts denied coverage' },
+  { id: 'locks', label: 'Chain Security', group: 'Security', needs: 'platform', keywords: 'chain lock locked padlock access grant permission close section panel' },
   { id: 'emergency', label: 'Emergency Response', group: 'Security', needs: 'view', keywords: 'lockdown incident shutdown restore' },
   { id: 'data', label: 'Data & Exports', group: 'Data', needs: 'export', keywords: 'export csv json download checksum' },
   { id: 'backups', label: 'Backups', group: 'Data', needs: 'export', keywords: 'backup restore verify' },

@@ -921,19 +921,52 @@ service cloud.firestore {
       allow write: if false; // the app only reads it; anyone could write here before
     }
 
+    /* ---- Chain locks ----------------------------------------------------------
+     * system_configs/locks: which parts of the app are locked and which staff roles may
+     * still open them. Public (the app draws the chains), written by super admins only,
+     * audited and versioned. lock_grants/{uid}: the locked parts one person may open;
+     * readable by that person and staff only. Targets must be ones the app knows
+     * (src/admin/chainLocks.ts). */
+    function lockTargetIds() {
+      return ['play', 'puzzles', 'analysis', 'learn', 'watch', 'tournaments', 'friends', 'profile', 'screen.multiplayer', 'screen.ai', 'screen.pass_and_play', 'screen.private_room', 'screen.daily_puzzle', 'screen.puzzle_practice', 'screen.academy', 'screen.coach', 'panel.home.daily', 'panel.home.recent', 'panel.home.stats', 'panel.leaderboard'];
+    }
+
+    function isValidLocks(d) {
+      return d.keys().hasOnly(['version', 'targets', 'updatedAt', 'updatedBy', 'auditId'])
+        && d.version is int
+        && d.version == (resource == null ? 0 : resource.data.get('version', 0)) + 1
+        && d.targets is map && d.targets.keys().hasOnly(lockTargetIds())
+        && d.updatedBy == request.auth.uid && d.updatedAt == request.time;
+    }
+
+    function isValidGrant(uid, d) {
+      return d.keys().hasOnly(['uid', 'targets', 'grantedBy', 'grantedAt', 'auditId'])
+        && d.uid == uid
+        && d.targets is list && d.targets.size() <= 40 && d.targets.hasOnly(lockTargetIds())
+        && d.grantedBy == request.auth.uid && d.grantedAt == request.time;
+    }
+
+    match /lock_grants/{grantUid} {
+      allow read: if isSignedIn() && (request.auth.uid == grantUid || isAnyStaff());
+      allow create, update: if isSuperAdmin() && auditLinked('lock_grants/' + grantUid) && isValidGrant(grantUid, incoming());
+      allow delete: if false;
+    }
+
     match /system_configs/{configId} {
       // Allow everyone to read essential public configurations
       // 'maintenance' is public so players can be shown the maintenance screen.
-      allow read: if configId in ['aboutUs', 'stickers', 'maintenance', 'platform'] || isDeveloper();
+      // 'locks' is public so the app can show which parts are chained.
+      allow read: if configId in ['aboutUs', 'stickers', 'maintenance', 'platform', 'locks'] || isDeveloper();
       // Platform switches and maintenance: super admins only, audited, versioned.
       allow write: if (configId == 'platform' && isSuperAdmin()
           && auditLinked('system_configs/platform') && isValidPlatformConfig(incoming()))
         || (configId == 'maintenance' && isSuperAdmin() && auditLinked('system_configs/maintenance'))
+        || (configId == 'locks' && isSuperAdmin() && auditLinked('system_configs/locks') && isValidLocks(incoming()))
         // The About Us page: admins and developers, including admins named on their profile
         // (only a super admin can set that role, audited), with the page's fields checked.
         || (configId == 'aboutUs' && (isDeveloper() || isProfileAdmin()) && isValidAboutUs(incoming()))
         // Other page content (stickers): staff.
-        || (!(configId in ['platform', 'maintenance', 'aboutUs']) && isDeveloper());
+        || (!(configId in ['platform', 'maintenance', 'aboutUs', 'locks']) && isDeveloper());
     }
 
     /* ---------------------------------------------------------------- *

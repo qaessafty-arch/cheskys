@@ -27,6 +27,7 @@ import { firestoreRatings, type RatingWriter } from './server/ratings/firestoreR
 import { academyLedger, AcademyError, type AcademyLedger } from './server/academy/ledger';
 import { createCheckout, verifySignature, decide, paymentsEnabled, PaymentError, type StripeConfig } from './server/payments/stripe';
 import { privilegedAccountForEmail } from './src/config/privilegedAccounts';
+import { chainLockGuard, type ChainLockGuard } from './server/security/chainLocks';
 
 // Silence expected gRPC idle stream disconnect warnings
 try {
@@ -535,6 +536,39 @@ async function academyRoute(res: express.Response, run: () => Promise<unknown>) 
   }
 }
 const learner = (req: express.Request): string => (req as any).learnerUid;
+
+// ----------------------------------------------------
+// CHAIN LOCKS: parts of the app the owner has closed
+// ----------------------------------------------------
+// The same rule as the app (src/admin/chainLocksCore.ts), checked here for the features this
+// server runs, so a player cannot get past a lock by calling the API directly.
+let lockGuard: ChainLockGuard | null = null;
+function locks(): ChainLockGuard | null {
+  if (lockGuard) return lockGuard;
+  if (!adminAvailable()) return null; // Without admin access these features are off anyway.
+  const isFounder = (uid: string) => getAdminAuth(adminApp()).getUser(uid)
+    .then(u => u.emailVerified === true && privilegedAccountForEmail(u.email) === 'founder')
+    .catch(() => false);
+  lockGuard = chainLockGuard(leaderboardDb(), isFounder);
+  return lockGuard;
+}
+function requireOpen(targets: string[]) {
+  return async (req: express.Request, res: express.Response, next: express.NextFunction) => {
+    const guard = locks();
+    if (!guard) return next();
+    try {
+      const block = await guard.blocking(sessionUid(req), targets);
+      if (!block) return next();
+      res.status(423).json({ error: `${block.label} is locked by an admin.`, locked: true, target: block.id, note: block.note });
+    } catch (e) {
+      console.error('[Locks]', e);
+      res.status(503).json({ error: 'This feature could not be checked right now. Please try again.' });
+    }
+  };
+}
+// The payment-status probe stays open; everything else in the Academy follows its locks.
+app.use('/api/academy', (req, res, next) => (req.path === '/topup/status' ? next() : requireOpen(['learn', 'screen.academy'])(req, res, next)));
+app.use('/api/leaderboard', requireOpen(['panel.leaderboard']));
 app.get('/api/academy/me', requireLearner, academyRateLimit, (req, res) => academyRoute(res, () => academyStore().summary(learner(req))));
 app.post('/api/academy/quiz/answer', requireLearner, academyRateLimit, (req, res) =>
   academyRoute(res, () => academyStore().answer(learner(req), req.body?.questionId, req.body?.answer)));

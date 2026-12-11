@@ -50,7 +50,10 @@ import { PromotionModal } from './components/PromotionModal';
 import { Watermark } from './components/Watermark';
 import { AppRail, AppTabBar, NavId, navIdForMode, RAIL_COMPACT_MODES, readRailPreference, writeRailPreference } from './components/AppNav';
 import { usePlatform } from './system/PlatformProvider';
+import { useLocks } from './system/LockProvider';
+import { LockedScreen } from './components/locks/ChainLock';
 import { isModeDisabled, type PanelId } from './admin/platformConfig';
+import { targetsForMode } from './admin/chainLocks';
 import { ViewFallback } from './components/ViewFallback';
 import { LeaveGameDialog } from './components/LeaveGameDialog';
 import { ReturnToGamePill } from './components/ReturnToGamePill';
@@ -1093,7 +1096,7 @@ export default function App() {
   // Each clock belongs to a colour; in a bot game the side that is not the player's is the bot.
   const handleNavSelect = (id: NavId) => {
     if (id === 'friends') {
-      setIsFriendsModalOpen(true);
+      openFriends();
       return;
     }
     const modes: Record<Exclude<NavId, 'friends'>, GameMode> = {
@@ -1114,6 +1117,23 @@ export default function App() {
   const modeOff = isModeDisabled(platform, activeMode);
   const hiddenNav = (['puzzles', 'analysis', 'learn', 'tournaments', 'friends'] as const)
     .filter(id => platform.panels[id as PanelId] === false) as NavId[];
+  // Chain locks (Command Center → Chain Security): locked parts stay in the menus with chains on
+  // them, and open to a "locked" screen for everyone the owner has not given access. A game
+  // already being played online is not cut off.
+  const locks = useLocks();
+  const lockBlock = activeMode === 'online_match' || activeMode === 'login' ? null : locks.blocking(activeMode);
+  const lockOf = (id: NavId) => locks.view(id);
+  const modeLock = (mode: GameMode) => {
+    const views = targetsForMode(mode).map(tg => locks.view(tg.id));
+    return views.includes('locked') ? 'locked' : views.includes('unlocked-for-you') ? 'unlocked-for-you' : 'open';
+  };
+  function openFriends() {
+    if (!locks.canOpen('friends')) {
+      toast.error(t('locks.friendsLocked', 'Friends is locked by an admin.'));
+      return;
+    }
+    setIsFriendsModalOpen(true);
+  }
 
   const renderClock = (color: PieceColor, detail?: React.ReactNode) => {
     const isWhite = color === 'w';
@@ -1399,7 +1419,7 @@ export default function App() {
           if (activeMode === 'online_match') setActiveOnlineMatchId(null);
           setActiveMode(mode);
         })}
-        onOpenFriends={() => setIsFriendsModalOpen(true)}
+        onOpenFriends={openFriends}
         onOpenWorldwideMatch={() => setIsWorldwideMatchModalOpen(true)}
         onOpenLeaderboard={() => goToMode('leaderboard')}
         onOpenThemes={() => { setSettingsTab('themes'); setIsSettingsModalOpen(true); }}
@@ -1420,6 +1440,8 @@ export default function App() {
         active={activeNavId}
         onSelect={handleNavSelect}
         hidden={hiddenNav}
+        lockOf={lockOf}
+        modeLock={modeLock}
         mode={activeMode}
         onSelectMode={goToMode}
         compact={railCompact}
@@ -1441,6 +1463,14 @@ export default function App() {
                 {activeMode !== 'profile_page' && <button type="button" className="px-4 py-2 rounded-xl bg-[var(--ds-accent,#0a84ff)] text-white text-sm font-semibold" onClick={() => setActiveMode('profile_page')}>Go to your profile</button>}
               </div>
             </motion.div>
+          ) : lockBlock && locks.loading ? (
+            <motion.div key="lock-check" className="w-full h-full" aria-busy="true">
+              <ViewFallback variant={skeletonFor(activeMode)} />
+            </motion.div>
+          ) : lockBlock ? (
+            <motion.div key={`locked-${lockBlock.id}`} className="w-full flex-1">
+              <LockedScreen target={lockBlock} note={locks.config.targets[lockBlock.id]?.note} onHome={() => setActiveMode('home')} />
+            </motion.div>
           ) : matchToRestore ? (
             <motion.div key="match-restore" className="w-full h-full" aria-busy="true">
               <ViewFallback variant="match" />
@@ -1452,7 +1482,7 @@ export default function App() {
                 resumable={resumableGame}
                 onNavigate={mode => setActiveMode(mode)}
                 onPlayAi={handlePlayAi}
-                onOpenFriends={() => setIsFriendsModalOpen(true)}
+                onOpenFriends={openFriends}
                 onOpenLogin={() => setActiveMode('login')}
                 onOpenGame={log => openInAnalysis(log.pgn, log.finalFen)}
               />
@@ -1463,7 +1493,7 @@ export default function App() {
             </motion.div>
           ) : activeMode === 'profile_page' ? (
             <motion.div key="profile" className="w-full">
-              <UserProfilePage onChallenge={() => { setActiveMode('ai'); setIsNewGameModalOpen(true); }} onAnalyzeGame={(pgn, fen) => openInAnalysis(pgn, fen)} onNavigateHome={() => setActiveMode('home')} onOpenFriends={() => setIsFriendsModalOpen(true)} onEditProfileModal={() => setIsProfileModalOpen(true)} />
+              <UserProfilePage onChallenge={() => { setActiveMode('ai'); setIsNewGameModalOpen(true); }} onAnalyzeGame={(pgn, fen) => openInAnalysis(pgn, fen)} onNavigateHome={() => setActiveMode('home')} onOpenFriends={openFriends} onEditProfileModal={() => setIsProfileModalOpen(true)} />
             </motion.div>
           ) : activeMode === 'online_match' && activeOnlineMatchId ? (
             <motion.div key="online-match-view" className="w-full h-full">
@@ -1666,7 +1696,7 @@ export default function App() {
         </Suspense>
       </main>
 
-      <AppTabBar active={activeNavId} onSelect={handleNavSelect} hidden={hiddenNav} />
+      <AppTabBar active={activeNavId} onSelect={handleNavSelect} hidden={hiddenNav} lockOf={lockOf} />
       {dockedMatchId && activeMode !== 'online_match' && !matchToRestore && <ReturnToGamePill onReturn={returnToDockedMatch} />}
       {pendingLeave && (
         <LeaveGameDialog

@@ -648,6 +648,26 @@ async function main() {
   await check('oversized coach history is refused', () => assertFails(setDoc(doc(alice, 'users/alice/coach/memory'), { ...coachMem(), history: Array.from({ length: 101 }, (_, i) => ({ at: i })) })));
   await check('player can clear own coach records', () => assertSucceeds(deleteDoc(doc(alice, 'users/alice/coach/mistakes'))));
 
+  // Chain locks: public to read, super admins write them audited and versioned.
+  const lockBody = (version: number, id: string, extra: any = {}) => ({ version, targets: { learn: { locked: true, roles: ['admin'], note: 'Soon', lockedAt: 1, lockedBy: 'founder' } }, updatedAt: serverTimestamp(), updatedBy: 'founder', auditId: id, ...extra });
+  await check('anyone reads the chain locks', () => assertSucceeds(getDoc(doc(env.unauthenticatedContext().firestore(), 'system_configs/locks'))));
+  await check('founder locks a section, audited', () => assertSucceeds(audited(founder, F, 'system_configs/locks', 'config', (b, id) => b.set(doc(founder, 'system_configs/locks'), lockBody(1, id))).commit()));
+  await check('a lock save must be the next version', () => assertFails(audited(founder, F, 'system_configs/locks', 'config', (b, id) => b.set(doc(founder, 'system_configs/locks'), lockBody(1, id))).commit()));
+  await check('a lock save without an audit entry is refused', () => assertFails(setDoc(doc(founder, 'system_configs/locks'), lockBody(2, 'none'))));
+  await check('an unknown lock target is refused', () => assertFails(audited(founder, F, 'system_configs/locks', 'config', (b, id) => b.set(doc(founder, 'system_configs/locks'), { ...lockBody(2, id), targets: { settings: { locked: true } } })).commit()));
+  await check('an admin cannot change locks', () => assertFails(audited(admin, helin, 'system_configs/locks', 'config', (b, id) => b.set(doc(admin, 'system_configs/locks'), { ...lockBody(2, id), updatedBy: 'helin' })).commit()));
+  await check('a player cannot change locks', () => assertFails(setDoc(doc(bob, 'system_configs/locks'), { version: 2, targets: {}, updatedAt: serverTimestamp(), updatedBy: 'bob' })));
+  const lockGrant = (id: string, targets: string[], uid = 'bob') => ({ uid, targets, grantedBy: 'founder', grantedAt: serverTimestamp(), auditId: id });
+  await check('founder grants a player access to a locked part, audited', () => assertSucceeds(audited(founder, F, 'lock_grants/bob', 'config', (b, id) => b.set(doc(founder, 'lock_grants/bob'), lockGrant(id, ['learn']))).commit()));
+  await check('a grant without an audit entry is refused', () => assertFails(setDoc(doc(founder, 'lock_grants/carol'), lockGrant('none', ['learn'], 'carol'))));
+  await check('a grant for an unknown target is refused', () => assertFails(audited(founder, F, 'lock_grants/carol', 'config', (b, id) => b.set(doc(founder, 'lock_grants/carol'), lockGrant(id, ['everything'], 'carol'))).commit()));
+  await check('a player reads their own grant', () => assertSucceeds(getDoc(doc(bob, 'lock_grants/bob'))));
+  await check("a player cannot read someone else's grant", () => assertFails(getDoc(doc(alice, 'lock_grants/bob'))));
+  await check('a player cannot grant themselves access', () => assertFails(setDoc(doc(alice, 'lock_grants/alice'), { uid: 'alice', targets: ['learn'], grantedBy: 'alice', grantedAt: serverTimestamp() })));
+  await check('an admin cannot grant access', () => assertFails(audited(admin, helin, 'lock_grants/alice', 'config', (b, id) => b.set(doc(admin, 'lock_grants/alice'), { ...lockGrant(id, ['learn'], 'alice'), grantedBy: 'helin' })).commit()));
+  await check('staff read grants', () => assertSucceeds(getDoc(doc(admin, 'lock_grants/bob'))));
+  await check('grants cannot be deleted (an empty list removes access)', () => assertFails(deleteDoc(doc(founder, 'lock_grants/bob'))));
+
   // Profile banners: only the presets the app ships.
   await check('player picks a preset banner', () => assertSucceeds(updateDoc(doc(alice, 'users/alice'), { bannerId: 'summit' })));
   await check('player picks the kurdistan banner', () => assertSucceeds(updateDoc(doc(alice, 'users/alice'), { bannerId: 'kurdistan' })));
