@@ -274,3 +274,77 @@
 @media (prefers-reduced-motion: reduce) {
   .pf-btn, .pf-tab { transition: none; }
 }
+
+/* ------------------------------------------------------------------ *
+ * Hero and statistics: one system, two compositions.
+ * Phones: compact hero, actions under the identity, 2×2 numbers.
+ * 640px and up: actions at the hero's end, all five numbers in a row.
+ * ------------------------------------------------------------------ */
+.pf-head { display: grid; gap: 12px; margin-bottom: 16px; }
+
+.pf-hero { position: relative; overflow: hidden; isolation: isolate; }
+/* A quiet chessboard field behind the hero's far end, drawn from the theme's own tokens. */
+.pf-hero__art {
+  position: absolute; inset-block: 0; inset-inline-end: 0; width: min(46%, 420px); z-index: -1;
+  background: repeating-conic-gradient(var(--ds-fill-hover, rgba(255, 255, 255, 0.1)) 0 25%, transparent 0 50%) 0 0 / 32px 32px;
+  -webkit-mask-image: linear-gradient(to left, #000 15%, transparent);
+          mask-image: linear-gradient(to left, #000 15%, transparent);
+  pointer-events: none;
+}
+[dir='rtl'] .pf-hero__art { -webkit-mask-image: linear-gradient(to right, #000 15%, transparent); mask-image: linear-gradient(to right, #000 15%, transparent); }
+.pf-hero__body { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 16px; }
+.pf-hero__name { font-size: 1.375rem; font-weight: 700; line-height: 1.2; color: var(--ds-text, #f5f5f7); font-family: var(--ds-font-display, inherit); }
+.pf-hero__cam {
+  background: var(--ds-elevated, #22262c);
+  border: 1px solid var(--ds-control-border, rgba(255, 255, 255, 0.3));
+  color: var(--ds-text, #fff);
+}
+.pf-hero__actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; flex-basis: 100%; }
+.pf-hero__more { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--ds-border, rgba(255, 255, 255, 0.1)); }
+.pf-hero__more .pf-btn { min-height: 40px; padding: 0 12px; font-size: 0.8125rem; }
+
+.pf-statbar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; padding: 0; }
+.pf-stat {
+  display: grid; grid-template-columns: auto 1fr; column-gap: 12px; align-items: center;
+  padding: 12px; min-width: 0;
+}
+.pf-stat:nth-child(odd) { border-inline-end: 1px solid var(--ds-border, rgba(255, 255, 255, 0.1)); }
+.pf-stat:nth-child(-n + 2) { border-bottom: 1px solid var(--ds-border, rgba(255, 255, 255, 0.1)); }
+.pf-stat__icon { grid-row: span 2; width: 22px; height: 22px; color: var(--ds-text-2, #a1a1aa); }
+.pf-stat__value { color: var(--ds-text, #f5f5f7); font-size: 1.375rem; line-height: 1.2; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; }
+.pf-stat__delta { font-size: 0.75rem; font-weight: 600; }
+.pf-stat__unit { font-size: 0.8125rem; font-weight: 500; color: var(--ds-text-2, #a1a1aa); margin-inline-start: -6px; }
+/* Phones show the four key numbers; best rating is on the Statistics tab and in the row from 640px. */
+.pf-stat--extra { display: none; }
+
+@media (min-width: 640px) {
+  .pf-hero__body { flex-wrap: nowrap; }
+  .pf-hero__name { font-size: 1.75rem; }
+  .pf-hero__actions { display: flex; flex-direction: column; flex-basis: auto; flex-shrink: 0; }
+  .pf-statbar { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .pf-stat { padding: 16px; border-bottom: 0 !important; }
+  .pf-stat:nth-child(odd) { border-inline-end: 0; }
+  .pf-stat:not(:last-child) { border-inline-end: 1px solid var(--ds-border, rgba(255, 255, 255, 0.1)); }
+  .pf-stat--extra { display: grid; }
+}
+@media (min-width: 640px) and (max-width: 1023px) {
+  /* Five across is tight on a tablet: icons step aside for the numbers. */
+  .pf-stat__icon { display: none; }
+  .pf-stat { grid-template-columns: 1fr; }
+}
+
+/* Overview: Chess DNA, milestones and recent games side by side on wide screens. */
+.pf-trio { display: grid; gap: 16px; }
+@media (min-width: 1024px) { .pf-trio { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.pf-trio > .pf-card { display: flex; flex-direction: column; }
+
+.pf-dna-bar { display: grid; grid-template-columns: 6.5rem 1fr 2.75rem; align-items: center; gap: 8px; }
+.pf-dna-bar .pf-progress { margin: 0; }
+.pf-badge-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.pf-badge { display: grid; justify-items: center; gap: 4px; padding: 12px 6px; text-align: center; border: 1px solid var(--ds-border, rgba(255, 255, 255, 0.1)); border-radius: var(--ds-radius-md, 12px); min-width: 0; }
+.pf-badge__icon { font-size: 1.5rem; line-height: 1; }
+.pf-badge[data-earned='false'] .pf-badge__icon { filter: grayscale(1); opacity: 0.55; }
+.pf-badge__name { font-size: 0.75rem; font-weight: 600; color: var(--ds-text, #f5f5f7); line-height: 1.25; }
+.pf-row { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--ds-border, rgba(255, 255, 255, 0.1)); min-width: 0; }
+.pf-row:last-child { border-bottom: 0; }
+.pf-initials { width: 32px; height: 32px; flex-shrink: 0; display: grid; place-items: center; border-radius: 999px; background: var(--ds-fill-hover, rgba(255, 255, 255, 0.1)); color: var(--ds-text, #fff); font-size: 0.75rem; font-weight: 600; }

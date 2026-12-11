@@ -5,6 +5,7 @@ import { ChartPoint, FriendRow, MatchItem, RESULT_CLASS, RESULT_LABEL, TabId } f
 import { StreakCard } from './StreakCard';
 import type { ActivityStreak } from '../../utils/activityStreak';
 import { MILESTONE_CATEGORIES, type Milestone, type MilestoneCategory } from '../../utils/milestones';
+import type { ChessDna, DnaArea } from '../../utils/chessDna';
 
 const pct = (r: Record3) => (r.winRate === null ? '—' : `${r.winRate}%`);
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -148,12 +149,125 @@ interface OverviewProps {
   totalAchievements: number;
   onTab: (t: TabId) => void;
   onNewGame?: () => void;
+  /** Worked out from the player's own records; absent areas are shown as not measured yet. */
+  dna?: ChessDna;
+  milestones?: Milestone[];
 }
 
-export const OverviewTab: React.FC<OverviewProps & { streak?: ActivityStreak }> = ({ stats, rating, matches, chartData, earned, totalAchievements, onTab, onNewGame, streak }) => {
+/* Radar of the measured areas: only drawn when four or more are measured, so the shape means something. */
+const DnaRadar: React.FC<{ areas: DnaArea[] }> = ({ areas }) => {
+  const size = 160, c = size / 2, r = 60;
+  const pt = (i: number, f: number) => {
+    const a = (Math.PI * 2 * i) / areas.length - Math.PI / 2;
+    return [c + Math.cos(a) * r * f, c + Math.sin(a) * r * f] as const;
+  };
+  const ring = (f: number) => areas.map((_, i) => pt(i, f).join(',')).join(' ');
+  const shape = areas.map((a, i) => pt(i, (a.score ?? 0) / 100).join(',')).join(' ');
+  return (
+    <svg viewBox={`0 0 ${size} ${size}`} className="w-40 h-40 mx-auto block" role="img" aria-label={`Chess DNA: ${areas.map(a => `${a.label} ${a.score}%`).join(', ')}`} data-testid="dna-radar">
+      {[0.25, 0.5, 0.75, 1].map(f => <polygon key={f} points={ring(f)} fill="none" stroke="var(--ds-border)" strokeWidth="1" />)}
+      {areas.map((_, i) => { const [x, y] = pt(i, 1); return <line key={i} x1={c} y1={c} x2={x} y2={y} stroke="var(--ds-border)" strokeWidth="1" />; })}
+      <polygon points={shape} fill="var(--ds-accent-soft)" stroke="var(--ds-accent)" strokeWidth="1.5" />
+    </svg>
+  );
+};
+
+const ChessDnaCard: React.FC<{ dna: ChessDna }> = ({ dna }) => (
+  <Section icon={<Sparkles className="w-5 h-5" aria-hidden />} title="Chess DNA">
+    <div data-testid="chess-dna" data-measured={dna.measured.length} className="flex flex-col gap-3 flex-1">
+      {dna.radar && <DnaRadar areas={dna.measured} />}
+      <ul className="list-none p-0 m-0 space-y-2.5">
+        {dna.areas.map(a => (
+          <li key={a.id} data-dna={a.id} title={a.source}>
+            <div className="pf-dna-bar">
+              <span className="text-sm truncate" style={{ color: 'var(--ds-text)' }}>{a.label}</span>
+              {a.score === null
+                ? <span className="pf-muted truncate">Not measured yet</span>
+                : <div className="pf-progress" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={a.score} aria-label={a.label}><span style={{ width: `${a.score}%` }} /></div>}
+              <span className="pf-num text-right text-sm" style={{ color: a.score === null ? 'var(--ds-text-3)' : 'var(--ds-text)' }}>{a.score === null ? '—' : `${a.score}%`}</span>
+            </div>
+            <div className="pf-muted mt-0.5">{a.score === null ? a.needs : a.sample}</div>
+          </li>
+        ))}
+      </ul>
+      {dna.strongest && dna.weakest && dna.strongest.id !== dna.weakest.id && (
+        <p className="pf-sub m-0" data-testid="dna-summary">
+          Strongest: <b style={{ color: 'var(--ds-text)' }}>{dna.strongest.label}</b> · To work on: <b style={{ color: 'var(--ds-text)' }}>{dna.weakest.label}</b>
+        </p>
+      )}
+      <p className="pf-muted m-0 mt-auto">Measured from your own games and coach exercises on this device. Strategy has no fair measure yet, so it is not shown.</p>
+    </div>
+  </Section>
+);
+
+/** Earned milestones, newest first, then the ones closest to being earned. */
+const highlightMilestones = (all: Milestone[], n = 6): Milestone[] => {
+  const earned = all.filter(m => m.earned).sort((a, b) => (b.earnedAt ?? '').localeCompare(a.earnedAt ?? ''));
+  const next = all.filter(m => !m.earned).sort((a, b) => ((b.current ?? 0) / (b.target || 1)) - ((a.current ?? 0) / (a.target || 1)));
+  return [...earned, ...next].slice(0, n);
+};
+
+const initialsOf = (name: string) => name.trim().split(/\s+/).map(w => w.match(/[\p{L}\p{N}]/u)?.[0] ?? '').join('').slice(0, 2).toUpperCase() || '?';
+
+export const OverviewTab: React.FC<OverviewProps & { streak?: ActivityStreak }> = ({ stats, rating, matches, chartData, earned, totalAchievements, onTab, onNewGame, streak, dna, milestones }) => {
   const none = stats.total.games === 0;
   return (
     <div className="space-y-4">
+      <div className="pf-trio" data-testid="profile-trio">
+        {dna && <ChessDnaCard dna={dna} />}
+
+        <Section
+          icon={<Award className="w-5 h-5" aria-hidden />}
+          title="Achievements"
+          action={<button type="button" className="pf-link" onClick={() => onTab('achievements')}>View all<ChevronRight className="w-4 h-4" aria-hidden /></button>}
+        >
+          <div className="pf-sub mb-2"><b className="pf-num" style={{ color: 'var(--ds-text)' }}>{earned}</b> of {totalAchievements} earned</div>
+          <div className="pf-progress mb-3" role="progressbar" aria-valuemin={0} aria-valuemax={totalAchievements} aria-valuenow={earned} aria-label="Achievements earned"><span style={{ width: `${(earned / (totalAchievements || 1)) * 100}%` }} /></div>
+          {milestones && milestones.length > 0 && (
+            <ul className="pf-badge-grid list-none p-0 m-0" data-testid="milestone-highlights">
+              {highlightMilestones(milestones).map(m => (
+                <li key={m.id} className="pf-badge" data-earned={m.earned} title={m.desc}>
+                  <span className="pf-badge__icon" aria-hidden>{m.icon}</span>
+                  <span className="pf-badge__name">{m.name}</span>
+                  <span className="pf-muted">{m.earned ? 'Earned' : m.progress ?? 'Not yet'}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Section>
+
+        <Section
+          icon={<Activity className="w-5 h-5" aria-hidden />}
+          title="Recent games"
+          action={matches.length > 0 ? <button type="button" className="pf-link" onClick={() => onTab('games')}>View all<ChevronRight className="w-4 h-4" aria-hidden /></button> : undefined}
+        >
+          {stats.form.length > 0 && (
+            <div className="flex flex-wrap gap-1.5 mb-1" role="img" aria-label={`Last ${stats.form.length} results, oldest first: ${stats.form.map(f => RESULT_LABEL[f]).join(', ')}`}>
+              {stats.form.map((f, i) => <span key={i} className={`pf-form-chip ${RESULT_CLASS[f]}`} aria-hidden>{RESULT_LABEL[f][0]}</span>)}
+            </div>
+          )}
+          {matches.length === 0 ? (
+            <Empty title="No games yet" text="Your last games will be listed here." />
+          ) : (
+            <ul className="list-none p-0 m-0" data-testid="recent-games">
+              {matches.slice(0, 5).map(m => (
+                <li key={m.id} className="pf-row">
+                  <span className="pf-initials" aria-hidden>{initialsOf(m.opponentName)}</span>
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate font-medium text-sm" style={{ color: 'var(--ds-text)' }}>{m.opponentName}{m.opponentRating ? <span className="pf-muted"> ({m.opponentRating})</span> : null}</div>
+                    <div className="pf-muted truncate">{m.timeControl}{m.date ? ` · ${m.date}` : ''}</div>
+                  </div>
+                  <span className={`pf-result ${RESULT_CLASS[m.result]}`}>{RESULT_LABEL[m.result]}</span>
+                  <span className="pf-num shrink-0 w-10 text-right text-sm" style={{ color: m.ratingChange > 0 ? 'var(--ds-c-green-text)' : m.ratingChange < 0 ? 'var(--ds-c-red-text)' : 'var(--ds-text-2)' }}>
+                    {m.ratingChange > 0 ? `+${m.ratingChange}` : m.ratingChange}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Section>
+      </div>
+
       {streak && <StreakCard streak={streak} onPlay={onNewGame} />}
       {none && (
         <section className="pf-card">
@@ -207,7 +321,7 @@ export const OverviewTab: React.FC<OverviewProps & { streak?: ActivityStreak }> 
         </div>
       </Section>
 
-      {!none && <div className="grid gap-4 lg:grid-cols-2">
+      {!none && <div className="grid gap-4">
         <Section
           icon={<TrendingUp className="w-5 h-5" aria-hidden />}
           title="Rating progress"
@@ -215,47 +329,7 @@ export const OverviewTab: React.FC<OverviewProps & { streak?: ActivityStreak }> 
         >
           {chartData.length > 1 ? <RatingChart data={chartData} compact /> : <Empty title="No rating history yet" text="Your rating graph appears after your first rated games." />}
         </Section>
-
-        <Section
-          icon={<Activity className="w-5 h-5" aria-hidden />}
-          title="Recent games"
-          action={matches.length > 3 ? <button type="button" className="pf-link" onClick={() => onTab('games')}>All {matches.length}<ChevronRight className="w-4 h-4" aria-hidden /></button> : undefined}
-        >
-          {stats.form.length > 0 && (
-            <div className="flex flex-wrap gap-1.5 mb-3" role="img" aria-label={`Last ${stats.form.length} results, oldest first: ${stats.form.map(f => RESULT_LABEL[f]).join(', ')}`}>
-              {stats.form.map((f, i) => <span key={i} className={`pf-form-chip ${RESULT_CLASS[f]}`} aria-hidden>{RESULT_LABEL[f][0]}</span>)}
-            </div>
-          )}
-          {matches.length === 0 ? (
-            <Empty title="No games yet" text="Your last games will be listed here." />
-          ) : (
-            <ul className="list-none p-0 m-0 space-y-2">
-              {matches.slice(0, 3).map(m => (
-                <li key={m.id} className="pf-tile flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <span className={`pf-result ${RESULT_CLASS[m.result]}`}>{RESULT_LABEL[m.result]}</span>
-                    <div className="min-w-0">
-                      <div className="truncate font-medium" style={{ color: 'var(--ds-text)' }}>{m.opponentName}</div>
-                      <div className="pf-muted truncate">{m.timeControl} · {m.date}</div>
-                    </div>
-                  </div>
-                  <span className="pf-num shrink-0" style={{ color: m.ratingChange > 0 ? 'var(--ds-c-green-text)' : m.ratingChange < 0 ? 'var(--ds-c-red-text)' : 'var(--ds-text-2)' }}>
-                    {m.ratingChange > 0 ? `+${m.ratingChange}` : m.ratingChange}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Section>
       </div>}
-
-      <Section
-        icon={<Award className="w-5 h-5" aria-hidden />}
-        title="Achievements"
-        action={<button type="button" className="pf-link" onClick={() => onTab('achievements')}>{earned} of {totalAchievements} earned<ChevronRight className="w-4 h-4" aria-hidden /></button>}
-      >
-        <div className="pf-progress" role="progressbar" aria-valuemin={0} aria-valuemax={totalAchievements} aria-valuenow={earned} aria-label="Achievements earned"><span style={{ width: `${(earned / (totalAchievements || 1)) * 100}%` }} /></div>
-      </Section>
     </div>
   );
 };

@@ -12,7 +12,8 @@ import { useAuth } from '../context/AuthContext';
 import { getLocalGameLogs, syncGameLogs } from '../services/loggingService';
 import { listenToFriendsList } from '../services/friendService';
 import { categoryOf, computeProfileStats, isGameLog, outcomeOf } from '../utils/profileStats';
-import { computeMilestones } from '../utils/milestones';
+import { computeMilestones, longestRun } from '../utils/milestones';
+import { computeChessDna } from '../utils/chessDna';
 import { loadMemory } from '../services/coachMemory';
 import { activeDaysFrom, computeActivityStreak, dayKeyOf } from '../utils/activityStreak';
 import { loadDailyProgress } from '../utils/dailyPuzzles';
@@ -174,6 +175,11 @@ export const UserProfilePage: React.FC<UserProfilePageProps> = ({ onChallenge, o
     coach: loadMemory(coachAccount), friends: friends.length,
   }), [logs, stats, profile?.respectPoints, puzzleDays, activeDays, coachAccount, friends.length]);
   const earned = achievements.filter(a => a.earned).length;
+  const dna = useMemo(() => computeChessDna(logs, loadMemory(coachAccount), openingFromPgn), [logs, coachAccount]);
+  const bestStreak = useMemo(() => longestRun(activeDays).longest, [activeDays]);
+  // The latest game's rating change, when the log recorded one.
+  const lastGame = useMemo(() => logs.filter(isGameLog)[0], [logs]);
+  const ratingDelta = typeof lastGame?.eloChange === 'number' ? lastGame.eloChange : null;
 
   const friendRows: FriendRow[] = friends.map(f => ({ id: f.uid, name: f.displayName, rating: f.elo, online: !!f.isOnline, badge: f.rankBadge || '', avatar: f.photoURL || '' }));
 
@@ -241,8 +247,14 @@ export const UserProfilePage: React.FC<UserProfilePageProps> = ({ onChallenge, o
         respect={<RespectHonorBadge respectPoints={profile?.respectPoints ?? 100} honorRank={profile?.honorRank} rankBadge={profile?.rankBadge} variant="header-rank" />}
         bio={profile?.customStatus || undefined}
         rating={rating}
+        ratingDelta={ratingDelta}
         peak={stats.peak}
         games={stats.total.games}
+        wins={stats.total.wins}
+        losses={stats.total.losses}
+        winRate={stats.total.winRate}
+        streak={streak.length}
+        bestStreak={bestStreak}
         copied={copied}
         onNewGame={onChallenge}
         onFriends={onOpenFriends}
@@ -255,7 +267,7 @@ export const UserProfilePage: React.FC<UserProfilePageProps> = ({ onChallenge, o
 
       <div role="tabpanel" id={`pf-panel-${activeTab}`} aria-labelledby={`pf-tab-${activeTab}`} tabIndex={0} className="outline-none">
         {activeTab === 'overview' && (
-          <OverviewTab stats={stats} rating={rating} matches={matches} chartData={overviewChart} earned={earned} totalAchievements={achievements.length} onTab={setActiveTab} onNewGame={onChallenge} streak={streak} />
+          <OverviewTab stats={stats} rating={rating} matches={matches} chartData={overviewChart} earned={earned} totalAchievements={achievements.length} onTab={setActiveTab} onNewGame={onChallenge} streak={streak} dna={dna} milestones={achievements} />
         )}
         {activeTab === 'games' && <GamesTab matches={matches} onAnalyze={onAnalyzeGame} onNewGame={onChallenge} />}
         {activeTab === 'statistics' && <StatisticsTab stats={stats} rating={rating} chartFor={chartFor} />}

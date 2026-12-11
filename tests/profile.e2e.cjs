@@ -1,6 +1,7 @@
 // End-to-end checks of the player profile (/profile) in a real browser: your own profile
 // stays yours when it is private, the edit dialog shows only what you saved, recent games
-// filter and page, and milestones come from the game history.
+// filter and page, milestones come from the game history, and the hero, numbers and
+// overview columns lay out for desktop and phone from real records only.
 //
 // Needs, all local (the real Firebase hosts are blocked):
 //   1. Firebase emulators: auth on 9099, firestore on 8085, loaded with firestore.rules
@@ -77,7 +78,7 @@ suites.edit = async browser => {
   const uid = await signIn(page, id, 'Avin Editor');
   await go(page, '/profile', 3500);
   const openEdit = async () => {
-    await page.locator('main').getByRole('button', { name: 'Settings', exact: true }).click(); await settle(page, 1200);
+    await page.locator('[data-testid=profile-edit]').click(); await settle(page, 1200);
     await page.getByRole('button', { name: 'Edit', exact: true }).click(); await settle(page, 600);
   };
   const field = label => page.locator(`label:text-is("${label}") + input`);
@@ -182,6 +183,53 @@ suites.milestones = async browser => {
   check('milestones: 10 games earned', await page.locator('[data-milestone=games_10]').getAttribute('data-earned') === 'true');
   check('milestones: 50 games still locked with progress', await page.locator('[data-milestone=games_50]').getAttribute('data-earned') === 'false' && /12 \/ 50/.test(await page.locator('[data-milestone=games_50]').innerText()));
   check('milestones: no page errors', errors.length === 0, errors.join(' | '));
+  await ctx.close();
+};
+
+// The redesign: one hero and five numbers, three overview columns on desktop, a 2×2 on phones.
+suites.layout = async browser => {
+  const { ctx, page, errors } = await newPage(browser, { viewport: { width: 1280, height: 900 } });
+  await go(page, '/');
+  await signIn(page, gid('pf-lay'), 'Dara Layout');
+  await go(page, '/profile', 3500);
+  check('layout: edit profile is the main action', await has(page, '[data-testid=profile-edit]'));
+  const dna = page.locator('[data-testid=chess-dna]');
+  check('layout: a new player has no Chess DNA scores', await dna.getAttribute('data-measured') === '0');
+  check('layout: unmeasured areas say so', await page.locator('[data-dna]', { hasText: 'Not measured yet' }).count() === 5);
+  check('layout: no radar without data', !(await has(page, '[data-testid=dna-radar]')));
+  check('layout: no strongest/weakest without data', !(await has(page, '[data-testid=dna-summary]')));
+  check('layout: new player win rate is a dash', /Win rate\s*—/.test(await page.locator('[data-testid=profile-stats]').innerText()));
+
+  const logs = history(12);
+  await seed(page, logs);
+  await go(page, '/profile', 3500);
+  const stats = await page.locator('[data-testid=profile-stats]').innerText();
+  const wins = logs.filter(l => l.result === 'win').length, losses = logs.filter(l => l.result === 'loss').length;
+  check('layout: games played from the history', /Games played\s*12/.test(stats), stats.replace(/\s+/g, ' '));
+  check('layout: win rate from the history', new RegExp(`${Math.round(wins / 12 * 100)}%`).test(stats) && new RegExp(`${wins}W / ${losses}L`).test(stats), stats.replace(/\s+/g, ' '));
+  check('layout: rating change of the latest game', /\+8/.test(stats), stats.replace(/\s+/g, ' '));
+  check('layout: five numbers on desktop', await page.locator('[data-testid=profile-stats] .pf-stat:visible').count() === 5);
+  check('layout: five recent games', await page.locator('[data-testid=recent-games] > li').count() === 5);
+  check('layout: recent games are the newest', (await page.locator('[data-testid=recent-games] > li').first().innerText()).includes('Opponent 0'));
+  check('layout: milestone highlights shown', await page.locator('[data-testid=milestone-highlights] > li').count() === 6);
+  check('layout: openings measured from 12 games', await page.locator('[data-dna=openings]').innerText().then(t => /%/.test(t)));
+  const cols = await page.locator('[data-testid=profile-trio]').evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' ').length);
+  check('layout: three columns on desktop', cols === 3, String(cols));
+  await page.locator('[data-testid=recent-games]').locator('xpath=ancestor::section').getByRole('button', { name: 'View all' }).click(); await settle(page, 400);
+  check('layout: View all opens the games tab', await page.locator('#pf-tab-games').getAttribute('aria-selected') === 'true');
+
+  await page.setViewportSize({ width: 390, height: 844 }); await go(page, '/profile', 3000);
+  check('layout: phone shows four numbers', await page.locator('[data-testid=profile-stats] .pf-stat:visible').count() === 4);
+  const phoneCols = await page.locator('[data-testid=profile-stats]').evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' ').length);
+  check('layout: phone numbers are 2×2', phoneCols === 2, String(phoneCols));
+  const trioCols = await page.locator('[data-testid=profile-trio]').evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' ').length);
+  check('layout: phone sections stack', trioCols === 1, String(trioCols));
+  for (const w of [320, 360, 375, 430, 768]) {
+    await page.setViewportSize({ width: w, height: 800 }); await settle(page, 300);
+    const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    check(`layout: no sideways scroll at ${w}px`, over <= 0, String(over));
+  }
+  check('layout: no page errors', errors.length === 0, errors.join(' | '));
   await ctx.close();
 };
 
