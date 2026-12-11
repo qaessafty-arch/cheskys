@@ -199,9 +199,11 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, onO
 
   const handleStartEdit = () => {
     setDisplayName(profile?.displayName || (isSkyAccount ? 'sky' : (user?.displayName || 'Peshmerga Warrior')));
-    setCountry(profile?.country || 'Kurdistan');
-    setFlag(profile?.flag || (isSkyAccount ? '🦋' : '☀️'));
-    setStatusMessage(profile?.customStatus || 'Defending the mountain passes with honor');
+    // Only what the player saved: an empty field stays empty (its placeholder shows an example),
+    // so saving never writes a country, flag or status they did not choose.
+    setCountry(profile?.country || '');
+    setFlag(profile?.flag || (isSkyAccount ? '🦋' : ''));
+    setStatusMessage(profile?.customStatus || '');
     setCustomBadgeInput(profile?.customBadge || '');
     setBadgeNumberInput(profile?.badgeNumber !== undefined ? profile.badgeNumber : (isOwner ? 0 : 10));
     setProfilePhotoInput(profile?.photoURL || '');
@@ -620,7 +622,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, onO
                     <h3 className="text-base font-black text-white">
                       {profile?.displayName || (isSkyAccount ? 'sky' : user?.displayName || 'Peshmerga Warrior')}
                     </h3>
-                    <span className="text-sm">{profile?.flag || (isSkyAccount ? '🦋' : '☀️')}</span>
+                    {(profile?.flag || isSkyAccount) && <span className="text-sm">{profile?.flag || '🦋'}</span>}
 
                     {/* Role & Badge Number Pill */}
                     {isOwner || isDeveloper || badgeNumber === 0 ? (
@@ -652,7 +654,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, onO
                     )}
                   </div>
                   <p className="text-xs text-[#DFD0B0]/70 font-mono">
-                    {profile?.country || (isSkyAccount ? 'Kurdistan / Sky Realm' : 'Kurdistan')} • {profile?.email || (isSkyAccount ? 'sky.celestial@chesskys.pro' : isGuest ? 'Local Guest Session' : user?.email)}
+                    {(profile?.country || isSkyAccount) && <>{profile?.country || 'Kurdistan / Sky Realm'} • </>}{profile?.email || (isSkyAccount ? 'sky.celestial@chesskys.pro' : isGuest ? 'Local Guest Session' : user?.email)}
                   </p>
                   {profile?.customStatus && (
                     <p className="text-xs text-sky-200/80 italic mt-0.5">
@@ -1051,6 +1053,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, onO
                       type="text"
                       value={country}
                       onChange={e => setCountry(e.target.value)}
+                      placeholder="e.g. Kurdistan"
                       className="w-full px-3 py-1.5 rounded-xl bg-white/5 border border-white/15 text-white text-xs focus:border-[#F5C453] outline-none"
                     />
                   </div>

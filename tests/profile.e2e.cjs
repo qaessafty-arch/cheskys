@@ -24,6 +24,14 @@ async function patch(path, fields) {
   if (!r.ok) throw new Error('patch ' + path + ' ' + r.status + ' ' + await r.text());
 }
 
+const fromValue = v => 'stringValue' in v ? v.stringValue : 'booleanValue' in v ? v.booleanValue : 'integerValue' in v ? Number(v.integerValue) : 'doubleValue' in v ? v.doubleValue : 'nullValue' in v ? null : v;
+async function read(path) {
+  const r = await fetch(`${FS}/${path}`, { headers: { Authorization: 'Bearer owner' } });
+  if (!r.ok) return null;
+  const d = await r.json();
+  return Object.fromEntries(Object.entries(d.fields || {}).map(([k, v]) => [k, fromValue(v)]));
+}
+
 async function newPage(browser, opts = {}) {
   const ctx = await browser.newContext({ viewport: opts.viewport || { width: 390, height: 844 }, bypassCSP: true, reducedMotion: 'reduce' });
   await ctx.route(FIREBASE_REAL, r => r.abort());
@@ -58,6 +66,40 @@ suites.privacy = async browser => {
   check('private: own name is shown', /Dara Private/.test(t), t.slice(0, 200));
   check('private: own profile has its tabs', await has(page, '#pf-tab-overview'));
   check('private: no page errors', errors.length === 0, errors.join(' | '));
+  await ctx.close();
+};
+
+// The edit dialog shows only what the player saved; saving never invents a country, flag or status.
+suites.edit = async browser => {
+  const { ctx, page, errors } = await newPage(browser, { viewport: { width: 1280, height: 900 } });
+  const id = gid('pf-edit');
+  await go(page, '/');
+  const uid = await signIn(page, id, 'Avin Editor');
+  await go(page, '/profile', 3500);
+  const openEdit = async () => {
+    await page.locator('main').getByRole('button', { name: 'Settings', exact: true }).click(); await settle(page, 1200);
+    await page.getByRole('button', { name: 'Edit', exact: true }).click(); await settle(page, 600);
+  };
+  const field = label => page.locator(`label:text-is("${label}") + input`);
+  await openEdit();
+  check('edit: empty country stays empty', await field('Country').inputValue() === '');
+  check('edit: country has an example placeholder', /e\.g\./.test(await field('Country').getAttribute('placeholder') || ''));
+  check('edit: empty status stays empty', await field('Status Message').inputValue() === '');
+  await page.getByRole('button', { name: 'Save Changes' }).click(); await settle(page, 2000);
+  let doc = await read(`users/${uid}`);
+  check('edit: saving writes no made-up country', !doc?.country, JSON.stringify(doc?.country));
+  check('edit: saving writes no made-up flag', !doc?.flag, JSON.stringify(doc?.flag));
+  check('edit: saving writes no made-up status', !doc?.customStatus, JSON.stringify(doc?.customStatus));
+  await page.keyboard.press('Escape'); await settle(page, 600);
+  check('edit: profile shows no country the player did not give', !/Kurdistan/.test(await page.locator('header[aria-label="Player profile"]').innerText()));
+
+  // Values the player did save come back as they are.
+  await patch(`users/${uid}`, { country: 'Norway', customStatus: 'Studying endgames' });
+  await go(page, '/profile', 3500);
+  await openEdit();
+  check('edit: saved country is kept', await field('Country').inputValue() === 'Norway');
+  check('edit: saved status is kept', await field('Status Message').inputValue() === 'Studying endgames');
+  check('edit: no page errors', errors.length === 0, errors.join(' | '));
   await ctx.close();
 };
 
