@@ -304,7 +304,7 @@ suites.rail = async browser => {
   await page.addInitScript(() => sessionStorage.setItem('chess_username_later', '1'));
   await go(page, '/');
   const ids = await page.$$eval('.app-rail nav > button', bs => bs.map(b => b.getAttribute('data-testid')));
-  check('rail: all nine sections in order', JSON.stringify(ids) === JSON.stringify(['rail-home', 'rail-play', 'rail-puzzles', 'rail-analysis', 'rail-learn', 'rail-watch', 'rail-tournaments', 'rail-friends', 'rail-profile']), JSON.stringify(ids));
+  check('rail: all ten sections in order', JSON.stringify(ids) === JSON.stringify(['rail-home', 'rail-play', 'rail-puzzles', 'rail-analysis', 'rail-learn', 'rail-shop', 'rail-watch', 'rail-tournaments', 'rail-friends', 'rail-profile']), JSON.stringify(ids));
   const labels = await page.$$eval('.app-rail nav > button', bs => bs.map(b => b.innerText.trim()));
   check('rail: labels shown at 1440', labels.every(l => l.length > 0), JSON.stringify(labels));
   check('rail: Home is current', await page.getAttribute('[data-testid=rail-home]', 'aria-current') === 'page');

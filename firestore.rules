@@ -962,7 +962,7 @@ service cloud.firestore {
      * readable by that person and staff only. Targets must be ones the app knows
      * (src/admin/chainLocks.ts). */
     function lockTargetIds() {
-      return ['play', 'puzzles', 'analysis', 'learn', 'watch', 'tournaments', 'friends', 'profile', 'screen.multiplayer', 'screen.ai', 'screen.pass_and_play', 'screen.private_room', 'screen.daily_puzzle', 'screen.puzzle_practice', 'screen.academy', 'screen.coach', 'panel.home.daily', 'panel.home.recent', 'panel.home.stats', 'panel.leaderboard'];
+      return ['play', 'puzzles', 'analysis', 'learn', 'shop', 'watch', 'tournaments', 'friends', 'profile', 'screen.multiplayer', 'screen.ai', 'screen.pass_and_play', 'screen.private_room', 'screen.daily_puzzle', 'screen.puzzle_practice', 'screen.academy', 'screen.coach', 'panel.home.daily', 'panel.home.recent', 'panel.home.stats', 'panel.leaderboard'];
     }
 
     function isValidLocks(d) {

@@ -1,17 +1,15 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { BookOpen, BrainCircuit, Check, Coins, Crown, Flame, GraduationCap, Lock, Mountain, ScrollText, ShoppingBag, Sun, Trophy, Wallet } from 'lucide-react';
+import { announceKuroChange } from '../../shop/useKuroBalance';
 import type { AppSettings } from '../../types/chess';
 import { LEVELS, LESSONS, lessonById } from '../../academy/curriculum';
 import { QUIZ_BANK } from '../../academy/quizBank';
 import { pickQuiz } from '../../academy/grading';
 import { allMastery, type ProgressState } from '../../academy/mastery';
 import {
-  CURRENCY, DEFAULT_INK, SHOP_CATEGORIES, SHOP_ITEMS, KURO_PACKS, PLAY_REWARD, DAILY_PLAY_CAP, formatPrice, isEquipCategory,
-  levelReward, lessonReward, shopItem, type ShopCategory, type ShopItem,
+  CURRENCY, DEFAULT_INK, KURO_PACKS, PLAY_REWARD, DAILY_PLAY_CAP, formatPrice,
+  levelReward, lessonReward, shopItem,
 } from '../../academy/economy';
-import { PRESET_THEMES } from '../../utils/themePresets';
-import { IDENTITIES } from '../../themes/registry';
-import { ENTITLEMENTS_CHANGED } from '../../themes/useThemeEntitlements';
 import { academyApi, AcademyApiError, loadLocalProgress, saveLocalProgress, type AcademyMode, type AcademySummary } from '../../academy/client';
 import { achievementsFor } from '../../academy/achievements';
 import { LessonPlayer } from './LessonPlayer';
@@ -25,6 +23,7 @@ const EMBLEMS: Record<string, React.ComponentType<{ className?: string }>> = { s
 interface AcademyViewProps {
   settings: AppSettings;
   onOpenCoach: () => void;
+  onOpenShop?: () => void;
 }
 
 function progressFrom(summary: AcademySummary): ProgressState {
@@ -36,7 +35,7 @@ function progressFrom(summary: AcademySummary): ProgressState {
   };
 }
 
-export const AcademyView: React.FC<AcademyViewProps> = ({ settings, onOpenCoach }) => {
+export const AcademyView: React.FC<AcademyViewProps> = ({ settings, onOpenCoach, onOpenShop }) => {
   const [mode, setMode] = useState<AcademyMode | 'loading'>('loading');
   const [summary, setSummary] = useState<AcademySummary | null>(null);
   const [local, setLocal] = useState<ProgressState>(() => loadLocalProgress());
@@ -49,6 +48,7 @@ export const AcademyView: React.FC<AcademyViewProps> = ({ settings, onOpenCoach 
     try {
       const s = await academyApi.me();
       setSummary(s);
+      announceKuroChange();
       setMode('server');
     } catch (e) {
       setMode(e instanceof AcademyApiError && e.status === 401 ? 'guest' : 'offline');
@@ -82,6 +82,7 @@ export const AcademyView: React.FC<AcademyViewProps> = ({ settings, onOpenCoach 
   const answer = async (questionId: string, given: string, right: boolean) => {
     if (earns) {
       const r = await academyApi.answer(questionId, given);
+      if (r.paid) announceKuroChange();
       setSummary(s => s ? {
         ...s, kuro: r.kuro,
         firstTry: questionId in s.firstTry ? s.firstTry : { ...s.firstTry, [questionId]: r.right },
@@ -104,14 +105,6 @@ export const AcademyView: React.FC<AcademyViewProps> = ({ settings, onOpenCoach 
     finally { setBusy(null); }
   };
   const claim = (level: number) => act(`claim-${level}`, async () => { const r = await academyApi.claimLevel(level); return r.paid ? `Level ${level} mastered: +${r.paid} ${CURRENCY}.` : 'Already claimed.'; });
-  const buy = (item: ShopItem) => act(`buy-${item.id}`, async () => {
-    await academyApi.buy(item.id);
-    if (!isEquipCategory(item.category)) {
-      window.dispatchEvent(new Event(ENTITLEMENTS_CHANGED));
-      return `${item.name} is unlocked. Apply it from Settings → Themes${item.category === 'identity' ? ' (Identity styles)' : ''}.`;
-    }
-    return `${item.name} is yours.`;
-  });
   const [topupOn, setTopupOn] = useState<boolean | null>(null);
   useEffect(() => {
     let alive = true;
@@ -130,7 +123,6 @@ export const AcademyView: React.FC<AcademyViewProps> = ({ settings, onOpenCoach 
     window.location.assign(url);
     return 'Opening the secure payment page…';
   });
-  const equip = (category: ShopCategory, id: string | null) => act(`equip-${category}`, async () => { await academyApi.equip(category, id); return id ? `${shopItem(id)?.name} equipped.` : 'Removed.'; });
 
   const startQuiz = (level: number) => {
     // The questions are fixed when the quiz starts, so answering does not reshuffle them.
@@ -320,51 +312,13 @@ export const AcademyView: React.FC<AcademyViewProps> = ({ settings, onOpenCoach 
       )}
 
       {tab === 'shop' && (
-        <section role="tabpanel" id="academy-panel-shop" aria-labelledby="academy-tab-shop" className="flex flex-col gap-6">
-          {!earns && <p className="academy-note text-sm">{mode === 'guest' ? `Sign in to earn ${CURRENCY} and buy from the shop.` : `${CURRENCY} is not available on this server right now.`}</p>}
-          {SHOP_CATEGORIES.map(cat => (
-            <div key={cat.id}>
-              <div className="flex items-baseline gap-3 mb-2">
-                <h2 className="academy-display text-2xl">{cat.label}</h2>
-                <span className="academy-muted text-sm">{cat.blurb}</span>
-              </div>
-              <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                {SHOP_ITEMS.filter(i => i.category === cat.id).map(item => {
-                  const owned = !!summary?.owned.includes(item.id);
-                  const equipped = summary?.equipped[item.category] === item.id;
-                  const locked = item.requiresLevel !== undefined && !mastery[item.requiresLevel].mastered;
-                  const affordable = (summary?.kuro ?? 0) >= item.price;
-                  const Emblem = item.category === 'emblem' ? EMBLEMS[item.value] : null;
-                  return (
-                    <div key={item.id} className="academy-surface p-4 flex flex-col gap-2" data-testid={`shop-${item.id}`}>
-                      <div className="flex items-center gap-3">
-                        {/* Preview */}
-                        {item.category === 'theme' || item.category === 'identity' ? <ThemeSwatch id={item.value} />
-                          : item.category === 'ink' ? <span className="w-10 h-10 rounded-[4px] border border-[var(--ac-mist)]" style={{ background: item.value }} aria-hidden />
-                          : Emblem ? <span className="w-10 h-10 rounded-full grid place-items-center border border-[var(--ac-gold)] text-[var(--ac-gold)]"><Emblem className="w-5 h-5" /></span>
-                          : <span className="academy-display text-base px-2 py-1 border border-[var(--ac-gold)] rounded-[4px] text-[var(--ac-gold)]">{item.value}</span>}
-                        <div className="min-w-0">
-                          <div className="font-semibold">{item.name}</div>
-                          <div className="academy-muted text-xs">{item.description}</div>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-2 mt-auto pt-2">
-                        <span className="academy-chip academy-chip--gold"><Coins className="w-3 h-3" /> {item.price}</span>
-                        {locked && <span className="academy-chip"><Lock className="w-3 h-3" /> Master level {item.requiresLevel}</span>}
-                        {owned && !isEquipCategory(item.category) ? (
-                          <span className="academy-chip ml-auto"><Check className="w-3 h-3" /> Unlocked</span>
-                        ) : owned ? (
-                          <button type="button" className={`academy-btn ml-auto !min-h-[34px] ${equipped ? '' : 'academy-btn--primary'}`} disabled={!earns || busy === `equip-${item.category}`} onClick={() => isEquipCategory(item.category) && equip(item.category, equipped ? null : item.id)}>{equipped ? 'Unequip' : 'Equip'}</button>
-                        ) : (
-                          <button type="button" className="academy-btn academy-btn--gold ml-auto !min-h-[34px]" disabled={!earns || locked || !affordable || busy === `buy-${item.id}`} onClick={() => buy(item)}>Buy</button>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          ))}
+        <section role="tabpanel" id="academy-panel-shop" aria-labelledby="academy-tab-shop" className="academy-surface p-5 flex flex-col sm:flex-row sm:items-center gap-4">
+          <ShoppingBag className="w-8 h-8 text-[var(--ac-gold)] shrink-0" aria-hidden />
+          <div className="flex-1">
+            <h2 className="academy-display text-2xl">The shop has its own page</h2>
+            <p className="academy-muted text-sm mt-1">Titles, emblems, inks, themes and every board and piece set are in the CHESKYS Shop, with previews and your inventory. Spend your {CURRENCY} there.</p>
+          </div>
+          {onOpenShop && <button type="button" className="academy-btn academy-btn--primary" onClick={onOpenShop} data-testid="academy-open-shop">Open the Shop</button>}
         </section>
       )}
 
@@ -425,21 +379,13 @@ export const AcademyView: React.FC<AcademyViewProps> = ({ settings, onOpenCoach 
   );
 };
 
-/** A theme's own colours, for the shop card. */
-function ThemeSwatch({ id }: { id: string }) {
-  const preset = PRESET_THEMES.find(t => t.id === id);
-  const identity = IDENTITIES.find(i => i.id === id);
-  const a = preset?.colors.appBg ?? identity?.swatches[0] ?? '#222';
-  const b = preset?.colors.primary ?? identity?.swatches[4] ?? '#888';
-  const c = preset?.colors.secondary ?? identity?.swatches[2] ?? '#555';
-  return <span className="w-10 h-10 rounded-[4px] border border-[var(--ac-mist)] shrink-0" style={{ background: `linear-gradient(135deg, ${a} 50%, ${b} 50% 75%, ${c} 75%)` }} aria-hidden />;
-}
-
 function describe(reason: string, ref: string): string {
   if (reason === 'lesson') return `Lesson: ${lessonById(ref)?.title ?? ref}`;
   if (reason === 'level') return `Level ${ref.replace('level-', '')} mastered`;
   if (reason === 'purchase') return `Bought ${shopItem(ref)?.name ?? ref}`;
   if (reason === 'game') return 'Online game';
   if (reason === 'topup') return 'Bought with money';
+  if (reason === 'grant') return 'Added by CHESKYS support';
+  if (reason === 'revoke') return 'Removed by CHESKYS support';
   return 'Quiz answer';
 }

@@ -123,7 +123,10 @@ const api = (page, path, body) => page.evaluate(async ([p, b]) => {
   await page.getByRole('tab', { name: /Wallet/ }).click(); await page.waitForTimeout(500);
   check('wallet: history rows', await page.locator('#academy-panel-wallet tbody tr').count() >= 1);
   await page.getByRole('tab', { name: /Shop/ }).click(); await page.waitForTimeout(500);
-  check('shop: unaffordable item cannot be bought', await page.locator('[data-testid=shop-title-pawn-scholar] button').isDisabled());
+  await page.locator('[data-testid=academy-open-shop]').click();
+  await page.waitForSelector('[data-testid=shop]', { timeout: 30000 });
+  check('shop tab: opens the Shop page', /\/shop$/.test(new URL(page.url()).pathname), page.url());
+  await page.goBack(); await page.waitForSelector('[data-testid=academy]', { timeout: 30000 });
   check('signed in: no page errors', errors.length === 0, errors.join(' | '));
 
   // Phone layout: nothing wider than the screen

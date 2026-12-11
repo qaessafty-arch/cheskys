@@ -219,6 +219,21 @@ export const SettingsProvider: React.FC<{ children: ReactNode }> = ({ children }
   );
 };
 
+/**
+ * Shows a part of the app (a shop preview) with some settings changed, without saving or
+ * changing the player's real settings: updates made inside it are ignored.
+ */
+export const PreviewSettingsProvider: React.FC<{ overrides: Partial<AppSettings>; children: ReactNode }> = ({ overrides, children }) => {
+  const parent = useContext(SettingsContext);
+  if (!parent) return <>{children}</>;
+  const noop = () => {};
+  return (
+    <SettingsContext.Provider value={{ ...parent, settings: { ...parent.settings, ...overrides }, updateSettings: noop, setCustomBackground: noop, resetCustomBackground: noop }}>
+      {children}
+    </SettingsContext.Provider>
+  );
+};
+
 /** The settings when a provider is mounted, else undefined (for components also used standalone). */
 export const useOptionalSettings = () => useContext(SettingsContext)?.settings;
 

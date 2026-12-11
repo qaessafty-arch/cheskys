@@ -167,6 +167,40 @@ const attemptsFor = (lessonId: string) => Object.fromEntries(lessonById(lessonId
     await rejects(ledger.topUp(U, -5, `neg-${run}`), 400);
     await rejects(ledger.topUp(U, 10, 'bad/ref'), 400);
   });
+  await t('the shop price must match what the player confirmed, and is charged once even under concurrency', async () => {
+    const U = `shop-${run}`;
+    await ledger.topUp(U, 1000, `pay-shop-${run}`);
+    await rejects(ledger.buy(U, 'emblem-sun', { price: 120, expectedPrice: 100 }), 409);
+    assert.equal((await ledger.summary(U)).kuro, 1000);
+    const results = await Promise.all([1, 2, 3].map(() => ledger.buy(U, 'emblem-sun', { price: 120, expectedPrice: 120 })));
+    assert.equal(results.filter(r => !r.already).length, 1);
+    const s = await ledger.summary(U);
+    assert.equal(s.kuro, 880);
+    assert.ok(s.acquired['emblem-sun'] > 0);
+    const stats = await db.doc('shop_stats/emblem-sun').get();
+    assert.ok((stats.get('count') as number) >= 1);
+  });
+  await t('grants and removals are recorded and never leave a negative balance', async () => {
+    const U = `grant-${run}`;
+    assert.equal((await ledger.adjust(U, 300, 'admin: test')).kuro, 300);
+    await rejects(ledger.adjust(U, -301, 'admin: too much'), 409);
+    clock = new Date(clock.getTime() + 1000);
+    assert.equal((await ledger.adjust(U, -100, 'admin: fix')).kuro, 200);
+    await rejects(ledger.adjust(U, 0, 'x'), 400);
+    await rejects(ledger.adjust(U, 1.5, 'x'), 400);
+    const h = await ledger.history(U);
+    assert.deepEqual(h.entries.map(e => [e.reason, e.amount]), [['revoke', 100], ['grant', 300]]);
+    assert.equal(h.more, false);
+  });
+  await t('history pages from newest to oldest', async () => {
+    const U = `hist-${run}`;
+    for (let i = 0; i < 5; i++) { clock = new Date(clock.getTime() + 1000); await ledger.adjust(U, 10 + i, `admin: ${i}`); }
+    const a = await ledger.history(U, undefined, 2);
+    assert.deepEqual(a.entries.map(e => e.amount), [14, 13]);
+    assert.equal(a.more, true);
+    const b = await ledger.history(U, a.entries[1].at, 2);
+    assert.deepEqual(b.entries.map(e => e.amount), [12, 11]);
+  });
   await t('bad account ids are refused', async () => {
     await rejects(ledger.summary('a/b'), 400);
   });

@@ -11,7 +11,7 @@ import { RealtimeHub } from './server/db/realtime';
 import { startFirestoreCopy } from './server/db/copy/startCopy';
 import { apiSessionFromCookie, authTimeFromIdToken } from './server/db/api/session';
 import crypto from 'node:crypto';
-import { createRateLimiter, sweepRateLimits, trustProxySetting } from './server/security/httpRateLimit';
+import { createRateLimiter, sweepRateLimits, trustProxySetting, clientKey } from './server/security/httpRateLimit';
 import { validateLiveFeedback } from './server/feedback/liveFeedback';
 import { accountLookupUrl, allowedSocketOrigins, isAllowedSocketOrigin } from './server/security/gameServerAccess';
 import { createServer as createViteServer } from 'vite';
@@ -29,6 +29,7 @@ import { academyLedger, AcademyError, type AcademyLedger } from './server/academ
 import { createCheckout, verifySignature, decide, paymentsEnabled, PaymentError, type StripeConfig } from './server/payments/stripe';
 import { privilegedAccountForEmail } from './src/config/privilegedAccounts';
 import { chainLockGuard, type ChainLockGuard } from './server/security/chainLocks';
+import { shopStore, staffRoleResolver, ShopError, type ShopStore } from './server/shop/store';
 
 // Silence expected gRPC idle stream disconnect warnings
 try {
@@ -606,7 +607,12 @@ app.post('/api/academy/lesson/complete', requireLearner, academyRateLimit, (req,
 app.post('/api/academy/level/claim', requireLearner, academyRateLimit, (req, res) =>
   academyRoute(res, () => academyStore().claimLevel(learner(req), req.body?.level)));
 app.post('/api/academy/shop/buy', requireLearner, academyRateLimit, (req, res) =>
-  academyRoute(res, () => academyStore().buy(learner(req), req.body?.itemId)));
+  academyRoute(res, async () => {
+    // Same price as the Shop (an admin may have changed it). Missing products fall through to the ledger's own check.
+    let price: number | undefined;
+    try { price = (await shopStoreFor().priceFor(req.body?.itemId)).price; } catch (e) { if (e instanceof ShopError && e.status === 410) throw new AcademyError(410, e.message); }
+    return academyStore().buy(learner(req), req.body?.itemId, { price, expectedPrice: req.body?.expectedPrice });
+  }));
 app.post('/api/academy/shop/equip', requireLearner, academyRateLimit, (req, res) =>
   academyRoute(res, () => academyStore().equip(learner(req), req.body?.category, req.body?.itemId ?? null)));
 app.get('/api/academy/entitlements', requireLearner, academyRateLimit, (req, res) =>
@@ -621,6 +627,105 @@ app.post('/api/academy/topup/checkout', requireLearner, academyRateLimit, async 
     res.status(500).json({ error: 'The payment page could not be opened. Please try again.' });
   }
 });
+
+// ----------------------------------------------------
+// SHOP: the storefront and its admin controls
+// ----------------------------------------------------
+// The catalogue lives in src/shop/catalog.ts; prices an admin changed are in shop_catalog.
+// A purchase is charged at the price this server quotes, and refused if that is not the price
+// the player confirmed. Everything is recorded in the player's KÛRO ledger.
+const shopRateLimit = createRateLimiter('shop', 60, 60 * 1000, Date.now, req => { const uid = (req as any).learnerUid ?? sessionUid(req); return uid ? `uid:${uid}` : `ip:${clientKey(req)}`; });
+let shop: ShopStore | null = null;
+function shopStoreFor(): ShopStore {
+  if (!shop) shop = shopStore(leaderboardDb());
+  return shop;
+}
+const founderCheck = (uid: string) => getAdminAuth(adminApp()).getUser(uid)
+  .then(u => u.emailVerified === true && privilegedAccountForEmail(u.email) === 'founder')
+  .catch(() => false);
+async function shopRoute(req: express.Request, res: express.Response, run: () => Promise<unknown>, productId?: unknown) {
+  try {
+    res.json(await run());
+  } catch (e: any) {
+    const status = e instanceof ShopError || e instanceof AcademyError ? e.status : e?.status === 503 ? 503 : 500;
+    if (productId !== undefined && status !== 503 && adminAvailable()) {
+      void shopStoreFor().logFailure({ uid: sessionUid(req), productId, status, error: String(e?.message ?? 'error') });
+    }
+    if (status === 503) return res.status(503).json({ error: 'The shop is not available on this server right now.', unavailable: true });
+    if (status === 500) {
+      console.error('[Shop]', e);
+      return res.status(500).json({ error: 'The shop could not finish that. Nothing was charged. Please try again.' });
+    }
+    res.status(status).json({ error: e.message });
+  }
+}
+/** Staff only, decided on the server. `need` is the lowest role allowed. */
+function requireShopStaff(need: 'admin' | 'super_admin' | 'founder') {
+  return async (req: express.Request, res: express.Response, next: express.NextFunction) => {
+    const uid = sessionUid(req);
+    if (!uid) return res.status(401).json({ error: 'Sign in first.' });
+    if (!adminAvailable()) return res.status(503).json({ error: 'The shop is not available on this server right now.', unavailable: true });
+    try {
+      const who = await staffRoleResolver(leaderboardDb(), founderCheck)(uid);
+      const ok = need === 'founder' ? who.founder : need === 'super_admin' ? who.role === 'super_admin' : who.role === 'super_admin' || who.role === 'admin';
+      if (!ok) return res.status(403).json({ error: need === 'founder' ? 'Only the owner can do this.' : 'You do not have permission for this.' });
+      (req as any).shopStaff = { uid, role: who.role, founder: who.founder };
+      next();
+    } catch (e) {
+      console.error('[Shop staff]', e);
+      res.status(503).json({ error: 'Your permissions could not be checked. Please try again.' });
+    }
+  };
+}
+/** Writes an admin_audit entry the same shape the Command Center writes. */
+async function shopAudit(req: express.Request, entry: { action: string; target: string; targetLabel?: string; reason?: string; before?: unknown; after?: unknown; details?: unknown }) {
+  const staff = (req as any).shopStaff as { uid: string; role: string };
+  const ref = leaderboardDb().collection('admin_audit').doc();
+  let email = '';
+  try { email = (await getAdminAuth(adminApp()).getUser(staff.uid)).email ?? ''; } catch { /* keep empty */ }
+  await ref.create({
+    actorUid: staff.uid, actorEmail: email, actorRole: staff.role, action: entry.action, category: 'config',
+    target: entry.target, targetLabel: entry.targetLabel ?? '', reason: (entry.reason ?? '').slice(0, 1000),
+    before: entry.before ?? null, after: entry.after ?? null, details: entry.details ?? null,
+    at: FieldValue.serverTimestamp(), result: 'ok', correlationId: ref.id,
+  });
+}
+app.use('/api/shop', requireOpen(['shop']));
+app.get('/api/shop/catalog', shopRateLimit, (req, res) => shopRoute(req, res, () => shopStoreFor().catalog()));
+app.get('/api/shop/me', requireLearner, shopRateLimit, (req, res) => shopRoute(req, res, () => academyStore().summary(learner(req))));
+app.post('/api/shop/buy', requireLearner, shopRateLimit, (req, res) => shopRoute(req, res, async () => {
+  const { id, price } = await shopStoreFor().priceFor(req.body?.productId);
+  return academyStore().buy(learner(req), id, { price, expectedPrice: req.body?.expectedPrice });
+}, req.body?.productId));
+app.post('/api/shop/equip', requireLearner, shopRateLimit, (req, res) =>
+  shopRoute(req, res, () => academyStore().equip(learner(req), req.body?.category, req.body?.itemId ?? null)));
+app.get('/api/shop/history', requireLearner, shopRateLimit, (req, res) =>
+  shopRoute(req, res, () => academyStore().history(learner(req), req.query.before !== undefined ? Number(req.query.before) : undefined)));
+app.get('/api/shop/admin/overview', requireShopStaff('admin'), (req, res) => shopRoute(req, res, async () => {
+  const s = shopStoreFor();
+  const [catalog, overrides, stats, failures, topUps] = await Promise.all([s.catalog(), s.overrides(), s.stats(), s.failures(), s.topUps()]);
+  const staff = (req as any).shopStaff;
+  return { catalog, overrides, stats, failures, topUps, you: { role: staff.role, founder: staff.founder } };
+}));
+app.post('/api/shop/admin/product', requireShopStaff('super_admin'), (req, res) => shopRoute(req, res, async () => {
+  const reason = typeof req.body?.reason === 'string' ? req.body.reason.trim() : '';
+  if (reason.length < 3) throw new ShopError(400, 'Write a short reason for the change.');
+  const productId = req.body?.productId;
+  const r = await shopStoreFor().setOverride(productId, req.body?.patch);
+  await shopAudit(req, { action: 'shop.product.update', target: `shop_catalog/${productId}`, targetLabel: String(productId), reason, before: r.before, after: r.after });
+  return { ok: true, override: r.after };
+}));
+app.post('/api/shop/admin/grant', requireShopStaff('founder'), (req, res) => shopRoute(req, res, async () => {
+  const reason = typeof req.body?.reason === 'string' ? req.body.reason.trim() : '';
+  if (reason.length < 3) throw new ShopError(400, 'Write a short reason.');
+  const uid = req.body?.uid;
+  if (typeof uid !== 'string' || !/^[A-Za-z0-9_-]{6,128}$/.test(uid)) throw new ShopError(400, 'Enter a valid player id.');
+  try { await getAdminAuth(adminApp()).getUser(uid); } catch { throw new ShopError(404, 'No player has that id.'); }
+  const amount = req.body?.amount;
+  const r = await academyStore().adjust(uid, amount, `admin: ${reason}`);
+  await shopAudit(req, { action: (amount as number) > 0 ? 'shop.kuro.grant' : 'shop.kuro.revoke', target: `academy/${uid}`, targetLabel: uid, reason, details: { amount, balance: r.kuro } });
+  return { ok: true, kuro: r.kuro };
+}));
 
 // Client signals: weak evidence, stored for context only.
 app.post('/api/security/telemetry-report', telemetryRateLimit, (req, res) => {

@@ -90,7 +90,7 @@ const lazyPreload = <P extends object>(load: () => Promise<{ default: React.Comp
 };
 
 // Screens that show the Obsidian Blue scenery; screens with a board stay plain
-const SCENERY_MODES = new Set<GameMode>(['home', 'watch', 'coach', 'academy', 'profile_page', 'leaderboard', 'tournament', 'multiplayer', 'login', 'private_room']);
+const SCENERY_MODES = new Set<GameMode>(['home', 'watch', 'coach', 'academy', 'shop', 'profile_page', 'leaderboard', 'tournament', 'multiplayer', 'login', 'private_room']);
 // Each screen has its own address (see system/screenRoutes): the address decides
 // the screen on load, so a refresh keeps the player where they were and the app
 // never opens on a bot game by itself.
@@ -109,6 +109,7 @@ import { gameOutcome, resultMetrics, endingFromReason, STARTING_RATING, type Gam
 import type { CoachReviewRequest } from './components/CoachPanel';
 const CoachPanel = lazyPreload(() => import('./components/CoachPanel').then(m => ({ default: m.CoachPanel })));
 const AcademyView = lazyPreload(() => import('./components/academy/AcademyView').then(m => ({ default: m.AcademyView })));
+const ShopView = lazyPreload(() => import('./components/shop/ShopView').then(m => ({ default: m.ShopView })));
 const CheckmateJudgmentModal = lazyPreload(() => import('./components/CheckmateJudgmentModal').then(m => ({ default: m.CheckmateJudgmentModal })));
 const LeaderboardModal = lazyPreload(() => import('./components/LeaderboardModal').then(m => ({ default: m.LeaderboardModal })));
 const ProfileModal = lazyPreload(() => import('./components/ProfileModal').then(m => ({ default: m.ProfileModal })));
@@ -1106,6 +1107,7 @@ export default function App() {
       puzzles: 'puzzle',
       analysis: 'analysis',
       learn: 'coach',
+      shop: 'shop',
       tournaments: 'tournament',
       profile: 'profile_page',
     };
@@ -1431,7 +1433,7 @@ export default function App() {
       />
 
       <AmbientBackground />
-      <Header onToggleSidebar={() => setIsSidebarOpen(prev => !prev)} isSidebarOpen={isSidebarOpen} onOpenProfile={() => goToMode('profile_page')} onOpenLogin={() => goToMode('login')} onOpenPro={() => setIsProModalOpen(true)} respectProfile={respectProfile}
+      <Header onToggleSidebar={() => setIsSidebarOpen(prev => !prev)} isSidebarOpen={isSidebarOpen} onOpenProfile={() => goToMode('profile_page')} onOpenLogin={() => goToMode('login')} onOpenPro={() => setIsProModalOpen(true)} onOpenShop={() => goToMode('shop')} respectProfile={respectProfile}
         evaluation={activeMode === 'ai' || activeMode === 'pass_and_play' ? evalScore : null}
         mateIn={activeMode === 'ai' || activeMode === 'pass_and_play' ? evalMate : null}
         resultLabel={(activeMode === 'ai' || activeMode === 'pass_and_play') && gameResult ? (gameResult.winner === 'w' ? '1-0' : gameResult.winner === 'b' ? '0-1' : '½-½') : null}
@@ -1585,7 +1587,11 @@ export default function App() {
             </motion.div>
           ) : activeMode === 'academy' ? (
             <motion.div key="academy-view" className="w-full h-full">
-              <AcademyView settings={settings} onOpenCoach={() => goToMode('coach')} />
+              <AcademyView settings={settings} onOpenCoach={() => goToMode('coach')} onOpenShop={() => goToMode('shop')} />
+            </motion.div>
+          ) : activeMode === 'shop' ? (
+            <motion.div key="shop-view" className="w-full h-full">
+              <ShopView settings={settings} onUpdateSettings={updates => setSettings(s => ({ ...s, ...updates }))} onOpenPro={() => setIsProModalOpen(true)} />
             </motion.div>
           ) : (
             <motion.div key="local-game-view" className="w-full max-w-[1400px] mx-auto px-3 sm:px-6 lg:px-8 py-3 sm:py-5 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(320px,380px)] short-land:grid-cols-[auto_minmax(0,1fr)] short-land:py-2 gap-4 lg:gap-8 items-start justify-center relative z-10">
