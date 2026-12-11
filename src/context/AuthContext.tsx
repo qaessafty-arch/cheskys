@@ -33,8 +33,7 @@ import {
   orderBy,
   limit,
   getDocs,
-  getCountFromServer,
-  addDoc
+  getCountFromServer
 } from 'firebase/firestore';
 import { 
   auth, 
@@ -1194,29 +1193,35 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // Feedback Operations
   const submitFeedback = async (fbData: Omit<UserFeedback, 'id' | 'createdAt'>): Promise<string> => {
+    // The server validates, size-caps and rate-limits the form, then files it to the staff inbox.
     const feedbackDoc = {
       ...fbData,
       userId: profile?.uid || 'guest',
       userEmail: profile?.email || fbData.userEmail || null,
       userName: profile?.displayName || fbData.userName || 'Anonymous Player',
       userBadge: profile?.badgeNumber !== undefined ? `#${profile.badgeNumber}` : 'Guest',
-      status: 'pending',
-      createdAt: serverTimestamp()
+    };
+    const keepLocally = (id: string) => {
+      const localFeedbacks = JSON.parse(localStorage.getItem('chess_user_feedbacks') || '[]');
+      localFeedbacks.unshift({ ...feedbackDoc, id, status: 'pending', createdAt: new Date().toISOString() });
+      localStorage.setItem('chess_user_feedbacks', JSON.stringify(localFeedbacks));
     };
 
     try {
-      const docRef = await addDoc(collection(db, 'feedbacks'), feedbackDoc);
+      const res = await fetch('/api/feedback', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(feedbackDoc),
+      });
+      if (!res.ok) throw new Error(`feedback request failed: ${res.status}`);
+      const { id } = (await res.json()) as { id: string };
       // Save local backup copy for offline reliability
-      const localFeedbacks = JSON.parse(localStorage.getItem('chess_user_feedbacks') || '[]');
-      localFeedbacks.unshift({ ...feedbackDoc, id: docRef.id, createdAt: new Date().toISOString() });
-      localStorage.setItem('chess_user_feedbacks', JSON.stringify(localFeedbacks));
-      return docRef.id;
+      keepLocally(id);
+      return id;
     } catch (err) {
-      console.warn('Firestore feedback submission fallback to local:', err);
+      console.warn('Feedback submission fallback to local:', err);
       const fallbackId = `fb-${Date.now()}`;
-      const localFeedbacks = JSON.parse(localStorage.getItem('chess_user_feedbacks') || '[]');
-      localFeedbacks.unshift({ ...feedbackDoc, id: fallbackId, createdAt: new Date().toISOString() });
-      localStorage.setItem('chess_user_feedbacks', JSON.stringify(localFeedbacks));
+      keepLocally(fallbackId);
       return fallbackId;
     }
   };

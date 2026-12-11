@@ -479,6 +479,36 @@ service cloud.firestore {
       return (isSignedIn() && senderUid == uid()) || (!isSignedIn() && isGuestId(senderUid));
     }
 
+    // Only a seat holder of the live match may post. Seats are the same fields the match
+    // document already keeps for its players (host/guest, white/black, and the player maps).
+    function isChatSeat(matchId, senderUid) {
+      return exists(/databases/$(database)/documents/online_matches/$(matchId))
+        && (
+          senderUid == get(/databases/$(database)/documents/online_matches/$(matchId)).data.get('hostId', '')
+          || senderUid == get(/databases/$(database)/documents/online_matches/$(matchId)).data.get('guestId', '')
+          || senderUid == get(/databases/$(database)/documents/online_matches/$(matchId)).data.get('whiteId', '')
+          || senderUid == get(/databases/$(database)/documents/online_matches/$(matchId)).data.get('blackId', '')
+          || senderUid == get(/databases/$(database)/documents/online_matches/$(matchId)).data.get('whiteRawId', '')
+          || senderUid == get(/databases/$(database)/documents/online_matches/$(matchId)).data.get('blackRawId', '')
+          || senderUid == get(/databases/$(database)/documents/online_matches/$(matchId)).data.get('whitePlayer', {}).get('uid', '')
+          || senderUid == get(/databases/$(database)/documents/online_matches/$(matchId)).data.get('blackPlayer', {}).get('uid', '')
+        );
+    }
+
+    // A signed-in sender's chat name must be their profile name ('Player' when the profile has none).
+    // Guests have no profile, so their name is only length-checked.
+    function chatNameIsTrusted(name) {
+      return name is string && name.size() <= 60
+        && (!isSignedIn() || name == profileChatName());
+    }
+
+    function profileChatName() {
+      return exists(/databases/$(database)/documents/users/$(uid()))
+        && get(/databases/$(database)/documents/users/$(uid())).data.get('displayName', '') != ''
+        ? get(/databases/$(database)/documents/users/$(uid())).data.displayName
+        : 'Player';
+    }
+
     function isValidMatchChat(d) {
       return d.keys().hasOnly(['senderUid', 'senderName', 'text', 'type', 'timestamp'])
         && speaksAs(d.get('senderUid', ''))
@@ -724,8 +754,12 @@ service cloud.firestore {
       // signed-out guest only as a guest id. Nobody edits or deletes another's message.
       match /chat/{messageId} {
         allow read: if true;
+        // Only the match's players may post (their seat, not a spectator's). A signed-in player's
+        // name must be the one on their profile; a guest's name is free but bounded.
         allow create: if guestOk() && !blockedFrom('chat') && featureOpen('chat')
-          && isValidMatchChat(incoming());
+          && isValidMatchChat(incoming())
+          && isChatSeat(matchId, incoming().senderUid)
+          && chatNameIsTrusted(incoming().senderName);
         allow update: if false;
         allow delete: if isDeveloper();
       }

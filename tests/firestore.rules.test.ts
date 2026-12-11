@@ -189,7 +189,11 @@ async function main() {
   await check('banned: cannot join matchmaking', () => assertFails(setDoc(doc(as('banned1'), 'matchmaking_queue/t1'), { id: 't', player: { uid: 'banned1', displayName: 'banned1', elo: 1200 }, timeControl: { initialSeconds: 300, incrementSeconds: 3 }, status: 'waiting', createdAt: 1, lastPing: 1 })));
   await check('player: can join matchmaking', () => assertSucceeds(setDoc(doc(as('warned1'), 'matchmaking_queue/t2'), { id: 't', player: { uid: 'warned1', displayName: 'warned1', elo: 800 }, timeControl: { initialSeconds: 300, incrementSeconds: 3 }, status: 'waiting', createdAt: 1, lastPing: 1 })));
   await check('suspended: cannot chat in a match', () => assertFails(setDoc(doc(as('susp1'), 'online_matches/m1/chat/c1'), { senderId: 'susp1', text: 'gg' })));
-  await check('player: can chat in a match', () => assertSucceeds(setDoc(doc(as('warned1'), 'online_matches/m1/chat/c2'), { senderUid: 'warned1', senderName: 'Warned', text: 'gg', type: 'text', timestamp: serverTimestamp() })));
+  // A warned player still plays and chats in their own match (their seat, not their status, decides).
+  await env.withSecurityRulesDisabled(async ctx => {
+    await setDoc(doc(ctx.firestore(), 'online_matches/chat2'), { id: 'chat2', fen: 'start', status: 'in_progress', turn: 'w', whitePlayer: { uid: 'warned1', displayName: 'warned1' }, blackPlayer: { uid: 'pb', displayName: 'B' }, hostId: 'warned1', guestId: 'pb' });
+  });
+  await check('player: can chat in their own match', () => assertSucceeds(setDoc(doc(as('warned1'), 'online_matches/chat2/chat/c2'), { senderUid: 'warned1', senderName: 'warned1', text: 'gg', type: 'text', timestamp: serverTimestamp() })));
   await check('banned: cannot chat in a room', () => assertFails(setDoc(doc(as('banned1'), 'rooms/r1/chat/c1'), { senderId: 'banned1', text: 'hi' })));
   // Room chat goes through the game server's socket; players never write these documents.
   await check('player: cannot write room chat documents', () => assertFails(setDoc(doc(as('warned1'), 'rooms/r1/chat/c2'), { senderId: 'warned1', text: 'hi' })));
@@ -267,6 +271,7 @@ async function main() {
     await setDoc(doc(f, 'online_matches/glive'), match({ whitePlayer: { uid: 'guest_a1' }, blackPlayer: { uid: 'guest_b2' }, hostId: 'guest_a1', guestId: 'guest_b2' }));
     await setDoc(doc(f, 'online_matches/open1'), match({ status: 'waiting', blackPlayer: { uid: 'guest_black' }, guestId: 'guest_black' }));
     await setDoc(doc(f, 'online_matches/open2'), match({ status: 'waiting' }));
+    await setDoc(doc(f, 'online_matches/chat1'), match({ whitePlayer: { uid: 'alice' }, blackPlayer: { uid: 'bob' }, hostId: 'alice', guestId: 'bob' }));
   });
   const anonDb = env.unauthenticatedContext().firestore();
   await check('a player can move in their game', () => assertSucceeds(updateDoc(doc(as('pw'), 'online_matches/live1'), { fen: 'after-e4', turn: 'b' })));
@@ -587,13 +592,22 @@ async function main() {
 
   // Match chat: posted once, as its sender, with bounded text.
   const chatMsg = (senderUid: string, text = 'gg') => ({ senderUid, senderName: 'x', text, type: 'text', timestamp: serverTimestamp() });
-  await check('player chats as themselves', () => assertSucceeds(setDoc(doc(alice, 'online_matches/vm1/chat/a1'), chatMsg('alice'))));
-  await check('player cannot chat as another player', () => assertFails(setDoc(doc(alice, 'online_matches/vm1/chat/a2'), chatMsg('bob', 'I resign'))));
-  await check('signed-out caller cannot chat as a real account', () => assertFails(setDoc(doc(signedOut, 'online_matches/vm1/chat/a3'), chatMsg('alice'))));
-  await check('oversized chat message refused', () => assertFails(setDoc(doc(alice, 'online_matches/vm1/chat/a4'), chatMsg('alice', 'x'.repeat(501)))));
-  await check('chat message with extra fields refused', () => assertFails(setDoc(doc(alice, 'online_matches/vm1/chat/a5'), { ...chatMsg('alice'), html: '<b>x</b>' })));
-  await check('chat message cannot be edited', () => assertFails(updateDoc(doc(alice, 'online_matches/vm1/chat/a1'), { text: 'edited' })));
-  await check('player cannot delete match chat', () => assertFails(deleteDoc(doc(bob, 'online_matches/vm1/chat/a1'))));
+  await check('player chats as themselves', () => assertSucceeds(setDoc(doc(alice, 'online_matches/chat1/chat/a1'), { ...chatMsg('alice'), senderName: 'alice' })));
+  await check('player cannot chat as another player', () => assertFails(setDoc(doc(alice, 'online_matches/chat1/chat/a2'), chatMsg('bob', 'I resign'))));
+  await check('signed-out caller cannot chat as a real account', () => assertFails(setDoc(doc(signedOut, 'online_matches/chat1/chat/a3'), { ...chatMsg('alice'), senderName: 'alice' })));
+  await check('oversized chat message refused', () => assertFails(setDoc(doc(alice, 'online_matches/chat1/chat/a4'), { ...chatMsg('alice'), senderName: 'alice', text: 'x'.repeat(501) })));
+  await check('chat message with extra fields refused', () => assertFails(setDoc(doc(alice, 'online_matches/chat1/chat/a5'), { ...chatMsg('alice'), senderName: 'alice', html: '<b>x</b>' })));
+  await check('chat message cannot be edited', () => assertFails(updateDoc(doc(alice, 'online_matches/chat1/chat/a1'), { text: 'edited' })));
+  await check('player cannot delete match chat', () => assertFails(deleteDoc(doc(bob, 'online_matches/chat1/chat/a1'))));
+  // Only seat holders post. A spectator, even signed in, is read-only.
+  await check('spectator cannot chat in a match', () => assertFails(setDoc(doc(carol, 'online_matches/chat1/chat/s1'), { ...chatMsg('carol'), senderName: 'carol' })));
+  await check('spectator cannot post under a seated player\'s uid', () => assertFails(setDoc(doc(carol, 'online_matches/chat1/chat/s2'), { ...chatMsg('alice'), senderName: 'alice' })));
+  await check('spectator can still read match chat', () => assertSucceeds(getDoc(doc(carol, 'online_matches/chat1/chat/a1'))));
+  // A signed-in player cannot choose their chat name: it must be their profile name.
+  await check('player cannot post under a made-up name', () => assertFails(setDoc(doc(alice, 'online_matches/chat1/chat/n1'), { ...chatMsg('alice'), senderName: 'Admin' })));
+  // Guests: a seat holder of a guest match may post; a stranger guest may not.
+  await check('guest seat can chat in a guest match', () => assertSucceeds(setDoc(doc(anonDb, 'online_matches/glive/chat/g1'), { ...chatMsg('guest_a1'), senderName: 'Guest' })));
+  await check('guest who is not seated cannot chat in a guest match', () => assertFails(setDoc(doc(anonDb, 'online_matches/glive/chat/g2'), { ...chatMsg('guest_zz'), senderName: 'Guest' })));
 
   // Typing: your own id only, two fields.
   await check('player sets own typing status', () => assertSucceeds(setDoc(doc(alice, 'online_matches/vm1/typing/alice'), { isTyping: true, updatedAt: serverTimestamp() })));

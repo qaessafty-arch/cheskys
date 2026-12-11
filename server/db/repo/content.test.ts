@@ -23,22 +23,27 @@ async function run(pool: Pool) {
   await migrate(pool, loadMigrations(path.join(import.meta.dirname, '..', 'migrations')));
   await pool.query("INSERT INTO users (uid) VALUES ('alice'),('bob'),('carol'),('dave'),('mod'),('adm'),('dev')");
   await pool.query("INSERT INTO matches (id, status, fen) VALUES ('m1', 'active', 'startpos')");
+  await pool.query("UPDATE matches SET host_uid = 'alice', guest_uid = 'bob', white_uid = 'alice', black_uid = 'bob' WHERE id = 'm1'");
+  await pool.query("UPDATE users SET display_name = 'Alice Ray' WHERE uid = 'alice'");
 
   // Match chat: limits, chat-limited players, the switch, staff past the switch, admin-only delete.
-  await postMatchChat(pool, alice, 'm1', { text: 'gl hf', senderName: 'Alice' });
+  await postMatchChat(pool, alice, 'm1', { text: 'gl hf' });
+  // A seated player's name comes from their profile; a spectator cannot post at all.
+  await denied(postMatchChat(pool, carol, 'm1', { text: 'I am watching' }));
   await assert.rejects(postMatchChat(pool, alice, 'm1', { text: '' }), /1 to 500/);
   await assert.rejects(postMatchChat(pool, alice, 'm1', { text: 'x'.repeat(501) }), /1 to 500/);
   await denied(postMatchChat(pool, { ...bob, limits: ['chat'] }, 'm1', { text: 'hi' }));
   await denied(postMatchChat(pool, { ...bob, isRestricted: true }, 'm1', { text: 'hi' }));
   await pool.query(`INSERT INTO system_configs (key, value, updated_by) VALUES ('platform', '{"switches":{"chat":false}}', 'dev')`);
   await denied(postMatchChat(pool, bob, 'm1', { text: 'hi' }));
-  await postMatchChat(pool, mod, 'm1', { text: 'staff still can' });
+  await denied(postMatchChat(pool, mod, 'm1', { text: 'staff is read-only unless seated' }));
   await pool.query("UPDATE system_configs SET value = '{\"switches\":{\"chat\":true}}' WHERE key = 'platform'");
   const chat = await listMatchChat(pool, 'm1');
-  assert.deepEqual(chat.map((r) => r.text), ['gl hf', 'staff still can']);
+  assert.deepEqual(chat.map((r) => r.text), ['gl hf']);
+  assert.equal(chat[0].sender_name, 'Alice Ray');
   await denied(deleteMatchChat(pool, mod, Number(chat[0].id)));
   await deleteMatchChat(pool, adm, Number(chat[0].id));
-  assert.equal((await listMatchChat(pool, 'm1')).length, 1);
+  assert.equal((await listMatchChat(pool, 'm1')).length, 0);
 
   // Direct messages: friends both ways only; members and admins read; challenge answer only.
   await denied(sendDirectMessage(pool, alice, 'bob', { text: 'hi' }));

@@ -12,6 +12,7 @@ import { startFirestoreCopy } from './server/db/copy/startCopy';
 import { apiSessionFromCookie, authTimeFromIdToken } from './server/db/api/session';
 import crypto from 'node:crypto';
 import { createRateLimiter, sweepRateLimits, trustProxySetting } from './server/security/httpRateLimit';
+import { validateLiveFeedback } from './server/feedback/liveFeedback';
 import { accountLookupUrl, allowedSocketOrigins, isAllowedSocketOrigin } from './server/security/gameServerAccess';
 import { createServer as createViteServer } from 'vite';
 import { Chess } from 'chess.js';
@@ -21,7 +22,7 @@ import Redis from 'ioredis-mock';
 import { initializeApp, getApps, getApp } from 'firebase/app';
 import { getFirestore, collection, getDocs, doc, getDoc, setLogLevel } from 'firebase/firestore';
 import { initializeApp as initAdminApp, getApps as getAdminApps, cert as adminCert } from 'firebase-admin/app';
-import { getFirestore as getAdminFirestore, type Firestore as AdminFirestore } from 'firebase-admin/firestore';
+import { getFirestore as getAdminFirestore, FieldValue, type Firestore as AdminFirestore } from 'firebase-admin/firestore';
 import { getAuth as getAdminAuth } from 'firebase-admin/auth';
 import { firestoreRatings, type RatingWriter } from './server/ratings/firestoreRatings';
 import { academyLedger, AcademyError, type AcademyLedger } from './server/academy/ledger';
@@ -247,6 +248,24 @@ app.use('/api/v2/feedback', (req, res, next) => {
 app.post('/api/v2/feedback', feedbackRateLimit);
 
 app.use(express.json({ limit: '1mb' }));
+
+// Feedback form (guests and signed-in players) written by the server to the staff inbox.
+// The client no longer writes `feedbacks` directly: the server validates, caps and rate-limits it.
+app.use('/api/feedback', (req, res, next) => {
+  if (Number(req.headers['content-length'] || 0) > FEEDBACK_MAX_BYTES) return res.status(413).json({ error: 'That feedback is too long.' });
+  next();
+});
+app.post('/api/feedback', feedbackRateLimit, async (req, res) => {
+  const checked = validateLiveFeedback(req.body, sessionUid(req));
+  if (!checked.ok) return res.status(400).json({ error: checked.error });
+  try {
+    const ref = await leaderboardDb().collection('feedbacks').add({ ...checked.doc, createdAt: FieldValue.serverTimestamp() });
+    res.status(201).json({ id: ref.id });
+  } catch (err) {
+    console.error('[feedback] could not save feedback', err);
+    res.status(503).json({ error: 'Feedback could not be saved. Please try again.' });
+  }
+});
 // Signs the session cookie. A secret written in the source would let anyone forge a
 // session (it authorises the fair-play reviewer endpoints), so without SESSION_SECRET
 // each run gets a random one: sessions keep working until the server restarts.

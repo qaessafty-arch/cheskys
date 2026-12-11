@@ -238,7 +238,6 @@ export function createApiRouter(opts: { pool: Pool; resolveSession: SessionResol
     const matchId = param(req, 'id');
     await content.postMatchChat(pool, caller(res), matchId, {
       text: String(b.text ?? ''),
-      senderName: typeof b.senderName === 'string' ? b.senderName : undefined,
       kind: b.kind as 'text' | 'canned' | 'emote' | undefined,
     });
     publish(`match:${matchId}`, 'chat:message', { matchId });

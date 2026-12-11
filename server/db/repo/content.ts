@@ -21,14 +21,27 @@ async function requireFeature(pool: Pool, caller: Caller, name: string, scope = 
 
 // ---------- Match chat (public read; signed-in senders) ----------
 
+/**
+ * Posts to a live match as one of its players. Only the seated players (host/guest, white/black)
+ * may post; spectators and staff who are not seated are read-only. The sender name always comes
+ * from the caller's own profile, never from the request.
+ */
 export async function postMatchChat(
-  pool: Pool, caller: Caller, matchId: string, m: { text: string; senderName?: string; kind?: 'text' | 'canned' | 'emote' },
+  pool: Pool, caller: Caller, matchId: string, m: { text: string; kind?: 'text' | 'canned' | 'emote' },
 ): Promise<void> {
   await requireFeature(pool, caller, 'chat');
   if (m.text.length < 1 || m.text.length > 500) throw new InvalidInput('message must be 1 to 500 characters');
-  if ((m.senderName ?? '').length > 60) throw new InvalidInput('name too long');
+  const { rows } = await pool.query(
+    `SELECT u.display_name
+       FROM matches mt
+       LEFT JOIN users u ON u.uid = $2
+      WHERE mt.id = $1 AND $2 IN (mt.host_uid, mt.guest_uid, mt.white_uid, mt.black_uid)`,
+    [matchId, caller.uid],
+  );
+  if (rows.length === 0) throw new AccessDenied('only the players in this match can chat');
+  const name = (rows[0].display_name as string | null)?.trim().slice(0, 60) || 'Player';
   await pool.query('INSERT INTO match_chat (match_id, sender_uid, sender_name, text, kind) VALUES ($1,$2,$3,$4,$5)', [
-    matchId, caller.uid, m.senderName ?? null, m.text, m.kind ?? 'text',
+    matchId, caller.uid, name, m.text, m.kind ?? 'text',
   ]);
 }
 
