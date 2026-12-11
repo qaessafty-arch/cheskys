@@ -37,7 +37,7 @@ export const IDENTITIES: ThemeIdentity[] = [
   {
     id: 'collage', version: 1, name: 'Collage Art', tagline: 'Layered, editorial, expressive',
     description: 'Dark studio table with cut-paper panels, ink type and torn-edge accents in vermilion and ochre.',
-    availability: 'free', mode: 'dark',
+    availability: 'pro', mode: 'dark',
     ui: {
       id: 'collage', name: 'Collage Art', description: 'Experimental, artistic, editorial and expressive.', category: 'vibrant',
       colors: {
@@ -93,7 +93,7 @@ export const IDENTITIES: ThemeIdentity[] = [
   {
     id: 'pixel', version: 1, name: 'Pixel Art', tagline: 'Retro, precise, hard-edged',
     description: 'A night-blue arcade: stepped borders, bitmap headings, a four-colour palette and pixel pieces.',
-    availability: 'free', mode: 'dark',
+    availability: 'pro', mode: 'dark',
     ui: {
       id: 'pixel', name: 'Pixel Art', description: 'Retro gaming, precise geometry and nostalgic digital craftsmanship.', category: 'vibrant', outlined: true,
       colors: {
@@ -177,7 +177,7 @@ export const IDENTITIES: ThemeIdentity[] = [
   {
     id: 'aurora-night', version: 1, name: 'Aurora', tagline: 'Atmospheric, luminous',
     description: 'Deep night sky with restrained light: electric blue, cyan and violet used as signals, not decoration.',
-    availability: 'free', mode: 'dark',
+    availability: 'pro', mode: 'dark',
     ui: {
       id: 'aurora-night', name: 'Aurora', description: 'Atmospheric, futuristic, luminous and immersive.', category: 'dark',
       colors: {
@@ -205,7 +205,7 @@ export const IDENTITIES: ThemeIdentity[] = [
   {
     id: 'handwritten', version: 1, name: 'Handwritten', tagline: 'Personal, notebook-inspired',
     description: 'A study notebook: cream paper, ink text, pencil-ruled lines and a handwritten voice for headings only.',
-    availability: 'free', mode: 'light',
+    availability: 'pro', mode: 'light',
     ui: {
       id: 'handwritten', name: 'Handwritten', description: 'Personal, expressive, notebook-inspired and creative.', category: 'nature',
       colors: {

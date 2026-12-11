@@ -25,7 +25,9 @@ import { getFirestore as getAdminFirestore, type Firestore as AdminFirestore } f
 import { getAuth as getAdminAuth } from 'firebase-admin/auth';
 import { firestoreRatings, type RatingWriter } from './server/ratings/firestoreRatings';
 import { academyLedger, AcademyError, type AcademyLedger } from './server/academy/ledger';
+import { createCheckout, verifySignature, decide, paymentsEnabled, PaymentError, type StripeConfig } from './server/payments/stripe';
 import { privilegedAccountForEmail } from './src/config/privilegedAccounts';
+import { chainLockGuard, type ChainLockGuard } from './server/security/chainLocks';
 
 // Silence expected gRPC idle stream disconnect warnings
 try {
@@ -207,6 +209,33 @@ const PORT = Number(process.env.PORT) || 3000;
 // Client addresses: X-Forwarded-For is honoured only from loopback/private peers
 // (the nginx container) unless TRUST_PROXY says otherwise.
 app.set('trust proxy', trustProxySetting(process.env.TRUST_PROXY));
+// Stripe calls this when a KÛRO purchase is paid. It needs the raw body to check the
+// signature, so it is registered before the JSON parser. See server/payments/stripe.ts.
+const stripeConfig: StripeConfig = {
+  secretKey: process.env.STRIPE_SECRET_KEY || undefined,
+  webhookSecret: process.env.STRIPE_WEBHOOK_SECRET || undefined,
+  appOrigin: (process.env.PUBLIC_APP_URL || 'https://cheskys.online').replace(/\/+$/, ''),
+};
+app.post('/api/stripe/webhook', express.raw({ type: 'application/json', limit: '256kb' }), async (req, res) => {
+  if (!paymentsEnabled(stripeConfig)) return res.status(503).json({ error: 'Payments are not configured.' });
+  const raw: Buffer = Buffer.isBuffer(req.body) ? req.body : Buffer.from('');
+  if (!verifySignature(raw, req.headers['stripe-signature'], stripeConfig.webhookSecret!, Math.floor(Date.now() / 1000))) {
+    return res.status(400).json({ error: 'Bad signature.' });
+  }
+  let event: any;
+  try { event = JSON.parse(raw.toString('utf8')); } catch { return res.status(400).json({ error: 'Bad body.' }); }
+  const d = decide(event);
+  if (d.action === 'ignore') return res.json({ received: true, ignored: d.why });
+  try {
+    const r = await academyStore().topUp(d.uid, d.kuro, d.ref);
+    res.json({ received: true, credited: r.credited });
+  } catch (e: any) {
+    // A 5xx makes Stripe retry later; the session id keeps the retry from paying twice.
+    console.error('[Payments] Could not credit', d.ref, e?.message ?? e);
+    res.status(500).json({ error: 'Could not credit yet.' });
+  }
+});
+
 app.use(express.json({ limit: '1mb' }));
 // Signs the session cookie. A secret written in the source would let anyone forge a
 // session (it authorises the fair-play reviewer endpoints), so without SESSION_SECRET
@@ -507,6 +536,39 @@ async function academyRoute(res: express.Response, run: () => Promise<unknown>) 
   }
 }
 const learner = (req: express.Request): string => (req as any).learnerUid;
+
+// ----------------------------------------------------
+// CHAIN LOCKS: parts of the app the owner has closed
+// ----------------------------------------------------
+// The same rule as the app (src/admin/chainLocksCore.ts), checked here for the features this
+// server runs, so a player cannot get past a lock by calling the API directly.
+let lockGuard: ChainLockGuard | null = null;
+function locks(): ChainLockGuard | null {
+  if (lockGuard) return lockGuard;
+  if (!adminAvailable()) return null; // Without admin access these features are off anyway.
+  const isFounder = (uid: string) => getAdminAuth(adminApp()).getUser(uid)
+    .then(u => u.emailVerified === true && privilegedAccountForEmail(u.email) === 'founder')
+    .catch(() => false);
+  lockGuard = chainLockGuard(leaderboardDb(), isFounder);
+  return lockGuard;
+}
+function requireOpen(targets: string[]) {
+  return async (req: express.Request, res: express.Response, next: express.NextFunction) => {
+    const guard = locks();
+    if (!guard) return next();
+    try {
+      const block = await guard.blocking(sessionUid(req), targets);
+      if (!block) return next();
+      res.status(423).json({ error: `${block.label} is locked by an admin.`, locked: true, target: block.id, note: block.note });
+    } catch (e) {
+      console.error('[Locks]', e);
+      res.status(503).json({ error: 'This feature could not be checked right now. Please try again.' });
+    }
+  };
+}
+// The payment-status probe stays open; everything else in the Academy follows its locks.
+app.use('/api/academy', (req, res, next) => (req.path === '/topup/status' ? next() : requireOpen(['learn', 'screen.academy'])(req, res, next)));
+app.use('/api/leaderboard', requireOpen(['panel.leaderboard']));
 app.get('/api/academy/me', requireLearner, academyRateLimit, (req, res) => academyRoute(res, () => academyStore().summary(learner(req))));
 app.post('/api/academy/quiz/answer', requireLearner, academyRateLimit, (req, res) =>
   academyRoute(res, () => academyStore().answer(learner(req), req.body?.questionId, req.body?.answer)));
@@ -518,6 +580,18 @@ app.post('/api/academy/shop/buy', requireLearner, academyRateLimit, (req, res) =
   academyRoute(res, () => academyStore().buy(learner(req), req.body?.itemId)));
 app.post('/api/academy/shop/equip', requireLearner, academyRateLimit, (req, res) =>
   academyRoute(res, () => academyStore().equip(learner(req), req.body?.category, req.body?.itemId ?? null)));
+app.get('/api/academy/entitlements', requireLearner, academyRateLimit, (req, res) =>
+  academyRoute(res, () => academyStore().entitlements(learner(req))));
+app.get('/api/academy/topup/status', (_req, res) => res.json({ enabled: paymentsEnabled(stripeConfig) }));
+app.post('/api/academy/topup/checkout', requireLearner, academyRateLimit, async (req, res) => {
+  try {
+    res.json(await createCheckout(stripeConfig, req.body?.packId, learner(req)));
+  } catch (e: any) {
+    if (e instanceof PaymentError) return res.status(e.status).json({ error: e.message, unavailable: e.status === 503 });
+    console.error('[Payments]', e);
+    res.status(500).json({ error: 'The payment page could not be opened. Please try again.' });
+  }
+});
 
 // Client signals: weak evidence, stored for context only.
 app.post('/api/security/telemetry-report', telemetryRateLimit, (req, res) => {

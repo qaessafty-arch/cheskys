@@ -26,7 +26,15 @@ export const MASTERY_ACCURACY = 0.8;
 /** …over at least this many different questions of the level. */
 export const MASTERY_MIN_ANSWERS = 10;
 
-export type ShopCategory = 'title' | 'emblem' | 'ink';
+/** Paid by the game server for a rated online game (see server/ratings/firestoreRatings.ts). */
+export const PLAY_REWARD = { win: 10, draw: 4, loss: 0 } as const;
+/** At most this much KÛRO from online games per account per UTC day. */
+export const DAILY_PLAY_CAP = 60;
+
+/** Title, emblem and ink are worn (equipped); themes and identity styles are unlocked for good. */
+export type ShopCategory = 'title' | 'emblem' | 'ink' | 'theme' | 'identity';
+export type EquipCategory = 'title' | 'emblem' | 'ink';
+export const isEquipCategory = (c: unknown): c is EquipCategory => c === 'title' || c === 'emblem' || c === 'ink';
 
 export interface ShopItem {
   id: string;
@@ -34,7 +42,7 @@ export interface ShopItem {
   name: string;
   description: string;
   price: number;
-  /** Titles: the text shown. Emblems: an icon name. Inks: a colour. */
+  /** Titles: the text shown. Emblems: an icon name. Inks: a colour. Themes and identities: the theme id. */
   value: string;
   /** The level that must be mastered before buying, if any. */
   requiresLevel?: number;
@@ -44,6 +52,8 @@ export const SHOP_CATEGORIES: { id: ShopCategory; label: string; blurb: string }
   { id: 'title', label: 'Titles', blurb: 'A name shown on your Academy card.' },
   { id: 'emblem', label: 'Emblems', blurb: 'A mark beside your title.' },
   { id: 'ink', label: 'Board inks', blurb: 'The colour of hints and highlights on the learning board.' },
+  { id: 'theme', label: 'Colour themes', blurb: 'App colours, unlocked for good. Apply them in Settings or Theme Studio.' },
+  { id: 'identity', label: 'Identity styles', blurb: 'A whole look for the app, unlocked for good. Apply them in Theme Studio.' },
 ];
 
 export const SHOP_ITEMS: ShopItem[] = [
@@ -62,9 +72,49 @@ export const SHOP_ITEMS: ShopItem[] = [
   { id: 'ink-antique-gold', category: 'ink', name: 'Antique gold', description: 'Warm gold leaf.', price: 80, value: '#C9A45C' },
   { id: 'ink-burgundy', category: 'ink', name: 'Burgundy', description: 'Deep woven red.', price: 110, value: '#8E2F3C' },
   { id: 'ink-dusty-rose', category: 'ink', name: 'Dusty rose', description: 'Faded rose.', price: 110, value: '#C98B8B' },
+  { id: 'theme-sunset', category: 'theme', name: 'Sunset', description: 'Warm evening colours.', price: 120, value: 'sunset' },
+  { id: 'theme-ocean', category: 'theme', name: 'Ocean', description: 'Deep sea blues.', price: 120, value: 'ocean' },
+  { id: 'theme-forest', category: 'theme', name: 'Forest', description: 'Quiet greens.', price: 120, value: 'forest' },
+  { id: 'theme-midnight-cyber', category: 'theme', name: 'Midnight Cyber', description: 'Neon on black.', price: 150, value: 'midnight-cyber' },
+  { id: 'theme-obsidian-amber', category: 'theme', name: 'Obsidian Amber', description: 'Black glass, amber light.', price: 150, value: 'obsidian-amber' },
+  { id: 'theme-sunset-crimson', category: 'theme', name: 'Sunset Crimson', description: 'Deep reds.', price: 150, value: 'sunset-crimson' },
+  { id: 'theme-arctic-glacier', category: 'theme', name: 'Arctic Glacier', description: 'Ice and steel.', price: 150, value: 'arctic-glacier' },
+  { id: 'theme-aurora', category: 'theme', name: 'Aurora', description: 'Northern lights.', price: 150, value: 'aurora' },
+  { id: 'theme-emerald-grandmaster', category: 'theme', name: 'Emerald Grandmaster', description: 'Club-room green and gold.', price: 200, value: 'emerald-grandmaster' },
+  { id: 'theme-royal-amethyst', category: 'theme', name: 'Royal Amethyst', description: 'Violet and silver.', price: 200, value: 'royal-amethyst' },
+  { id: 'theme-cyberpunk-matrix', category: 'theme', name: 'Cyberpunk Matrix', description: 'Green code rain.', price: 200, value: 'cyberpunk-matrix' },
+  { id: 'theme-one-piece', category: 'theme', name: 'One Piece', description: 'Set sail.', price: 250, value: 'one-piece' },
+  { id: 'theme-aot', category: 'theme', name: 'Attack on Titan', description: 'Behind the walls, with its own board and pieces.', price: 250, value: 'aot' },
+  { id: 'identity-collage', category: 'identity', name: 'Collage Art', description: 'Layered, editorial, expressive.', price: 300, value: 'collage' },
+  { id: 'identity-pixel', category: 'identity', name: 'Pixel Art', description: 'Retro, precise, hard-edged.', price: 300, value: 'pixel' },
+  { id: 'identity-handwritten', category: 'identity', name: 'Handwritten', description: 'Personal, notebook-inspired.', price: 300, value: 'handwritten' },
+  { id: 'identity-aurora-night', category: 'identity', name: 'Aurora', description: 'Atmospheric, luminous.', price: 350, value: 'aurora-night' },
 ];
 
 export const shopItem = (id: string) => SHOP_ITEMS.find(i => i.id === id);
+
+/** The shop item that unlocks a theme or identity id, if that theme is sold. Every other theme is free. */
+export const themeItemFor = (themeId: string) =>
+  SHOP_ITEMS.find(i => (i.category === 'theme' || i.category === 'identity') && i.value === themeId);
+
+/** Theme and identity ids this account may apply, from its owned item ids. */
+export const ownedThemeIds = (owned: readonly string[]) =>
+  owned.map(id => shopItem(id)).filter((i): i is ShopItem => !!i && (i.category === 'theme' || i.category === 'identity')).map(i => i.value);
+
+/**
+ * KÛRO packs sold for real money through Stripe Checkout. The game server looks the pack up
+ * here by id; the browser never sends an amount or a price. Prices are in the smallest unit
+ * of the currency (cents).
+ */
+export interface KuroPack { id: string; kuro: number; priceCents: number; currency: 'usd'; label: string }
+export const KURO_PACKS: KuroPack[] = [
+  { id: 'pack-500', kuro: 500, priceCents: 199, currency: 'usd', label: 'Pouch' },
+  { id: 'pack-1200', kuro: 1200, priceCents: 399, currency: 'usd', label: 'Purse' },
+  { id: 'pack-3000', kuro: 3000, priceCents: 899, currency: 'usd', label: 'Chest' },
+];
+export const kuroPack = (id: unknown) => KURO_PACKS.find(p => p.id === id);
+export const formatPrice = (cents: number, currency = 'usd') =>
+  new Intl.NumberFormat('en-US', { style: 'currency', currency: currency.toUpperCase() }).format(cents / 100);
 
 /** The default ink when none is equipped: the Midnight Industrial blue. */
 export const DEFAULT_INK = '#426B91';

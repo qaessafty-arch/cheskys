@@ -52,6 +52,10 @@ export const academyApi = {
   claimLevel: (level: number) => call<{ paid: number; kuro: number; already: boolean }>('level/claim', { level }),
   buy: (itemId: string) => call<{ kuro: number; owned: string[]; already: boolean }>('shop/buy', { itemId }),
   equip: (category: ShopCategory, itemId: string | null) => call<{ equipped: Partial<Record<ShopCategory, string>> }>('shop/equip', { category, itemId }),
+  /** Whether this server sells KÛRO for money (Stripe keys are set). */
+  topupStatus: () => call<{ enabled: boolean }>('topup/status'),
+  /** Opens a Stripe Checkout page for a pack; KÛRO arrives when Stripe confirms the payment. */
+  checkout: (packId: string) => call<{ url: string }>('topup/checkout', { packId }),
 };
 
 /** The guest record: lessons and quiz first tries, kept on this device only. */

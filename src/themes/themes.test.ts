@@ -6,6 +6,7 @@ import { deriveTokens, MIN_TEXT } from '../utils/themeTokens';
 import { composite, contrast, parseColor } from '../utils/colorMath';
 import { builtinCatalog, loadCatalog, validateCatalog, mergeCatalog, CATALOG_CACHE_KEY, isOutdated } from './catalog';
 import { fetchEntitlements, themeAccess, canApply, NO_ENTITLEMENTS } from './entitlements';
+import { SHOP_ITEMS, themeItemFor } from '../academy/economy';
 import { resolveTheme, stampThemeChange } from './persistence';
 
 let passed = 0, failed = 0;
@@ -34,7 +35,11 @@ const COUNT = Object.keys(BRIEF).length; // eleven
   check('ids are unique', new Set(IDENTITY_IDS).size === COUNT);
   check('every identity has a stylesheet-scoped id lookup', IDENTITIES.every(i => identityById(i.id) === i));
   check('no identity id collides with an existing preset id (the old preset would shadow it)', PRESET_THEMES.every(p => !IDENTITY_IDS.includes(p.id as any)));
-  check('all built-in identities are free (nothing is paywalled)', IDENTITIES.every(i => i.availability === 'free'));
+  // Pro is what the KÛRO shop sells, nothing more: every sold theme exists, every Pro identity is sold.
+  check('an identity is Pro exactly when the KÛRO shop sells it', IDENTITIES.every(i => (i.availability === 'pro') === !!themeItemFor(i.id)));
+  check('every theme the shop sells exists', SHOP_ITEMS.filter(i => i.category === 'theme').every(i => PRESET_THEMES.some(t => t.id === i.value))
+    && SHOP_ITEMS.filter(i => i.category === 'identity').every(i => IDENTITIES.some(t => t.id === i.value)));
+  check('the default theme and the accessibility themes stay free', ['midnight-industrial', 'daylight', 'high-contrast-dark', 'peshmerga', 'ukh'].every(id => !themeItemFor(id)));
 
   for (const i of IDENTITIES) {
     const [bg, accent] = BRIEF[i.id];

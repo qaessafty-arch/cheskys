@@ -2,7 +2,9 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Check, Eye, Lock, RotateCcw, WifiOff, Loader2 } from 'lucide-react';
 import { IDENTITIES } from '../themes/registry';
 import { builtinCatalog, loadCatalog, type CatalogResult } from '../themes/catalog';
-import { canApply, fetchEntitlements, NO_ENTITLEMENTS, themeAccess, type Entitlements } from '../themes/entitlements';
+import { canApply, themeAccess } from '../themes/entitlements';
+import { useThemeEntitlements } from '../themes/useThemeEntitlements';
+import { themeItemFor, CURRENCY } from '../academy/economy';
 import type { CatalogEntry, ThemeIdentity } from '../themes/types';
 import { DEFAULT_THEME_ID, PRESET_THEMES, getActiveThemeId } from '../utils/themePresets';
 import { commitTheme, previewTheme, restoreTheme } from '../themes/resolver';
@@ -48,7 +50,7 @@ export const ThemeStudio: React.FC<Props> = ({ onApply }) => {
   const [showIdentities, setShowIdentities] = useState<boolean>(() => IDENTITIES.some(identity => identity.id === getActiveThemeId()));
   const [previewId, setPreviewId] = useState<string | null>(null);
   const [catalog, setCatalog] = useState<CatalogResult | null>(null);
-  const [ent, setEnt] = useState<Entitlements>(NO_ENTITLEMENTS);
+  const ent = useThemeEntitlements();
   const [notice, setNotice] = useState('');
   const committed = useRef(false);
 
@@ -58,12 +60,6 @@ export const ThemeStudio: React.FC<Props> = ({ onApply }) => {
     loadCatalog().then(r => { if (alive) setCatalog(r); });
     return () => { alive = false; };
   }, []);
-  useEffect(() => {
-    let alive = true;
-    fetchEntitlements({ getToken: async () => (user ? (user as any).getIdToken?.() ?? null : null) })
-      .then(e => { if (alive) setEnt(e); });
-    return () => { alive = false; };
-  }, [user?.uid]);
 
   const entries: CatalogEntry[] = catalog?.entries ?? builtinCatalog();
   const entryOf = useCallback((id: string) => entries.find(e => e.id === id), [entries]);
@@ -213,7 +209,9 @@ export const ThemeStudio: React.FC<Props> = ({ onApply }) => {
                   ) : (
                     <p className="flex-1 flex items-start gap-1.5 text-[11px] text-[#DFD0B0]/85">
                       <Lock className="w-3.5 h-3.5 shrink-0 mt-0.5" aria-hidden="true" />
-                      {access === 'locked' ? 'This Pro theme is not part of your account.' : ent.status === 'signed-out' ? 'Sign in to check your Pro themes.' : 'Pro themes cannot be verified yet, so they stay unavailable. Free themes are unaffected.'}
+                      {access === 'locked'
+                        ? <span>Unlock it for {themeItemFor(identity.id)?.price ?? '—'} {CURRENCY} in the <a href="/academy" className="underline">Academy shop</a>.</span>
+                        : ent.status === 'signed-out' ? `Sign in to buy Pro themes with ${CURRENCY}.` : 'Pro themes cannot be checked right now, so they stay closed. Free themes are unaffected.'}
                     </p>
                   )}
                   <button type="button" onClick={cancel} className="shrink-0 py-2 px-3 rounded-xl text-xs font-bold border border-white/20 text-white min-h-[40px]">Cancel</button>

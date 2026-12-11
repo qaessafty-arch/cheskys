@@ -3,6 +3,8 @@ import { motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 import { Home, Swords, Puzzle, LineChart, GraduationCap, Trophy, Users, User, Eye, Settings, Palette, Menu, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { GameMode } from '../types/chess';
+import type { LockView } from '../admin/chainLocks';
+import { ChainOverlay } from './locks/ChainLock';
 
 export type NavId = 'home' | 'play' | 'puzzles' | 'analysis' | 'learn' | 'watch' | 'tournaments' | 'friends' | 'profile';
 
@@ -65,22 +67,34 @@ interface AppNavProps {
   onSelect: (id: NavId) => void;
   /** Sections the team switched off (platform panels). */
   hidden?: NavId[];
+  /** How each section's chain lock looks to this viewer (Home is never locked). */
+  lockOf?: (id: NavId) => LockView;
 }
 
+const viewOf = (lockOf: AppNavProps['lockOf'], id: NavId): LockView => (id === 'home' || !lockOf ? 'open' : lockOf(id));
+/** Read out after a locked item's name. */
+const LockedNote: React.FC<{ view: LockView }> = ({ view }) => {
+  const { t } = useTranslation();
+  if (view === 'open') return null;
+  return <span className="sr-only">{view === 'locked' ? ` (${t('locks.locked', 'locked')})` : ` (${t('locks.lockedForOthers', 'locked for others')})`}</span>;
+};
+
 /** Inline navigation for the header on wide screens. */
-export const AppNavBar: React.FC<AppNavProps> = ({ active, onSelect, hidden = [] }) => {
+export const AppNavBar: React.FC<AppNavProps> = ({ active, onSelect, hidden = [], lockOf }) => {
   const { t } = useTranslation();
   return (
     <nav aria-label="Main" className="app-nav-bar hidden lg:flex items-center gap-0.5 p-0.5 rounded-full bg-[var(--ds-fill,rgba(255,255,255,0.05))]">
       {ITEMS.filter(item => !hidden.includes(item.id)).map(item => {
         const isActive = active === item.id;
+        const lock = viewOf(lockOf, item.id);
         return (
           <button
             key={item.id}
             type="button"
             onClick={() => onSelect(item.id)}
             aria-current={isActive ? 'page' : undefined}
-            className={`relative px-3 xl:px-3.5 py-1.5 rounded-full text-[13px] font-medium whitespace-nowrap transition-colors duration-200 ${
+            data-locked={lock === 'open' ? undefined : lock}
+            className={`chain-locked relative px-3 xl:px-3.5 py-1.5 rounded-full text-[13px] font-medium whitespace-nowrap transition-colors duration-200 ${
               isActive ? 'text-[var(--ds-text,#fff)]' : 'text-[var(--ds-text-2,rgba(255,255,255,0.6))] hover:text-[var(--ds-text,#fff)]'
             }`}
           >
@@ -93,6 +107,8 @@ export const AppNavBar: React.FC<AppNavProps> = ({ active, onSelect, hidden = []
               />
             )}
             <span className="relative">{t(item.labelKey, item.fallback)}</span>
+            <LockedNote view={lock} />
+            <ChainOverlay view={lock} size="sm" corner zone="icon" angle={-30} />
           </button>
         );
       })}
@@ -101,7 +117,7 @@ export const AppNavBar: React.FC<AppNavProps> = ({ active, onSelect, hidden = []
 };
 
 /** Bottom tab bar for phones and tablets. */
-export const AppTabBar: React.FC<AppNavProps> = ({ active, onSelect, hidden = [] }) => {
+export const AppTabBar: React.FC<AppNavProps> = ({ active, onSelect, hidden = [], lockOf }) => {
   const { t } = useTranslation();
   const tabItems = ITEMS.filter(item => TAB_BAR_IDS.includes(item.id) && !hidden.includes(item.id));
   return (
@@ -114,18 +130,23 @@ export const AppTabBar: React.FC<AppNavProps> = ({ active, onSelect, hidden = []
         {tabItems.map(item => {
           const isActive = active === item.id;
           const Icon = item.icon;
+          const lock = viewOf(lockOf, item.id);
           return (
             <button
               key={item.id}
               type="button"
+              data-testid={`tab-${item.id}`}
               onClick={() => onSelect(item.id)}
               aria-current={isActive ? 'page' : undefined}
-              className={`flex flex-col items-center justify-center gap-0.5 h-14 text-[10px] font-medium transition-colors duration-200 ${
+              data-locked={lock === 'open' ? undefined : lock}
+              className={`chain-locked relative flex flex-col items-center justify-center gap-0.5 h-14 text-[10px] font-medium transition-colors duration-200 ${
                 isActive ? 'text-[var(--ds-accent,var(--secondary-accent))]' : 'text-[var(--ds-text-3,rgba(255,255,255,0.5))]'
               }`}
             >
               <Icon className="w-[22px] h-[22px]" strokeWidth={isActive ? 2.2 : 1.8} />
               <span>{t(item.labelKey, item.fallback)}</span>
+              <LockedNote view={lock} />
+              <ChainOverlay view={lock} size="sm" corner zone="icon" angle={-30} />
             </button>
           );
         })}
@@ -176,6 +197,8 @@ interface AppRailProps extends AppNavProps {
   onOpenThemes: () => void;
   /** Opens the full side menu, which keeps every other destination. */
   onOpenMore: () => void;
+  /** How a section screen's chain lock looks to this viewer. */
+  modeLock?: (mode: GameMode) => LockView;
 }
 
 /**
@@ -184,7 +207,7 @@ interface AppRailProps extends AppNavProps {
  * and on game screens, it shows icons only so the board keeps its room.
  */
 export const AppRail: React.FC<AppRailProps> = ({
-  active, onSelect, hidden = [], compact, onToggleCompact, mode, onSelectMode, onOpenSettings, onOpenThemes, onOpenMore,
+  active, onSelect, hidden = [], compact, onToggleCompact, mode, onSelectMode, onOpenSettings, onOpenThemes, onOpenMore, lockOf, modeLock,
 }) => {
   const { t } = useTranslation();
   // Labels show only when the rail is wide: from 1280 pixels and when not compact.
@@ -206,6 +229,7 @@ export const AppRail: React.FC<AppRailProps> = ({
           const isActive = active === item.id;
           const Icon = item.icon;
           const text = t(item.labelKey, item.fallback);
+          const lock = viewOf(lockOf, item.id);
           return (
             <React.Fragment key={item.id}>
               <button
@@ -213,17 +237,21 @@ export const AppRail: React.FC<AppRailProps> = ({
                 data-testid={`rail-${item.id}`}
                 onClick={() => onSelect(item.id)}
                 aria-current={isActive ? 'page' : undefined}
+                data-locked={lock === 'open' ? undefined : lock}
                 title={tip(text) ?? text}
-                className={`${row} ${isActive ? on : idle} ${TAB_BAR_IDS.includes(item.id) ? '' : 'short-land:hidden'}`}
+                className={`chain-locked ${row} ${isActive ? on : idle} ${TAB_BAR_IDS.includes(item.id) ? '' : 'short-land:hidden'}`}
               >
                 {isActive && <span aria-hidden className="absolute left-0 rtl:left-auto rtl:right-0 top-2 bottom-2 w-[3px] rounded-full bg-[var(--ds-accent,var(--secondary-accent))]" />}
                 <Icon className="w-5 h-5 shrink-0" strokeWidth={isActive ? 2.2 : 1.8} />
                 <span className={label}>{text}</span>
+                <LockedNote view={lock} />
+                <ChainOverlay view={lock} size="sm" corner zone="icon" angle={-30} />
               </button>
               {isActive && sub && !compact && (
                 <ul className="hidden xl:flex flex-col gap-0.5 mb-1 ml-8 rtl:ml-0 rtl:mr-8" aria-label={text}>
                   {sub.map(s => {
                     const here = mode === s.mode;
+                    const subLock = modeLock ? modeLock(s.mode) : 'open';
                     return (
                       <li key={s.mode}>
                         <button
@@ -231,9 +259,12 @@ export const AppRail: React.FC<AppRailProps> = ({
                           data-testid={`rail-sub-${s.mode}`}
                           onClick={() => onSelectMode(s.mode)}
                           aria-current={here ? 'page' : undefined}
-                          className={`w-full text-left rtl:text-right h-8 px-3 rounded-[var(--ds-radius-sm,8px)] text-[12.5px] truncate transition-colors ${here ? 'text-[var(--ds-accent,var(--secondary-accent))] font-semibold' : 'text-[var(--ds-text-3,rgba(255,255,255,0.55))] hover:text-[var(--ds-text,#fff)]'}`}
+                          data-locked={subLock === 'open' ? undefined : subLock}
+                          className={`chain-locked relative w-full text-left rtl:text-right h-8 px-3 rounded-[var(--ds-radius-sm,8px)] text-[12.5px] truncate transition-colors ${here ? 'text-[var(--ds-accent,var(--secondary-accent))] font-semibold' : 'text-[var(--ds-text-3,rgba(255,255,255,0.55))] hover:text-[var(--ds-text,#fff)]'}`}
                         >
                           {t(s.labelKey, s.fallback)}
+                          <LockedNote view={subLock} />
+                          <ChainOverlay view={subLock} size="sm" corner zone="end" angle={-30} />
                         </button>
                       </li>
                     );

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Crown, Shield, Sparkles, Award } from 'lucide-react';
+import { Crown, Shield, Award } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { getHonorRank } from '../utils/respectSystem';
 
@@ -71,21 +71,15 @@ export const RespectHonorBadge: React.FC<RespectHonorBadgeProps> = ({
   // 1. Variant: Header Rank (Used next to username in Profile Header)
   if (variant === 'header-rank') {
     return (
-      <div
-        className={`respect-badge-entry inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-gradient-to-r from-amber-500/15 via-[#F5C453]/10 to-transparent border border-[#F5C453]/40 text-[#F5C453] font-bold text-xs sm:text-sm shadow-sm hover:border-[#F5C453]/70 transition-all duration-300 relative overflow-hidden group ${
-          isUpdating ? 'respect-bloom-active' : ''
-        } ${className}`}
+      <span
+        className={`respect-badge-entry inline-flex items-center gap-1.5 h-7 px-2.5 rounded-md border text-xs font-medium max-w-full ${className}`}
+        style={{ borderColor: 'var(--ds-border, rgba(255,255,255,0.12))', color: 'var(--ds-text-2, #c0c0c8)', background: 'transparent' }}
         title={`Honor Title: ${activeHonorTitle}`}
+        data-testid="profile-rank-tag"
       >
-        <div className="absolute inset-0 respect-shimmer-sheen pointer-events-none opacity-40 group-hover:opacity-75 transition-opacity" />
-        <span className="text-base select-none group-hover:scale-110 transition-transform duration-200">
-          {activeBadgeIcon}
-        </span>
-        <span className="font-heading tracking-tight font-extrabold text-[#F5C453] drop-shadow-sm truncate">
-          {activeHonorTitle}
-        </span>
-        <Sparkles className="w-3.5 h-3.5 text-[#F5C453]/70 group-hover:text-[#F5C453] transition-colors shrink-0" />
-      </div>
+        <span className="text-sm leading-none select-none" aria-hidden>{activeBadgeIcon}</span>
+        <span className="truncate">{activeHonorTitle}</span>
+      </span>
     );
   }
 

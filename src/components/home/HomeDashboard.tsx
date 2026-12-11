@@ -10,6 +10,9 @@ import { outcomeOf } from '../../utils/profileStats';
 import { ChessPiece } from '../ChessPiece';
 import type { FriendUser, GameMode, MatchLogRecord, PieceThemeId, PieceType, PieceColor } from '../../types/chess';
 import { accountCounts, compareCounts, greetingFor, historyCounts, latestRatingChange, recentGames } from './homeData';
+import { useLocks } from '../../system/LockProvider';
+import { targetsForMode, type LockView } from '../../admin/chainLocks';
+import { ChainOverlay } from '../locks/ChainLock';
 import '../../styles/home.css';
 
 /** A game against the bot or pass-and-play that can be picked up again. */
@@ -66,6 +69,23 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ pieceTheme, resuma
   const puzzle = useMemo(() => getDailyPuzzleForDate(todayKey), [todayKey]);
   const progress = useMemo(() => loadDailyProgress(todayKey), [todayKey]);
 
+  // Chain locks: locked tiles and panels stay in place with chains on them.
+  const locks = useLocks();
+  const worst = (views: LockView[]): LockView => (views.includes('locked') ? 'locked' : views.includes('unlocked-for-you') ? 'unlocked-for-you' : 'open');
+  const modeView = (mode: GameMode) => worst(targetsForMode(mode).map(tg => locks.view(tg.id)));
+  const tileLock: Record<string, LockView> = {
+    online: modeView('multiplayer'), ai: modeView('ai'), puzzles: modeView('puzzle'),
+    learn: modeView('coach'), tournaments: modeView('tournament'), friends: locks.view('friends'),
+  };
+  const panelLock = {
+    daily: worst([locks.view('panel.home.daily'), modeView('daily_puzzle')]),
+    recent: locks.view('panel.home.recent'),
+    stats: locks.view('panel.home.stats'),
+  };
+  /** A locked panel: chains over it, its content hidden from everyone but those with access. */
+  const panelProps = (v: LockView) => (v === 'locked'
+    ? { 'data-locked': 'locked', inert: true, 'aria-label': t('locks.panelLocked', 'Locked by admin') } as Record<string, unknown>
+    : v === 'unlocked-for-you' ? { 'data-locked': v } : {});
   const tiles: { id: string; img: string; title: string; detail: string; onClick: () => void }[] = [
     { id: 'online', img: 'tile-online', title: t('home.tiles.online', 'Play Online'), detail: t('home.tiles.onlineDetail', 'Rated games'), onClick: () => onNavigate('multiplayer') },
     {
@@ -116,23 +136,26 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ pieceTheme, resuma
           </section>
 
           {/* Play now: opens the lobby; it never starts a game by itself */}
-          <button type="button" className="home-play" onClick={() => onNavigate('multiplayer')} data-testid="home-play-now">
+          <button type="button" className="home-play chain-locked" onClick={() => onNavigate('multiplayer')} data-testid="home-play-now" data-locked={tileLock.online === 'open' ? undefined : tileLock.online}>
             <img className="home-play__img" src={`${IMG}play-now-700.webp`} srcSet={srcSet('play-now', 700, 1200)} sizes="(min-width: 1024px) 760px, 100vw" alt="" width={700} height={197} decoding="async" />
             <span className="home-play__text">
               <span className="home-play__title">{t('home.playNow', 'Play Now')}</span>
               <span className="home-play__detail">{t('home.playNowDetail', 'Find an opponent online')}</span>
             </span>
             <span className="home-play__arrow" aria-hidden><ArrowRight /></span>
+            <ChainOverlay view={tileLock.online} size="md" angle={-8} />
           </button>
 
           <nav className="home-tiles" aria-label={t('home.tilesLabel', 'Ways to play')}>
             {tiles.map(tile => (
-              <button key={tile.id} type="button" className="home-tile" onClick={tile.onClick} data-testid={`home-tile-${tile.id}`}>
+              <button key={tile.id} type="button" className="home-tile chain-locked" onClick={tile.onClick} data-testid={`home-tile-${tile.id}`} data-locked={tileLock[tile.id] === 'open' ? undefined : tileLock[tile.id]}>
                 <img className="home-tile__img" src={`${IMG}${tile.img}-400.webp`} srcSet={srcSet(tile.img, 400, 800)} sizes="(min-width: 1024px) 240px, 33vw" alt="" width={400} height={300} loading="lazy" decoding="async" />
                 <span className="home-tile__text">
                   <span className="home-tile__title">{tile.title}</span>
                   <span className="home-tile__detail">{tile.detail}</span>
                 </span>
+                {tileLock[tile.id] === 'locked' && <span className="sr-only"> ({t('locks.locked', 'locked')})</span>}
+                <ChainOverlay view={tileLock[tile.id]} size="md" label="top" />
               </button>
             ))}
           </nav>
@@ -140,7 +163,8 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ pieceTheme, resuma
 
         <div className="home-dash__side">
           {/* Daily puzzle */}
-          <section className="home-panel" aria-labelledby="home-daily-title">
+          <section className="home-panel chain-locked" aria-labelledby="home-daily-title" data-testid="home-panel-daily" {...panelProps(panelLock.daily)}>
+            <ChainOverlay view={panelLock.daily} size="md" label angle={-12} />
             <div className="home-panel__head">
               <h2 className="home-panel__title" id="home-daily-title">{t('home.dailyPuzzle', 'Daily Puzzle')}</h2>
               <span className="home-panel__meta">{progress.solved ? t('home.solvedToday', 'Solved today') : t('home.newToday', 'New today')}</span>
@@ -164,7 +188,8 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ pieceTheme, resuma
           </section>
 
           {/* Recent games */}
-          <section className="home-panel" aria-labelledby="home-recent-title">
+          <section className="home-panel chain-locked" aria-labelledby="home-recent-title" data-testid="home-panel-recent" {...panelProps(panelLock.recent)}>
+            <ChainOverlay view={panelLock.recent} size="md" label angle={-12} />
             <div className="home-panel__head">
               <h2 className="home-panel__title" id="home-recent-title">{t('home.recentGames', 'Recent Games')}</h2>
               {recent.length > 0 && <button type="button" className="home-panel__link" onClick={() => onNavigate('profile_page')}>{t('home.viewAll', 'View all')}</button>}
@@ -197,7 +222,8 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ pieceTheme, resuma
           </section>
 
           {/* Stats */}
-          <section className="home-panel" aria-labelledby="home-stats-title">
+          <section className="home-panel chain-locked" aria-labelledby="home-stats-title" data-testid="home-panel-stats" {...panelProps(panelLock.stats)}>
+            <ChainOverlay view={panelLock.stats} size="md" label angle={-12} />
             <div className="home-panel__head">
               <h2 className="home-panel__title" id="home-stats-title">{t('home.yourStats', 'Your Stats')}</h2>
             </div>

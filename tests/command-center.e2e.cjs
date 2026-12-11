@@ -91,6 +91,8 @@ async function tryWrite(page, kind) {
         await fs.setDoc(fs.doc(m.db, 'matchmaking_queue', 'q' + Date.now()), { uid, status: 'waiting', player: { uid, elo } });
       }
       if (kind === 'platform') await fs.setDoc(fs.doc(m.db, 'system_configs', 'platform'), { version: 99 });
+      if (kind === 'locks') await fs.setDoc(fs.doc(m.db, 'system_configs', 'locks'), { version: 99, targets: {} });
+      if (kind === 'grant') await fs.setDoc(fs.doc(m.db, 'lock_grants', uid), { uid, targets: ['analysis'], grantedBy: uid, grantedAt: fs.serverTimestamp(), auditId: 'x' });
       if (kind === 'audit-edit') { const s = await fs.getDocs(fs.query(fs.collection(m.db, 'admin_audit'), fs.limit(1))); await fs.updateDoc(s.docs[0].ref, { reason: 'tampered' }); }
       if (kind === 'audit-delete') { const s = await fs.getDocs(fs.query(fs.collection(m.db, 'admin_audit'), fs.limit(1))); await fs.deleteDoc(s.docs[0].ref); }
       return 'allowed';
@@ -101,7 +103,8 @@ async function tryWrite(page, kind) {
 (async () => {
   const browser = await chromium.launch();
   // Clean slate for the documents this test creates.
-  for (const c of ['system_configs/platform']) await deleteREST(c);
+  for (const c of ['system_configs/platform', 'system_configs/locks']) await deleteREST(c);
+  for (const d of await listREST('lock_grants')) await deleteREST('lock_grants/' + d.id);
   for (const d of await listREST('config_history')) await deleteREST('config_history/' + d.id);
 
   /* ---------- access control ---------- */
@@ -137,7 +140,7 @@ async function tryWrite(page, kind) {
   await shot(dev.page, 'cc-overview');
 
   // Every section renders without errors, at desktop and phone width.
-  const labels = ['Overview', 'Global Controls', 'Users', 'Moderation', 'Security Center', 'Threat Detection', 'Emergency Response', 'Data & Exports', 'Backups', 'Infrastructure', 'API Monitor', 'Database', 'Configuration', 'Audit Logs'];
+  const labels = ['Overview', 'Global Controls', 'Users', 'Moderation', 'Security Center', 'Threat Detection', 'Emergency Response', 'Data & Exports', 'Backups', 'Infrastructure', 'API Monitor', 'Database', 'Configuration', 'Audit Logs', 'Chain Security'];
   for (const l of labels) {
     await openSection(dev.page, l);
     await dev.page.waitForTimeout(600);
@@ -242,6 +245,34 @@ async function tryWrite(page, kind) {
   await signIn(player.page, 'ccplayer', 'CC Player', 'ccplayer@example.com');
   check('after signing in again, writes work', (await tryWrite(player.page, 'queue')) === 'allowed');
 
+  /* ---------- chain locks ---------- */
+  check('player cannot write chain locks directly', /permission-denied/.test(await tryWrite(player.page, 'locks')));
+  check('player cannot give themselves access', /permission-denied/.test(await tryWrite(player.page, 'grant')));
+  await openSection(dev.page, 'Chain Security');
+  await dev.page.locator('[data-testid="lock-row-analysis"]').getByRole('switch').click();
+  await dev.page.locator('[data-testid="lock-note-analysis"]').fill('Back after the update.');
+  await dev.page.locator('[data-testid="lock-role-analysis-moderator"]').check();
+  await dev.page.locator('[data-testid="locks-save"]').click();
+  const errL = await confirmDialog(dev.page, { reason: 'e2e: lock analysis', type: 'LOCK' });
+  await dev.page.waitForTimeout(1200);
+  const lk = await getDocREST('system_configs/locks');
+  check('lock saved as version 1', lk?.version === 1 && lk?.targets?.analysis?.locked === true && lk.targets.analysis.note === 'Back after the update.' && JSON.stringify(lk.targets.analysis.roles) === '["moderator"]', errL || JSON.stringify(lk));
+  check('lock change is in the audit log', (await listREST('admin_audit')).some(a => a.action === 'locks.save' && a.reason === 'e2e: lock analysis'));
+  check('lock change listed under recent lock changes', /e2e: lock analysis/.test(await dev.page.locator('.cc-content').innerText()));
+  await shot(dev.page, 'cc-chain-security');
+  await dev.page.locator('[data-testid="grant-search"]').fill('CC Player');
+  await dev.page.locator('[data-testid="grant-search"]').press('Enter');
+  await dev.page.locator(`[data-testid="grant-pick-${playerUid}"]`).click({ timeout: 10000 }).catch(() => {});
+  await dev.page.locator('[data-testid="grant-target-analysis"]').check({ timeout: 10000 }).catch(() => {});
+  await dev.page.locator('[data-testid="grant-save"]').click().catch(() => {});
+  const errG = await confirmDialog(dev.page, { reason: 'e2e: tester access' });
+  await dev.page.waitForTimeout(1200);
+  const gr = await getDocREST('lock_grants/' + playerUid);
+  check('grant saved for the player', JSON.stringify(gr?.targets) === '["analysis"]', errG || JSON.stringify(gr));
+  check('player cannot change their own grant', /permission-denied/.test(await tryWrite(player.page, 'grant')));
+  await deleteREST('system_configs/locks');
+  await deleteREST('lock_grants/' + playerUid);
+
   /* ---------- admin cannot do developer actions ---------- */
   const adm = await session(browser);
   await adm.page.goto(CC, { waitUntil: 'load' });
@@ -255,6 +286,7 @@ async function tryWrite(page, kind) {
   await openSection(adm.page, 'Data & Exports');
   check('admin is told exports are developer-only', /developers/.test(await adm.page.locator('.cc-content').innerText()));
   check('admin cannot write platform config directly', /permission-denied/.test(await tryWrite(adm.page, 'platform')));
+  check('admin cannot write chain locks directly', /permission-denied/.test(await tryWrite(adm.page, 'locks')));
   await adm.page.goto(CC + '#users?uid=' + playerUid, { waitUntil: 'load' });
   await adm.page.waitForSelector('#pd-name', { timeout: 20000 }).catch(() => {});
   check('admin has no force-logout button', !(await adm.page.getByRole('button', { name: /Force logout/ }).count()));
@@ -335,7 +367,7 @@ async function tryWrite(page, kind) {
   await signIn(phone.page, 'ccfounder', 'CC Founder', FOUNDER);
   await phone.page.waitForSelector('.cc-nav', { timeout: 20000 }).catch(() => {});
   await phone.page.waitForTimeout(1500);
-  for (const l of ['Overview', 'Global Controls', 'Users', 'Moderation', 'Security Center', 'Threat Detection', 'Emergency Response', 'Data & Exports', 'Backups', 'Infrastructure', 'API Monitor', 'Database', 'Configuration', 'Audit Logs']) {
+  for (const l of ['Overview', 'Global Controls', 'Users', 'Moderation', 'Security Center', 'Threat Detection', 'Emergency Response', 'Data & Exports', 'Backups', 'Infrastructure', 'API Monitor', 'Database', 'Configuration', 'Audit Logs', 'Chain Security']) {
     await openSection(phone.page, l);
     const overflow = await phone.page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
     check(`phone: "${l}" has no horizontal page scroll`, !overflow);

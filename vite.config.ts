@@ -9,7 +9,7 @@ export default defineConfig(({ mode }) => ({
   plugins: [
     react(),
     tailwindcss(),
-    // On Vercel the app is also served at deeper addresses (/developer/command-center).
+    // The app is also served at deeper addresses (/developer/command-center), on Render and Vercel.
     // The build links its files with relative paths (./assets/…), which from there
     // would point under /developer/ and load the page instead of the code. A
     // <base href="/"> makes every relative link start at the site root. GitHub
@@ -19,7 +19,8 @@ export default defineConfig(({ mode }) => ({
       transformIndexHtml: {
         order: 'pre' as const,
         handler: (html: string) => {
-          const href = process.env.PUBLIC_BASE_HREF || (process.env.VERCEL ? '/' : '');
+          // Render and Vercel serve from the site root; GitHub Pages sets PUBLIC_BASE_PATH to its sub-folder.
+          const href = process.env.PUBLIC_BASE_HREF || (process.env.PUBLIC_BASE_PATH ? '' : '/');
           return mode === 'production' && href
             ? html.replace(/<head>/i, `<head>\n    <base href="${href}" />`)
             : html;

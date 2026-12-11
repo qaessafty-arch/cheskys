@@ -15,6 +15,7 @@ import { MotionConfig } from 'motion/react';
 import { appBase, resolveRoute } from './system/routes';
 import { AccountGate } from './system/AccountGate';
 import { PlatformProvider } from './system/PlatformProvider';
+import { LockProvider } from './system/LockProvider';
 
 const SystemRoute = lazy(() => import('./system/SystemRoute'));
 const CommandCenterRoute = lazy(() => import('./admin/ui/CommandCenterRoute'));
@@ -112,9 +113,11 @@ if (import.meta.env.DEV && window.location.pathname.endsWith('/__states')) {
                 {/* Animations stand down for people who ask their device for reduced motion */}
                 <MotionConfig reducedMotion="user">
                   <PlatformProvider>
-                    <AccountGate>
-                      <App />
-                    </AccountGate>
+                    <LockProvider>
+                      <AccountGate>
+                        <App />
+                      </AccountGate>
+                    </LockProvider>
                   </PlatformProvider>
                 </MotionConfig>
                 <Toaster richColors position="top-center" expand={true} />

@@ -145,6 +145,28 @@ const attemptsFor = (lessonId: string) => Object.fromEntries(lessonById(lessonId
     // The capped answer was still recorded as correct, so it is not paid later either.
     assert.equal((await ledger.answer(D, extra.id, extra.answer)).paid, 0);
   });
+  await t('a theme bought with KÛRO becomes an entitlement and cannot be equipped', async () => {
+    const U = `theme-${run}`;
+    assert.deepEqual(await ledger.entitlements(U), { themes: [] });
+    await rejects(ledger.buy(U, 'theme-ocean'), 402);
+    await ledger.topUp(U, 500, `pay-theme-${run}`);
+    await ledger.buy(U, 'theme-ocean');
+    await ledger.buy(U, 'identity-pixel');
+    assert.deepEqual((await ledger.entitlements(U)).themes.sort(), ['ocean', 'pixel']);
+    assert.equal((await ledger.summary(U)).kuro, 500 - shopItem('theme-ocean')!.price - shopItem('identity-pixel')!.price);
+    await rejects(ledger.equip(U, 'theme', 'theme-ocean'), 400);
+  });
+  await t('a top-up is credited once per payment, even if Stripe repeats it', async () => {
+    const U = `topup-${run}`;
+    const ref = `cs_test_${run}`;
+    const results = await Promise.all([1, 2, 3].map(() => ledger.topUp(U, 1200, ref)));
+    assert.equal(results.filter(r => r.credited).length, 1);
+    const s = await ledger.summary(U);
+    assert.equal(s.kuro, 1200);
+    assert.deepEqual(s.ledger.map(e => [e.reason, e.amount]), [['topup', 1200]]);
+    await rejects(ledger.topUp(U, -5, `neg-${run}`), 400);
+    await rejects(ledger.topUp(U, 10, 'bad/ref'), 400);
+  });
   await t('bad account ids are refused', async () => {
     await rejects(ledger.summary('a/b'), 400);
   });
