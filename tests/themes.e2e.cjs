@@ -6,7 +6,7 @@ const APP = process.env.APP_URL || 'http://localhost:4173/local';
 const FIREBASE_REAL = /^https?:\/\/([\w-]+\.)*(googleapis\.com|firebaseio\.com|firebaseapp\.com)\//; // never the live project
 
 const OUT = process.argv[2] || require('os').tmpdir();
-const IDS = ['minimalism','collage','clay','pixel','editorial','bohemian','aurora-night','handwritten'];
+const IDS = ['minimalism','collage','clay','pixel','editorial','bohemian','aurora-night','brutal-bw','brutal-grey','brutal-orange','handwritten'];
 const VPS = [['desk',{width:1440,height:900}],['phone',{width:390,height:844}]];
 (async () => {
   const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--no-sandbox'] });
@@ -35,7 +35,7 @@ const VPS = [['desk',{width:1440,height:900}],['phone',{width:390,height:844}]];
     ok(`${vn}: identity styles section opens`, await identities.getAttribute('aria-expanded') === 'true');
     const studio = p.locator('#ts-title');
     ok(`${vn}: Theme Studio renders`, await studio.count() === 1);
-    ok(`${vn}: eight identity cards`, await p.locator('[id^="ts-card-"]').count() === 8);
+    ok(`${vn}: one card per identity`, await p.locator('[id^="ts-card-"]').count() === IDS.length);
     await p.screenshot({ path: `${OUT}/${vn}-studio.png` });
     for (const id of IDS) {
       const t0 = Date.now();

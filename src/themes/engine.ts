@@ -20,6 +20,9 @@ const STYLESHEETS: Record<IdentityId, () => Promise<unknown>> = {
   bohemian: () => import('./identities/bohemian.css'),
   'aurora-night': () => import('./identities/aurora.css'),
   handwritten: () => import('./identities/handwritten.css'),
+  'brutal-bw': () => import('./identities/brutal.css'),
+  'brutal-grey': () => import('./identities/brutal.css'),
+  'brutal-orange': () => import('./identities/brutal.css'),
 };
 
 let appliedVars: string[] = [];

@@ -11,7 +11,8 @@ import type { BoardThemeId, PieceThemeId } from '../types/chess';
 
 export type IdentityId =
   | 'minimalism' | 'collage' | 'clay' | 'pixel'
-  | 'editorial' | 'bohemian' | 'aurora-night' | 'handwritten';
+  | 'editorial' | 'bohemian' | 'aurora-night' | 'handwritten'
+  | 'brutal-bw' | 'brutal-grey' | 'brutal-orange';
 
 /** 'free' themes are open to everyone. 'pro' themes need a server-verified entitlement. */
 export type Availability = 'free' | 'pro';
