@@ -577,11 +577,12 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, onO
              ======================================================== */
           <div className="space-y-4">
             {/* User Profile Header Card */}
+            {/* A card, not a call to action: it sits on the theme's raised surface. */}
             <div className={`p-4 rounded-2xl border flex flex-wrap items-center justify-between gap-3 ${
               isSkyAccount
                 ? 'bg-gradient-to-r from-sky-950/70 via-blue-900/40 to-sky-900/50 border-sky-400/50 shadow-[0_0_20px_rgba(56,189,248,0.2)]'
-                : 'bg-gradient-to-r from-[#52673A]/30 to-[#8C2425]/20 border-[#F5C453]/40'
-            }`}>
+                : ''
+            }`} style={isSkyAccount ? undefined : { background: 'var(--ds-surface-2, rgba(255,255,255,0.04))', borderColor: 'var(--ds-border, rgba(255,255,255,0.1))' }}>
               {/* Hidden File Input for Avatar Upload */}
               <input
                 type="file"
@@ -653,7 +654,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, onO
                       </span>
                     )}
                   </div>
-                  <p className="text-xs text-[#DFD0B0]/70 font-mono">
+                  <p className="text-xs font-mono" style={{ color: 'var(--ds-text-2, rgba(223,208,176,0.7))' }}>
                     {(profile?.country || isSkyAccount) && <>{profile?.country || 'Kurdistan / Sky Realm'} • </>}{profile?.email || (isSkyAccount ? 'sky.celestial@chesskys.pro' : isGuest ? 'Local Guest Session' : user?.email)}
                   </p>
                   {profile?.customStatus && (
