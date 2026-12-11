@@ -23,3 +23,9 @@ grading is applied in CSS (`src/styles/home.css`), not baked into the files.
 
 License checked on 2026-12-10: every photo above was returned with
 `premium: false` and the Unsplash License by Unsplash's own search.
+
+## Kurdistan profile banner
+
+| File | Source |
+|---|---|
+| banner-kurdistan-*.webp | Picture supplied by the project owner (chess pieces and mountains). The waving flag in it was replaced with a flat copy of the app's flag (`public/brand/flag-kurdistan.svg`). Not from Unsplash. |

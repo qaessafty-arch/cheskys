@@ -318,11 +318,9 @@
 }
 /* The Kurdish tricolour with its sun, softened so it reads as a banner, not a block of colour. */
 .pf-hero__art[data-banner='kurdistan'] {
-  background-image:
-    radial-gradient(circle at 55% 50%, color-mix(in srgb, #fcbf09 70%, var(--ds-surface, #111)) 0 11%, transparent 12%),
-    linear-gradient(color-mix(in srgb, var(--ds-surface, #111) 55%, transparent), color-mix(in srgb, var(--ds-surface, #111) 55%, transparent)),
-    linear-gradient(#ed2024 0 33.4%, color-mix(in srgb, #ffffff 45%, var(--ds-surface, #111)) 33.4% 66.6%, #278e43 66.6%);
-  background-size: 100% 100%;
+  background-image: linear-gradient(color-mix(in srgb, var(--ds-surface, #111) 45%, transparent), color-mix(in srgb, var(--ds-surface, #111) 45%, transparent)),
+    image-set(url('/home/banner-kurdistan-900.webp') 1x, url('/home/banner-kurdistan-1600.webp') 2x);
+  background-size: cover; background-position: center;
 }
 /* Black & White and White & Grey keep photos in greyscale, like the rest of those themes. */
 :root:is([data-identity='brutal-bw'], [data-identity='brutal-grey']) .pf-hero__art:is([data-banner='summit'], [data-banner='board']) { filter: grayscale(1); }
