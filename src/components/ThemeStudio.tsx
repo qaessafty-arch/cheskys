@@ -39,7 +39,7 @@ const Preview: React.FC<{ identity: ThemeIdentity }> = ({ identity }) => {
   );
 };
 
-const SIGNATURE = [DEFAULT_THEME_ID, 'brutal-bw', 'brutal-grey', 'brutal-orange', 'obsidian-blue'] as const;
+const SIGNATURE = [DEFAULT_THEME_ID, 'night-summit', 'brutal-bw', 'brutal-grey', 'brutal-orange', 'obsidian-blue'] as const;
 
 export const ThemeStudio: React.FC<Props> = ({ onApply }) => {
   const { user } = useAuth();
@@ -139,8 +139,8 @@ export const ThemeStudio: React.FC<Props> = ({ onApply }) => {
         {notice && !catalog && <span className="sr-only">{notice}</span>}
       </div>
 
-      {/* The signature family, one tap each: the default, the three dry-brutalist palettes and Obsidian Blue. */}
-      <div role="group" aria-label="Signature themes" className="grid grid-cols-2 sm:grid-cols-5 gap-2" data-testid="ts-signature">
+      {/* The signature family, one tap each: the default, Night Summit, the three dry-brutalist palettes and Obsidian Blue. */}
+      <div role="group" aria-label="Signature themes" className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2" data-testid="ts-signature">
         {SIGNATURE.map(id => {
           const identity = IDENTITIES.find(i => i.id === id);
           const isActive = activeId === id;

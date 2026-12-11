@@ -555,3 +555,11 @@ html[data-brand='night-summit'][data-ui-style='apple'] .app-rail button[aria-cur
   background: linear-gradient(90deg, color-mix(in srgb, var(--ds-accent) 34%, transparent), color-mix(in srgb, var(--ds-accent) 18%, transparent));
   color: var(--ds-text);
 }
+
+/* Midnight Industrial: flat and solid. The rail's current page is a steel-blue block with a gold edge;
+   no gradients, glows or glass. */
+html[data-brand='midnight-industrial'][data-ui-style='apple'] .app-rail button[aria-current='page'] {
+  background: #263341;
+  box-shadow: inset 3px 0 0 #C9A45C;
+  color: var(--ds-text);
+}

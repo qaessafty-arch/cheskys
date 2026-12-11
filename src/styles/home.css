@@ -257,3 +257,28 @@ html[data-ui-style='brutalist'] .home-dash {
   color: var(--hd-text);
 }
 html .home-dash :is(h1, h2, h3) { color: var(--hd-text); }
+
+/* ---- Midnight Industrial ----
+   The midnight slate surfaces, steel edges and antique gold of the default theme. Play now is a
+   flat steel-blue block: the photo stays, the blue gradient over it does not. */
+html[data-brand='midnight-industrial'] .home-dash {
+  --hd-bg: #111820;
+  --hd-bg-2: #18212B;
+  --hd-surface: #202B36;
+  --hd-blue: #426B91;
+  --hd-electric: #9BB7D1;
+  --hd-text: #F1F0EB;
+  --hd-text-2: #D8D9D5;
+  --hd-border: #344B60;
+  --hd-gold: #CFAF6F;
+}
+html[data-brand='midnight-industrial'] .home-dash .home-hero,
+html[data-brand='midnight-industrial'] .home-dash .home-tile {
+  --hd-text: #F1F0EB;
+  --hd-text-2: #D8D9D5;
+  --hd-border: #344B60;
+}
+html[data-brand='midnight-industrial'] .home-play { border-color: #4D7AA3; }
+html[data-brand='midnight-industrial'] .home-play::after { background: rgba(52, 75, 96, 0.86); }
+html[data-brand='midnight-industrial'] .home-play__arrow { background: #111820; border-color: #9BB7D1; border-radius: 4px; }
+html[data-brand='midnight-industrial'] .home-play:hover .home-play__arrow { background: #18212B; }
