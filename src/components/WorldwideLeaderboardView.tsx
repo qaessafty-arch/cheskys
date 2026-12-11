@@ -1,9 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, lazy, Suspense } from 'react';
 import { showStat } from '../config/privilegedAccounts';
 import { PanelContainer } from './PanelContainer';
 import { Trophy, Search, Zap, ChevronLeft, ChevronRight, Flame, Snowflake, Medal, Shield, Globe, Users, Clock, Hash, Percent, History, BarChart2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from 'recharts';
 import { fetchRankedPlayers, fetchRankForScore, fetchPinnedPlayers, RankedPlayer } from '../services/leaderboardService';
 import { FriendUser } from '../types/chess';
 import { useSocialGraph } from '../hooks/useSocialGraph';
@@ -43,6 +42,9 @@ interface HistogramData {
   count: number;
   start: number;
 }
+
+// recharts is large; it loads with the chart instead of with the list.
+const RatingHistogram = lazy(() => import('./RatingHistogram'));
 
 const PAGE_SIZE = 50;
 // Unreachable avatar URLs would show the browser's broken-image icon: swap in a
@@ -661,45 +663,12 @@ export const WorldwideLeaderboardView: React.FC<{ onOpenChat?: (friend: FriendUs
             
             <div className="h-[300px] w-full">
               {histogramData.length > 0 ? (
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={histogramData} margin={{ top: 5, right: 5, left: -20, bottom: 5 }}>
-                    <XAxis 
-                      dataKey="range" 
-                      tick={{ fill: 'rgba(255,255,255,0.4)', fontSize: 10 }} 
-                      axisLine={false} 
-                      tickLine={false} 
-                    />
-                    <YAxis 
-                      tick={{ fill: 'rgba(255,255,255,0.4)', fontSize: 10 }} 
-                      axisLine={false} 
-                      tickLine={false} 
-                    />
-                    <Tooltip 
-                      cursor={{ fill: 'rgba(255,255,255,0.05)' }}
-                      contentStyle={{ backgroundColor: 'rgba(0,0,0,0.8)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '12px' }}
-                      itemStyle={{ color: '#fff', fontSize: '12px', fontWeight: 'bold' }}
-                      labelStyle={{ color: 'rgba(255,255,255,0.5)', fontSize: '10px', marginBottom: '4px' }}
-                    />
-                    <Bar dataKey="count" radius={[4, 4, 0, 0]}>
-                      {histogramData.map((entry, index) => {
-                        // Highlight user's bracket
-                        let isUserBracket = false;
-                        if (myRankData) {
-                          const userElo = myRankData.elo;
-                          const bracketStart = Math.floor(userElo / 200) * 200;
-                          isUserBracket = entry.start === bracketStart;
-                        }
-                        
-                        return (
-                          <Cell 
-                            key={`cell-${index}`} 
-                            fill={isUserBracket ? '#F5C453' : 'rgba(82, 103, 58, 0.6)'} 
-                          />
-                        );
-                      })}
-                    </Bar>
-                  </BarChart>
-                </ResponsiveContainer>
+                <Suspense fallback={<div className="w-full h-full rounded-xl bg-white/5 animate-pulse" aria-hidden />}>
+                  <RatingHistogram
+                    data={histogramData}
+                    userBracketStart={myRankData ? Math.floor(myRankData.elo / 200) * 200 : null}
+                  />
+                </Suspense>
               ) : (
                 <div className="w-full h-full flex items-center justify-center text-white/30 text-xs">
                   Not enough data for distribution
