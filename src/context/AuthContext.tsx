@@ -214,6 +214,8 @@ export interface UserProfileData {
   throneSeat?: number;
   customBadge?: string;
   customStatus?: string;
+  /** Preset profile banner (src/utils/profileBanners.ts). */
+  bannerId?: string;
   isPublic?: boolean;
   isOwner?: boolean;
   isAdmin?: boolean;
@@ -287,7 +289,7 @@ interface AuthContextType {
   setUsername: (name: string) => Promise<string>;
   /** Signed in with a real account but no username of their own yet. */
   needsUsername: boolean;
-  updateProfileDetails: (details: { displayName?: string; country?: string; flag?: string; customStatus?: string; photoURL?: string; customBadge?: string; badgeNumber?: number }) => Promise<void>;
+  updateProfileDetails: (details: { displayName?: string; country?: string; flag?: string; customStatus?: string; photoURL?: string; customBadge?: string; badgeNumber?: number; bannerId?: string }) => Promise<void>;
   updateProfilePhoto: (photoURL: string) => Promise<void>;
   deleteAccount: (confirmText: string) => Promise<void>;
   linkProvider: (providerId: string) => Promise<void>;
@@ -1039,6 +1041,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     customBadge?: string;
     badgeNumber?: number;
   isPublic?: boolean;
+    /** A preset id from src/utils/profileBanners.ts; the rules refuse anything else. */
+    bannerId?: string;
   }) => {
     if (!profile) return;
     const targetUid = profile.uid;

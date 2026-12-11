@@ -292,6 +292,48 @@
   pointer-events: none;
 }
 [dir='rtl'] .pf-hero__art { -webkit-mask-image: linear-gradient(to right, #000 15%, transparent); mask-image: linear-gradient(to right, #000 15%, transparent); }
+/* Banner presets (src/utils/profileBanners.ts). Photos sit under a veil of the card's own
+ * surface so the name and numbers keep their contrast in every theme, light ones included. */
+.pf-hero__art[data-banner]:not([data-banner='default']) { width: min(62%, 560px); background-repeat: no-repeat; }
+.pf-hero__art[data-banner='summit'] {
+  background-image: linear-gradient(color-mix(in srgb, var(--ds-surface, #111) 45%, transparent), color-mix(in srgb, var(--ds-surface, #111) 45%, transparent)),
+    image-set(url('/home/hero-mountains-900.webp') 1x, url('/home/hero-mountains-1600.webp') 2x);
+  background-size: cover; background-position: center 40%;
+}
+.pf-hero__art[data-banner='board'] {
+  background-image: linear-gradient(color-mix(in srgb, var(--ds-surface, #111) 45%, transparent), color-mix(in srgb, var(--ds-surface, #111) 45%, transparent)),
+    image-set(url('/home/play-now-700.webp') 1x, url('/home/play-now-1200.webp') 2x);
+  background-size: cover; background-position: center;
+}
+.pf-hero__art[data-banner='night'] {
+  background-image:
+    radial-gradient(1.5px 1.5px at 22% 30%, var(--ds-text-2, #c0cad7) 99%, transparent),
+    radial-gradient(1px 1px at 48% 18%, var(--ds-text-2, #c0cad7) 99%, transparent),
+    radial-gradient(1.5px 1.5px at 70% 42%, var(--ds-text-2, #c0cad7) 99%, transparent),
+    radial-gradient(1px 1px at 86% 16%, var(--ds-text-2, #c0cad7) 99%, transparent),
+    radial-gradient(1px 1px at 60% 74%, var(--ds-text-2, #c0cad7) 99%, transparent),
+    radial-gradient(circle at 82% 28%, color-mix(in srgb, var(--ds-accent, #60a6ff) 38%, transparent), transparent 58%),
+    radial-gradient(circle at 40% 110%, color-mix(in srgb, var(--ds-accent, #60a6ff) 22%, transparent), transparent 60%);
+  background-size: 100% 100%;
+}
+/* The Kurdish tricolour with its sun, softened so it reads as a banner, not a block of colour. */
+.pf-hero__art[data-banner='kurdistan'] {
+  background-image:
+    radial-gradient(circle at 55% 50%, color-mix(in srgb, #fcbf09 70%, var(--ds-surface, #111)) 0 11%, transparent 12%),
+    linear-gradient(color-mix(in srgb, var(--ds-surface, #111) 55%, transparent), color-mix(in srgb, var(--ds-surface, #111) 55%, transparent)),
+    linear-gradient(#ed2024 0 33.4%, color-mix(in srgb, #ffffff 45%, var(--ds-surface, #111)) 33.4% 66.6%, #278e43 66.6%);
+  background-size: 100% 100%;
+}
+/* Black & White and White & Grey keep photos in greyscale, like the rest of those themes. */
+:root:is([data-identity='brutal-bw'], [data-identity='brutal-grey']) .pf-hero__art:is([data-banner='summit'], [data-banner='board']) { filter: grayscale(1); }
+.pf-banner-picker { display: flex; flex-wrap: wrap; gap: 8px; flex-basis: 100%; }
+.pf-banner-swatch {
+  position: relative; width: 64px; height: 40px; border-radius: 8px; overflow: hidden; cursor: pointer;
+  border: 1px solid var(--ds-control-border, rgba(255, 255, 255, 0.3)); background: var(--ds-surface-2, #1c1c1e); padding: 0;
+}
+.pf-banner-swatch .pf-hero__art { position: absolute; inset: 0; width: 100% !important; z-index: 0; -webkit-mask-image: none; mask-image: none; }
+.pf-banner-swatch[aria-checked='true'] { outline: 2px solid var(--ds-accent, #60a6ff); outline-offset: 2px; }
+.pf-banner-swatch:focus-visible { outline: 2px solid var(--ds-focus, #60a6ff); outline-offset: 2px; }
 .pf-hero__body { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 16px; }
 .pf-hero__name { font-size: 1.375rem; font-weight: 700; line-height: 1.2; color: var(--ds-text, #f5f5f7); font-family: var(--ds-font-display, inherit); }
 .pf-hero__cam {

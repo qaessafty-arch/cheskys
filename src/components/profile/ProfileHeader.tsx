@@ -1,6 +1,7 @@
 import { KurdishFlag } from '../KurdishFlag';
 import React from 'react';
-import { CalendarDays, Camera, Check, Crown, Flame, LogOut, MapPin, Medal, PenLine, PieChart, Share2, Swords, Trophy, Users } from 'lucide-react';
+import { CalendarDays, Camera, Check, Crown, Flame, Image as ImageIcon, LogOut, MapPin, Medal, PenLine, PieChart, Share2, Swords, Trophy, Users } from 'lucide-react';
+import { PROFILE_BANNERS, ProfileBannerId, bannerOf } from '../../utils/profileBanners';
 
 interface ProfileHeaderProps {
   displayName: string;
@@ -38,7 +39,59 @@ interface ProfileHeaderProps {
   /** Opens the profile editor (name, country, status, privacy). */
   onSettings?: () => void;
   onSignOut?: () => void;
+  /** Preset banner behind the hero (src/utils/profileBanners.ts). */
+  bannerId?: string;
+  /** Lets the player pick a banner; leave out where they cannot. */
+  onChangeBanner?: (id: ProfileBannerId) => void;
 }
+
+/** A row of the preset banners, as a radio group: arrows move, the choice applies at once. */
+const BannerPicker: React.FC<{ value: ProfileBannerId; onChange: (id: ProfileBannerId) => void }> = ({ value, onChange }) => {
+  const refs = React.useRef<(HTMLButtonElement | null)[]>([]);
+  const onKey = (e: React.KeyboardEvent, i: number) => {
+    const step = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
+    if (!step) return;
+    e.preventDefault();
+    const rtl = document.documentElement.dir === 'rtl' && (e.key === 'ArrowRight' || e.key === 'ArrowLeft');
+    const next = (i + (rtl ? -step : step) + PROFILE_BANNERS.length) % PROFILE_BANNERS.length;
+    onChange(PROFILE_BANNERS[next].id);
+    refs.current[next]?.focus();
+  };
+  return (
+    <div className="pf-banner-picker" role="radiogroup" aria-label="Profile banner" data-testid="banner-picker">
+      {PROFILE_BANNERS.map((b, i) => (
+        <button
+          key={b.id}
+          ref={el => { refs.current[i] = el; }}
+          type="button"
+          role="radio"
+          aria-checked={value === b.id}
+          aria-label={b.label}
+          title={b.label}
+          tabIndex={value === b.id ? 0 : -1}
+          className="pf-banner-swatch"
+          data-banner-option={b.id}
+          onClick={() => onChange(b.id)}
+          onKeyDown={e => onKey(e, i)}
+        >
+          <span className="pf-hero__art" data-banner={b.id} aria-hidden />
+        </button>
+      ))}
+    </div>
+  );
+};
+
+const BannerControl: React.FC<{ value: ProfileBannerId; onChange: (id: ProfileBannerId) => void }> = ({ value, onChange }) => {
+  const [open, setOpen] = React.useState(false);
+  return (
+    <>
+      <button type="button" className="pf-btn pf-btn--quiet" onClick={() => setOpen(o => !o)} aria-expanded={open} data-testid="banner-toggle">
+        <ImageIcon className="w-4 h-4" aria-hidden /> Banner
+      </button>
+      {open && <BannerPicker value={value} onChange={onChange} />}
+    </>
+  );
+};
 
 /**
  * The player's identity and headline numbers: one component, two compositions.
@@ -48,10 +101,11 @@ interface ProfileHeaderProps {
 export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
   displayName, username, onChooseUsername, avatar, onEditAvatar, flag, country, memberSince, online, badges, respect, bio,
   rating, ratingDelta, peak, games, wins, losses, winRate, streak, bestStreak, copied, onNewGame, onFriends, onShare, onSettings, onSignOut,
+  bannerId, onChangeBanner,
 }) => (
   <div className="pf-head">
     <header className="pf-card pf-hero" aria-label="Player profile">
-      <div className="pf-hero__art" aria-hidden />
+      <div className="pf-hero__art" data-banner={bannerOf(bannerId)} data-testid="profile-banner" aria-hidden />
       <div className="pf-hero__body">
         <div className="relative shrink-0">
           {avatar}
@@ -126,6 +180,7 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
             <Users className="w-4 h-4" aria-hidden /> Friends
           </button>
         )}
+        {onChangeBanner && <BannerControl value={bannerOf(bannerId)} onChange={onChangeBanner} />}
         {onSignOut && (
           <button type="button" className="pf-btn pf-btn--quiet" onClick={onSignOut}>
             <LogOut className="w-4 h-4" aria-hidden /> Sign out

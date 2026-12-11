@@ -63,7 +63,7 @@ const joinDate = (value: unknown): string | undefined => {
 const chip = 'inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold';
 
 export const UserProfilePage: React.FC<UserProfilePageProps> = ({ onChallenge, onAnalyzeGame, onEditProfileModal, onNavigateHome, onOpenFriends }) => {
-  const { user, profile, isSkyAccount, isOwner, signOut } = useAuth();
+  const { user, profile, isSkyAccount, isOwner, signOut, updateProfileDetails } = useAuth();
   const handleSignOut = async () => {
     await signOut();
     onNavigateHome?.();
@@ -261,6 +261,8 @@ export const UserProfilePage: React.FC<UserProfilePageProps> = ({ onChallenge, o
         onShare={handleShare}
         onSettings={onEditProfileModal}
         onSignOut={profile ? handleSignOut : undefined}
+        bannerId={profile?.bannerId}
+        onChangeBanner={profile ? id => { void updateProfileDetails({ bannerId: id }); } : undefined}
       />
 
       <ProfileTabs tabs={tabs} active={activeTab} onChange={setActiveTab} />

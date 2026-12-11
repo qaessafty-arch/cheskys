@@ -186,7 +186,9 @@ service cloud.firestore {
     function isValidUserProfile(data) {
       return data.keys().hasAll(['uid', 'displayName'])
         && data.uid is string && data.uid.size() <= 128
-        && data.displayName is string && data.displayName.size() <= 100;
+        && data.displayName is string && data.displayName.size() <= 100
+        // Profile banner: one of the presets the app ships (src/utils/profileBanners.ts).
+        && data.get('bannerId', 'default') in ['default', 'summit', 'board', 'night', 'kurdistan'];
     }
 
     /* Leaderboard integrity: players write their own stats from the client, so each

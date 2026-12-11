@@ -616,6 +616,14 @@ async function main() {
   await check('oversized coach history is refused', () => assertFails(setDoc(doc(alice, 'users/alice/coach/memory'), { ...coachMem(), history: Array.from({ length: 101 }, (_, i) => ({ at: i })) })));
   await check('player can clear own coach records', () => assertSucceeds(deleteDoc(doc(alice, 'users/alice/coach/mistakes'))));
 
+  // Profile banners: only the presets the app ships.
+  await check('player picks a preset banner', () => assertSucceeds(updateDoc(doc(alice, 'users/alice'), { bannerId: 'summit' })));
+  await check('player picks the kurdistan banner', () => assertSucceeds(updateDoc(doc(alice, 'users/alice'), { bannerId: 'kurdistan' })));
+  await check('unknown banner id is refused', () => assertFails(updateDoc(doc(alice, 'users/alice'), { bannerId: 'https://evil.example/x.png' })));
+  await check('non-string banner id is refused', () => assertFails(updateDoc(doc(alice, 'users/alice'), { bannerId: 3 })));
+  await check("another player cannot set someone's banner", () => assertFails(updateDoc(doc(bob, 'users/alice'), { bannerId: 'night' })));
+  await check('player resets to the default banner', () => assertSucceeds(updateDoc(doc(alice, 'users/alice'), { bannerId: 'default' })));
+
   await env.cleanup();
   console.log(`\nResults: ${passed} passed, ${failed} failed.`);
   if (failed) process.exit(1);
