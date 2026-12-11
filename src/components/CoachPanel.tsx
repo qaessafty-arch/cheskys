@@ -23,7 +23,9 @@ import {
   engineMatchRate,
   strengthTier,
   recommendNext,
+  COACH_MERGED_EVENT,
 } from '../services/coachMemory';
+import { mergeMemory } from '../coach/coachMerge';
 import {
   Sparkles,
   Lightbulb,
@@ -582,6 +584,16 @@ export const CoachPanel: React.FC<CoachPanelProps> = ({
   const evalCacheRef = useRef(new Map<string, number>());
   const [mistakeLog, setMistakeLog] = useState<LoggedMistake[]>(() => loadMistakes(accountId));
   useEffect(() => setMistakeLog(loadMistakes(accountId)), [accountId]);
+  // Records from the player's other devices arrive here once the account sync has merged them.
+  useEffect(() => {
+    const onMerged = (e: Event) => {
+      if ((e as CustomEvent).detail?.accountId !== accountId) return;
+      setMemory(m => mergeMemory(m, loadMemory(accountId)));
+      setMistakeLog(loadMistakes(accountId));
+    };
+    window.addEventListener(COACH_MERGED_EVENT, onMerged);
+    return () => window.removeEventListener(COACH_MERGED_EVENT, onMerged);
+  }, [accountId]);
 
   const reviewSearch = (fen: string) => engine.search({ fen }, { depth: 12, timeMs: 500 });
   /** Evaluation in pawns for the side to move (mates as +/-50), cached per position. */

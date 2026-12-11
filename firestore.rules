@@ -597,6 +597,34 @@ service cloud.firestore {
       match /blocked/{blockedId} {
         allow read, write: if isOwnerOf(userId);
       }
+
+      // The coach's records (exercise progress and logged mistakes), so they follow the player
+      // to other devices. Only the player themself, signed in with a real account (guests keep
+      // theirs on the device); staff have no reason to read them. Shapes and sizes are bounded.
+      match /coach/{docId} {
+        function isCoachOwner() {
+          return isRegisteredAccount() && uid() == userId;
+        }
+        function validCoachMemory(d) {
+          return d.keys().hasOnly(['version', 'exercises', 'history', 'movesAnalysed', 'movesMatchingEngine', 'sessions', 'lastSessionAt', 'updatedAt'])
+            && d.version == 1
+            && d.exercises is map && d.exercises.size() <= 500
+            && d.history is list && d.history.size() <= 100
+            && d.movesAnalysed is number && d.movesMatchingEngine is number && d.sessions is number
+            && (d.lastSessionAt == null || d.lastSessionAt is number)
+            && d.updatedAt is timestamp;
+        }
+        function validCoachMistakes(d) {
+          return d.keys().hasOnly(['items', 'updatedAt'])
+            && d.items is list && d.items.size() <= 200
+            && d.updatedAt is timestamp;
+        }
+        allow read: if isCoachOwner() && docId in ['memory', 'mistakes'];
+        allow create, update: if isCoachOwner() && (
+          (docId == 'memory' && validCoachMemory(incoming()))
+          || (docId == 'mistakes' && validCoachMistakes(incoming())));
+        allow delete: if isCoachOwner();
+      }
     }
 
     match /friend_requests/{requestId} {

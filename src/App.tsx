@@ -128,6 +128,15 @@ const UserProfilePage = lazyPreload(() => import('./components/UserProfilePage')
 
 export default function App() {
   const { user, profile: authProfile, updateRespectMetrics, isGuest: isGuestSession, needsUsername, loading: authLoading, isDeveloper, isAdmin } = useAuth();
+  // The coach's records follow a signed-in player across devices; guests keep theirs on this device.
+  useEffect(() => {
+    if (!user?.uid || user.isAnonymous || isGuestSession) return;
+    // Loaded on demand so the coach's data stays out of the first download.
+    let stop: (() => void) | null = null, cancelled = false;
+    const uid = user.uid;
+    import('./services/coachSync').then(m => { if (!cancelled) stop = m.startCoachSync(uid); }).catch(() => { /* offline: the device copy is used */ });
+    return () => { cancelled = true; stop?.(); };
+  }, [user?.uid, user?.isAnonymous, isGuestSession]);
   // The game database screen is for the team, as in Settings; its data stays guarded by the rules either way.
   const canUseDatabase = isDeveloper || isAdmin;
   // Players without a username are asked once per visit (the login page asks on its own).

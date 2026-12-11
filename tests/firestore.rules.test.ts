@@ -601,6 +601,21 @@ async function main() {
     assertFails(getDocs(query(collection(bob, 'game_logs'), where('userId', '==', 'alice'), limit(100)))));
   await check('unfiltered history query is refused', () => assertFails(getDocs(query(collection(alice, 'game_logs'), limit(50)))));
 
+  // Coach records follow the player across devices: only the player, never anyone else.
+  const coachMem = () => ({ version: 1, exercises: { mate_back_rank: { attempts: 1, solved: 1, mistakes: 0, bestTimeMs: 4000, lastAttemptAt: 1, lastSolvedAt: 1 } },
+    history: [{ id: 'mate_back_rank', theme: 'checkmate', solved: true, mistakes: 0, at: 1 }], movesAnalysed: 3, movesMatchingEngine: 2, sessions: 1, lastSessionAt: 1, updatedAt: serverTimestamp() });
+  await check('player saves own coach memory', () => assertSucceeds(setDoc(doc(alice, 'users/alice/coach/memory'), coachMem())));
+  await check('player reads own coach memory', () => assertSucceeds(getDoc(doc(alice, 'users/alice/coach/memory'))));
+  await check('player saves own mistake log', () => assertSucceeds(setDoc(doc(alice, 'users/alice/coach/mistakes'), { items: [{ fenBefore: 'x', playedSan: 'e4', date: 1 }], updatedAt: serverTimestamp() })));
+  await check("another player cannot read someone's coach memory", () => assertFails(getDoc(doc(bob, 'users/alice/coach/memory'))));
+  await check("another player cannot write someone's coach memory", () => assertFails(setDoc(doc(bob, 'users/alice/coach/memory'), coachMem())));
+  await check('a guest cannot keep coach records on an account', () => assertFails(setDoc(doc(anonGuest, 'users/anon1/coach/memory'), coachMem())));
+  await check('unknown coach document is refused', () => assertFails(setDoc(doc(alice, 'users/alice/coach/other'), { updatedAt: serverTimestamp() })));
+  await check('unknown field in coach memory is refused', () => assertFails(setDoc(doc(alice, 'users/alice/coach/memory'), { ...coachMem(), role: 'owner' })));
+  await check('oversized mistake log is refused', () => assertFails(setDoc(doc(alice, 'users/alice/coach/mistakes'), { items: Array.from({ length: 201 }, (_, i) => ({ date: i })), updatedAt: serverTimestamp() })));
+  await check('oversized coach history is refused', () => assertFails(setDoc(doc(alice, 'users/alice/coach/memory'), { ...coachMem(), history: Array.from({ length: 101 }, (_, i) => ({ at: i })) })));
+  await check('player can clear own coach records', () => assertSucceeds(deleteDoc(doc(alice, 'users/alice/coach/mistakes'))));
+
   await env.cleanup();
   console.log(`\nResults: ${passed} passed, ${failed} failed.`);
   if (failed) process.exit(1);
