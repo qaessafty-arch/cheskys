@@ -28,4 +28,4 @@ License checked on 2026-12-10: every photo above was returned with
 
 | File | Source |
 |---|---|
-| banner-kurdistan-*.webp | Picture supplied by the project owner (chess pieces and mountains). The waving flag in it was replaced with a flat copy of the app's flag (`public/brand/flag-kurdistan.svg`). Not from Unsplash. |
+| banner-kurdistan-*.webp | Picture supplied by the project owner (chess pieces, mountains and a flag). Used as supplied. Not from Unsplash. |
