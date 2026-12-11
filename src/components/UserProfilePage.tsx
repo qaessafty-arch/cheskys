@@ -175,7 +175,10 @@ export const UserProfilePage: React.FC<UserProfilePageProps> = ({ onChallenge, o
     setTimeout(() => setCopied(false), 3000);
   };
 
-  if (profile && profile.isPublic === false && !isOwner) {
+  // `isOwner` is the app's owner role, not this profile's owner: the private gate is about
+  // whether the person looking is the player whose profile this is.
+  const viewingOwnProfile = !!user && (!profile?.uid || profile.uid === user.uid);
+  if (profile && profile.isPublic === false && !viewingOwnProfile) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[400px] text-center px-4" style={{ color: 'var(--ds-text)' }}>
         <Lock className="w-12 h-12 mb-4" style={{ color: 'var(--ds-text-3)' }} aria-hidden />
