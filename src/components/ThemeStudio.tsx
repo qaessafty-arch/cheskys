@@ -39,7 +39,7 @@ const Preview: React.FC<{ identity: ThemeIdentity }> = ({ identity }) => {
   );
 };
 
-const SIGNATURE = ['brutal-bw', 'brutal-grey', 'brutal-orange', DEFAULT_THEME_ID] as const;
+const SIGNATURE = [DEFAULT_THEME_ID, 'brutal-bw', 'brutal-grey', 'brutal-orange', 'obsidian-blue'] as const;
 
 export const ThemeStudio: React.FC<Props> = ({ onApply }) => {
   const { user } = useAuth();
@@ -93,14 +93,19 @@ export const ThemeStudio: React.FC<Props> = ({ onApply }) => {
     setNotice(`${identity.name} applied.`);
     setTimeout(() => { committed.current = false; }, 0);
   };
-  const reset = () => {
+  /** A colour preset (not an identity): UI colours only, the board stays as it is. */
+  const commitPreset = (id: string) => {
     committed.current = true;
     setPreviewId(null);
-    const patch = commitTheme(DEFAULT_THEME_ID, { withBoard: false });
-    setActiveId(DEFAULT_THEME_ID);
+    const patch = commitTheme(id, { withBoard: false });
+    setActiveId(id);
     onApply(patch);
-    setNotice('Reset to Obsidian Blue.');
+    setNotice(`${PRESET_THEMES.find(t => t.id === id)?.name ?? 'Theme'} applied.`);
     setTimeout(() => { committed.current = false; }, 0);
+  };
+  const reset = () => {
+    commitPreset(DEFAULT_THEME_ID);
+    setNotice(`Reset to ${PRESET_THEMES.find(t => t.id === DEFAULT_THEME_ID)?.name ?? 'the default'}.`);
   };
 
   const onKey = (e: React.KeyboardEvent, idx: number) => {
@@ -134,13 +139,14 @@ export const ThemeStudio: React.FC<Props> = ({ onApply }) => {
         {notice && !catalog && <span className="sr-only">{notice}</span>}
       </div>
 
-      {/* The signature family, one tap each: the three dry-brutalist palettes and the Cheskys default. */}
-      <div role="group" aria-label="Signature themes" className="grid grid-cols-2 sm:grid-cols-4 gap-2" data-testid="ts-signature">
+      {/* The signature family, one tap each: the default, the three dry-brutalist palettes and Obsidian Blue. */}
+      <div role="group" aria-label="Signature themes" className="grid grid-cols-2 sm:grid-cols-5 gap-2" data-testid="ts-signature">
         {SIGNATURE.map(id => {
           const identity = IDENTITIES.find(i => i.id === id);
           const isActive = activeId === id;
-          const label = identity?.name ?? 'Obsidian Blue';
-          const base = PRESET_THEMES.find(t => t.id === id)?.colors;
+          const preset = PRESET_THEMES.find(t => t.id === id);
+          const label = identity?.name ?? preset?.name ?? id;
+          const base = preset?.colors;
           const sw = identity?.swatches ?? [base?.appBg ?? '', '', '', '', base?.primary ?? '', ''];
           return (
             <button
@@ -148,7 +154,7 @@ export const ThemeStudio: React.FC<Props> = ({ onApply }) => {
               type="button"
               aria-pressed={isActive}
               data-theme-pick={id}
-              onClick={() => (identity ? commit(identity) : reset())}
+              onClick={() => (identity ? commit(identity) : commitPreset(id))}
               className={`min-h-[44px] flex items-center gap-2 px-2.5 rounded-xl border text-left text-xs font-bold text-white ${isActive ? 'border-emerald-400/70' : 'border-white/15 hover:bg-white/5'}`}
             >
               <span aria-hidden="true" className="w-6 h-6 shrink-0 border border-white/30" style={{ background: `linear-gradient(135deg, ${sw[0]} 50%, ${sw[4] === sw[0] ? sw[2] : sw[4]} 50%)` }} />
