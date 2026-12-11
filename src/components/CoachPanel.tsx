@@ -49,6 +49,7 @@ import { LoggedMistake, loadMistakes, practiceFor, recordMistakes, similarMistak
 import { winningChance } from '../utils/chessEngine';
 import { CoachStage } from './coach/CoachStage';
 import { ReviewPanel, ReviewView, RetryTask } from './coach/ReviewPanel';
+import { hintFor, HINT_LEVELS, type HintStep } from '../coach/hints';
 
 interface CoachPanelProps {
   settings: AppSettings;
@@ -422,7 +423,24 @@ export const CoachPanel: React.FC<CoachPanelProps> = ({
     }
   };
 
+  // Graduated help for the move the player is on; cleared when that move is played.
+  const [hint, setHint] = useState<HintStep | null>(null);
+  const giveHint = (fen: string, exercise: TrainingExercise, step: number, level: number) => {
+    const h = hintFor(fen, exercise.solution[step], exercise.hint, level);
+    setHint(h);
+    return h;
+  };
+  const askForHint = () => {
+    if (!currentExercise || currentExerciseStep % 2 === 1) return;
+    const level = Math.min((hint?.level ?? 0) + 1, HINT_LEVELS);
+    if (hint && hint.level >= HINT_LEVELS) return;
+    exerciseMistakesRef.current += 1; // help counts, so the exercise comes back sooner
+    const h = giveHint(analysisGame.fen(), currentExercise, currentExerciseStep, level);
+    if (h) say('advice', h.text, 'medium');
+  };
+
   const loadExercisePosition = (exercise: TrainingExercise) => {
+    setHint(null);
     const g = new Chess(exercise.fen);
     setAnalysisGame(g);
     setHistoryFens([exercise.fen]);
@@ -449,6 +467,7 @@ export const CoachPanel: React.FC<CoachPanelProps> = ({
     const updated = recordAttempt(memoryRef.current, exercise, { solved, mistakes, timeMs, at: Date.now() });
     setMemory(updated);
     setCurrentExercise(null);
+    setHint(null);
     if (solved) {
       const clean = mistakes === 0 ? ' Flawless!' : ` (${mistakes} miss${mistakes === 1 ? '' : 'es'} on the way.)`;
       say('celebration', `Exercise completed in ${Math.max(1, Math.round(timeMs / 1000))}s.${clean} Outstanding work!`, 'high');
@@ -481,9 +500,12 @@ export const CoachPanel: React.FC<CoachPanelProps> = ({
     const correct = move.san === expected || (expected.endsWith('#') && next.isCheckmate());
     if (!correct) {
       exerciseMistakesRef.current += 1;
-      say('warning', `Not quite — ${move.san} isn't it. ${currentExercise.hint || 'Think about the key tactical idea.'}`, 'medium', move.san);
+      // Each miss gives a little more away: the idea, then the piece, then the square.
+      const h = giveHint(analysisGame.fen(), currentExercise, currentExerciseStep, Math.max(exerciseMistakesRef.current, hint?.level ?? 0));
+      say('warning', `Not quite — ${move.san} isn't it. ${h?.text ?? 'Think about the key tactical idea.'}`, 'medium', move.san);
       return; // The board stays on the exercise position so the player can try again.
     }
+    setHint(null);
 
     const { newFens, newSans } = pushPosition(next, move.san);
     const step = currentExerciseStep + 1;
@@ -819,6 +841,7 @@ export const CoachPanel: React.FC<CoachPanelProps> = ({
           showLegalMoves={settings.showLegalMoves}
           lastMove={null}
           onMove={handleBoardMove}
+          hintSquares={currentExercise && hint ? hint.squares : undefined}
           showTerritory={settings.showTerritory}
           showWeather={settings.showWeather}
         />
@@ -887,7 +910,16 @@ export const CoachPanel: React.FC<CoachPanelProps> = ({
                 </span>
               </div>
               <p className="text-xs text-white/75 leading-relaxed mb-2">{currentExercise.description}</p>
+              {hint && (
+                <p className="text-xs leading-relaxed mb-2 flex items-start gap-1.5" style={{ color: 'var(--ds-text, #fff)' }} role="status" data-testid="exercise-hint">
+                  <Lightbulb className="w-3.5 h-3.5 mt-0.5 shrink-0" aria-hidden />
+                  <span><span className="sr-only">Hint {hint.level} of {HINT_LEVELS}: </span>{hint.text}</span>
+                </p>
+              )}
               <div className="flex gap-2">
+                <button onClick={askForHint} disabled={currentExerciseStep % 2 === 1 || (hint?.level ?? 0) >= HINT_LEVELS} data-testid="exercise-hint-btn" className="flex-1 py-2 rounded-lg bg-white/[0.06] hover:bg-white/10 disabled:opacity-40 disabled:cursor-not-allowed border border-white/10 text-[11px] font-black uppercase tracking-wider flex items-center justify-center gap-1.5">
+                  <Lightbulb className="w-3.5 h-3.5" aria-hidden /> Hint{hint ? ` ${hint.level}/${HINT_LEVELS}` : ''}
+                </button>
                 <button onClick={restartExercise} className="flex-1 py-2 rounded-lg bg-white/[0.06] hover:bg-white/10 border border-white/10 text-[11px] font-black uppercase tracking-wider flex items-center justify-center gap-1.5">
                   <RotateCcw className="w-3.5 h-3.5" /> Restart
                 </button>

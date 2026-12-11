@@ -37,6 +37,8 @@ interface ChessBoardProps {
    * (default). Pass false where the caller draws its own switch and 3D board.
    */
   allowSpatial?: boolean;
+  /** Squares a coach hint points at; outlined on the board. */
+  hintSquares?: string[];
 }
 
 const PIECE_NAMES: Record<PieceType, string> = {
@@ -397,7 +399,8 @@ const ChessBoardInner: React.FC<ChessBoardProps> = React.memo(({
   showWeather = false,
   showTerritory = false,
   is3dPerspective = false,
-  showGameOverOverlay = true
+  showGameOverOverlay = true,
+  hintSquares
 }) => {
   const [selectedSquare, setSelectedSquare] = useState<Square | null>(null);
   const [draggingSquare, setDraggingSquare] = useState<Square | null>(null);
@@ -1015,6 +1018,7 @@ const ChessBoardInner: React.FC<ChessBoardProps> = React.memo(({
               (lastMove.from === square || lastMove.to === square);
             const isKingInCheck = kingInCheckSquare === square;
             const isHiddenByDrag = draggingSquare === square;
+            const isHint = !!hintSquares && hintSquares.includes(square);
 
             return (
               <div
@@ -1032,8 +1036,9 @@ const ChessBoardInner: React.FC<ChessBoardProps> = React.memo(({
                   }
                 }}
                 role="gridcell"
-                aria-label={`${square}${piece ? `, ${piece.color === 'w' ? 'white' : 'black'} ${PIECE_NAMES[piece.type]}` : ', empty'}${isLegalTarget ? `, ${isLegalTarget.isCapture ? 'capture' : 'legal'} move` : ''}`}
+                aria-label={`${square}${piece ? `, ${piece.color === 'w' ? 'white' : 'black'} ${PIECE_NAMES[piece.type]}` : ', empty'}${isLegalTarget ? `, ${isLegalTarget.isCapture ? 'capture' : 'legal'} move` : ''}${isHint ? ', hint' : ''}`}
                 aria-selected={isSelected}
+                data-hint={isHint || undefined}
                 className={`relative flex items-center justify-center transition-all duration-200 ${
                   piece || isLegalTarget ? 'cursor-pointer' : 'cursor-default'
                 } ${isLight ? theme.light : theme.dark} group`}
@@ -1048,6 +1053,10 @@ const ChessBoardInner: React.FC<ChessBoardProps> = React.memo(({
                   ) : (
                     <div className="absolute inset-0 bg-yellow-500/20 border border-yellow-400/30 shadow-[inset_0_0_12px_rgba(234,179,8,0.2)] pointer-events-none z-10" />
                   )
+                )}
+
+                {isHint && (
+                  <div className="absolute inset-[3px] pointer-events-none z-20 motion-safe:animate-pulse" style={{ boxShadow: '0 0 0 3px var(--ds-focus, #0a84ff), inset 0 0 0 2px rgba(255,255,255,0.6)' }} aria-hidden />
                 )}
 
                 {/* Selected Square Highlight (green glow for Iron Wall, moon yellow for Night City) */}
