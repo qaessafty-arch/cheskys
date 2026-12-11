@@ -1,0 +1,25 @@
+/*
+ * The Kurdish Inlay board: the ornamental band of the board art (knotwork, kilim diamonds and
+ * sun corners) is drawn as the frame with border-image, and the squares carry the inlaid wood
+ * (set per square in ChessBoard.tsx). The selectors carry the board-3d-frame class too, so they
+ * win over the UI styles that restyle the ordinary frame.
+ */
+.board-3d-frame.kurdish-board-frame {
+  border-style: solid;
+  border-width: clamp(12px, 3.4vw, 30px);
+  border-image: url('/kurdish/board-frame.webp') 74 / clamp(12px, 3.4vw, 30px) stretch;
+  background: #3a2216 !important;
+  border-radius: 0;
+  box-shadow: 0 22px 44px -18px rgba(28, 14, 6, 0.7);
+}
+
+.board-3d-frame.kurdish-board-frame #chess-board-container {
+  border-radius: 2px !important;
+  border: 0 !important;
+  /* A gold hairline between the walnut band and the squares, as on the art. */
+  box-shadow: 0 0 0 1px #c9a45c, 0 0 0 3px #3a2216, 0 0 0 4px rgba(201, 164, 92, 0.55) !important;
+}
+
+[data-ui-style='apple'] .board-3d-frame.kurdish-board-frame {
+  padding: 4px !important;
+}

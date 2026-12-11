@@ -53,6 +53,8 @@ const LOOKS: Record<Exclude<BoardThemeId, 'custom'>, BoardLook> = {
   midnight: look('#3b4a7a', '#1a1a2e', '#0b0d17', '#4d5f96', 'none', { roughness: 0.4, clearcoat: 0.5 }),
   premium: look('#334155', '#0f172a', '#070b14', '#64748b', 'marble', { roughness: 0.3, clearcoat: 0.7 }),
   marble: look('#e8ebf0', '#8ca2b0', '#3b4650', '#c6d0d8', 'marble', { roughness: 0.25, clearcoat: 0.75 }),
+  // Inlaid maple and walnut with an antique-gold border, as in the Kurdish board art.
+  kurdish: look('#E2C595', '#6B4129', '#4a2c1c', '#C9A45C', 'wood', { clearcoat: 0.4, emblem: 'sun' }),
 };
 
 const cssColor = (name: string, fallback: string): string => {

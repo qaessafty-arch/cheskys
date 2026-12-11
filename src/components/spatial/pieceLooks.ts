@@ -32,6 +32,8 @@ export const PIECE_LOOKS_3D: Record<PieceThemeId, { w: PieceFinish; b: PieceFini
   neo:          { w: { color: '#eaf4ff', roughness: 0.18, metalness: 0.1, clearcoat: 1 }, b: { color: '#1f6fd1', roughness: 0.18, metalness: 0.2, clearcoat: 1 } },
   // carved wood: boxwood against walnut
   vintage:      { w: { color: '#d9b98a', roughness: 0.65, metalness: 0, clearcoat: 0.2 }, b: { color: '#5a3820', roughness: 0.6, metalness: 0, clearcoat: 0.2 } },
+  // Kurdish figures: carved ivory-boxwood against dark walnut
+  kurdish:      { w: { color: '#e9dcc0', roughness: 0.55, metalness: 0, clearcoat: 0.35 }, b: { color: '#4a3324', roughness: 0.5, metalness: 0, clearcoat: 0.4 } },
   // pixel: flat, matte, bright
   pixel:        { w: { color: '#ffffff', roughness: 0.9, metalness: 0, clearcoat: 0 }, b: { color: '#2b2f45', roughness: 0.9, metalness: 0, clearcoat: 0 } },
 };

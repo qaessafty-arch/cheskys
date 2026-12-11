@@ -665,6 +665,19 @@ const LOCAL_STORAGE_KEY_THEME = 'chesskys_active_theme_id';
 // Night Summit is the default look: anyone who has not picked a theme starts on it; a theme they
 // pick is remembered instead. Obsidian Blue stays as it was, one tap away in Themes.
 export const DEFAULT_THEME_ID = 'night-summit';
+
+/**
+ * Which backdrop a preset shows behind screens without a board: Obsidian Blue keeps its layered
+ * kilim-and-ridgeline art; the dark presets show the flag over the night summit, the light one the
+ * golden mountain village.
+ */
+export type SceneryKind = 'layers' | 'night' | 'village';
+export const SCENERY_BY_THEME: Record<string, SceneryKind> = {
+  'obsidian-blue': 'layers',
+  'night-summit': 'night',
+  midnight: 'night',
+  daylight: 'village',
+};
 /** Set once a browser has been moved onto the Obsidian Blue identity. */
 const BRAND_MIGRATION_KEY = 'cheskys_brand_obsidian_blue_v1';
 
@@ -775,6 +788,10 @@ export function applyThemeToDOM(theme: UITheme, background: CustomBackgroundConf
   // The brand's materials (obsidian surfaces, chrome edges, blue light) layer on top of the tokens
   if (theme.id === 'obsidian-blue' || theme.id === 'night-summit') root.setAttribute('data-brand', theme.id);
   else root.removeAttribute('data-brand');
+  // The picture behind screens without a board (src/brand/Scenery.tsx). Only Cheskys' own presets have one.
+  const scenery = SCENERY_BY_THEME[theme.id];
+  if (scenery) root.setAttribute('data-scenery', scenery);
+  else root.removeAttribute('data-scenery');
 
   // Every theme except Brutalist is rendered through the semantic token engine:
   // one set of rules (src/styles/apple.css, apple-palette.css), tokens derived
