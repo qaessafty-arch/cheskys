@@ -19,25 +19,21 @@ export const Scenery: React.FC = () => {
   const patternRef = useRef<HTMLDivElement>(null);
   const mountainRef = useRef<HTMLDivElement>(null);
 
-  // Load after the first paint so the backdrop never delays the screen.
+  // Start loading as soon as the scenery mounts. The three images are small (about 25 KB),
+  // and the screen above them is already painted. Waiting for an idle moment held the backdrop
+  // back by seconds on slow phones, and it is the largest thing on screen.
   useEffect(() => {
-    const idle = (window as any).requestIdleCallback as undefined | ((cb: () => void, o?: { timeout: number }) => number);
-    const start = () => {
-      let pending = 3;
-      for (const name of ['base', 'pattern', 'mountains']) {
-        const img = new Image();
-        img.onload = img.onerror = () => {
-          if (--pending === 0) setReady(true);
-        };
-        img.src = `/brand/bg/${name}.webp`;
-      }
-    };
-    if (idle) {
-      const id = idle(start, { timeout: 1200 });
-      return () => (window as any).cancelIdleCallback?.(id);
+    let live = true;
+    let pending = 3;
+    for (const name of ['base', 'pattern', 'mountains']) {
+      const img = new Image();
+      img.decoding = 'async';
+      img.onload = img.onerror = () => {
+        if (--pending === 0 && live) setReady(true);
+      };
+      img.src = `/brand/bg/${name}.webp`;
     }
-    const id = window.setTimeout(start, 200);
-    return () => window.clearTimeout(id);
+    return () => { live = false; };
   }, []);
 
   // Pointer parallax: fine pointers only, never with reduced motion.
