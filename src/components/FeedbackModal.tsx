@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useDialogRef } from '../system/useDialogRef';
 import { useAuth } from '../context/AuthContext';
 import { MessageSquare, Star, Send, CheckCircle2, X, Sparkles, Bug, Lightbulb, Compass, ShieldCheck } from 'lucide-react';
 import { UserFeedback } from '../types/chess';
@@ -9,6 +10,7 @@ interface FeedbackModalProps {
 }
 
 export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose }) => {
+  const dialogRef = useDialogRef(onClose);
   const { profile, user, submitFeedback } = useAuth();
 
   const [category, setCategory] = useState<UserFeedback['category']>('feature');
@@ -61,7 +63,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-xl animate-in fade-in duration-200 p-4">
+    <div ref={dialogRef} className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-xl animate-in fade-in duration-200 p-4">
       <div className="relative glass-panel rounded-3xl p-6 sm:p-7 max-w-lg w-full shadow-2xl border border-[#F5C453]/30 overflow-hidden max-h-[90vh] overflow-y-auto">
         {/* Ambient Glow */}
         <div className="absolute top-0 right-0 w-56 h-56 bg-[#F5C453]/10 rounded-full blur-3xl pointer-events-none" />

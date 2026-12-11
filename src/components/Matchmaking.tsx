@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useDialogRef } from '../system/useDialogRef';
 import { motion, AnimatePresence } from 'motion/react';
 import { GlassCard } from './GlassUI';
 import { GlassButton } from './GlassButton';
@@ -23,6 +24,7 @@ export const MatchmakingOverlay: React.FC<MatchmakingOverlayProps> = ({
   statusText = "Searching for opponent...",
   opponentFound
 }) => {
+  const dialogRef = useDialogRef(onCancel);
   return (
     <AnimatePresence>
       {isSearching && (
@@ -30,7 +32,7 @@ export const MatchmakingOverlay: React.FC<MatchmakingOverlayProps> = ({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-md p-4"
+          ref={dialogRef} className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-md p-4"
         >
           <GlassCard intensity="high" className="w-full max-w-md relative matchmaking-scanner overflow-hidden p-8">
             <div className="flex flex-col items-center text-center gap-6">

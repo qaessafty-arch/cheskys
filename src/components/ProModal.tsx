@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { useDialogRef } from '../system/useDialogRef';
 import { motion, AnimatePresence } from 'motion/react';
 import { X, Crown, Gem, Heart, Sparkles, Check, ExternalLink, LogIn } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -14,6 +15,7 @@ interface ProModalProps {
 
 /** Cheskys PRO supporter plans, paid through Stripe Payment Links. */
 export const ProModal: React.FC<ProModalProps> = ({ isOpen, onClose, onSignIn }) => {
+  const dialogRef = useDialogRef(onClose);
   const { t } = useTranslation();
   const { user, profile } = useAuth();
   const signedIn = !!user && !profile?.isGuest;
@@ -41,7 +43,7 @@ export const ProModal: React.FC<ProModalProps> = ({ isOpen, onClose, onSignIn })
         onClick={onClose}
       >
         <motion.div
-          role="dialog"
+          ref={dialogRef} role="dialog"
           aria-modal="true"
           aria-labelledby="pro-modal-title"
           initial={{ opacity: 0, scale: 0.95, y: 15 }}

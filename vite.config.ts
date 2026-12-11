@@ -33,7 +33,9 @@ export default defineConfig(({ mode }) => ({
     rollupOptions: {
       output: {
         manualChunks: {
-          react: ['react', 'react-dom'],
+          // The app imports react-dom/client and the JSX runtime, not 'react-dom' itself, so they are
+          // named here; otherwise React DOM lands in the app chunk and is re-downloaded on every release.
+          react: ['react', 'react-dom', 'react-dom/client', 'react/jsx-runtime', 'scheduler'],
           // Storage is loaded on first avatar upload, so it stays out of this startup chunk.
           firebase: ['firebase/app', 'firebase/auth', 'firebase/firestore'],
           motion: ['motion/react'],

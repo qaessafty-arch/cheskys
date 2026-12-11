@@ -299,7 +299,7 @@ export const LoggingView: React.FC<LoggingViewProps> = ({
           <div className="glass-panel p-3 rounded-2xl border border-white/10 flex flex-col md:flex-row items-center justify-between gap-3">
             {/* Search and Filters */}
             <div className="flex items-center gap-2 flex-wrap w-full md:w-auto">
-              <div className="relative flex-1 sm:w-60">
+              <div className="relative basis-full sm:basis-auto sm:flex-1 sm:w-60">
                 <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-white/40" />
                 <input
                   type="text"
@@ -313,7 +313,7 @@ export const LoggingView: React.FC<LoggingViewProps> = ({
               <select
                 value={resultFilter}
                 onChange={e => setResultFilter(e.target.value as any)}
-                className="px-3 py-1.5 rounded-xl bg-black/60 border border-white/20 text-white text-xs cursor-pointer focus:outline-none"
+                className="flex-1 sm:flex-none px-3 py-1.5 rounded-xl bg-black/60 border border-white/20 text-white text-xs cursor-pointer focus:outline-none"
               >
                 <option value="all">All Results</option>
                 <option value="win">Wins</option>
@@ -326,7 +326,7 @@ export const LoggingView: React.FC<LoggingViewProps> = ({
               <select
                 value={modeFilter}
                 onChange={e => setModeFilter(e.target.value)}
-                className="px-3 py-1.5 rounded-xl bg-black/60 border border-white/20 text-white text-xs cursor-pointer focus:outline-none"
+                className="flex-1 sm:flex-none px-3 py-1.5 rounded-xl bg-black/60 border border-white/20 text-white text-xs cursor-pointer focus:outline-none"
               >
                 <option value="all">All Modes</option>
                 <option value="ai">AI Bots</option>

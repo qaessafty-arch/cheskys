@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useDialogRef } from '../system/useDialogRef';
 import { BrandLogo } from '../brand/Brand';
 import { motion } from 'motion/react';
 import { GameResult } from '../types/chess';
@@ -80,6 +81,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
   plies,
   durationSeconds
 }) => {
+  const dialogRef = useDialogRef(onClose);
   const { t } = useTranslation();
   const isDraw = result.winner === 'draw';
   const hasPov = playerColor === 'w' || playerColor === 'b';
@@ -130,7 +132,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm p-0 sm:p-4" role="presentation" onClick={onClose}>
       <motion.div
-        role="dialog"
+        ref={dialogRef} role="dialog"
         aria-modal="true"
         aria-labelledby="game-over-title"
         onClick={e => e.stopPropagation()}

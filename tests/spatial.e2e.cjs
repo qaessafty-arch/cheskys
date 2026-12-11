@@ -1,14 +1,17 @@
 // Browser checks for the 3D board. Needs the app on http://localhost:4173 (npm run build && npx vite preview --port 4173).
 // Run: node tests/spatial.e2e.cjs
 const { chromium } = require('playwright');
-const URL = process.env.APP_URL || 'http://localhost:4173/';
+// The board screen: since Home became the entry point, / no longer shows a board.
+const URL = process.env.APP_URL || 'http://localhost:4173/local';
+const FIREBASE_REAL = /^https?:\/\/([\w-]+\.)*(googleapis\.com|firebaseio\.com|firebaseapp\.com)\//; // never the live project
+
 const CANVAS = '[aria-describedby="spatial-keys"] canvas';
 let pass = 0, fail = 0;
 const ok = (name, cond, extra = '') => { cond ? pass++ : fail++; console.log((cond ? 'PASS: ' : 'FAIL: ') + name + (extra ? '  ' + extra : '')); };
 const dist = (a, t) => Math.hypot(a[0] - t[0], a[1] - t[1], a[2] - t[2]);
 
 async function open(b, { vp, touch = false, settings = {}, reduced = false } = {}) {
-  const ctx = await b.newContext({ viewport: vp, hasTouch: touch, isMobile: touch, reducedMotion: reduced ? 'reduce' : 'no-preference' });
+  const ctx = await b.newContext({ viewport: vp, hasTouch: touch, isMobile: touch, reducedMotion: reduced ? 'reduce' : 'no-preference' }); await ctx.route(FIREBASE_REAL, r => r.abort());
   await ctx.addInitScript(s => localStorage.setItem('chess_settings', JSON.stringify({ boardView: '3d', spatialRoom: 'library', spatialLight: 'night', sound: false, ...s })), settings);
   const p = await ctx.newPage();
   const errs = [];
@@ -156,7 +159,7 @@ const hasMove = (p, san) => p.locator(`text=/^${san}$/`).count().then(n => n > 0
     for (const room of ['library', 'hall', 'terrace', 'studio']) {
       const sig = {};
       for (const id of [null, ...ids]) {
-        const ctx = await b.newContext({ viewport: { width: 1000, height: 800 } });
+        const ctx = await b.newContext({ viewport: { width: 1000, height: 800 } }); await ctx.route(FIREBASE_REAL, r => r.abort());
         await ctx.addInitScript(([id, room]) => { localStorage.setItem('chess_settings', JSON.stringify({ boardView: '3d', spatialRoom: room, spatialLight: 'auto', sound: false })); if (id) localStorage.setItem('chesskys_active_theme_id', id); }, [id, room]);
         const p = await ctx.newPage(); await p.goto(URL, { waitUntil: 'load' }); await p.waitForSelector(CANVAS); await p.waitForTimeout(2500);
         sig[id || 'none'] = await p.evaluate(() => window.__spatial.roomSignature);

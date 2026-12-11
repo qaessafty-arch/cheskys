@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { useDialogRef } from '../system/useDialogRef';
 import { emblemAvatar } from '../utils/avatar';
 import { useAuth } from '../context/AuthContext';
 import { HONOR_RANKS, getHonorRank } from '../utils/respectSystem';
@@ -192,6 +193,7 @@ export const ChessAvatarModal: React.FC<ChessAvatarModalProps> = ({
   onClose,
   currentRankTitle
 }) => {
+  const dialogRef = useDialogRef(onClose);
   const { profile, updateProfileDetails, isOwner, isDeveloper, isSkyAccount } = useAuth();
   
   // Find initial archetype matching user's current rank
@@ -379,7 +381,7 @@ export const ChessAvatarModal: React.FC<ChessAvatarModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 backdrop-blur-2xl animate-in fade-in duration-200 p-2 sm:p-4 overflow-y-auto">
+    <div ref={dialogRef} className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 backdrop-blur-2xl animate-in fade-in duration-200 p-2 sm:p-4 overflow-y-auto">
       <div className="relative glass-panel rounded-3xl p-4 sm:p-7 max-w-4xl w-full shadow-2xl border border-[#F5C453]/40 overflow-hidden max-h-[94vh] flex flex-col">
         {/* Ambient Glow */}
         <div className="absolute top-0 right-0 w-80 h-80 bg-[#F5C453]/15 rounded-full blur-3xl pointer-events-none" />

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useDialogRef } from '../system/useDialogRef';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
   X, 
@@ -47,6 +48,7 @@ const FALLBACK_CONFIG: AboutUsConfig = {
 };
 
 export const AboutUsModal: React.FC<AboutUsModalProps> = ({ isOpen, onClose }) => {
+  const dialogRef = useDialogRef(onClose);
   const [config, setConfig] = useState<AboutUsConfig>(FALLBACK_CONFIG);
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState(false);
@@ -82,7 +84,7 @@ export const AboutUsModal: React.FC<AboutUsModalProps> = ({ isOpen, onClose }) =
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+      <div ref={dialogRef} className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
         <motion.div
           initial={{ opacity: 0, scale: 0.95, y: 15 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}

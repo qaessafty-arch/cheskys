@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { useDialogRef } from '../system/useDialogRef';
 import { motion } from 'motion/react';
 import { TimeControl, OnlineMatchPlayer } from '../types/chess';
 import { TIME_CONTROLS } from '../utils/chessEngine';
@@ -37,6 +38,7 @@ export const WorldwideMatchModal: React.FC<WorldwideMatchModalProps> = ({
   onClose,
   onMatchFound
 }) => {
+  const dialogRef = useDialogRef(onClose);
   const { user, profile } = useAuth();
   const [selectedTimeControl, setSelectedTimeControl] = useState<TimeControl>(TIME_CONTROLS[5]); // Default Rapid 10 min
   const matchmakingMode: MatchmakingMode = 'human_strict';
@@ -196,7 +198,7 @@ export const WorldwideMatchModal: React.FC<WorldwideMatchModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4">
+    <div ref={dialogRef} className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4">
       <motion.div
         initial={{ scale: 0.9, opacity: 0, y: 20 }}
         animate={{ scale: 1, opacity: 1, y: 0 }}

@@ -1,8 +1,11 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, lazy, Suspense } from 'react';
 import { avatarSrc } from '../../utils/avatar';
 import { motion, AnimatePresence } from 'motion/react';
 import { Send, MessageSquare, Smile, Loader2, Crown } from 'lucide-react';
-import EmojiPicker, { EmojiClickData, Theme } from 'emoji-picker-react';
+import type { EmojiClickData, Theme } from 'emoji-picker-react';
+
+// The picker is large (most of the room's download), so it loads the first time it is opened.
+const EmojiPicker = lazy(() => import('emoji-picker-react'));
 import { useRoomChat } from '../../hooks/useRoomChat';
 import { useAuth } from '../../context/AuthContext';
 
@@ -163,14 +166,16 @@ export const RoomChat: React.FC = () => {
                 exit={{ opacity: 0, scale: 0.95, y: 10 }}
                 className="emoji-picker-anchor"
               >
-                <EmojiPicker
-                  theme={Theme.DARK}
-                  onEmojiClick={onEmojiClick}
-                  width={300}
-                  height={360}
-                  lazyLoadEmojis
-                  searchPlaceHolder="Search emoji..."
-                />
+                <Suspense fallback={<div style={{ width: 300, height: 360 }} className="flex items-center justify-center rounded-xl bg-black/60 border border-white/10"><Loader2 className="w-5 h-5 animate-spin text-white/50" aria-label="Loading emoji" /></div>}>
+                  <EmojiPicker
+                    theme={'dark' as Theme}
+                    onEmojiClick={onEmojiClick}
+                    width={300}
+                    height={360}
+                    lazyLoadEmojis
+                    searchPlaceHolder="Search emoji..."
+                  />
+                </Suspense>
               </motion.div>
             )}
           </AnimatePresence>

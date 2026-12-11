@@ -1,6 +1,10 @@
 // Browser checks for the theme system. Needs the app on http://localhost:4173 (npm run build && npx vite preview --port 4173).
 // Run: node tests/themes.e2e.cjs [screenshot-dir]
 const { chromium } = require('playwright');
+// The board screen: since Home became the entry point, / no longer shows a board.
+const APP = process.env.APP_URL || 'http://localhost:4173/local';
+const FIREBASE_REAL = /^https?:\/\/([\w-]+\.)*(googleapis\.com|firebaseio\.com|firebaseapp\.com)\//; // never the live project
+
 const OUT = process.argv[2] || require('os').tmpdir();
 const IDS = ['minimalism','collage','clay','pixel','editorial','bohemian','aurora-night','handwritten'];
 const VPS = [['desk',{width:1440,height:900}],['phone',{width:390,height:844}]];
@@ -11,10 +15,10 @@ const VPS = [['desk',{width:1440,height:900}],['phone',{width:390,height:844}]];
 
   // 1. Studio flow, in the running page
   for (const [vn, vp] of VPS) {
-    const p = await b.newPage({ viewport: vp });
+    const p = await b.newPage({ viewport: vp }); await p.route(FIREBASE_REAL, r => r.abort());
     p.on('console', m => { if (m.type()==='error' && !/404|Failed to load resource|firestore|firebase/i.test(m.text())) errs.push(vn+': '+m.text()); });
     p.on('pageerror', e => errs.push(vn+' pageerror: '+e.message));
-    await p.goto('http://localhost:4173/', { waitUntil: 'load' });
+    await p.goto(APP, { waitUntil: 'load' });
     await p.waitForTimeout(2500);
     await p.evaluate(() => { window.__marker = 'same-page'; });
     // start a game so we can prove a theme change never resets it
@@ -25,6 +29,10 @@ const VPS = [['desk',{width:1440,height:900}],['phone',{width:390,height:844}]];
     await p.waitForTimeout(400);
     await p.locator('#sidebar-switch-theme-btn').click({ timeout: 8000 });
     await p.waitForTimeout(800);
+    // The eight identities sit in a collapsed "Identity styles" section until opened.
+    const identities = p.locator('button[aria-expanded]', { hasText: /Identity styles/ }).first();
+    if (await identities.getAttribute('aria-expanded') === 'false') { await identities.click(); await p.waitForTimeout(400); }
+    ok(`${vn}: identity styles section opens`, await identities.getAttribute('aria-expanded') === 'true');
     const studio = p.locator('#ts-title');
     ok(`${vn}: Theme Studio renders`, await studio.count() === 1);
     ok(`${vn}: eight identity cards`, await p.locator('[id^="ts-card-"]').count() === 8);
@@ -63,14 +71,14 @@ const VPS = [['desk',{width:1440,height:900}],['phone',{width:390,height:844}]];
   // 2. Each identity on a live board, seeded so we also prove it persists across a reload
   for (const [vn, vp] of VPS) {
     for (const id of IDS) {
-      const ctx = await b.newContext({ viewport: vp });
+      const ctx = await b.newContext({ viewport: vp }); await ctx.route(FIREBASE_REAL, r => r.abort());
       await ctx.addInitScript(([id]) => {
         localStorage.setItem('chesskys_active_theme_id', id);
         localStorage.setItem('chess_settings', JSON.stringify({ uiThemeId: id, boardTheme: 'custom', pieceTheme: id === 'pixel' ? 'pixel' : 'alpha', sound: false }));
       }, [id]);
       const p = await ctx.newPage();
       p.on('pageerror', e => errs.push(`${vn}/${id} pageerror: `+e.message));
-      await p.goto('http://localhost:4173/', { waitUntil: 'load' });
+      await p.goto(APP, { waitUntil: 'load' });
       await p.waitForTimeout(2200);
       const idn = await p.evaluate(() => document.documentElement.getAttribute('data-identity'));
       ok(`${vn}/${id}: identity persists across a reload`, idn === id);
@@ -80,6 +88,44 @@ const VPS = [['desk',{width:1440,height:900}],['phone',{width:390,height:844}]];
       await p.screenshot({ path: `${OUT}/${vn}-${id}.png` });
       await ctx.close();
     }
+  }
+  // 3. The header light/dark switch goes through the theme resolver: saved, painted and
+  //    written to settings with a timestamp (so the account sync cannot undo it).
+  {
+    const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } }); await ctx.route(FIREBASE_REAL, r => r.abort());
+    await ctx.addInitScript(() => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.setItem('chesskys_active_theme_id', 'obsidian-blue'); } });
+    const p = await ctx.newPage(); p.on('pageerror', e => errs.push('toggle pageerror: ' + e.message));
+    await p.goto(APP.replace(/\/local$/, '/'), { waitUntil: 'load' }); await p.waitForTimeout(2500);
+    await p.locator('header button[aria-label="Light mode"]').click(); await p.waitForTimeout(800);
+    const st = await p.evaluate(() => ({ mode: document.documentElement.getAttribute('data-color-mode'), saved: localStorage.getItem('chesskys_active_theme_id'), settings: JSON.parse(localStorage.getItem('chess_settings') || '{}') }));
+    ok('header switch: light mode painted', st.mode === 'light', JSON.stringify(st.mode));
+    ok('header switch: theme saved on this device', st.saved === 'daylight', st.saved);
+    ok('header switch: settings carry the theme and a timestamp', st.settings.uiThemeId === 'daylight' && typeof st.settings.uiThemeAt === 'number', JSON.stringify({ id: st.settings.uiThemeId, at: st.settings.uiThemeAt }));
+    await p.reload({ waitUntil: 'load' }); await p.waitForTimeout(2500);
+    ok('header switch: survives a reload', await p.evaluate(() => document.documentElement.getAttribute('data-color-mode')) === 'light');
+    await p.locator('header button[aria-label="Dark mode"]').click(); await p.waitForTimeout(800);
+    ok('header switch: back to dark', await p.evaluate(() => localStorage.getItem('chesskys_active_theme_id') === 'obsidian-blue' && JSON.parse(localStorage.getItem('chess_settings')).uiThemeId === 'obsidian-blue'));
+    await ctx.close();
+  }
+
+  // 4. Home stays readable in every light theme: panel headings contrast with their panel.
+  for (const id of ['daylight', 'bluesky', 'brutalist', 'clay', 'collage', 'editorial', 'bohemian', 'handwritten', 'minimalism', 'obsidian-blue', 'midnight']) {
+    const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } }); await ctx.route(FIREBASE_REAL, r => r.abort());
+    await ctx.addInitScript(([id]) => { localStorage.setItem('chesskys_active_theme_id', id); sessionStorage.setItem('chess_username_later', '1'); }, [id]);
+    const p = await ctx.newPage();
+    await p.goto(APP.replace(/\/local$/, '/'), { waitUntil: 'load' }); await p.waitForTimeout(2500);
+    const worst = await p.evaluate(() => {
+      const lum = c => { const m = c.match(/[\d.]+/g).map(Number); const [r, g, bb] = m.slice(0, 3).map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * bb; };
+      const bgOf = el => { for (let e = el; e; e = e.parentElement) { const c = getComputedStyle(e).backgroundColor; if (c && !/rgba\(.*, 0\)$/.test(c) && c !== 'transparent') return c; } return 'rgb(255,255,255)'; };
+      let min = 99, which = '';
+      for (const h of document.querySelectorAll('.home-panel__title, .home-hero h1, .home-hero h2')) {
+        const a = lum(getComputedStyle(h).color), bg = lum(bgOf(h)); const r = (Math.max(a, bg) + 0.05) / (Math.min(a, bg) + 0.05);
+        if (r < min) { min = r; which = h.textContent.trim(); }
+      }
+      return { min: Math.round(min * 100) / 100, which };
+    });
+    ok(`home/${id}: headings readable (contrast >= 4.5)`, worst.min >= 4.5, JSON.stringify(worst));
+    await ctx.close();
   }
   console.log('console/page errors:', errs.length ? errs : 'none');
   const bad = results.filter(r => !r[0]).length;

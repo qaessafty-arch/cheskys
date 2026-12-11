@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useDialogRef } from '../system/useDialogRef';
 import { showStat } from '../config/privilegedAccounts';
 import { motion, AnimatePresence } from 'motion/react';
 import { RespectProfile, RespectLeaderboardEntry } from '../types/chess';
@@ -19,6 +20,7 @@ const AVATAR_PLACEHOLDER = `data:image/svg+xml,${encodeURIComponent(
 )}`;
 
 export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({ profile, onClose }) => {
+  const dialogRef = useDialogRef(onClose);
   const { syncWithCloudLeaderboard, user, profile: account } = useAuth();
   const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState<'leaderboard' | 'ranks' | 'lore'>('leaderboard');
@@ -72,7 +74,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({ profile, onC
   }, [leaderboardType, user?.uid]);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4">
+    <div ref={dialogRef} className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4">
       <motion.div
         initial={{ scale: 0.9, opacity: 0, y: 20 }}
         animate={["visible", "float"]}

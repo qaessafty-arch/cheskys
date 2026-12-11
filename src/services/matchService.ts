@@ -197,6 +197,13 @@ export const verifyOnlineMatchExists = async (
           } catch {}
           return data;
         }
+        // The match was read and is over (or broken): that is the answer. The cached copy below
+        // is only for a read that failed or a match not written yet, and is stale now.
+        try {
+          localStorage.removeItem(`chess_match_${cleanId}`);
+          localStorage.removeItem(`online_match_${cleanId}`);
+        } catch {}
+        return null;
       }
     } catch (err) {
       console.warn(`[MatchService] Verification check attempt ${attempt + 1} notice for ${cleanId}:`, err);

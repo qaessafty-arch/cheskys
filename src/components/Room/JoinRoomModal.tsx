@@ -1,4 +1,5 @@
 import { friendlyOnlineError } from '../../system/errors';
+import { useDialogRef } from '../../system/useDialogRef';
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { X, ArrowRight, AlertCircle } from 'lucide-react';
@@ -11,6 +12,7 @@ interface JoinRoomModalProps {
 }
 
 export const JoinRoomModal: React.FC<JoinRoomModalProps> = ({ isOpen, onClose }) => {
+  const dialogRef = useDialogRef(onClose);
   const { joinRoomWithContext } = useRoom();
   const [roomCode, setRoomCode] = useState('');
   const [isJoining, setIsJoining] = useState(false);
@@ -39,7 +41,7 @@ export const JoinRoomModal: React.FC<JoinRoomModalProps> = ({ isOpen, onClose })
   return (
     <AnimatePresence>
       {isOpen && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+        <div ref={dialogRef} className="fixed inset-0 z-[100] flex items-center justify-center p-4">
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import { useDialogRef } from '../system/useDialogRef';
 import { gameOutcome, resultMetrics, endingFromReason, baseRatingChange, SPARE_STAKE, RESPECT_FOR, FATE_SECONDS } from '../utils/rating';
 import { GameOverModal } from "./GameOverModal";
 import { chessEvents } from "../fx/manager";
@@ -84,6 +85,8 @@ interface OnlineMatchViewProps {
   onClose: () => void;
   onOpenChatWithOpponent?: (opponentUid: string) => void;
   isSpectatorMode?: boolean;
+  /** Told whether the player is in a game that is under way, so the app can ask before leaving it. */
+  onLiveChange?: (live: boolean) => void;
 }
 
 
@@ -125,8 +128,11 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
   settings,
   onClose,
   onOpenChatWithOpponent,
-  isSpectatorMode = false
+  isSpectatorMode = false,
+  onLiveChange,
 }) => {
+  const endedDialogRef = useDialogRef(onClose);
+  const promotionDialogRef = useDialogRef(null);
   const { t } = useTranslation();
   const { profile, user, updateRespectMetrics } = useAuth();
   const [session, setSession] = useState<OnlineMatchSession | null>(null);
@@ -282,6 +288,15 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
   );
 
   const isSpectator = Boolean(isSpectatorMode || (!isParticipant && !isSoloTest));
+
+  // A game the player is in and that has started: leaving it mid-game deserves a question.
+  const playingLive = Boolean(
+    !isSpectator && session && (session.status === 'in_progress' || session.status === 'active' || session.status === 'ready')
+  );
+  const onLiveChangeRef = useRef(onLiveChange);
+  onLiveChangeRef.current = onLiveChange;
+  useEffect(() => { onLiveChangeRef.current?.(playingLive); }, [playingLive]);
+  useEffect(() => () => onLiveChangeRef.current?.(false), []);
 
   // Execute or Spare after a checkmate: what each choice is worth, and the time left to choose.
   const fatePreview = useMemo(() => {
@@ -1859,7 +1874,7 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
               session?.status === 'aborted' ||
               (session?.status === 'abandoned' && !hasMovesPlayed)
             ) && (
-              <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4">
+              <div ref={endedDialogRef} className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4">
                 <motion.div
                   initial={{ scale: 0.9, opacity: 0, y: 20 }}
                   animate={{ scale: 1, opacity: 1, y: 0 }}
@@ -1991,7 +2006,7 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
       </div>
 
       {pendingPromotion && (
-        <div className="fixed inset-0 z-[200] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in">
+        <div ref={promotionDialogRef} className="fixed inset-0 z-[200] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in">
           <div className="glass-panel p-6 rounded-3xl border-2 border-[#F5C453] shadow-2xl max-w-xs w-full text-center space-y-4 animate-in zoom-in-95">
             <h3 className="text-lg font-black text-white">Promote Pawn</h3>
             <p className="text-xs text-[#DFD0B0]/70">

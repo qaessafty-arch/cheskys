@@ -18,7 +18,9 @@ const DB = 'ai-studio-remixchesskys-6c088f58-af18-48d5-9cf2-00c06a6d836a';
 const FS = `http://127.0.0.1:8085/v1/projects/${PROJECT}/databases/${DB}/documents`;
 const FIREBASE_REAL = /^https?:\/\/([\w-]+\.)*(googleapis\.com|firebaseio\.com|firebaseapp\.com)\//;
 const FOUNDER = process.env.E2E_FOUNDER_EMAIL || 'qaessafty@gmail.com';
-const ADMIN = process.env.E2E_ADMIN_EMAIL || 'stargirlllhelin@gmail.com';
+// An ordinary account made an administrator through its staff document (staff/{uid}), as the
+// founders do in the Users section. Founder and Sky addresses would have developer powers.
+const ADMIN = process.env.E2E_ADMIN_EMAIL || 'ccadmin@example.com';
 
 let pass = 0, fail = 0; const failures = [];
 const check = (name, ok, extra = '') => { if (ok) pass++; else { fail++; failures.push(name + (extra ? ' :: ' + extra : '')); } console.log((ok ? 'PASS ' : 'FAIL ') + name + (!ok && extra ? ' :: ' + extra : '')); };
@@ -31,6 +33,12 @@ async function getDocREST(path) {
 async function listREST(col) {
   const r = await fetch(`${FS}/${col}?pageSize=300`, { headers: { Authorization: 'Bearer owner' } });
   const j = await r.json(); return (j.documents || []).map(d => ({ id: d.name.split('/').pop(), ...Object.fromEntries(Object.entries(d.fields || {}).map(([k, v]) => [k, fromValue(v)])) }));
+}
+async function patchREST(path, fields) {
+  const toValue = v => v === null ? { nullValue: null } : typeof v === 'boolean' ? { booleanValue: v } : typeof v === 'number' ? (Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v }) : { stringValue: String(v) };
+  const mask = Object.keys(fields).map(k => 'updateMask.fieldPaths=' + encodeURIComponent(k)).join('&');
+  const r = await fetch(`${FS}/${path}?${mask}`, { method: 'PATCH', headers: { Authorization: 'Bearer owner', 'Content-Type': 'application/json' }, body: JSON.stringify({ fields: Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, toValue(v)])) }) });
+  if (!r.ok) throw new Error('patch ' + path + ' ' + r.status);
 }
 async function deleteREST(path) { await fetch(`${FS}/${path}`, { method: 'DELETE', headers: { Authorization: 'Bearer owner' } }); }
 // Clears test state left on a profile by an earlier run.
@@ -77,7 +85,11 @@ async function tryWrite(page, kind) {
     const uid = m.auth.currentUser.uid;
     try {
       if (kind === 'chat') await fs.setDoc(fs.doc(m.db, 'online_matches', 'e2e-m1', 'chat', 'c' + Date.now()), { senderId: uid, text: 'gg' });
-      if (kind === 'queue') await fs.setDoc(fs.doc(m.db, 'matchmaking_queue', 'q' + Date.now()), { uid, status: 'waiting', player: { uid } });
+      if (kind === 'queue') {
+        const prof = await fs.getDoc(fs.doc(m.db, 'users', uid));
+        const elo = typeof prof.data()?.elo === 'number' ? prof.data().elo : 1200;
+        await fs.setDoc(fs.doc(m.db, 'matchmaking_queue', 'q' + Date.now()), { uid, status: 'waiting', player: { uid, elo } });
+      }
       if (kind === 'platform') await fs.setDoc(fs.doc(m.db, 'system_configs', 'platform'), { version: 99 });
       if (kind === 'audit-edit') { const s = await fs.getDocs(fs.query(fs.collection(m.db, 'admin_audit'), fs.limit(1))); await fs.updateDoc(s.docs[0].ref, { reason: 'tampered' }); }
       if (kind === 'audit-delete') { const s = await fs.getDocs(fs.query(fs.collection(m.db, 'admin_audit'), fs.limit(1))); await fs.deleteDoc(s.docs[0].ref); }
@@ -233,7 +245,9 @@ async function tryWrite(page, kind) {
   /* ---------- admin cannot do developer actions ---------- */
   const adm = await session(browser);
   await adm.page.goto(CC, { waitUntil: 'load' });
-  await signIn(adm.page, 'ccadmin', 'CC Admin', ADMIN);
+  const adminUid = await signIn(adm.page, 'ccadmin', 'CC Admin', ADMIN);
+  await patchREST('staff/' + adminUid, { uid: adminUid, role: 'admin', displayName: 'CC Admin' });
+  await adm.page.reload({ waitUntil: 'load' });
   await adm.page.waitForSelector('.cc-nav', { timeout: 20000 }).catch(() => {});
   check('admin opens the command center', /Administrator/.test(await adm.page.locator('.cc-role').innerText().catch(() => '')));
   await openSection(adm.page, 'Global Controls');
@@ -253,6 +267,9 @@ async function tryWrite(page, kind) {
   await shot(adm.page, 'cc-admin-user');
 
   /* ---------- export with redaction ---------- */
+  // Profiles keep no email since the move to private contact records; a profile saved before
+  // that move still can, so one is seeded here to check that the export masks it.
+  await patchREST('users/' + playerUid, { email: 'ccplayer@example.com' });
   await openSection(dev.page, 'Data & Exports');
   await dev.page.locator('select').first().selectOption('users');
   await dev.page.getByRole('button', { name: /^Export/ }).click();

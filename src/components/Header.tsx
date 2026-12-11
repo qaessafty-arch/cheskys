@@ -2,7 +2,9 @@ import React, { useState, useEffect, useRef } from 'react';
 import { GameMode, RespectProfile, Notification } from '../types/chess';
 import { Menu, X, User, Crown, Bell, Swords, UserPlus, Trophy, Info, Check, Sun, Moon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { APPLE_THEME_MODES, PRESET_THEMES, applyThemeToDOM, setActiveThemeId } from '../utils/themePresets';
+import { APPLE_THEME_MODES, PRESET_THEMES } from '../utils/themePresets';
+import { commitTheme } from '../themes/resolver';
+import { useSettings } from '../context/SettingsContext';
 import { useAuth } from '../context/AuthContext';
 import { useNotification } from '../context/NotificationContext';
 import { motion, AnimatePresence } from 'motion/react';
@@ -42,6 +44,7 @@ const ColorModeToggle: React.FC = () => {
     return () => observer.disconnect();
   }, []);
 
+  const { updateSettings } = useSettings();
   if (!mode) return null;
   // Dark mode is the Cheskys identity (Obsidian Blue); light mode is Daylight
   const next = mode === 'dark' ? 'daylight' : 'obsidian-blue';
@@ -52,8 +55,8 @@ const ColorModeToggle: React.FC = () => {
       onClick={() => {
         const theme = PRESET_THEMES.find(th => th.id === next);
         if (!theme || !APPLE_THEME_MODES[next]) return;
-        setActiveThemeId(next);
-        applyThemeToDOM(theme);
+        // Saved, painted and synced like any other theme change (it used to skip the account)
+        updateSettings(commitTheme(theme, { withBoard: false }));
       }}
       className="w-10 h-10 glass-button flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-main)] interactive-btn"
       aria-label={label}

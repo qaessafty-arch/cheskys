@@ -1,4 +1,5 @@
 import React from 'react';
+import { useDialogRef } from '../system/useDialogRef';
 import { motion, AnimatePresence } from 'motion/react';
 import { X, Keyboard, RotateCw, Volume2, Flag, Undo2, Redo2, Lightbulb, PlusCircle, HelpCircle } from 'lucide-react';
 
@@ -92,11 +93,12 @@ const SHORTCUT_SECTIONS: ShortcutSection[] = [
 ];
 
 export const KeyboardShortcutsModal: React.FC<KeyboardShortcutsModalProps> = ({ isOpen, onClose }) => {
+  const dialogRef = useDialogRef(onClose);
   if (!isOpen) return null;
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
+      <div ref={dialogRef} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
         <motion.div
           initial={{ opacity: 0, scale: 0.95, y: 15 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}

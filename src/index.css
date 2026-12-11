@@ -720,3 +720,13 @@
 }
 
 
+
+/* Phones and tablets: iOS zooms the page when a field under 16px takes the focus.
+   Fields keep their look; only the text is at least 16px on touch screens. */
+@media (pointer: coarse) and (max-width: 1023px) {
+  input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='file']),
+  select,
+  textarea {
+    font-size: max(16px, 1em) !important;
+  }
+}

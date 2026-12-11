@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useDialogRef } from '../../system/useDialogRef';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
   X, 
@@ -38,6 +39,7 @@ export const ModernGameCreationModal: React.FC<ModernGameCreationModalProps> = (
   onCreateGame,
   onStartMatch
 }) => {
+  const dialogRef = useDialogRef(onClose);
   const [selectedTc, setSelectedTc] = useState<TimeControl>(TIME_CONTROLS[5]); // Rapid 10m
   const [isRated, setIsRated] = useState(true);
   const [colorPref, setColorPref] = useState<'w' | 'b' | 'random'>('random');
@@ -77,7 +79,7 @@ export const ModernGameCreationModal: React.FC<ModernGameCreationModalProps> = (
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-md animate-in fade-in duration-200">
+    <div ref={dialogRef} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-md animate-in fade-in duration-200">
       <motion.div
         initial={{ opacity: 0, scale: 0.95, y: 15 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}

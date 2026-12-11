@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useDialogRef } from '../system/useDialogRef';
 import { GameMode, RespectProfile, BoardThemeId, PieceThemeId } from '../types/chess';
 import { useAuth } from '../context/AuthContext';
 import { useNotification } from '../context/NotificationContext';
@@ -63,6 +64,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onOpenProfile,
   currentThemeName = 'Peshmerga'
 }) => {
+  const dialogRef = useDialogRef(onClose);
   const { user, profile } = useAuth();
   const { unreadCount } = useNotification();
   const { t } = useTranslation();
@@ -289,7 +291,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           {/* Collapsible Left Sidebar Drawer with Smooth Spring Animation */}
           <motion.aside
             key="app-collapsible-sidebar"
-            id="app-collapsible-sidebar"
+            ref={dialogRef} id="app-collapsible-sidebar"
             initial={{ x: document.documentElement.dir === 'rtl' ? '100%' : '-100%' }}
             animate={{ x: 0 }}
             exit={{ x: document.documentElement.dir === 'rtl' ? '100%' : '-100%' }}
