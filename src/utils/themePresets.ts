@@ -121,6 +121,43 @@ export const PRESET_THEMES: UITheme[] = [
     }
   },
   {
+    id: 'falcon',
+    name: 'Falcon',
+    description: 'The art of precision: monochrome falcon photography on deep obsidian, graphite surfaces and one restrained electric blue.',
+    category: 'dark',
+    colors: {
+      // Obsidian #05080D, graphite surfaces, natural white type. The blue is the Obsidian Blue text
+      // step that reads 4.5:1 on every surface; it stays an accent (links, focus, active states).
+      // Board squares are the Obsidian Blue ones: the identity never restyles the playing surface.
+      primary: '#4EA8FF',
+      primaryHover: '#74BAFF',
+      secondary: '#C9D2DD',
+      accentGlow: 'rgba(0, 0, 0, 0)',
+      appBg: '#05080D',
+      mesh1: 'rgba(0, 0, 0, 0)',
+      mesh2: 'rgba(0, 0, 0, 0)',
+      mesh3: 'rgba(0, 0, 0, 0)',
+      cardBg: '#10151C',
+      cardBorder: 'rgba(201, 210, 221, 0.12)',
+      cardHoverBg: '#161D26',
+      cardHoverBorder: 'rgba(78, 168, 255, 0.45)',
+      panelBg: '#0A0E14',
+      textMain: '#EEF2F6',
+      textMuted: '#BCC5D0',
+      boardLight: '#C8D2DF',
+      boardDark: '#43617F',
+      boardBorder: '#26354A'
+    },
+    categoryColors: {
+      purple: ['#4EA8FF', '#1A3A61'],
+      indigo: ['#4EA8FF', '#2878DB'],
+      cyan: ['#4EA8FF', '#1A3A61'],
+      green: ['#38C98C', '#1A8A5A'],
+      orange: ['#F2B84B', '#B7791F'],
+      red: ['#EB626E', '#C0392B'],
+    }
+  },
+  {
     id: 'midnight',
     name: 'Midnight',
     description: 'Quiet near-black surfaces, one blue accent and the board as the focus. Apple-inspired.',
@@ -713,6 +750,8 @@ export const DEFAULT_THEME_ID = 'midnight-industrial';
 export type SceneryKind = 'layers' | 'night' | 'village';
 export const SCENERY_BY_THEME: Record<string, SceneryKind> = {
   'obsidian-blue': 'layers',
+  // The Kurdistan flag and the Zagros night stay behind the falcon, as in the default look.
+  falcon: 'night',
   'midnight-industrial': 'night',
   'night-summit': 'night',
   midnight: 'night',
@@ -722,7 +761,7 @@ export const SCENERY_BY_THEME: Record<string, SceneryKind> = {
 const BRAND_MIGRATION_KEY = 'cheskys_brand_obsidian_blue_v1';
 
 /** The Apple-inspired presets and the colour mode each one uses. */
-export const APPLE_THEME_MODES: Record<string, 'dark' | 'light'> = { 'midnight-industrial': 'dark', 'night-summit': 'dark', 'obsidian-blue': 'dark', midnight: 'dark', daylight: 'light' };
+export const APPLE_THEME_MODES: Record<string, 'dark' | 'light'> = { 'midnight-industrial': 'dark', falcon: 'dark', 'night-summit': 'dark', 'obsidian-blue': 'dark', midnight: 'dark', daylight: 'light' };
 const LOCAL_STORAGE_KEY_CUSTOM_THEMES = 'chesskys_custom_themes_list';
 
 // Helper: Convert HEX to RGBA string
@@ -826,7 +865,7 @@ export function applyThemeToDOM(theme: UITheme, background: CustomBackgroundConf
     root.removeAttribute('data-theme');
   }
   // The brand's materials (obsidian surfaces, chrome edges, blue light) layer on top of the tokens
-  if (theme.id === 'obsidian-blue' || theme.id === 'night-summit' || theme.id === 'midnight-industrial') root.setAttribute('data-brand', theme.id);
+  if (theme.id === 'obsidian-blue' || theme.id === 'night-summit' || theme.id === 'midnight-industrial' || theme.id === 'falcon') root.setAttribute('data-brand', theme.id);
   else root.removeAttribute('data-brand');
   // The picture behind screens without a board (src/brand/Scenery.tsx). Only Cheskys' own presets have one.
   const scenery = SCENERY_BY_THEME[theme.id];

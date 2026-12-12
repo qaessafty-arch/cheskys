@@ -11,13 +11,14 @@ grading is applied in CSS (`src/styles/home.css`), not baked into the files.
 
 | File | Photo | Photographer | Source |
 |---|---|---|---|
+| hero-king-*.webp | Black chess king with blurred pawns | Martin Leitgeb | https://unsplash.com/photos/XtfHUsPqgto |
 | hero-mountains-*.webp | Snow-covered peak under a night sky | Haseeb Jamil | https://unsplash.com/photos/3s85IxVDyXE |
 | play-now-*.webp | Chess pieces lit from behind | Mo Darasi | https://unsplash.com/photos/PGI9At-QdKE |
 | tile-online-*.webp | Hand moving a chess piece | JESHOOTS.COM | https://unsplash.com/photos/fzOITuS1DIQ |
 | tile-ai-*.webp | Robot arm playing chess against a person | Amos K | https://unsplash.com/photos/Jzlv_k-oeiE |
 | tile-puzzles-*.webp | Puzzle piece above its slot | Edge2Edge Media | https://unsplash.com/photos/x21KgBfOd_4 |
 | tile-learn-*.webp | Desk lamp beside old books | Jez Timms | https://unsplash.com/photos/8muUTAmcWU4 |
-| tile-tournaments-*.webp | Peregrine falcon soaring (graded monochrome, part of the falcon identity: see `public/brand/falcon/CREDITS.md`) | Bob Brewer | https://unsplash.com/photos/xLBIXuH-4a4 |
+| tile-tournaments-*.webp | Silver trophies | Ariel | https://unsplash.com/photos/HkN64BISuQA |
 | tile-friends-*.webp | Two men playing chess | Vlad Sargu | https://unsplash.com/photos/ItphH2lGzuI |
 
 License checked on 2026-12-10: every photo above was returned with

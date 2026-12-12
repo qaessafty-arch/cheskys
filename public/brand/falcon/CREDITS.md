@@ -13,6 +13,6 @@ from CSS, not from the photos.
 | File | Photo | Photographer | Source |
 |---|---|---|---|
 | falcon-portrait-*.webp | Peregrine falcon on a black background | Dave Solce | https://unsplash.com/photos/DSFBTBqjGxk |
-| `public/home/tile-tournaments-*.webp` | Peregrine falcon soaring | Bob Brewer | https://unsplash.com/photos/xLBIXuH-4a4 |
+| falcon-soaring-*.webp | Peregrine falcon soaring | Bob Brewer | https://unsplash.com/photos/xLBIXuH-4a4 |
 | falcon-wings-*.webp | Silhouette cut from a falcon with wings spread | Max Tcvetkov | https://unsplash.com/photos/SYqu-ixuY0M |
 | feather-texture-*.webp | Macro of black feathers | Mariq Petkova | https://unsplash.com/photos/GemvpwvCy34 |

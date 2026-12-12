@@ -13,6 +13,7 @@ import { accountCounts, compareCounts, greetingFor, historyCounts, latestRatingC
 import { useLocks } from '../../system/LockProvider';
 import { targetsForMode, type LockView } from '../../admin/chainLocks';
 import { ChainOverlay } from '../locks/ChainLock';
+import { useFalcon } from '../../brand/useFalcon';
 import '../../styles/home.css';
 
 /** A game against the bot or pass-and-play that can be picked up again. */
@@ -30,10 +31,11 @@ interface HomeDashboardProps {
 
 const IMG = './home/';
 const FALCON = './brand/falcon/';
-const srcSet = (name: string, small: number, large: number) => `${IMG}${name}-${small}.webp ${small}w, ${IMG}${name}-${large}.webp ${large}w`;
+const srcSet = (name: string, small: number, large: number, dir = IMG) => `${dir}${name}-${small}.webp ${small}w, ${dir}${name}-${large}.webp ${large}w`;
 
 export const HomeDashboard: React.FC<HomeDashboardProps> = ({ pieceTheme, resumable, onNavigate, onPlayAi, onOpenFriends, onOpenLogin, onOpenGame }) => {
   const { t } = useTranslation();
+  const falcon = useFalcon();
   const { user, profile, isGuest } = useAuth();
   const signedIn = !!user && !!profile && !isGuest && !profile.isGuest;
 
@@ -87,7 +89,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ pieceTheme, resuma
   const panelProps = (v: LockView) => (v === 'locked'
     ? { 'data-locked': 'locked', inert: true, 'aria-label': t('locks.panelLocked', 'Locked by admin') } as Record<string, unknown>
     : v === 'unlocked-for-you' ? { 'data-locked': v } : {});
-  const tiles: { id: string; img: string; title: string; detail: string; onClick: () => void }[] = [
+  const tiles: { id: string; img: string; dir?: string; title: string; detail: string; onClick: () => void }[] = [
     { id: 'online', img: 'tile-online', title: t('home.tiles.online', 'Play Online'), detail: t('home.tiles.onlineDetail', 'Rated games'), onClick: () => onNavigate('multiplayer') },
     {
       id: 'ai', img: 'tile-ai', title: t('home.tiles.ai', 'Play vs AI'),
@@ -96,7 +98,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ pieceTheme, resuma
     },
     { id: 'puzzles', img: 'tile-puzzles', title: t('home.tiles.puzzles', 'Puzzles'), detail: t('home.tiles.puzzlesDetail', 'Sharpen tactics'), onClick: () => onNavigate('puzzle') },
     { id: 'learn', img: 'tile-learn', title: t('home.tiles.learn', 'Learn'), detail: t('home.tiles.learnDetail', 'Lessons with a coach'), onClick: () => onNavigate('coach') },
-    { id: 'tournaments', img: 'tile-tournaments', title: t('home.tiles.tournaments', 'Tournaments'), detail: t('home.tiles.tournamentsDetail', 'Compete in events'), onClick: () => onNavigate('tournament') },
+    { id: 'tournaments', img: falcon ? 'falcon-soaring' : 'tile-tournaments', dir: falcon ? FALCON : IMG, title: t('home.tiles.tournaments', 'Tournaments'), detail: t('home.tiles.tournamentsDetail', 'Compete in events'), onClick: () => onNavigate('tournament') },
     {
       id: 'friends', img: 'tile-friends', title: t('home.tiles.friends', 'Friends'),
       detail: onlineFriends === null
@@ -111,10 +113,17 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ pieceTheme, resuma
       <div className="home-dash__layout">
         <div className="home-dash__main">
           {/* Hero: greeting, name, rating */}
-          <section className="home-hero" aria-labelledby="home-greeting">
-            <img className="home-hero__falcon" src={`${FALCON}falcon-portrait-800.webp`} srcSet={`${FALCON}falcon-portrait-480.webp 480w, ${FALCON}falcon-portrait-800.webp 800w, ${FALCON}falcon-portrait-1200.webp 1200w`} sizes="(min-width: 1024px) 400px, 55vw" alt="" width={800} height={800} fetchPriority="high" decoding="async" onError={e => { e.currentTarget.hidden = true; }} />
+          <section className={`home-hero${falcon ? ' home-hero--falcon' : ''}`} aria-labelledby="home-greeting">
+            {falcon ? (
+              <img className="home-hero__falcon" src={`${FALCON}falcon-portrait-800.webp`} srcSet={`${FALCON}falcon-portrait-480.webp 480w, ${FALCON}falcon-portrait-800.webp 800w, ${FALCON}falcon-portrait-1200.webp 1200w`} sizes="(min-width: 1024px) 400px, 55vw" alt="" width={800} height={800} fetchPriority="high" decoding="async" onError={e => { e.currentTarget.hidden = true; }} />
+            ) : (
+              <>
+                <img className="home-hero__backdrop" src={`${IMG}hero-mountains-900.webp`} srcSet={srcSet('hero-mountains', 900, 1600)} sizes="(min-width: 1024px) 760px, 100vw" alt="" width={900} height={477} fetchPriority="high" decoding="async" />
+                <img className="home-hero__king" src={`${IMG}hero-king-560.webp`} srcSet={srcSet('hero-king', 560, 960)} sizes="(min-width: 1024px) 320px, 45vw" alt="" width={560} height={763} fetchPriority="high" decoding="async" />
+              </>
+            )}
             <div className="home-hero__text">
-              <p className="home-hero__eyebrow">{t('home.eyebrow', 'The art of precision')}</p>
+              {falcon && <p className="home-hero__eyebrow">{t('home.eyebrow', 'The art of precision')}</p>}
               <p className="home-hero__greeting" id="home-greeting">{t(`home.greeting.${greeting}`, greeting === 'morning' ? 'Good morning,' : greeting === 'afternoon' ? 'Good afternoon,' : 'Good evening,')}</p>
               <h1 className="home-hero__name">{displayName}</h1>
               <p className="home-hero__tagline">{t('home.tagline', 'Better moves. A stronger you.')}</p>
@@ -137,13 +146,13 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ pieceTheme, resuma
           </section>
 
           {/* Play now: opens the lobby; it never starts a game by itself */}
-          <button type="button" className="home-play chain-locked" onClick={() => onNavigate('multiplayer')} data-testid="home-play-now" data-locked={tileLock.online === 'open' ? undefined : tileLock.online}>
+          <button type="button" className={`home-play chain-locked${falcon ? ' home-play--falcon' : ''}`} onClick={() => onNavigate('multiplayer')} data-testid="home-play-now" data-locked={tileLock.online === 'open' ? undefined : tileLock.online}>
             <img className="home-play__img" src={`${IMG}play-now-700.webp`} srcSet={srcSet('play-now', 700, 1200)} sizes="(min-width: 1024px) 760px, 100vw" alt="" width={700} height={197} decoding="async" />
             <span className="home-play__text">
               <span className="home-play__title">{t('home.playNow', 'Play Now')}</span>
               <span className="home-play__detail">{t('home.playNowDetail', 'Find an opponent online')}</span>
             </span>
-            <span className="home-play__wings" aria-hidden />
+            {falcon && <span className="home-play__wings" aria-hidden />}
             <span className="home-play__arrow" aria-hidden><ArrowRight /></span>
             <ChainOverlay view={tileLock.online} size="md" angle={-8} />
           </button>
@@ -151,7 +160,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ pieceTheme, resuma
           <nav className="home-tiles" aria-label={t('home.tilesLabel', 'Ways to play')}>
             {tiles.map(tile => (
               <button key={tile.id} type="button" className="home-tile chain-locked" onClick={tile.onClick} data-testid={`home-tile-${tile.id}`} data-locked={tileLock[tile.id] === 'open' ? undefined : tileLock[tile.id]}>
-                <img className="home-tile__img" src={`${IMG}${tile.img}-400.webp`} srcSet={srcSet(tile.img, 400, 800)} sizes="(min-width: 1024px) 240px, 33vw" alt="" width={400} height={300} loading="lazy" decoding="async" />
+                <img className="home-tile__img" src={`${tile.dir ?? IMG}${tile.img}-400.webp`} srcSet={srcSet(tile.img, 400, 800, tile.dir)} sizes="(min-width: 1024px) 240px, 33vw" alt="" width={400} height={300} loading="lazy" decoding="async" />
                 <span className="home-tile__text">
                   <span className="home-tile__title">{tile.title}</span>
                   <span className="home-tile__detail">{tile.detail}</span>

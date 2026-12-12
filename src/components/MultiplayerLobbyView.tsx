@@ -65,6 +65,7 @@ import { Tournament, TournamentPlayer } from '../types/chess';
 import { ModernWaitingRoom } from './multiplayer/ModernWaitingRoom';
 import { ModernGameCreationModal } from './multiplayer/ModernGameCreationModal';
 import { copyText } from '../utils/clipboard';
+import { useFalcon } from '../brand/useFalcon';
 
 interface MultiplayerLobbyViewProps {
   settings: AppSettings;
@@ -84,6 +85,7 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
 }) => {
   const { profile, user } = useAuth();
   const { t } = useTranslation();
+  const falcon = useFalcon();
   // "5 | 3" stays as written; plain minutes and "Unlimited" are translated
   const tcLabel = (tc: { name: string; initialSeconds: number; incrementSeconds: number }) =>
     tc.initialSeconds === 0
@@ -1545,8 +1547,10 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
           )}
 
           {tournaments.length === 0 ? (
-            <div className="falcon-empty glass-panel p-8 rounded-3xl border border-white/10 text-center space-y-3" data-testid="tournaments-empty">
-              <span className="falcon-mark text-[#F5C453]/40 mx-auto" aria-hidden />
+            <div className={`${falcon ? 'falcon-empty ' : ''}glass-panel p-8 rounded-3xl border border-white/10 text-center space-y-3`} data-testid="tournaments-empty">
+              {falcon
+                ? <span className="falcon-mark text-[#F5C453]/40 mx-auto" aria-hidden />
+                : <Trophy className="w-10 h-10 text-[#F5C453]/40 mx-auto" />}
               <h4 className="text-sm font-bold text-white">No Active Tournaments</h4>
               <p className="text-xs text-[#DFD0B0]/60 max-w-sm mx-auto">
                 There are no open tournaments right now. Be the first to host one!

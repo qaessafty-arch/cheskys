@@ -1,49 +1,65 @@
-# Falcon identity: report (Phases 2–6)
+# Falcon identity: report
 
 Date: 12 December 2026. Branch `claude/optimistic-allen-ufndaa`. **Not deployed.**
 
-## What changed
+## What it is
 
-| Where | Change |
-|---|---|
-| Home hero | Monochrome peregrine falcon on obsidian on the right, fading into the text side. Its gaze leads to the player's name. New line "The art of precision" in electric blue above the greeting. A thin electric-blue light along the base. Mobile uses its own column width and crop height. In right-to-left languages the bird is mirrored to the other side |
-| Play Now | Falcon wing silhouette behind the arrow. Glides 8 px forward on hover |
-| Tournaments tile (Home) | Trophies photo replaced by a monochrome soaring falcon |
-| Tournaments empty state | Trophy icon replaced by the wing mark, faint feather texture behind the card |
-| Loading screen | Faint electric-blue wing silhouette behind the logo, fades in. Logo, flag and wordmark unchanged |
-| Backup script (separate fix) | Restore now splits batches by size. See the last section |
+The falcon is a **theme** called "Falcon". Players pick it in Themes, next to Midnight Industrial, Night Summit and the others. **The default look (Midnight Industrial) is exactly as it was before this work.** Nobody sees the falcon unless they choose it.
 
-Not changed: the logo, the Kurdistan flag, the Tournament Arena banner, the Kurdish board and pieces, the scenery, other screens, the server, the database, game logic.
+The choice is saved on the device (same as the other themes), and the header's light/dark button returns to Falcon after Daylight.
+
+## What the Falcon theme changes
+
+| Where | Default theme | Falcon theme |
+|---|---|---|
+| Colours | unchanged | Deep obsidian, graphite cards, one electric blue (#4EA8FF). Board squares from Obsidian Blue |
+| Home hero | Chess king photo (unchanged) | Monochrome peregrine falcon on the right, fading into the text side, its gaze leading to the player's name. "The art of precision" in blue above the greeting. A thin blue light along the base. Own crop on mobile. Mirrored in right-to-left languages |
+| Play Now | unchanged | Wing silhouette behind the arrow; glides 8 px on hover |
+| Tournaments tile (Home) | Trophies photo (unchanged) | Monochrome soaring falcon |
+| Tournaments empty state | Trophy icon (unchanged) | Wing mark, faint feather texture behind the card |
+| Loading screen | unchanged | Faint blue wing silhouette behind the logo. Shown when Falcon was the saved theme |
+| Background | Flag and Zagros night (unchanged) | Same flag and Zagros night |
+
+Never changed in either theme: the logo, the Kurdistan flag, the Tournament Arena banner, the Kurdish board and pieces, game screens, the server, the database, game logic.
+
+## How it works (for developers)
+
+- `src/utils/themePresets.ts`: the `falcon` preset. It sets `html[data-brand="falcon"]`.
+- `src/brand/useFalcon.ts`: a small hook that is true while that attribute is set, and updates when the theme changes.
+- `HomeDashboard.tsx` and `MultiplayerLobbyView.tsx` show the falcon pieces only when the hook is true; otherwise they render the original markup.
+- Falcon CSS in `src/styles/home.css` only targets `--falcon` modifier classes, so it can't affect the default look.
+- Loading screen: `public/boot.js` reads the saved theme id before the app starts and sets `data-boot-brand="falcon"`; the wings are hidden otherwise.
 
 ## Assets
 
-- Unsplash-licensed photos (free licence, not Unsplash+), sources in `public/brand/falcon/CREDITS.md`. 2400 px source files are in `design/falcon/source/`; `design/falcon/grade.py` rebuilds the web files.
+- Unsplash-licensed photos (free licence, not Unsplash+). Sources are in `public/brand/falcon/CREDITS.md`. 2400 px source files are in `design/falcon/source/`; `design/falcon/grade.py` rebuilds the web files.
 - Graded to monochrome with cool obsidian shadows. Blue comes only from CSS. Nothing upscaled.
-- Web files: hero 10 / 23 / 44 KB (480 / 800 / 1200 px, chosen by screen size), wings mark 3 and 9 KB, feather texture 26 KB, tournaments tile 6 and 16 KB.
-- Removed: the chess-king hero photo (no longer used). The trophies tile was replaced.
+- Web files: hero 10 / 23 / 44 KB (480 / 800 / 1200 px, chosen by screen size), wing mark 3 and 9 KB, feather texture 26 KB, tournaments tile 6 and 16 KB. They load only when the Falcon theme is on.
+- All falcon files are in `public/brand/falcon/`. The default Home photos in `public/home/` are the originals.
 
 ## Motion
 
-- Hero: one 1.4 s fade-and-settle when Home opens, then still. No fake wing flapping. The photos are stills, so the brief's rule applies.
+- Hero: one 1.4 s fade-and-settle when Home opens, then still. No fake wing flapping; the photos are stills, as the brief requires.
 - Play Now wings: 8 px glide on hover.
 - Loading: 0.9 s fade-in. Never delays the app.
 - With reduced motion turned on, nothing moves.
-- Only opacity, scale and translate are animated (GPU-friendly, no layout shift). No new libraries.
+- Only opacity, scale and translate are animated. No new libraries.
 
 ## Game protection
 
-The falcon only appears on Home, the Tournaments lobby and the loading screen. Checked in the browser that no falcon art exists on `/ai`, `/local`, `/puzzles`, `/practice`, `/analysis`, `/daily`. The board, pieces, clocks and controls weren't touched.
+The falcon only appears on Home, the Tournaments lobby and the loading screen. With the Falcon theme on, I checked in the browser that no falcon art exists on `/ai`, `/local`, `/puzzles`, `/practice`, `/analysis`, `/daily`.
 
 ## Tests run (all local, emulators, synthetic data)
 
 | Check | Result |
 |---|---|
-| TypeScript (`tsc --noEmit`) | clean |
-| Lint | clean |
-| Production build | OK; falcon files and the loading-screen wings are in `dist` |
+| TypeScript, lint | clean |
+| Production build | OK |
 | `npm test` (server, rules, units, fx, theme palettes) | exit 0 |
-| Falcon checks (new, browser): hero loads and settles; name stays clear of the bird; wings drawn; no falcon on 6 board screens; tournaments mark; reduced motion (no entrance, no hover move); falcon images blocked (hero text and Sign in still shown, no broken-image box, no page errors); no sideways scroll on mobile; loading-screen wings | 17 passed, 0 failed |
-| Home suite | 168 passed, 1 failed (see below) |
+| Theme checks (new, browser), default theme: no falcon brand, original king hero, original trophies tile, no blue line, no falcon art on Home, Trophy icon in the tournaments empty state, no wings on the loading screen | 7 passed |
+| Theme checks, Falcon theme: theme applied, hero loads and settles, name clear of the bird, king replaced, blue line, soaring tile, wings drawn, no falcon on 6 game screens, tournaments wing mark, reduced motion (no entrance, no hover move), falcon images blocked (text and Sign in still shown, no page errors), no sideways scroll on mobile, loading-screen wings | 21 passed |
+| Picking Falcon in the Themes window | switches at once and is saved |
+| Home suite | still running at the time of writing; see the final message |
 | 3D board suite | 35 passed, 0 failed |
 | Dialogs | 24 passed, 0 failed |
 | System states | 116 passed, 0 failed |
@@ -52,22 +68,20 @@ The falcon only appears on Home, the Tournaments lobby and the loading screen. C
 
 ### Failures that already existed before this work
 
-Both were run against the code from before this work (commit `d8ec2ab`, built separately) and fail there in the same way:
+Both were run against the code from before this work (commit `d8ec2ab`) and fail there in the same way:
 
-- Home "match" suite: "the move that arrived meanwhile is on the board". Before this work: 22 passed, 2 failed. With the falcon changes: 23 passed, 1 failed.
+- Home "match" test: "the move that arrived meanwhile is on the board".
 - Themes suite: stops waiting for an "Apply" button that the theme picker no longer has. The test is out of date.
-
-Console errors seen in local runs come from the dev setup (Vercel analytics script, emulator hosts blocked by the page's security policy). There were fewer errors after the change than before: 10 vs 18 on desktop.
 
 ## Screenshots
 
-`home-desktop-before-after.jpg`, `home-mobile-before-after.jpg`, `tournaments-before-after.jpg` in this folder.
+`home-desktop-default-vs-falcon.jpg` and `home-mobile-default-vs-falcon.jpg` in this folder: default theme on the left, Falcon on the right.
 
 ## Not done / open
 
-- Slow-network behaviour was reasoned, not measured. The hero is 10–44 KB and loads with high priority. If it is slow or fails, the hero is plain obsidian with readable text.
-- Featured challenges, notifications and the profile dashboard didn't get falcon art. There are no promo notices yet, and the profile has its own player banners. The brief says not to force the falcon everywhere.
-- Kurdish heritage: kept as it is (flag, kilim pattern, mountains). No new patterns added.
+- Slow-network behaviour was reasoned, not measured. If the hero photo is slow or fails, the hero is plain obsidian with readable text.
+- The theme is free and available to everyone, like Night Summit. It is not sold in the Shop. That can be added later if you want.
+- Featured challenges, notifications and the profile didn't get falcon art; the brief says not to force the falcon everywhere.
 
 ## Backup fix
 

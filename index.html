@@ -50,9 +50,10 @@
       .cks-boot-word { font-family: 'Space Grotesk', Inter, system-ui, sans-serif; font-weight: 700; font-size: 34px; letter-spacing: .08em; text-transform: uppercase; line-height: 1;
         background: linear-gradient(180deg,#ffffff 0%,#dde5f0 46%,#8796aa 54%,#dde5f0 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
       /* The falcon's spread wings, a faint electric-blue silhouette behind the mark. It only fades in; the app never waits for it. */
-      .cks-boot-wings { position: absolute; left: 50%; top: 50%; width: min(560px, 88vw); aspect-ratio: 640 / 255; translate: -50% -62%; pointer-events: none;
+      .cks-boot-wings { display: none; position: absolute; left: 50%; top: 50%; width: min(560px, 88vw); aspect-ratio: 640 / 255; translate: -50% -62%; pointer-events: none;
         background: rgba(54,164,255,.1); -webkit-mask: url('/brand/falcon/falcon-wings-640.webp') center / contain no-repeat; mask: url('/brand/falcon/falcon-wings-640.webp') center / contain no-repeat;
         animation: cks-boot-wings 900ms 150ms ease-out both; }
+      html[data-boot-brand='falcon'] .cks-boot-wings { display: block; }
       @keyframes cks-boot-wings { from { opacity: 0; scale: .96; } to { opacity: 1; scale: 1; } }
       @media (prefers-reduced-motion: reduce) { .cks-boot-mark::before, .cks-boot-wings { animation: none; } }
     </style>

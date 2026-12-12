@@ -62,7 +62,7 @@ import { AnimationSettings } from '../fx/AnimationSettings';
 export type SettingsTab = 'themes' | 'background' | 'board' | 'gameplay' | 'database' | 'logs' | 'authoring' | 'developer' | 'feedback';
 
 /** Shown first. Every other preset stays available under "More styles". */
-const RECOMMENDED_THEME_IDS: string[] = ['midnight-industrial', 'night-summit', 'obsidian-blue', 'midnight', 'daylight', 'high-contrast-dark'];
+const RECOMMENDED_THEME_IDS: string[] = ['midnight-industrial', 'falcon', 'night-summit', 'obsidian-blue', 'midnight', 'daylight', 'high-contrast-dark'];
 
 interface SettingsModalProps {
   isOpen: boolean;

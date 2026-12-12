@@ -1,6 +1,14 @@
 // Runs before the app bundle. Kept as a same-origin file because the page's
 // Content-Security-Policy does not allow inline scripts.
 
+// The Falcon theme shows its wing mark on the loading screen. Only the saved theme
+// id is read here, before the app loads; storage may be unavailable (private mode).
+try {
+  if (window.localStorage.getItem('chesskys_active_theme_id') === 'falcon') {
+    document.documentElement.setAttribute('data-boot-brand', 'falcon');
+  }
+} catch (e) { /* no storage: default loading screen */ }
+
 // Single Page Apps for GitHub Pages: restore the URL that 404.html encoded.
 // The page's asset URLs are relative (./assets/...), and the browser resolves them
 // against the address as each tag is read. Restoring a deeper path such as

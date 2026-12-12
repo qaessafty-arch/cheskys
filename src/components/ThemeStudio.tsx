@@ -41,7 +41,7 @@ const Preview: React.FC<{ identity: ThemeIdentity }> = ({ identity }) => {
   );
 };
 
-const SIGNATURE = [DEFAULT_THEME_ID, 'night-summit', 'brutal-bw', 'brutal-grey', 'brutal-orange', 'obsidian-blue'] as const;
+const SIGNATURE = [DEFAULT_THEME_ID, 'falcon', 'night-summit', 'brutal-bw', 'brutal-grey', 'brutal-orange', 'obsidian-blue'] as const;
 
 export const ThemeStudio: React.FC<Props> = ({ onApply }) => {
   const { user } = useAuth();

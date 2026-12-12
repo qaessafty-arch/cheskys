@@ -1,5 +1,5 @@
 # Rebuilds the falcon web files from the source photos. Run from the repo root: python3 design/falcon/grade.py
-# The tournaments tile (public/home/tile-tournaments-*.webp) uses the soaring crop with a darker grade:
+# The soaring tile (public/brand/falcon/falcon-soaring-*.webp) uses the soaring crop with a darker grade:
 # lo=(8,12,18), hi=(178,186,196), contrast=1.3, gamma=1.3.
 import sys
 from PIL import Image, ImageOps, ImageFilter
