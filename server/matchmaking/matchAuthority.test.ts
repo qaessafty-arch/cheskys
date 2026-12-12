@@ -1,0 +1,265 @@
+// Run with: npx tsx server/matchmaking/matchAuthority.test.ts
+// C1/C2: the game server is the only writer of a match's game state, saves every accepted move
+// with a version, and picks live games up again after a restart. Real engine and socket clients;
+// the store is the in-memory stand-in for online_matches.
+import http from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { Server } from 'socket.io';
+import { io as connect, type Socket } from 'socket.io-client';
+import { MatchmakingEngine } from './engine';
+import { memoryMatchStore } from './matchStore';
+import { matchFromStored, snapshotOf, START_FEN } from './persist';
+
+let passed = 0;
+let failed = 0;
+const check = (name: string, ok: boolean, detail = '') => {
+  if (ok) { passed++; console.log(`PASS: ${name}`); } else { failed++; console.log(`FAIL: ${name} ${detail}`); }
+};
+const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
+const MATE_FEN = 'rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR w KQkq - 1 3';
+
+const lobby = (extra: Record<string, unknown> = {}) => ({
+  status: 'in_progress',
+  fen: START_FEN, pgn: '', moves: [], turn: 'w', winner: null,
+  timeControl: { name: 'Rapid', initialSeconds: 300, incrementSeconds: 2 },
+  whiteSecondsRemaining: 300, blackSecondsRemaining: 300,
+  ...extra,
+});
+const seats = (w: string, b: string) => ({
+  whitePlayer: { uid: w, displayName: `P-${w}`, elo: 1500 }, blackPlayer: { uid: b, displayName: `P-${b}`, elo: 1500 },
+  whiteId: w, blackId: b, hostId: w, guestId: b,
+});
+
+async function startServer(store: ReturnType<typeof memoryMatchStore>, opts: Record<string, unknown> = {}) {
+  const saves: any[] = [];
+  const writer = {
+    async save(input: any) {
+      saves.push(input);
+      return { matchId: input.matchId, alreadySaved: false,
+        white: { uid: input.whiteUid, ratingDelta: 5, newRating: 805, respectDelta: 0, saved: true },
+        black: { uid: input.blackUid, ratingDelta: -5, newRating: 795, respectDelta: 0, saved: true } };
+    },
+  };
+  const server = http.createServer();
+  const io = new Server(server);
+  io.use((socket, next) => { const v = socket.handshake.auth?.verified; if (typeof v === 'string') (socket.data as any).verifiedUid = v; next(); });
+  const engine: any = new MatchmakingEngine(io, { ratings: writer as any, store, botDelayMs: () => 20, resumeGraceMs: 2000, ...opts });
+  await new Promise<void>(r => server.listen(0, '127.0.0.1', () => r()));
+  const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  const sockets: Socket[] = [];
+  const player = async (uid: string, verified = true): Promise<Socket> => {
+    const s = connect(url, { transports: ['websocket'], reconnection: false, auth: verified ? { verified: uid } : { uid } });
+    sockets.push(s);
+    await new Promise<void>((r) => s.on('connect', () => r()));
+    return s;
+  };
+  const stop = async () => {
+    sockets.forEach(s => s.disconnect());
+    await engine.flushSaves();
+    io.close();
+    server.close();
+  };
+  return { engine, io, saves, player, stop };
+}
+
+const join = (s: Socket, matchId: string, session?: object) =>
+  new Promise<any>(r => s.emit('join_match', { matchId, ...(session ? { session } : {}) }, r));
+const move = (s: Socket, matchId: string, from: string, to: string, extra: object = {}) =>
+  new Promise<any>(r => s.emit('make_move', { matchId, from, to, clientTimestamp: Date.now(), ...extra }, r));
+const ask = (s: Socket, event: string, data: object) => new Promise<any>(r => s.emit(event, data, r));
+
+async function main() {
+  // ---- Pure record conversion ----
+  {
+    const r = matchFromStored('X1', lobby({ ...seats('a', 'b'), fen: MATE_FEN }));
+    check('a record the server never wrote, showing moves, is not used', r.kind === 'unusable');
+    const forgedClock = matchFromStored('X2', lobby({ ...seats('a', 'b'), whiteSecondsRemaining: 99999, timeControl: { initialSeconds: 99999, incrementSeconds: 999 } }));
+    check('a lobby record starts from the opening with clamped clocks',
+      forgedClock.kind === 'live' && forgedClock.match.chess.fen() === START_FEN
+      && forgedClock.match.whiteSecondsRemaining === 10800 && forgedClock.match.timeControl.incrementSeconds === 180,
+      JSON.stringify(forgedClock.kind === 'live' ? forgedClock.match.timeControl : forgedClock));
+    check('a finished record is never restored', matchFromStored('X3', { status: 'resigned', serverVersion: 4 }).kind === 'finished');
+    const live = matchFromStored('X4', lobby({ ...seats('a', 'b') }));
+    if (live.kind === 'live') {
+      live.match.chess.move('e4'); live.match.version = 1;
+      const snap = snapshotOf(live.match);
+      const back = matchFromStored('X4', { ...lobby(seats('a', 'b')), ...snap });
+      check('a saved record comes back with the same position and move list',
+        back.kind === 'live' && back.match.chess.fen() === live.match.chess.fen() && back.match.movesCount === 1 && back.match.status === 'active');
+    }
+  }
+
+  const store = memoryMatchStore({
+    GAME01: lobby(seats('alice', 'bob')),
+    FORGED: lobby({ ...seats('mal', 'vic'), fen: MATE_FEN, pgn: '1. f3 e5 2. g4 Qh4#', status: 'in_progress' }),
+    BOTG01: lobby({ ...seats('hana', 'ww_rival'), vsBot: true }),
+    OLDG01: { ...lobby(seats('x', 'y')), serverVersion: 3, status: 'in_progress', serverUpdatedAt: Date.now() - 7 * 3600 * 1000 },
+    DONE01: { ...lobby(seats('x', 'y')), serverVersion: 9, status: 'completed', winner: 'w' },
+  });
+  let A = await startServer(store);
+
+  // ---- C1: the browser's record decides nothing ----
+  {
+    const mal = await A.player('mal');
+    const r = await join(mal, 'FORGED', { fen: MATE_FEN, status: 'in_progress', whiteId: 'mal', blackId: 'vic' });
+    check('a browser-written position is refused (no game is started from it)', r?.error === 'Match room not found.', JSON.stringify(r));
+    const m = await move(mal, 'FORGED', 'e2', 'e4', { fromFen: MATE_FEN });
+    check('a move cannot rebuild a room from its own base position', m?.error === 'Match room not found.', JSON.stringify(m));
+  }
+
+  const alice = await A.player('alice');
+  const bob = await A.player('bob');
+  const eve = await A.player('eve');
+  {
+    const forgedSession = { fen: MATE_FEN, whiteId: 'eve', blackId: 'bob', status: 'in_progress', whiteSecondsRemaining: 9999 };
+    const r = await join(alice, 'GAME01', forgedSession);
+    check('joining uses the saved record, not the session sent with it',
+      r?.fen === START_FEN && r?.whitePlayer?.uid === 'alice' && r?.whiteSecondsRemaining === 300, JSON.stringify(r));
+    await join(bob, 'GAME01');
+    const e = await join(eve, 'GAME01', { whiteId: 'eve' });
+    check('a spectator does not get a seat', e?.whitePlayer?.uid === 'alice' && e?.blackPlayer?.uid === 'bob');
+    const em = await move(eve, 'GAME01', 'e2', 'e4');
+    check('a spectator cannot move', !!em?.error, JSON.stringify(em));
+  }
+
+  // ---- C2: every accepted move is saved with a version ----
+  {
+    const m1 = await move(alice, 'GAME01', 'e2', 'e4');
+    await wait(50);
+    const m2 = await move(bob, 'GAME01', 'e7', 'e5');
+    await A.engine.flushSaves();
+    const doc = store.docs.get('GAME01')!;
+    check('moves are accepted', m1?.success && m2?.success, JSON.stringify([m1, m2]));
+    check('the saved record has the server position, moves and turn',
+      doc.fen === m2.fen && doc.turn === 'w' && JSON.stringify(doc.moves) === JSON.stringify(['e4', 'e5']) && doc.moveCount === 2, JSON.stringify(doc));
+    check('every save carries a higher version', doc.serverVersion === 2
+      && store.saves.filter(s => s.id === 'GAME01').map(s => s.fields.serverVersion).join(',') === '1,2');
+    check('the saved clocks are the server clocks', typeof doc.whiteSecondsRemaining === 'number' && doc.whiteSecondsRemaining <= 302 && doc.blackSecondsRemaining <= 302);
+    const illegal = await move(alice, 'GAME01', 'e4', 'e6');
+    await A.engine.flushSaves();
+    check('an illegal move is refused and not saved', !!illegal?.error && store.docs.get('GAME01')!.serverVersion === 2);
+    const outOfTurn = await move(bob, 'GAME01', 'd7', 'd5');
+    check('a move out of turn is refused', !!outOfTurn?.error, JSON.stringify(outOfTurn));
+  }
+
+  // ---- Forged results over the socket ----
+  {
+    eve.emit('resign', { matchId: 'GAME01' });
+    eve.emit('accept_draw', { matchId: 'GAME01' });
+    eve.emit('abort_match', { matchId: 'GAME01' });
+    eve.emit('accept_rematch', { matchId: 'GAME01' });
+    alice.emit('accept_draw', { matchId: 'GAME01' }); // nobody offered one
+    bob.emit('accept_rematch', { matchId: 'GAME01' }); // game not over
+    bob.emit('abort_match', { matchId: 'GAME01' }); // the game is under way
+    await wait(200);
+    await A.engine.flushSaves();
+    const doc = store.docs.get('GAME01')!;
+    check('a spectator\'s resign, draw, abort or rematch changes nothing, nor does an unoffered draw or a late abort',
+      doc.status === 'in_progress' && doc.winner === null && A.engine.getMatch('GAME01')?.status === 'active' && doc.moveCount === 2, JSON.stringify({ s: doc.status, w: doc.winner }));
+    const fate = await ask(alice, 'resolve_fate', { matchId: 'GAME01', choice: 'execute' });
+    check('no fate to decide in a running game', !!fate?.error);
+  }
+
+  // ---- Restart mid-game: both players resume with the saved clocks ----
+  let savedClocks: { w: number; b: number };
+  {
+    const m3 = await move(alice, 'GAME01', 'g1', 'f3');
+    await A.engine.flushSaves();
+    const doc = store.docs.get('GAME01')!;
+    savedClocks = { w: doc.whiteSecondsRemaining, b: doc.blackSecondsRemaining };
+    check('third move saved before the restart', m3?.success && doc.serverVersion === 3 && doc.turn === 'b');
+    await A.stop();
+
+    A = await startServer(store);
+    const res = await A.engine.restoreLiveMatches();
+    check('the restarted server restores the game in progress (and only it)', res.restored === 1 && !A.engine.getMatch('DONE01') && !A.engine.getMatch('OLDG01'), JSON.stringify(res));
+    const m = A.engine.getMatch('GAME01');
+    check('restored position and clocks are the saved ones',
+      m?.chess.fen() === doc.fen && Math.abs(m.whiteSecondsRemaining - savedClocks.w) < 0.11 && Math.abs(m.blackSecondsRemaining - savedClocks.b) < 0.11);
+    await wait(400);
+    check('the clocks wait while the players are away', m.resumePending === true && Math.abs(m.blackSecondsRemaining - savedClocks.b) < 0.11);
+
+    const a2 = await A.player('alice');
+    const b2 = await A.player('bob');
+    const syncs: any[] = []; b2.on('clock_sync', p => syncs.push(p));
+    const ja = await join(a2, 'GAME01');
+    check('a returning player sees the saved position', ja?.fen === doc.fen && ja?.turn === 'b');
+    await join(b2, 'GAME01');
+    await wait(100);
+    // The clocks start again as soon as both are connected (a reconnect counts), from the saved times.
+    check('once both are back the clocks run again from the saved times',
+      m.resumePending === false && Math.abs(m.blackSecondsRemaining - savedClocks.b) < 0.6 && Math.abs(m.whiteSecondsRemaining - savedClocks.w) < 0.11,
+      JSON.stringify({ b: m.blackSecondsRemaining, saved: savedClocks, syncs: syncs.length }));
+    const after = await move(b2, 'GAME01', 'b8', 'c6');
+    await A.engine.flushSaves();
+    const doc2 = store.docs.get('GAME01')!;
+    check('play continues after the restart and the version keeps counting',
+      after?.success && doc2.moveCount === 4 && doc2.serverVersion >= 5 && Math.abs(doc2.blackSecondsRemaining - (savedClocks.b + 2)) < 1.5,
+      JSON.stringify({ v: doc2.serverVersion, b: doc2.blackSecondsRemaining, saved: savedClocks.b }));
+
+    // Draw offered and accepted by the other player only.
+    a2.emit('offer_draw', { matchId: 'GAME01' });
+    await wait(100);
+    await A.engine.flushSaves();
+    check('a draw offer is saved by the server', store.docs.get('GAME01')!.drawOfferFrom === 'alice');
+    a2.emit('accept_draw', { matchId: 'GAME01' }); // the offerer cannot accept their own offer
+    await wait(100);
+    check('the player who offered cannot accept it', A.engine.getMatch('GAME01')?.status === 'active');
+    b2.emit('accept_draw', { matchId: 'GAME01' });
+    await wait(150);
+    await A.engine.flushSaves();
+    const d = store.docs.get('GAME01')!;
+    check('an accepted draw is saved as the result', d.status === 'draw' && d.winner === 'draw' && d.reason === 'Draw agreed by both players.', JSON.stringify({ s: d.status, r: d.reason }));
+
+    // Rematch: offered by one player, accepted by the other, seats swapped in the record.
+    a2.emit('offer_rematch', { matchId: 'GAME01' });
+    await wait(80);
+    b2.emit('accept_rematch', { matchId: 'GAME01' });
+    await wait(150);
+    await A.engine.flushSaves();
+    const r = store.docs.get('GAME01')!;
+    check('a rematch is saved by the server with the colours swapped',
+      r.status === 'in_progress' && r.fen === START_FEN && r.whitePlayer?.uid === 'bob' && r.blackPlayer?.uid === 'alice' && r.whiteId === 'bob' && r.winner === null,
+      JSON.stringify({ s: r.status, w: r.whitePlayer?.uid, b: r.blackPlayer?.uid }));
+
+    // Checkmate: the winner chooses; the loser cannot.
+    await move(b2, 'GAME01', 'f2', 'f3'); await move(a2, 'GAME01', 'e7', 'e5');
+    await move(b2, 'GAME01', 'g2', 'g4'); await move(a2, 'GAME01', 'd8', 'h4');
+    await A.engine.flushSaves();
+    const mate = store.docs.get('GAME01')!;
+    check('checkmate is saved as waiting for the winner\'s choice', mate.status === 'awaiting_fate' && mate.winner === 'b' && typeof mate.fateDeadline === 'number', JSON.stringify({ s: mate.status, w: mate.winner }));
+    const loser = await ask(b2, 'resolve_fate', { matchId: 'GAME01', choice: 'spare' });
+    const spectator = await ask(await A.player('eve'), 'resolve_fate', { matchId: 'GAME01', choice: 'spare' });
+    check('neither the loser nor a spectator can choose', !!loser?.error && !!spectator?.error);
+    const ok = await ask(a2, 'resolve_fate', { matchId: 'GAME01', choice: 'spare' });
+    await A.engine.flushSaves();
+    const fin = store.docs.get('GAME01')!;
+    check('the winner\'s choice finishes the saved game', ok?.success && fin.status === 'completed' && fin.reason === 'Spared' && fin.winner === 'b');
+    // Two rated games in this room: the draw (played across the restart) and the rematch.
+    const rated = A.saves.filter(s => s.matchId === 'GAME01').map(s => s.ending).join(',');
+    check('each result was rated once, by the server, and the restart kept the game rated', rated === 'draw,spare', rated);
+  }
+
+  // ---- Server-played opponent ----
+  {
+    const hana = await A.player('hana');
+    await join(hana, 'BOTG01');
+    const r = await move(hana, 'BOTG01', 'e2', 'e4');
+    await wait(400);
+    await A.engine.flushSaves();
+    const doc = store.docs.get('BOTG01')!;
+    check('the server plays the worldwide opponent\'s reply and saves it', r?.success && doc.moveCount === 2 && doc.turn === 'w', JSON.stringify({ n: doc.moveCount, t: doc.turn }));
+    const cheat = await move(hana, 'BOTG01', 'e7', 'e5');
+    check('the human cannot move the opponent\'s pieces', !!cheat?.error);
+    hana.emit('resign', { matchId: 'BOTG01' });
+    await wait(150);
+    await A.engine.flushSaves();
+    check('a resignation is saved by the server', store.docs.get('BOTG01')!.status === 'resigned' && store.docs.get('BOTG01')!.winner === 'b');
+  }
+
+  await A.stop();
+  console.log(`\nResults: ${passed} passed, ${failed} failed.`);
+  process.exit(failed ? 1 : 0);
+}
+
+main().catch((e) => { console.error(e); process.exit(1); });

@@ -191,6 +191,32 @@ function changedKeys(before: Doc, after: Doc): string[] {
 }
 const onlyChanged = (before: Doc, after: Doc, allowed: string[]) => changedKeys(before, after).every((k) => allowed.includes(k));
 
+// The game itself is written only by the game server; browsers write the lobby (as firestore.rules).
+const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+const GAME_STATE_KEYS = ['fen', 'pgn', 'turn', 'moves', 'ucis', 'moveCount', 'winner', 'result',
+  'whiteSecondsRemaining', 'blackSecondsRemaining', 'lastMoveFrom', 'lastMoveTo', 'lastMoveTimestamp',
+  'fateDeadline', 'drawOfferFrom', 'rematchOfferFrom', 'serverVersion', 'serverUpdatedAt', 'serverMeta'];
+function gameStateUntouched(before: Doc, after: Doc): boolean {
+  const changed = changedKeys(before, after);
+  if (changed.some((k) => GAME_STATE_KEYS.includes(k))) return false;
+  if (changed.includes('timeControl') && !isOpenMatch(before)) return false;
+  if (changed.includes('status') || changed.includes('reason')) {
+    return isOpenMatch(before) && ['waiting', 'ready', 'in_progress', 'aborted'].includes(str(after.status));
+  }
+  return true;
+}
+function isNewLobbyRecord(d: Doc): boolean {
+  const moves = d.moves;
+  return (d.fen === undefined || d.fen === START_FEN)
+    && (d.pgn === undefined || d.pgn === '')
+    && (moves === undefined || (Array.isArray(moves) && moves.length === 0))
+    && (d.moveCount === undefined || d.moveCount === 0)
+    && (d.winner === undefined || d.winner === null)
+    && ['waiting', 'ready', 'in_progress'].includes(str(d.status))
+    && !['serverVersion', 'serverMeta', 'serverUpdatedAt', 'fateDeadline', 'drawOfferFrom', 'rematchOfferFrom',
+      'result', 'lastMoveFrom', 'lastMoveTo', 'lastMoveTimestamp', 'ucis'].some((k) => k in d);
+}
+
 async function checkOnlineMatch(ctx: RuleContext, before: Doc | null, after: Doc | null): Promise<boolean> {
   const g = guards(ctx);
   if (!after) {
@@ -198,10 +224,12 @@ async function checkOnlineMatch(ctx: RuleContext, before: Doc | null, after: Doc
     return g.isDeveloper || (g.signedIn && g.isOwnerOf(before.hostId) && (before.status === 'waiting' || before.status === 'aborted'));
   }
   if (!before) {
-    return (await g.guestOk()) && !g.blocked('matchmaking') && (await g.featureOpen('onlinePlay')) && isValidOnlineMatch(after);
+    return (await g.guestOk()) && !g.blocked('matchmaking') && (await g.featureOpen('onlinePlay')) && isValidOnlineMatch(after)
+      && isNewLobbyRecord(after);
   }
   if (g.isRestricted || !isValidOnlineMatch(after)) return false;
   if (g.isDeveloper) return true;
+  if (!gameStateUntouched(before, after)) return false;
   const isMatchPlayer = g.signedIn && seatIds(before).includes(g.c!.uid);
   const seatsKept = str(getPath(after, ['whitePlayer', 'uid'])) === str(getPath(before, ['whitePlayer', 'uid']))
     && str(getPath(after, ['blackPlayer', 'uid'])) === str(getPath(before, ['blackPlayer', 'uid']));

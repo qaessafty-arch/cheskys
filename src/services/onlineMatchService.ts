@@ -475,180 +475,47 @@ export type MoveWriteResult =
   | { written: true }
   | { written: false; fen?: string; pgn?: string; turn?: 'w' | 'b' };
 
-/**
- * Writes a move to the match document. With `expectedFen` (the position the move was made
- * from) the write happens only if the stored game is still that position. A board that fell
- * behind (a stale cache after a reconnect, a phone that slept) must not overwrite moves it
- * has not seen; the caller gets the stored position back instead and shows that.
+/*
+ * Moves, resignations, draws, the winner's Execute/Spare choice and rematches go to the game
+ * server over the socket (make_move, resign, offer_draw, accept_draw, claim_draw, resolve_fate,
+ * offer_rematch, accept_rematch). The server is the only writer of a match's game state in
+ * online_matches; firestore.rules refuses those fields from browsers.
  */
-export const sendOnlineMove = async (
-  matchId: string,
-  newFen: string,
-  newPgn: string,
-  nextTurn: 'w' | 'b',
-  from: string,
-  to: string,
-  whiteSeconds: number,
-  blackSeconds: number,
-  status: 'in_progress' | 'checkmate' | 'awaiting_fate' | 'draw' = 'in_progress',
-  winner: 'w' | 'b' | 'draw' | null = null,
-  reason?: string,
-  expectedFen?: string
-): Promise<MoveWriteResult> => {
-  const matchDocRef = doc(db, 'online_matches', matchId);
-  const update = {
-    // After checkmate the winner has FATE_SECONDS to choose; then either player may finish it as Execute.
-    ...(status === 'awaiting_fate' ? { fateDeadline: Date.now() + FATE_SECONDS * 1000 } : {}),
-    fen: newFen,
-    pgn: newPgn,
-    turn: nextTurn,
-    lastMoveFrom: from,
-    lastMoveTo: to,
-    lastMoveTimestamp: Date.now(),
-    whiteSecondsRemaining: whiteSeconds,
-    blackSecondsRemaining: blackSeconds,
-    status,
-    winner,
-    reason: reason || null,
-    drawOfferFrom: null,
-    updatedAt: new Date().toISOString()
-  };
-  if (expectedFen === undefined) {
-    await safeUpdateDoc(matchDocRef, update);
-    return { written: true };
-  }
-  const expected = expectedFen;
-  return runTransaction(db, async (tx): Promise<MoveWriteResult> => {
-    const snap = await tx.get(matchDocRef);
-    const stored = snap.data() as { fen?: string; pgn?: string; turn?: 'w' | 'b' } | undefined;
-    if (!isSamePosition(stored?.fen, expected)) {
-      return { written: false, fen: stored?.fen, pgn: stored?.pgn, turn: stored?.turn };
-    }
-    tx.update(matchDocRef, update);
-    return { written: true };
-  });
-};
 
-export const resignOnlineMatch = async (
-  matchId: string,
-  resigningColor: 'w' | 'b',
-  resigningPlayerName: string
-): Promise<boolean> => {
-  const matchDocRef = doc(db, 'online_matches', matchId);
-  const winner = resigningColor === 'w' ? 'b' : 'w';
-  await safeUpdateDoc(matchDocRef, {
-    status: 'resigned',
-    winner,
-    reason: `${resigningPlayerName} resigned the match.`,
-    updatedAt: new Date().toISOString()
-  });
-  return true;
-};
-
-export const offerDrawOnlineMatch = async (
-  matchId: string,
-  offeringPlayerId: string
-): Promise<boolean> => {
-  const matchDocRef = doc(db, 'online_matches', matchId);
-  await safeUpdateDoc(matchDocRef, {
-    drawOfferFrom: offeringPlayerId,
-    updatedAt: new Date().toISOString()
-  });
-  return true;
-};
-
-export const acceptDrawOnlineMatch = async (matchId: string): Promise<boolean> => {
-  const matchDocRef = doc(db, 'online_matches', matchId);
-  await safeUpdateDoc(matchDocRef, {
-    status: 'draw',
-    winner: 'draw',
-    reason: 'Draw agreed by both players.',
-    drawOfferFrom: null,
-    updatedAt: new Date().toISOString()
-  });
-  return true;
-};
-
-export const finalizeOnlineMatch = async (matchId: string, winner: 'w' | 'b' | 'draw', reason: string) => {
-  try {
-    const matchRef = doc(db, 'online_matches', matchId);
-    const snap = await getDoc(matchRef);
-    if (!snap.exists()) return;
-    const data = snap.data();
-
-    await safeUpdateDoc(matchRef, {
-      status: winner === 'draw' ? 'draw' : 'completed',
-      winner,
-      reason,
-      updatedAt: new Date().toISOString()
-    });
-
-    // Automatically advance tournament bracket if this was a tournament match
-    if (data.tournamentId && data.tournamentMatchId && winner !== 'draw') {
-      const winnerUid = winner === 'w' ? data.whitePlayer.uid : data.blackPlayer.uid;
-      const { advanceTournamentMatch } = await import('./tournamentService');
-      await advanceTournamentMatch(data.tournamentId, data.tournamentMatchId, winnerUid);
-    }
-  } catch (e: any) {
-    console.warn('finalizeOnlineMatch notice:', e?.message);
-  }
-};
-
-export const resolveFate = async (
+/**
+ * After the winner chooses Execute or Spare (on the server), the winner's own game history
+ * records it. Only the history is written here; the match record is the server's.
+ */
+export const recordFateInHistory = async (
   matchId: string,
   choice: 'execute' | 'spare',
   actingUid: string,
-  opts: { auto?: boolean; eloChange?: number } = {},
+  opts: { eloChange?: number } = {},
 ) => {
-  try {
-    const matchRef = doc(db, 'online_matches', matchId);
-    const snap = await getDoc(matchRef);
-    if (!snap.exists()) throw new Error('Match not found');
-    const session = snap.data() as OnlineMatchSession;
-
-    if (session.status !== 'awaiting_fate') throw new Error('Match is not awaiting fate');
-
-    const winnerColor = session.winner;
-    if (!winnerColor || winnerColor === 'draw') throw new Error('No winner to decide fate');
-
-    const winnerUid = winnerColor === 'w' ? session.whitePlayer?.uid : session.blackPlayer?.uid;
-    // Only the winner chooses; once the time to choose has passed, either player ends it as Execute.
-    const deadline = Number((session as any).fateDeadline) || 0;
-    const timedOut = Boolean(opts.auto) && choice === 'execute' && deadline > 0 && Date.now() >= deadline;
-    if (winnerUid !== actingUid && !timedOut) throw new Error('Only the winner can decide fate');
-
-    const finalResult = choice === 'execute' ? 'executed' : 'mercied';
-    const finalReason = choice === 'execute' ? 'Executed' : 'Spared';
-
-    await safeUpdateDoc(matchRef, {
-      status: 'completed',
-      reason: finalReason,
-      updatedAt: new Date().toISOString()
-    });
-
-    // Log the execution/mercy in the winner's history (only the winner can write it).
-    if (winnerUid === actingUid) await logCompletedGame({
-      mode: 'online_match',
-      opponentName: winnerColor === 'w' ? session.blackPlayer?.displayName || 'Opponent' : session.whitePlayer?.displayName || 'Opponent',
-      opponentAvatar: winnerColor === 'w' ? session.blackPlayer?.avatar : session.whitePlayer?.avatar,
-      opponentElo: winnerColor === 'w' ? session.blackPlayer?.elo : session.whitePlayer?.elo,
-      playerColor: winnerColor,
-      result: finalResult,
-      reason: finalReason,
-      movesCount: session.moves?.length || 0,
-      timeControlName: session.timeControl?.name || 'Rapid',
-      pgn: session.pgn || '',
-      finalFen: session.fen,
-      respectChange: choice === 'execute' ? RESPECT_FOR.execute : RESPECT_FOR.spare,
-      eloChange: typeof opts.eloChange === 'number' ? opts.eloChange : 0,
-      userId: winnerUid || actingUid
-    });
-
-    return true;
-  } catch (e: any) {
-    console.error('Error resolving fate:', e);
-    throw e;
-  }
+  const snap = await getDoc(doc(db, 'online_matches', matchId));
+  if (!snap.exists()) return false;
+  const session = snap.data() as OnlineMatchSession;
+  const winnerColor = session.winner;
+  if (winnerColor !== 'w' && winnerColor !== 'b') return false;
+  const winnerUid = winnerColor === 'w' ? session.whitePlayer?.uid : session.blackPlayer?.uid;
+  if (!winnerUid || winnerUid !== actingUid) return false;
+  await logCompletedGame({
+    mode: 'online_match',
+    opponentName: winnerColor === 'w' ? session.blackPlayer?.displayName || 'Opponent' : session.whitePlayer?.displayName || 'Opponent',
+    opponentAvatar: winnerColor === 'w' ? session.blackPlayer?.avatar : session.whitePlayer?.avatar,
+    opponentElo: winnerColor === 'w' ? session.blackPlayer?.elo : session.whitePlayer?.elo,
+    playerColor: winnerColor,
+    result: choice === 'execute' ? 'executed' : 'mercied',
+    reason: choice === 'execute' ? 'Executed' : 'Spared',
+    movesCount: session.moves?.length || 0,
+    timeControlName: session.timeControl?.name || 'Rapid',
+    pgn: session.pgn || '',
+    finalFen: session.fen,
+    respectChange: choice === 'execute' ? RESPECT_FOR.execute : RESPECT_FOR.spare,
+    eloChange: typeof opts.eloChange === 'number' ? opts.eloChange : 0,
+    userId: winnerUid,
+  });
+  return true;
 };
 
 export const listenToOnlineMatchSession = (
@@ -1513,37 +1380,3 @@ export const cancelUserCreatedRoom = async (roomCode: string, userUid: string): 
 
 
 
-export const offerRematchOnlineMatch = async (matchId: string, playerUid: string): Promise<void> => {
-  const matchDocRef = doc(db, 'online_matches', matchId);
-  await safeUpdateDoc(matchDocRef, {
-    rematchOfferFrom: playerUid,
-    updatedAt: new Date().toISOString()
-  });
-};
-
-export const acceptRematchOnlineMatch = async (matchId: string, session: OnlineMatchSession): Promise<void> => {
-  const matchDocRef = doc(db, 'online_matches', matchId);
-  
-  const currentWhite = session.whitePlayer;
-  const currentBlack = session.blackPlayer;
-  
-  await safeUpdateDoc(matchDocRef, {
-    rematchOfferFrom: deleteField(),
-    whitePlayer: currentBlack,
-    blackPlayer: currentWhite,
-    whiteId: currentBlack?.uid || session.blackId || null,
-    blackId: currentWhite?.uid || session.whiteId || null,
-    fen: session.startFen || 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
-    pgn: '',
-    moves: [],
-    ucis: [],
-    moveCount: 0,
-    turn: 'w',
-    status: 'in_progress',
-    winner: null,
-    reason: deleteField(),
-    whiteSecondsRemaining: session.timeControl.initialSeconds,
-    blackSecondsRemaining: session.timeControl.initialSeconds,
-    updatedAt: new Date().toISOString()
-  });
-};

@@ -10,14 +10,7 @@ import { Chess, Square, Move } from 'chess.js';
 import { AppSettings, OnlineMatchSession, PieceColor, PieceType } from '../types/chess';
 import {
   listenToOnlineMatchSession,
-  sendOnlineMove,
-  resignOnlineMatch,
-  offerDrawOnlineMatch,
-  acceptDrawOnlineMatch,
-  finalizeOnlineMatch,
-  resolveFate,
-  offerRematchOnlineMatch,
-  acceptRematchOnlineMatch
+  recordFateInHistory
 } from '../services/onlineMatchService';
 import {
   sendInGameMessage,
@@ -300,11 +293,12 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
     const tick = () => {
       const left = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
       setFateSecondsLeft(left);
-      // Past the deadline (a little later for the loser, so the winner's own choice lands first).
+      // Past the deadline the game server ends it as Execute; the winner's history records it.
       const iWon = session.winner === myColor;
-      if (!isSpectator && !fateAutoSentRef.current && Date.now() >= deadline + (iWon ? 0 : 3000)) {
+      if (!isSpectator && iWon && !fateAutoSentRef.current && Date.now() >= deadline) {
         fateAutoSentRef.current = true;
-        resolveFate(matchId, 'execute', myUid, { auto: true, eloChange: iWon ? fatePreview.execute : undefined })
+        socketService.getSocket()?.emit('resolve_fate', { matchId, choice: 'execute' });
+        recordFateInHistory(matchId, 'execute', myUid, { eloChange: fatePreview.execute })
           .catch(() => { fateAutoSentRef.current = false; });
       }
     };
@@ -466,6 +460,14 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
     const onMatchJoined = (data: any) => {
       if (data.success) {
         setLoadState(prev => prev === 'loading' ? 'ready' : prev);
+        // The server's position is the game; a board that showed a refused move goes back to it.
+        if (typeof data.fen === 'string' && data.fen && gameRef.current.fen() !== data.fen) {
+          const g = gameFromRecord(data.pgn, data.fen);
+          setGame(g);
+          setMoveHistory(g.history());
+          setMoveIndex(g.history().length);
+          setEvalScore(evaluateBoard(g));
+        }
         setSession(prev => ({
           ...prev,
           id: data.matchId,
@@ -605,10 +607,8 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
 
     const onMoveRejected = (data: any) => {
       setIsPendingMove(false);
-      if (data?.error && data.error.includes('not found')) {
-        // Rejoin with the match record, so the server rebuilds the room from the stored position.
-        socket.emit('join_match', { matchId, uid: myUid, ...(matchDocRef.current ? { session: matchDocRef.current } : {}) });
-      }
+      // The board showed the move before the server checked it: rejoin, and the server's position comes back.
+      socket.emit('join_match', { matchId, uid: myUid, ...(matchDocRef.current ? { session: matchDocRef.current } : {}) });
       if (data?.currentFen || data?.fen) {
         setGame(gameFromRecord(data.pgn, data.currentFen || data.fen));
       }
@@ -877,68 +877,29 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
     return () => clearInterval(interval);
   }, [isGameLive, session?.turn, isOpponentPresent, socketStatus, isSpectator]);
 
+  // A tournament game's result moves the bracket on. The result is the one the game server saved;
+  // the winner's browser (or the player's, when a worldwide opponent won) passes it on, once.
+  const tournamentAdvancedRef = useRef<string | null>(null);
   useEffect(() => {
-    if (!session || !isGameLive) return;
-    if (isMyTurn) return;
+    if (!session?.tournamentId || !session?.tournamentMatchId || isSpectator) return;
+    if (session.status !== 'resigned' && session.status !== 'completed') return;
+    const w = session.winner;
+    if (w !== 'w' && w !== 'b') return;
+    const winnerUid = w === 'w' ? session.whitePlayer?.uid : session.blackPlayer?.uid;
+    if (!winnerUid || (winnerUid !== myUid && !winnerUid.startsWith('ww_'))) return;
+    const key = `${matchId}:${session.tournamentMatchId}`;
+    if (tournamentAdvancedRef.current === key) return;
+    tournamentAdvancedRef.current = key;
+    advanceTournamentMatch(session.tournamentId, session.tournamentMatchId, winnerUid).catch(console.error);
+  }, [session?.status, session?.winner, session?.tournamentId, session?.tournamentMatchId, matchId, myUid, isSpectator]);
 
-    const opp = isWhitePlayer ? session.blackPlayer : session.whitePlayer;
-    if (opp?.uid?.startsWith('ww_')) {
-      const timer = setTimeout(async () => {
-        try {
-          const currentG = gameFromRecord(session.pgn, session.fen);
-          if (currentG.isGameOver()) return;
-          const oppColor = isWhitePlayer ? 'b' : 'w';
-          const botMove = getBotMoveForElo(currentG, opp.elo || 1800);
-          if (!botMove) return;
-          const moveResult = currentG.move({
-            from: botMove.from,
-            to: botMove.to,
-            promotion: botMove.promotion || 'q'
-          });
-          if (!moveResult) return;
-          // Its sound plays when the position arrives through the session (event feed).
+  // Worldwide (ww_) opponents are played by the game server, like any other opponent's moves.
 
-          let nextStatus: 'in_progress' | 'checkmate' | 'draw' = 'in_progress';
-          let nextWinner: 'w' | 'b' | 'draw' | null = null;
-          let nextReason: string | undefined = undefined;
-
-          if (currentG.isCheckmate()) {
-            nextStatus = 'checkmate';
-            nextWinner = oppColor;
-            nextReason = `Checkmate! ${opp.displayName} wins the match.`;
-            if (session?.tournamentId && session?.tournamentMatchId) {
-              advanceTournamentMatch(session.tournamentId, session.tournamentMatchId, opp.uid).catch(console.error);
-            }
-          } else if (currentG.isDraw()) {
-            nextStatus = 'draw';
-            nextWinner = 'draw';
-            nextReason = 'Game drawn.';
-          }
-
-          const inc = session.timeControl.incrementSeconds || 0;
-          const newWhiteTime = oppColor === 'w' ? whiteTime + inc : whiteTime;
-          const newBlackTime = oppColor === 'b' ? blackTime + inc : blackTime;
-
-          await sendOnlineMove(
-            matchId,
-            currentG.fen(),
-            currentG.pgn(),
-            myColor,
-            botMove.from,
-            botMove.to,
-            newWhiteTime,
-            newBlackTime,
-            nextStatus,
-            nextWinner,
-            nextReason
-          );
-        } catch (err) {
-          console.error('Error calculating worldwide challenger move:', err);
-        }
-      }, 300 + Math.random() * 300);
-      return () => clearTimeout(timer);
-    }
-  }, [session, isMyTurn, isWhitePlayer, myColor, whiteTime, blackTime, matchId]);
+  /** A move goes to the game server once; its reply (move_made or move_rejected) settles the board. */
+  const sendMoveToServer = useCallback((from: string, to: string, promotion: 'q' | 'r' | 'b' | 'n') => {
+    const socket = socketService.getSocket() || socketService.connect(myUid);
+    socket.emit('make_move', { matchId, gameId: matchId, from, to, promotion, clientTimestamp: Date.now() });
+  }, [matchId, myUid]);
 
   const handleMakeMove = useCallback((from: string, to: string) => {
       if (isSpectator || !isMyTurn || !isGameLive || isPendingMove) return;
@@ -983,11 +944,7 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
         nextWinner = 'draw';
         nextReason = 'Game drawn.';
       }
-      const inc = session?.timeControl?.incrementSeconds || 0;
-      const newWhiteTime = moveColor === 'w' ? whiteTime + inc : whiteTime;
-      const newBlackTime = moveColor === 'b' ? blackTime + inc : blackTime;
-
-      // Keep session in React state synchronized
+      // Optimistic only: the game server checks the move and its saved record (online_matches) is the result.
       setSession(prev => {
         if (!prev) return prev;
         return {
@@ -997,76 +954,16 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
           turn: nextTurn,
           moves: [...(prev.moves || []), moveResult.san],
           moveCount: (prev.moveCount || 0) + 1,
-          whiteSecondsRemaining: newWhiteTime,
-          blackSecondsRemaining: newBlackTime,
           status: nextStatus,
           winner: nextWinner,
         };
       });
 
-      sendOnlineMove(
-        matchId,
-        newFen,
-        newPgn,
-        nextTurn,
-        from,
-        to,
-        newWhiteTime,
-        newBlackTime,
-        nextStatus,
-        nextWinner,
-        nextReason,
-        baseFen
-      )
-        .then(result => {
-          if (result.written === false) {
-            // The stored game moved on without this board. Show the stored position and keep the
-            // other player's moves instead of writing this board over them.
-            setIsPendingMove(false);
-            if (result.fen) {
-              const stored = gameFromRecord(result.pgn, result.fen);
-              setGame(stored);
-              setMoveHistory(stored.history());
-              setMoveIndex(stored.history().length);
-              setEvalScore(evaluateBoard(stored));
-              setLastMove(null);
-              setSession(prev => prev ? { ...prev, fen: result.fen as string, pgn: result.pgn ?? prev.pgn, turn: result.turn ?? prev.turn } : prev);
-            }
-            return;
-          }
-          // Only a move the match document accepted goes to the server, so both paths agree on it.
-          const socket = socketService.getSocket();
-          if (socket) {
-            const movePayload = {
-              matchId,
-              gameId: matchId,
-              gameCode: matchId,
-              uid: myUid,
-              from,
-              to,
-              promotion: 'q',
-              moveIndex,
-              fen: newFen,
-              fromFen: baseFen,
-              session: {
-                ...session,
-                fen: newFen,
-                pgn: newPgn,
-                turn: nextTurn,
-                status: nextStatus,
-                whiteSecondsRemaining: newWhiteTime,
-                blackSecondsRemaining: newBlackTime
-              }
-            };
-            socket.emit('make_move', movePayload);
-            socket.emit('makeMove', movePayload);
-          }
-        })
-        .catch(err => console.error('Error updating move in Firestore:', err));
+      sendMoveToServer(from, to, 'q');
 
       // Automatic fallback to release pending move state
       setTimeout(() => setIsPendingMove(false), 800);
-    }, [isMyTurn, isGameLive, session, myUid, matchId, moveIndex, isPendingMove, game, myColor, me, whiteTime, blackTime]);
+    }, [isMyTurn, isGameLive, session, myUid, matchId, isPendingMove, game, myColor, me]);
 
   const handleConfirmPromotion = (promoPiece: 'q' | 'r' | 'b' | 'n') => {
     if (!pendingPromotion || !session) return;
@@ -1103,10 +1000,6 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
       nextWinner = 'draw';
       nextReason = 'Game drawn.';
     }
-    const inc = session.timeControl?.incrementSeconds || 0;
-    const newWhiteTime = myColor === 'w' ? whiteTime + inc : whiteTime;
-    const newBlackTime = myColor === 'b' ? blackTime + inc : blackTime;
-
     setSession(prev => {
       if (!prev) return prev;
       return {
@@ -1116,127 +1009,49 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
         turn: nextTurn,
         moves: [...(prev.moves || []), moveResult.san],
         moveCount: (prev.moveCount || 0) + 1,
-        whiteSecondsRemaining: newWhiteTime,
-        blackSecondsRemaining: newBlackTime,
         status: nextStatus,
         winner: nextWinner,
       };
     });
 
-    sendOnlineMove(
-      matchId,
-      newFen,
-      newPgn,
-      nextTurn,
-      from as string,
-      to as string,
-      newWhiteTime,
-      newBlackTime,
-      nextStatus,
-      nextWinner,
-      nextReason
-    ).catch(err => console.error('Error updating move in Firestore:', err));
-
+    sendMoveToServer(from as string, to as string, promoPiece);
     setTimeout(() => setIsPendingMove(false), 800);
-
-    const socket = socketService.getSocket();
-    if (socket) {
-      const movePayload = {
-        matchId,
-        gameId: matchId,
-        gameCode: matchId,
-        uid: myUid,
-        from: from as string,
-        to: to as string,
-        promotion: promoPiece,
-        moveIndex,
-        fen: newFen,
-        session: {
-          ...session,
-          fen: newFen,
-          pgn: newPgn,
-          turn: nextTurn,
-          status: nextStatus,
-          whiteSecondsRemaining: newWhiteTime,
-          blackSecondsRemaining: newBlackTime
-        }
-      };
-      socket.emit('make_move', movePayload);
-      socket.emit('makeMove', movePayload);
-    }
   };
 
   const canClaimDraw = isGameLive && (game.isThreefoldRepetition() || game.isDraw());
 
   const handleClaimDraw = async () => {
     if (!session || !canClaimDraw) return;
-    await finalizeOnlineMatch(matchId, 'draw', 'Game drawn by 50-move rule or threefold repetition.');
+    socketService.getSocket()?.emit('claim_draw', { matchId });
   };
 
+  // The game server checks who may offer or accept; a worldwide opponent accepts at once.
   const handleRematch = async () => {
     if (!session || !myUid) return;
-
-    const opp = isWhitePlayer ? session.blackPlayer : session.whitePlayer;
-    const isBot = opp?.uid?.startsWith('ww_');
-
-    await offerRematchOnlineMatch(matchId, myUid);
-
-    const socket = socketService.getSocket();
-    if (socket) {
-      socket.emit('offer_rematch', { matchId, gameId: matchId, uid: myUid });
-      socket.emit('offerRematch', { matchId, gameId: matchId, uid: myUid });
-    }
-
-    if (isBot) {
-      // Bots accept rematches instantly
-      await acceptRematchOnlineMatch(matchId, session);
-      if (socket) {
-        socket.emit('accept_rematch', { matchId, gameId: matchId, uid: opp?.uid || 'bot' });
-        socket.emit('acceptRematch', { matchId, gameId: matchId, uid: opp?.uid || 'bot' });
-      }
-    }
+    socketService.getSocket()?.emit('offer_rematch', { matchId, gameId: matchId });
   };
 
   const handleAcceptRematch = async () => {
     if (!session) return;
-    await acceptRematchOnlineMatch(matchId, session);
-    const socket = socketService.getSocket();
-    if (socket) {
-      socket.emit('accept_rematch', { matchId, gameId: matchId, uid: myUid });
-      socket.emit('acceptRematch', { matchId, gameId: matchId, uid: myUid });
-    }
+    socketService.getSocket()?.emit('accept_rematch', { matchId, gameId: matchId });
   };
 
   const handleResign = async () => {
     if (!session || !isGameLive) return;
     if (window.confirm('Are you sure you want to resign the online match?')) {
-      const socket = socketService.getSocket();
-      if (socket) socket.emit('resign', { matchId, uid: myUid });
-      if (session.tournamentId && session.tournamentMatchId) {
-        const winnerColor = myColor === 'w' ? 'b' : 'w';
-        const winnerPlayer = winnerColor === 'w' ? session.whitePlayer : session.blackPlayer;
-        if (winnerPlayer) advanceTournamentMatch(session.tournamentId, session.tournamentMatchId, winnerPlayer.uid).catch(console.error);
-      }
+      socketService.getSocket()?.emit('resign', { matchId });
     }
   };
 
   const handleOfferDraw = async () => {
     if (!session) return;
-    const currentUid = profile?.uid || user?.uid;
+    const currentUid = myUid;
     const socket = socketService.getSocket();
     if (session.drawOfferFrom && session.drawOfferFrom !== currentUid) {
-      await acceptDrawOnlineMatch(matchId);
-      if (socket) {
-        socket.emit('accept_draw', { matchId, gameId: matchId });
-        socket.emit('acceptDraw', { matchId, gameId: matchId });
-      }
+      socket?.emit('accept_draw', { matchId, gameId: matchId });
     } else if (currentUid) {
-      await offerDrawOnlineMatch(matchId, currentUid);
       setPendingDraw(true);
-      if (socket) {
-        socket.emit('offer_draw', { matchId, gameId: matchId, uid: currentUid });
-        socket.emit('offerDraw', { matchId, gameId: matchId, uid: currentUid });
-      }
+      socket?.emit('offer_draw', { matchId, gameId: matchId });
     }
   };
 
@@ -1538,7 +1353,7 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
                       <div className="flex flex-col sm:flex-row gap-4 w-full max-w-sm">
                         <button
                           onClick={async () => {
-                            socketService.getSocket()?.emit('resolve_fate', { matchId, choice: 'execute' }); try { await resolveFate(matchId, 'execute', myUid, { eloChange: fatePreview.execute }); } catch (e) { console.error(e); }
+                            socketService.getSocket()?.emit('resolve_fate', { matchId, choice: 'execute' }); try { await recordFateInHistory(matchId, 'execute', myUid, { eloChange: fatePreview.execute }); } catch (e) { console.error(e); }
                           }}
                           className="flex-1 py-4 px-6 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-black text-sm uppercase tracking-widest transition-all active:scale-95 shadow-lg shadow-rose-900/40 border border-rose-400/30 cursor-pointer"
                         >
@@ -1547,7 +1362,7 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
                         </button>
                         <button
                           onClick={async () => {
-                            socketService.getSocket()?.emit('resolve_fate', { matchId, choice: 'spare' }); try { await resolveFate(matchId, 'spare', myUid, { eloChange: fatePreview.spare }); } catch (e) { console.error(e); }
+                            socketService.getSocket()?.emit('resolve_fate', { matchId, choice: 'spare' }); try { await recordFateInHistory(matchId, 'spare', myUid, { eloChange: fatePreview.spare }); } catch (e) { console.error(e); }
                           }}
                           className="flex-1 py-4 px-6 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-sm uppercase tracking-widest transition-all active:scale-95 shadow-lg shadow-emerald-900/40 border border-emerald-400/30 cursor-pointer"
                         >

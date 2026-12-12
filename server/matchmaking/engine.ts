@@ -30,6 +30,10 @@ import { ratingEligible, endingFor } from '../ratings/onlineResult.js';
 import type { RatingWriter } from '../ratings/firestoreRatings.js';
 import { FATE_SECONDS } from '../../src/utils/rating';
 import { sanitizeQueueClaims } from './queueClaims.js';
+import type { MatchStore } from './matchStore.js';
+import { RESTORE_MAX_AGE_MS } from './matchStore.js';
+import { snapshotOf, matchFromStored, isBotUid } from './persist.js';
+import { getBotMoveForElo } from '../../src/utils/chessEngine';
 
 /** Set of statuses that are still "live" for disconnect / reconnect
  *  handling. */
@@ -66,10 +70,30 @@ export class MatchmakingEngine {
 
   /** Saves online results to the database; null when the server has no database access. */
   private ratings: RatingWriter | null;
+  /**
+   * The saved copy of every match (online_matches). With a store the server is the only source
+   * of a game's position, clocks and result: a match it does not hold is read from the store,
+   * never rebuilt from what a browser sends. Null only where the server has no database access
+   * (local development without the emulator).
+   */
+  private store: MatchStore | null;
+  private loading = new Map<string, Promise<MatchSession | undefined>>();
+  private saveChains = new Map<string, Promise<void>>();
+  /** How long a restored game waits for its players before the clocks run anyway. */
+  private resumeGraceMs: number;
+  private botDelay: () => number;
 
-  constructor(io: Server, opts: { ratings?: RatingWriter | null } = {}) {
+  constructor(io: Server, opts: {
+    ratings?: RatingWriter | null;
+    store?: MatchStore | null;
+    resumeGraceMs?: number;
+    botDelayMs?: () => number;
+  } = {}) {
     this.io = io;
     this.ratings = opts.ratings ?? null;
+    this.store = opts.store ?? null;
+    this.resumeGraceMs = opts.resumeGraceMs ?? 60_000;
+    this.botDelay = opts.botDelayMs ?? (() => 300 + Math.random() * 400);
 
     // Process the queue every 2 seconds.
     setInterval(() => this.processQueue(), 2000);
@@ -150,15 +174,9 @@ export class MatchmakingEngine {
       this.handleJoinGame(socket, data, cb),
     );
 
-    socket.on('join_match', (data, cb) =>
-      this.handleJoinMatchRoom(socket, data, cb),
-    );
-    socket.on('join_room', (data, cb) =>
-      this.handleJoinMatchRoom(socket, data, cb),
-    );
-    socket.on('joinRoom', (data, cb) =>
-      this.handleJoinMatchRoom(socket, data, cb),
-    );
+    socket.on('join_match', (data, cb) => this.joinMatchRoom(socket, data, cb));
+    socket.on('join_room', (data, cb) => this.joinMatchRoom(socket, data, cb));
+    socket.on('joinRoom', (data, cb) => this.joinMatchRoom(socket, data, cb));
 
     socket.on('makeMove', async (data, cb) => {
       try {
@@ -184,6 +202,7 @@ export class MatchmakingEngine {
 
     socket.on('resign', (data) => this.handleResign(socket, data));
     socket.on('resolve_fate', (data, cb) => this.handleResolveFate(socket, data, cb));
+    socket.on('claim_draw', (data) => this.handleClaimDraw(socket, data));
     socket.on('offerDraw', (data) => this.handleOfferDraw(socket, data));
     socket.on('offer_draw', (data) => this.handleOfferDraw(socket, data));
     socket.on('acceptDraw', (data) => this.handleAcceptDraw(socket, data));
@@ -234,6 +253,7 @@ export class MatchmakingEngine {
 
     if (uid === match.whiteUid) match.whiteSocketId = socket.id;
     if (uid === match.blackUid) match.blackSocketId = socket.id;
+    this.resumeIfPlayersBack(match);
 
     socket.to(matchId).emit('playerReconnected', {
       uid,
@@ -350,7 +370,7 @@ export class MatchmakingEngine {
         playerInfo,
         customCode,
       } = data ?? {};
-      const uid = playerInfo?.uid ?? socket.id;
+      const uid = this.boundUid(socket, undefined) || socket.id;
       const res = this.createCustomRoom({
         hostUid: uid,
         hostName:
@@ -419,7 +439,7 @@ export class MatchmakingEngine {
     try {
       const { gameCode, matchId, playerInfo } = data ?? {};
       const code = (gameCode ?? matchId ?? '').toString();
-      const uid = playerInfo?.uid ?? socket.id;
+      const uid = this.boundUid(socket, undefined) || socket.id;
 
       const res = this.joinCustomRoom(code, {
         uid,
@@ -453,43 +473,60 @@ export class MatchmakingEngine {
     }
   }
 
-  private handleJoinMatchRoom(
+  private joinMatchRoom(socket: Socket, data: any, cb?: any): void {
+    this.handleJoinMatchRoom(socket, data, cb).catch((e) => {
+      console.error('[Socket] join_match failed:', e?.message ?? e);
+      if (typeof cb === 'function') cb({ error: 'Could not open this game. Try again.' });
+    });
+  }
+
+  private async handleJoinMatchRoom(
     socket: Socket,
     data: any,
     cb?: any,
-  ): void {
+  ): Promise<void> {
     const { matchId, gameId, gameCode, uid: claimedUid, session } = data ?? {};
     const uid = this.boundUid(socket, claimedUid);
     const id = matchId ?? gameId ?? gameCode;
-    if (!id) {
+    if (!id || typeof id !== 'string') {
       if (typeof cb === 'function')
         cb({ error: 'Missing room ID or code' });
       return;
     }
 
     let match = this.getMatch(id);
-    if (!match) {
-      // Without the room's record the game would start at the opening position, so refuse.
-      if (!positionOrNull(session?.fen)) {
+    if (this.store) {
+      // The saved record is the only source of the game; what the browser sends is ignored.
+      if (!match) match = await this.loadMatch(id);
+      else if (match.movesCount === 0 && LIVE_STATUSES.includes(match.status)) await this.refreshSeats(match);
+      if (!match) {
         if (typeof cb === 'function') cb({ error: 'Match room not found.' });
         return;
       }
-      console.log(`[Socket] Bootstrapping match room for ${id}`);
-      match = this.bootstrapMatch(id, { session, uid });
-    }
-
-    if (session) {
-      const sWhiteUid = session.whiteId || session.whitePlayer?.uid;
-      const sBlackUid = session.blackId || session.blackPlayer?.uid;
-      // A browser's record may fill seats, never move a player who has already played here.
-      const played = match.movedVerified ?? new Set<string>();
-      if (sWhiteUid && sWhiteUid !== 'guest_white' && !played.has(match.whiteUid)) {
-        match.whiteUid = sWhiteUid;
-        if (session.whitePlayer?.displayName) match.whiteName = session.whitePlayer.displayName;
+    } else {
+      // No database access (local development only): the room is rebuilt from the browser's record.
+      if (!match) {
+        // Without the room's record the game would start at the opening position, so refuse.
+        if (!positionOrNull(session?.fen)) {
+          if (typeof cb === 'function') cb({ error: 'Match room not found.' });
+          return;
+        }
+        console.log(`[Socket] Bootstrapping match room for ${id}`);
+        match = this.bootstrapMatch(id, { session, uid });
       }
-      if (sBlackUid && sBlackUid !== 'guest_black' && !played.has(match.blackUid)) {
-        match.blackUid = sBlackUid;
-        if (session.blackPlayer?.displayName) match.blackName = session.blackPlayer.displayName;
+      if (session) {
+        const sWhiteUid = session.whiteId || session.whitePlayer?.uid;
+        const sBlackUid = session.blackId || session.blackPlayer?.uid;
+        // A browser's record may fill seats, never move a player who has already played here.
+        const played = match.movedVerified ?? new Set<string>();
+        if (sWhiteUid && sWhiteUid !== 'guest_white' && !played.has(match.whiteUid)) {
+          match.whiteUid = sWhiteUid;
+          if (session.whitePlayer?.displayName) match.whiteName = session.whitePlayer.displayName;
+        }
+        if (sBlackUid && sBlackUid !== 'guest_black' && !played.has(match.blackUid)) {
+          match.blackUid = sBlackUid;
+          if (session.blackPlayer?.displayName) match.blackName = session.blackPlayer.displayName;
+        }
       }
     }
 
@@ -501,6 +538,8 @@ export class MatchmakingEngine {
         match.whiteSocketId = socket.id;
       } else if (uid === match.blackUid) {
         match.blackSocketId = socket.id;
+      } else if (this.store) {
+        // Seats come only from the saved record (a player joins a room there); anyone else watches.
       } else if (!match.whiteUid || match.whiteUid === 'guest_white') {
         match.whiteUid = uid;
         match.whiteSocketId = socket.id;
@@ -519,19 +558,24 @@ export class MatchmakingEngine {
           match.blackSocketId = socket.id;
         }
       }
-      this.userToMatch.set(uid, match.matchId);
+      if (uid === match.whiteUid || uid === match.blackUid) this.userToMatch.set(uid, match.matchId);
     }
+
+    this.resumeIfPlayersBack(match);
+    this.maybeBotMove(match);
 
     const roomState = {
       success: true,
       matchId: match.matchId,
       gameCode: match.gameCode,
       fen: match.chess.fen(),
+      pgn: match.chess.pgn(),
       turn: match.chess.turn(),
       whiteSecondsRemaining: Math.round(match.whiteSecondsRemaining),
       blackSecondsRemaining: Math.round(match.blackSecondsRemaining),
       movesCount: match.movesCount,
       status: match.status,
+      version: match.version ?? 0,
       whitePlayer: { uid: match.whiteUid, name: match.whiteName, rating: match.whiteRating },
       blackPlayer: { uid: match.blackUid, name: match.blackName, rating: match.blackRating },
     };
@@ -541,13 +585,195 @@ export class MatchmakingEngine {
     if (typeof cb === 'function') cb(roomState);
   }
 
+  // ---- Saved copy (online_matches) ----
+
+  /** A match the server does not hold, read from its saved record. */
+  private loadMatch(id: string): Promise<MatchSession | undefined> {
+    const key = id.trim();
+    const inFlight = this.loading.get(key);
+    if (inFlight) return inFlight;
+    const p = (async () => {
+      if (!this.store || !key || key.includes('/') || key.length > 200) return undefined;
+      let docId = key;
+      let data = await this.store.load(docId);
+      if (!data && key.toUpperCase() !== key) {
+        docId = key.toUpperCase();
+        data = await this.store.load(docId);
+      }
+      if (!data) return undefined;
+      const existing = this.getMatch(docId);
+      if (existing) return existing;
+      return this.adopt(docId, data);
+    })().finally(() => this.loading.delete(key));
+    this.loading.set(key, p);
+    return p;
+  }
+
+  /** Puts a saved match back into play. Finished or unusable records are left alone. */
+  private adopt(id: string, data: Record<string, any>): MatchSession | undefined {
+    const restored = matchFromStored(id, data);
+    if (restored.kind !== 'live') {
+      if (restored.kind === 'unusable') console.warn(`[Matches] Not loading ${id}: ${restored.why}.`);
+      return undefined;
+    }
+    const match = restored.match;
+    this.activeMatches.set(match.matchId, match);
+    if (match.gameCode && match.gameCode !== match.matchId && !this.activeMatches.has(match.gameCode)) {
+      this.activeMatches.set(match.gameCode, match);
+      this.codeToMatchId.set(match.gameCode, match.matchId);
+    }
+    if (match.whiteUid) this.userToMatch.set(match.whiteUid, match.matchId);
+    if (match.blackUid) this.userToMatch.set(match.blackUid, match.matchId);
+
+    if (restored.fate) {
+      // The winner was choosing Execute or Spare: they get what was left of their time.
+      const wait = Math.max(1000, restored.fate.deadline - Date.now() + 5000);
+      const timer = setTimeout(() => this.settleFate(match, 'execute'), wait);
+      match.pendingFate = { winner: restored.fate.winner, deadline: restored.fate.deadline, timer, rated: restored.fate.rated };
+    } else if (match.status === 'active') {
+      // The clocks stay as they were at the last move until the players are back (or the grace runs out).
+      match.resumePending = true;
+      match.resumeTimer = setTimeout(() => this.resumeClocks(match), this.resumeGraceMs);
+    }
+    return match;
+  }
+
+  /** Before the first move, a player may still join the room: seats are read again from the record. */
+  private async refreshSeats(match: MatchSession): Promise<void> {
+    if (!this.store) return;
+    const data = await this.store.load(match.matchId);
+    if (!data || match.movesCount > 0) return;
+    const white = String(data.whitePlayer?.uid || data.whiteId || '');
+    const black = String(data.blackPlayer?.uid || data.blackId || '');
+    if (white) { match.whiteUid = white; match.whiteName = data.whitePlayer?.displayName ?? match.whiteName; match.whiteRating = Number(data.whitePlayer?.elo) || match.whiteRating; }
+    if (black) { match.blackUid = black; match.blackName = data.blackPlayer?.displayName ?? match.blackName; match.blackRating = Number(data.blackPlayer?.elo) || match.blackRating; }
+    match.docPlayers = { white: data.whitePlayer ?? null, black: data.blackPlayer ?? null };
+    const real = (u: string) => !!u && u !== 'guest_white' && u !== 'guest_black';
+    if (match.status === 'waiting' && real(match.whiteUid) && real(match.blackUid)) match.status = 'starting';
+    if (match.whiteUid) this.userToMatch.set(match.whiteUid, match.matchId);
+    if (match.blackUid) this.userToMatch.set(match.blackUid, match.matchId);
+  }
+
+  /** Saves the match (in order, one write at a time per match). */
+  private persist(match: MatchSession, extra: Record<string, unknown> = {}): Promise<void> {
+    if (!this.store) return Promise.resolve();
+    match.version = (match.version ?? 0) + 1;
+    const fields = { ...snapshotOf(match), ...extra };
+    const store = this.store;
+    const prev = this.saveChains.get(match.matchId) ?? Promise.resolve();
+    const next = prev
+      .then(() => store.save(match.matchId, fields))
+      .catch((e) => console.error(`[Matches] Could not save ${match.matchId} (version ${fields.serverVersion}):`, e?.message ?? e));
+    this.saveChains.set(match.matchId, next);
+    return next;
+  }
+
+  /** Waits for every save in flight (tests and shutdown). */
+  public async flushSaves(): Promise<void> {
+    await Promise.all([...this.saveChains.values()]);
+  }
+
+  /** A restored game: once both players are back (or the human, against a server opponent), the clocks run again. */
+  private resumeIfPlayersBack(match: MatchSession): void {
+    if (!match.resumePending) return;
+    const connected = (sid?: string) => !!sid && !!this.io.sockets?.sockets?.get?.(sid);
+    const whiteHere = isBotUid(match.whiteUid) || connected(match.whiteSocketId);
+    const blackHere = isBotUid(match.blackUid) || connected(match.blackSocketId);
+    if (whiteHere && blackHere) this.resumeClocks(match);
+  }
+
+  private resumeClocks(match: MatchSession): void {
+    if (!match.resumePending) return;
+    match.resumePending = false;
+    if (match.resumeTimer) { clearTimeout(match.resumeTimer); match.resumeTimer = undefined; }
+    if (match.status !== 'active') return;
+    match.lastMoveAt = Date.now();
+    startMatchTimers(
+      match,
+      (payload) => this.io.to(match.matchId).emit('timerUpdate', payload),
+      (payload) => this.io.to(match.matchId).emit('clock_sync', payload),
+      (flagged) => this.onFlag(match, flagged),
+    );
+    // Saved with the time the clock started again, so browsers count from it.
+    void this.persist(match);
+    this.io.to(match.matchId).emit('clock_sync', {
+      white: Math.round(match.whiteSecondsRemaining),
+      black: Math.round(match.blackSecondsRemaining),
+      whiteMs: Math.round(match.whiteSecondsRemaining * 1000),
+      blackMs: Math.round(match.blackSecondsRemaining * 1000),
+      activeColor: match.chess.turn(),
+    });
+    this.maybeBotMove(match);
+  }
+
+  /**
+   * Restores the games that were being played when the server stopped. Finished games and games
+   * not saved for RESTORE_MAX_AGE_MS are left alone.
+   */
+  public async restoreLiveMatches(): Promise<{ restored: number; skipped: number }> {
+    if (!this.store) return { restored: 0, skipped: 0 };
+    const live = await this.store.listLive();
+    let restored = 0;
+    let skipped = 0;
+    const now = Date.now();
+    for (const { id, data } of live) {
+      const at = data?.serverUpdatedAt;
+      const savedAt = typeof at === 'number' ? at : typeof at?.toMillis === 'function' ? at.toMillis() : 0;
+      if (typeof data?.serverVersion !== 'number' || !savedAt || now - savedAt > RESTORE_MAX_AGE_MS || this.getMatch(id)) {
+        skipped++;
+        continue;
+      }
+      if (this.adopt(id, data)) restored++;
+      else skipped++;
+    }
+    return { restored, skipped };
+  }
+
+  // ---- Server-played opponents (worldwide ww_ challengers) ----
+
+  private maybeBotMove(match: MatchSession): void {
+    if (match.botTimer || match.resumePending) return;
+    if (match.status !== 'active' && match.status !== 'starting') return;
+    const turn = match.chess.turn();
+    const botUid = turn === 'w' ? match.whiteUid : match.blackUid;
+    if (!isBotUid(botUid)) return;
+    // The human must have taken their seat first.
+    const humanSocket = turn === 'w' ? match.blackSocketId : match.whiteSocketId;
+    if (!humanSocket) return;
+    const elo = (turn === 'w' ? match.whiteRating : match.blackRating) ?? 1500;
+    match.botTimer = setTimeout(() => {
+      match.botTimer = undefined;
+      if (match.chess.turn() !== turn || (match.status !== 'active' && match.status !== 'starting')) return;
+      let move: ReturnType<typeof getBotMoveForElo> = null;
+      try {
+        move = getBotMoveForElo(new Chess(match.chess.fen()), elo);
+      } catch (e: any) {
+        console.error(`[Bot] No move in ${match.matchId}:`, e?.message ?? e);
+      }
+      if (!move) return;
+      let result: ReturnType<Chess['move']> | null = null;
+      try { result = match.chess.move({ from: move.from, to: move.to, promotion: move.promotion ?? 'q' }); } catch { result = null; }
+      if (!result) return;
+      this.commitMove(match, result, turn, 0);
+    }, this.botDelay());
+  }
+
   // ---- Move handling ----
 
-  private handleMakeMove(
+  private handleMakeMove(socket: Socket, data: any, cb?: any): void {
+    this.makeMove(socket, data, cb).catch((e) => {
+      const err = 'Move execution error';
+      console.error('[Socket] make_move failed:', e?.message ?? e);
+      socket.emit('move_rejected', { error: err });
+      if (typeof cb === 'function') cb({ error: err });
+    });
+  }
+
+  private async makeMove(
     socket: Socket,
     data: any,
     cb?: any,
-  ): void {
+  ): Promise<void> {
     const {
       gameId,
       matchId,
@@ -568,7 +794,19 @@ export class MatchmakingEngine {
     }
 
     let match = this.getMatch(id);
+    if (!match && this.store) {
+      // A game the server does not hold is read from its saved record, never from the move.
+      match = await this.loadMatch(String(id));
+      if (!match) {
+        const err = 'Match room not found.';
+        socket.emit('move_rejected', { error: err });
+        socket.emit('moveRejected', { error: err });
+        if (typeof cb === 'function') cb({ error: err });
+        return;
+      }
+    }
     if (!match) {
+      // No database access (local development only).
       // A room the server lost is rebuilt from the position the move was made FROM (fromFen).
       // The move's own fen is the position after it, so it cannot start the room; without a
       // base the client rejoins with its record instead.
@@ -583,9 +821,10 @@ export class MatchmakingEngine {
       match = this.bootstrapMatch(id, { ...data, fen: base }, uid);
     }
 
+    const room = match;
     // Concurrency lock: queue behind any in-flight move for this match.
     const previousLock =
-      this.moveLocks.get(match.matchId) ?? Promise.resolve();
+      this.moveLocks.get(room.matchId) ?? Promise.resolve();
     const currentOperation = previousLock
       .then(() => {
         // Validate with Zod schema for SEC-01 server-authoritative move ingestion
@@ -598,7 +837,7 @@ export class MatchmakingEngine {
         }
         return this.processMove(
           socket,
-          match,
+          room,
           {
             from: parsed.data.from,
             to: parsed.data.to,
@@ -619,7 +858,7 @@ export class MatchmakingEngine {
           cb({ error: err.message });
       });
 
-    this.moveLocks.set(match.matchId, currentOperation);
+    this.moveLocks.set(room.matchId, currentOperation);
   }
 
   // ---- Resign / draw ----
@@ -648,8 +887,18 @@ export class MatchmakingEngine {
     const uid = this.boundUid(socket, claimedUid);
     const match = this.getMatch(gameId ?? matchId);
     if (!match || match.status !== 'active') return;
+    const seat = this.seatOf(socket, match);
+    if (!seat) return;
 
-    match.drawOfferedBy = uid ?? socket.id;
+    // A server-played opponent declines.
+    if (isBotUid(seat === 'w' ? match.blackUid : match.whiteUid)) {
+      socket.emit('drawDeclined');
+      socket.emit('draw_declined');
+      return;
+    }
+
+    match.drawOfferedBy = uid;
+    void this.persist(match);
     socket.to(match.matchId).emit('drawOffered', {
       playerName: playerName ?? 'Opponent',
       uid,
@@ -664,18 +913,23 @@ export class MatchmakingEngine {
     const { gameId, matchId } = data ?? {};
     const match = this.getMatch(gameId ?? matchId);
     if (!match || match.status !== 'active') return;
+    // Only the other player accepts a draw that was offered.
+    const seat = this.seatOf(socket, match);
+    const offeredBy = match.drawOfferedBy;
+    if (!seat || !offeredBy || offeredBy === (seat === 'w' ? match.whiteUid : match.blackUid)) return;
 
     this.io.to(match.matchId).emit('drawAccepted');
     this.io.to(match.matchId).emit('draw_accepted');
-    this.finishGameOver(match, 'draw', 'draw');
+    this.finishGameOver(match, 'agreement', 'draw');
   }
 
   private handleDeclineDraw(socket: Socket, data: any): void {
     const { gameId, matchId } = data ?? {};
     const match = this.getMatch(gameId ?? matchId);
-    if (!match) return;
+    if (!match || !match.drawOfferedBy || !this.seatOf(socket, match)) return;
 
     match.drawOfferedBy = null;
+    void this.persist(match);
     socket.to(match.matchId).emit('drawDeclined');
     socket.to(match.matchId).emit('draw_declined');
   }
@@ -687,8 +941,17 @@ export class MatchmakingEngine {
     const uid = this.boundUid(socket, claimedUid);
     const match = this.getMatch(gameId ?? matchId);
     if (!match) return;
+    // Only a player, and only once the game is over (and the winner has chosen).
+    const seat = this.seatOf(socket, match);
+    if (!seat || match.status !== 'completed' || match.pendingFate) return;
 
-    match.rematchOfferedBy = uid ?? socket.id;
+    match.rematchOfferedBy = uid;
+    // A server-played opponent always accepts.
+    if (isBotUid(seat === 'w' ? match.blackUid : match.whiteUid)) {
+      this.startRematch(match);
+      return;
+    }
+    void this.persist(match);
     socket.to(match.matchId).emit('rematch_offered', {
       uid: match.rematchOfferedBy,
       offeredBy: match.rematchOfferedBy
@@ -702,8 +965,15 @@ export class MatchmakingEngine {
   private handleAcceptRematch(socket: Socket, data: any): void {
     const { gameId, matchId } = data ?? {};
     const match = this.getMatch(gameId ?? matchId);
-    if (!match) return;
+    if (!match || match.status !== 'completed' || match.pendingFate) return;
+    // Only the other player accepts a rematch that was offered.
+    const seat = this.seatOf(socket, match);
+    const offeredBy = match.rematchOfferedBy;
+    if (!seat || !offeredBy || offeredBy === (seat === 'w' ? match.whiteUid : match.blackUid)) return;
+    this.startRematch(match);
+  }
 
+  private startRematch(match: MatchSession): void {
     // Swap colors for both players
     const prevWhiteUid = match.whiteUid;
     const prevBlackUid = match.blackUid;
@@ -739,6 +1009,12 @@ export class MatchmakingEngine {
     match.lastMoveAt = Date.now();
     match.rematchOfferedBy = null;
     match.drawOfferedBy = null;
+    match.endReason = undefined;
+    match.endWinner = undefined;
+    match.fateChoice = undefined;
+    const prevDocWhite = match.docPlayers?.white ?? null;
+    const prevDocBlack = match.docPlayers?.black ?? null;
+    match.docPlayers = { white: prevDocBlack, black: prevDocWhite };
 
     stopMatchTimers(match);
     startMatchTimers(
@@ -773,6 +1049,14 @@ export class MatchmakingEngine {
       movesCount: 0
     };
 
+    void this.persist(match, {
+      ...(prevDocBlack ? { whitePlayer: prevDocBlack } : {}),
+      ...(prevDocWhite ? { blackPlayer: prevDocWhite } : {}),
+      whiteId: match.whiteUid || null,
+      blackId: match.blackUid || null,
+    });
+    this.maybeBotMove(match);
+
     this.io.to(match.matchId).emit('rematch_started', rematchPayload);
     this.io.to(match.matchId).emit('rematchStarted', rematchPayload);
     this.io.to(match.matchId).emit('game_reset', rematchPayload);
@@ -781,9 +1065,10 @@ export class MatchmakingEngine {
   private handleDeclineRematch(socket: Socket, data: any): void {
     const { gameId, matchId } = data ?? {};
     const match = this.getMatch(gameId ?? matchId);
-    if (!match) return;
+    if (!match || !match.rematchOfferedBy || !this.seatOf(socket, match)) return;
 
     match.rematchOfferedBy = null;
+    void this.persist(match);
     socket.to(match.matchId).emit('rematch_declined');
     socket.to(match.matchId).emit('rematchDeclined');
   }
@@ -861,7 +1146,7 @@ export class MatchmakingEngine {
     const { matchId, uid: claimedUid } = data;
     const uid = this.boundUid(socket, claimedUid);
     const match = this.getMatch(matchId);
-    if (match) this.doAbort(match, uid);
+    if (match && this.seatOf(socket, match) && match.movesCount < 2) this.doAbort(match, uid);
   }
 
   // ---- Disconnect ----
@@ -939,14 +1224,16 @@ export class MatchmakingEngine {
     if (uid) {
       if (uid === match.whiteUid) match.whiteSocketId = socket.id;
       else if (uid === match.blackUid) match.blackSocketId = socket.id;
-      else if (!match.whiteUid || match.whiteUid === 'guest_white') {
+      else if (this.store) {
+        // Seats come only from the saved record.
+      } else if (!match.whiteUid || match.whiteUid === 'guest_white') {
         match.whiteUid = uid;
         match.whiteSocketId = socket.id;
       } else if (!match.blackUid || match.blackUid === 'guest_black') {
         match.blackUid = uid;
         match.blackSocketId = socket.id;
       }
-      this.userToMatch.set(uid, match.matchId);
+      if (uid === match.whiteUid || uid === match.blackUid) this.userToMatch.set(uid, match.matchId);
     }
 
     if (
@@ -974,9 +1261,10 @@ export class MatchmakingEngine {
         : null;
 
     // Once both seats are taken, only those two players may move; a spectator or a stranger may not.
+    // With a saved record, only a seated player ever moves.
     const seatsTaken = !!match.whiteUid && !!match.blackUid
       && match.blackUid !== 'guest_black' && match.blackUid !== match.whiteUid;
-    if (!playerColor && seatsTaken) {
+    if (!playerColor && (seatsTaken || this.store)) {
       const err = 'You are not a player in this game.';
       socket.emit('move_rejected', { error: err });
       socket.emit('moveRejected', { error: err });
@@ -1006,6 +1294,8 @@ export class MatchmakingEngine {
     // A move is legal only from the server's own position. The server never adopts a position
     // sent by a client: a board that is behind would replace the match's real position.
     // chess.js throws on an illegal move; that is reported below as an illegal move.
+    if (match.resumePending && playerColor) this.resumeClocks(match);
+
     const promo = promotionPiece ?? promotion ?? 'q';
     let moveResult: ReturnType<Chess['move']> | null = null;
     try {
@@ -1034,6 +1324,25 @@ export class MatchmakingEngine {
       if (verified && uid === verified && seatUid === verified) (match.movedVerified ??= new Set()).add(verified);
     }
 
+    // Lag compensation from the client's timestamp.
+    const nowMs = Date.now();
+    const rttMs = clientTimestamp && clientTimestamp <= nowMs ? Math.max(0, (nowMs - clientTimestamp) * 2) : 0;
+    this.commitMove(match, moveResult, activeTurn, rttMs, cb);
+  }
+
+  /**
+   * An accepted move: clocks, move list, broadcast, end of game, the saved copy and a
+   * server-played reply. Used for players' moves and for server-played opponents.
+   */
+  private commitMove(
+    match: MatchSession,
+    moveResult: NonNullable<ReturnType<Chess['move']>>,
+    activeTurn: 'w' | 'b',
+    rttMs: number,
+    cb?: any,
+  ): void {
+    const from = moveResult.from;
+    const to = moveResult.to;
     const now = Date.now();
     const elapsed = Math.max(0, (now - match.lastMoveAt) / 1000);
 
@@ -1055,10 +1364,6 @@ export class MatchmakingEngine {
     });
 
     // Update clocks with precision engine & NTP lag compensation
-    let rttMs = 0;
-    if (clientTimestamp && clientTimestamp <= now) {
-      rttMs = Math.max(0, (now - clientTimestamp) * 2);
-    }
 
     if (match.precisionClock) {
       const snap = match.precisionClock.switchTurn(rttMs);
@@ -1139,13 +1444,19 @@ export class MatchmakingEngine {
     if (typeof cb === 'function')
       cb({ success: true, ...movePayload });
 
-    // Check termination conditions.
+    // A move cancels a pending draw offer.
+    match.drawOfferedBy = null;
+
+    // Check termination conditions (the result is saved by finishGameOver).
     if (match.chess.isCheckmate()) {
       this.finishGameOver(match, 'checkmate', activeTurn);
     } else if (match.chess.isStalemate()) {
       this.finishGameOver(match, 'stalemate', 'draw');
     } else if (match.chess.isDraw()) {
       this.finishGameOver(match, 'draw', 'draw');
+    } else {
+      void this.persist(match);
+      this.maybeBotMove(match);
     }
   }
 
@@ -1154,6 +1465,14 @@ export class MatchmakingEngine {
     reason: string,
     winner: 'w' | 'b' | 'draw' | null,
   ): void {
+    // One result per game.
+    if (match.endReason) return;
+    match.endReason = reason;
+    match.endWinner = winner;
+    match.drawOfferedBy = null;
+    if (match.botTimer) { clearTimeout(match.botTimer); match.botTimer = undefined; }
+    if (match.resumeTimer) { clearTimeout(match.resumeTimer); match.resumeTimer = undefined; }
+    match.resumePending = false;
     const payload = handleGameOver(match, reason, winner);
 
     this.io.to(match.matchId).emit('gameOver', payload);
@@ -1163,6 +1482,7 @@ export class MatchmakingEngine {
     fairPlay.submit(match);
 
     this.recordResult(match, reason, winner);
+    void this.persist(match);
 
     // Defer cleanup so clients have time to review, chat, and rematch
     setTimeout(() => {
@@ -1184,19 +1504,19 @@ export class MatchmakingEngine {
    * the winner first chooses Execute or Spare; with no choice by the deadline it is Execute.
    */
   private recordResult(match: MatchSession, reason: string, winner: 'w' | 'b' | 'draw' | null): void {
-    if (match.resultRecorded || !this.ratings || winner === null) return;
-    const eligible = ratingEligible({
+    if (match.resultRecorded || winner === null) return;
+    const eligible = !!this.ratings && ratingEligible({
       whiteUid: match.whiteUid, blackUid: match.blackUid, verifiedJoined: match.movedVerified,
       fromOpening: match.fromOpening, pliesPlayed: match.chess.history().length,
     });
-    if (!eligible) return;
-    match.resultRecorded = true;
-    if (reason === 'checkmate' && winner !== 'draw') {
+    if (eligible) match.resultRecorded = true;
+    // After checkmate by a player (not a server-played opponent) the winner chooses Execute or Spare.
+    if (reason === 'checkmate' && winner !== 'draw' && !isBotUid(winner === 'w' ? match.whiteUid : match.blackUid)) {
       const timer = setTimeout(() => this.settleFate(match, 'execute'), (FATE_SECONDS + 5) * 1000);
-      match.pendingFate = { winner, deadline: Date.now() + FATE_SECONDS * 1000, timer };
+      match.pendingFate = { winner, deadline: Date.now() + FATE_SECONDS * 1000, timer, rated: eligible };
       return;
     }
-    this.saveResult(match, winner, endingFor(reason, winner));
+    if (eligible) this.saveResult(match, winner, endingFor(reason, winner));
   }
 
   private settleFate(match: MatchSession, choice: 'execute' | 'spare'): void {
@@ -1204,20 +1524,43 @@ export class MatchmakingEngine {
     if (!fate) return;
     clearTimeout(fate.timer);
     match.pendingFate = undefined;
-    this.saveResult(match, fate.winner, choice);
+    match.fateChoice = choice;
+    if (fate.rated) this.saveResult(match, fate.winner, choice);
+    void this.persist(match);
   }
 
-  /** The winner's Execute or Spare after checkmate. Only the winner, from a verified sign-in. */
+  /**
+   * The winner's Execute or Spare after checkmate. Only the winner's own connection decides:
+   * an account seat is bound to a verified sign-in, a guest seat to its guest connection.
+   */
   private handleResolveFate(socket: Socket, data: any, cb?: any): void {
     const reply = (r: object) => { if (typeof cb === 'function') cb(r); };
     const match = this.getMatch(data?.matchId ?? data?.gameId);
     const choice = data?.choice === 'spare' ? 'spare' : data?.choice === 'execute' ? 'execute' : null;
     if (!match || !choice || !match.pendingFate) return reply({ error: 'Nothing to decide.' });
+    const acting = this.boundUid(socket, undefined);
     const verified = (socket.data as any)?.verifiedUid as string | null | undefined;
     const winnerUid = match.pendingFate.winner === 'w' ? match.whiteUid : match.blackUid;
-    if (!verified || verified !== winnerUid) return reply({ error: 'Only the winner decides.' });
+    if (!acting || acting !== winnerUid) return reply({ error: 'Only the winner decides.' });
+    // A rated result is only ever decided from a verified sign-in.
+    if (match.pendingFate.rated && verified !== winnerUid) return reply({ error: 'Only the winner decides.' });
     this.settleFate(match, choice);
     reply({ success: true });
+  }
+
+  /** Which side this connection plays in the match, if any. */
+  private seatOf(socket: Socket, match: MatchSession): 'w' | 'b' | null {
+    const uid = this.boundUid(socket, undefined);
+    if (uid && uid === match.whiteUid) return 'w';
+    if (uid && uid === match.blackUid) return 'b';
+    return null;
+  }
+
+  /** A draw by rule (threefold repetition, fifty moves, insufficient material), claimed by a player. */
+  private handleClaimDraw(socket: Socket, data: any): void {
+    const match = this.getMatch(data?.matchId ?? data?.gameId);
+    if (!match || match.status !== 'active' || !this.seatOf(socket, match)) return;
+    if (match.chess.isThreefoldRepetition() || match.chess.isDraw()) this.finishGameOver(match, 'draw', 'draw');
   }
 
   private saveResult(match: MatchSession, winner: 'w' | 'b' | 'draw', ending: import('../../src/utils/rating').GameEnding): void {
@@ -1236,6 +1579,7 @@ export class MatchmakingEngine {
   }
 
   private doAbort(match: MatchSession, triggeredByUid: string): void {
+    if (!LIVE_STATUSES.includes(match.status)) return;
     const { reason, winner } = handleAbort(
       match,
       triggeredByUid,
@@ -1246,6 +1590,8 @@ export class MatchmakingEngine {
       reason,
       winner,
     };
+    match.endReason = 'aborted';
+    void this.persist(match);
     this.io.to(match.matchId).emit('match_aborted', abortPayload);
     this.io.to(match.matchId).emit('gameOver', {
       result: 'aborted',
@@ -1878,6 +2224,9 @@ export class MatchmakingEngine {
     if (!match) return;
 
     stopMatchTimers(match);
+    if (match.botTimer) { clearTimeout(match.botTimer); match.botTimer = undefined; }
+    if (match.resumeTimer) { clearTimeout(match.resumeTimer); match.resumeTimer = undefined; }
+    if (match.pendingFate) { clearTimeout(match.pendingFate.timer); }
 
     if (match.whiteUid) this.userToMatch.delete(match.whiteUid);
     if (match.blackUid) this.userToMatch.delete(match.blackUid);

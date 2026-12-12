@@ -81,7 +81,23 @@ export interface MatchSession {
   /** Accounts that made a move in this game from a verified sign-in, as the side they sit on. */
   movedVerified?: Set<string>;
   /** After checkmate in a rated game: the winner's Execute/Spare choice, decided on the server. */
-  pendingFate?: { winner: 'w' | 'b'; deadline: number; timer: NodeJS.Timeout };
+  pendingFate?: { winner: 'w' | 'b'; deadline: number; timer: NodeJS.Timeout; rated?: boolean };
   /** The result was handed to the rating writer (once per game). */
   resultRecorded?: boolean;
+
+  // ---- Saved copy (online_matches/{matchId}, written only by the server) ----
+  /** Number of saved updates; goes up by one with every save. */
+  version?: number;
+  /** How the game ended, as the server decided it. */
+  endReason?: string;
+  endWinner?: 'w' | 'b' | 'draw' | null;
+  /** The winner's choice after checkmate. */
+  fateChoice?: 'execute' | 'spare';
+  /** The players as the match record has them, so a rematch can swap them. */
+  docPlayers?: { white?: Record<string, unknown> | null; black?: Record<string, unknown> | null };
+  /** Restored after a server restart: the clocks wait until the players are back. */
+  resumePending?: boolean;
+  resumeTimer?: NodeJS.Timeout;
+  /** A server-played opponent (ww_ challenger) is thinking. */
+  botTimer?: NodeJS.Timeout;
 }

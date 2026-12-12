@@ -914,6 +914,7 @@ app.post('/api/friends/rate-limit-check', friendRateLimit, (req, res) => {
 import { Server as SocketIOServer } from 'socket.io';
 import http from 'http';
 import { MatchmakingEngine } from './server/matchmaking';
+import { firestoreMatchStore } from './server/matchmaking/matchStore';
 import { mountMcp } from './mcp/chesskys-server';
 import { fairPlay, isFairPlayReviewer } from './server/security/fairPlayService';
 
@@ -1074,8 +1075,18 @@ async function startServer() {
   dbRealtime.attach(io as any);
 
   // Initialize Enterprise Matchmaking Engine
-  const matchmaking = new MatchmakingEngine(io, { ratings: onlineRatings() });
+  // The game server keeps every match in online_matches and is its only writer of game state.
+  const matchStore = adminAvailable() ? firestoreMatchStore(leaderboardDb()) : null;
+  if (!matchStore) {
+    console.warn('[Matches] No database access: games are kept in memory only and rebuilt from players\' records (development only).');
+  }
+  const matchmaking = new MatchmakingEngine(io, { ratings: onlineRatings(), store: matchStore });
   console.log('[Matchmaking] Enterprise Real-Time Engine Initialized.');
+  if (matchStore) {
+    matchmaking.restoreLiveMatches()
+      .then(({ restored, skipped }) => console.log(`[Matches] Restored ${restored} game(s) in progress (${skipped} skipped).`))
+      .catch((e) => console.error('[Matches] Could not restore games in progress:', e?.message ?? e));
+  }
 
   
 

@@ -274,22 +274,48 @@ async function main() {
     await setDoc(doc(f, 'online_matches/chat1'), match({ whitePlayer: { uid: 'alice' }, blackPlayer: { uid: 'bob' }, hostId: 'alice', guestId: 'bob' }));
   });
   const anonDb = env.unauthenticatedContext().firestore();
-  await check('a player can move in their game', () => assertSucceeds(updateDoc(doc(as('pw'), 'online_matches/live1'), { fen: 'after-e4', turn: 'b' })));
-  await check('a player can resign their game', () => assertSucceeds(updateDoc(doc(as('pb'), 'online_matches/live1'), { status: 'resigned', winner: 'w' })));
+  // C1: the game server (Admin SDK) is the only writer of a match's game state. Players write lobby fields only.
+  const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+  await check('a player cannot write a move to their game', () => assertFails(updateDoc(doc(as('pw'), 'online_matches/live1'), { fen: 'after-e4', turn: 'b' })));
+  await check('a player cannot write the move list or PGN', () => assertFails(updateDoc(doc(as('pw'), 'online_matches/live1'), { pgn: '1. e4', moves: ['e4'], moveCount: 1 })));
+  await check('a player cannot resign by writing the record', () => assertFails(updateDoc(doc(as('pb'), 'online_matches/live1'), { status: 'resigned', winner: 'w' })));
+  await check('a player cannot write a winner', () => assertFails(updateDoc(doc(as('pw'), 'online_matches/live1'), { winner: 'w' })));
+  await check('a player cannot end the game by status', () => assertFails(updateDoc(doc(as('pw'), 'online_matches/live1'), { status: 'completed', reason: 'Executed' })));
+  await check('a player cannot write the clocks', () => assertFails(updateDoc(doc(as('pw'), 'online_matches/live1'), { whiteSecondsRemaining: 9999 })));
+  await check('a player cannot write the opponent\'s clock', () => assertFails(updateDoc(doc(as('pw'), 'online_matches/live1'), { blackSecondsRemaining: 1 })));
+  await check('a player cannot write a draw offer or rematch', () => assertFails(updateDoc(doc(as('pw'), 'online_matches/live1'), { drawOfferFrom: 'pb' })));
+  await check('a player cannot forge the server version or metadata', () => assertFails(updateDoc(doc(as('pw'), 'online_matches/live1'), { serverVersion: 99, serverMeta: { resultRecorded: true } })));
+  await check('a player cannot change the time control of a started game', () => assertFails(updateDoc(doc(as('pw'), 'online_matches/live1'), { timeControl: { initialSeconds: 9999, incrementSeconds: 0 } })));
   await check('a stranger cannot change a live game', () => assertFails(updateDoc(doc(as('stranger1'), 'online_matches/live1'), { winner: 'b', status: 'completed' })));
   await check('a signed-out caller cannot change a game between accounts', () => assertFails(updateDoc(doc(anonDb, 'online_matches/live1'), { fen: 'x2' })));
   await check('a player cannot swap the opponent out of a started game', () => assertFails(updateDoc(doc(as('pw'), 'online_matches/live1'), { 'blackPlayer.uid': 'pw2' })));
-  await check('guests can play their own game', () => assertSucceeds(updateDoc(doc(anonDb, 'online_matches/glive'), { fen: 'g-e4', turn: 'b' })));
+  await check('a guest cannot write moves to their own game', () => assertFails(updateDoc(doc(anonDb, 'online_matches/glive'), { fen: 'g-e4', turn: 'b' })));
+  await check('a guest cannot forge a result in any guest game', () => assertFails(updateDoc(doc(anonDb, 'online_matches/glive'), { status: 'resigned', winner: 'w' })));
+  await check('a guest cannot write the clocks of a guest game', () => assertFails(updateDoc(doc(anonDb, 'online_matches/glive'), { whiteSecondsRemaining: 0 })));
   await check('a signed-in stranger cannot change a guest game', () => assertFails(updateDoc(doc(as('stranger1'), 'online_matches/glive'), { fen: 'x3' })));
+  await check('a player can still touch lobby-only fields of their game', () => assertSucceeds(updateDoc(doc(as('pw'), 'online_matches/live1'), { updatedAt: 'now' })));
   await check('a player can join a free seat', () => assertSucceeds(updateDoc(doc(as('joiner1'), 'online_matches/open1'), { 'blackPlayer.uid': 'joiner1', guestId: 'joiner1', status: 'in_progress' })));
+  await check('joining cannot carry a position or result', () => assertFails(updateDoc(doc(as('joiner2'), 'online_matches/open2'), { 'blackPlayer.uid': 'joiner2', guestId: 'joiner2', status: 'in_progress', fen: 'forged' })));
   await check('an organizer can attach a tournament to a waiting game', () => assertSucceeds(updateDoc(doc(as('org1'), 'online_matches/open2'), { tournamentId: 't1', tournamentMatchId: 'r1m1' })));
   await check('an outsider cannot start someone else\'s waiting game', () => assertFails(updateDoc(doc(as('org1'), 'online_matches/open2'), { status: 'in_progress' })));
-  await env.withSecurityRulesDisabled(async ctx => { await setDoc(doc(ctx.firestore(), 'online_matches/fate1'), match()); });
-  await check('a checkmate waits for the winner to choose', () => assertSucceeds(updateDoc(doc(as('pw'), 'online_matches/fate1'),
-    { fen: 'mated', status: 'awaiting_fate', winner: 'w', fateDeadline: Date.now() + 30_000 })));
+  await check('the host can cancel a room that has not started', () => assertSucceeds(updateDoc(doc(as('pw'), 'online_matches/open2'), { status: 'aborted', reason: 'Cancelled by host' })));
+  await check('a started game cannot be cancelled by a player', () => assertFails(updateDoc(doc(as('pw'), 'online_matches/live1'), { status: 'aborted', reason: 'Cancelled by host' })));
+  await env.withSecurityRulesDisabled(async ctx => {
+    await setDoc(doc(ctx.firestore(), 'online_matches/fate1'), match({ fen: 'mated', status: 'awaiting_fate', winner: 'w', fateDeadline: Date.now() + 30_000, serverVersion: 7 }));
+  });
+  await check('the winner cannot write the fate into the record (the server decides it)', () => assertFails(updateDoc(doc(as('pw'), 'online_matches/fate1'), { status: 'completed', reason: 'Spared' })));
   await check('a stranger cannot decide the fate', () => assertFails(updateDoc(doc(as('stranger1'), 'online_matches/fate1'), { status: 'completed', reason: 'Spared' })));
-  await check('the winner spares and the game ends', () => assertSucceeds(updateDoc(doc(as('pw'), 'online_matches/fate1'), { status: 'completed', reason: 'Spared' })));
+  await check('the loser cannot reopen a decided game', () => assertFails(updateDoc(doc(as('pb'), 'online_matches/fate1'), { status: 'in_progress', winner: null })));
   await check('an unknown status is still refused', () => assertFails(updateDoc(doc(as('pw'), 'online_matches/live1'), { status: 'pending_doom' })));
+  // New rooms start at the opening with nothing played.
+  const newRoom = (over: Record<string, unknown> = {}) => ({ id: 'nr', fen: START, pgn: '', moves: [], status: 'waiting', turn: 'w', winner: null,
+    whitePlayer: { uid: 'pw', displayName: 'W' }, blackPlayer: { uid: 'guest_black' }, hostId: 'pw', whiteSecondsRemaining: 600, blackSecondsRemaining: 600, ...over });
+  await check('a player can open a new room at the opening position', () => assertSucceeds(setDoc(doc(as('pw'), 'online_matches/nr1'), newRoom())));
+  await check('a new room cannot start from another position', () => assertFails(setDoc(doc(as('pw'), 'online_matches/nr2'), newRoom({ fen: '8/8/8/8/8/8/8/K6k w - - 0 1' }))));
+  await check('a new room cannot carry moves', () => assertFails(setDoc(doc(as('pw'), 'online_matches/nr3'), newRoom({ pgn: '1. e4', moves: ['e4'] }))));
+  await check('a new room cannot carry a result', () => assertFails(setDoc(doc(as('pw'), 'online_matches/nr4'), newRoom({ status: 'in_progress', winner: 'w' }))));
+  await check('a new room cannot claim to be server-written', () => assertFails(setDoc(doc(as('pw'), 'online_matches/nr5'), newRoom({ serverVersion: 1 }))));
+  await check('a new room cannot be created as already finished', () => assertFails(setDoc(doc(as('pw'), 'online_matches/nr6'), newRoom({ status: 'completed' }))));
 
   /* ---------------- Ratings ---------------- */
   // The main rating and record are saved only by the game server (Admin SDK, server/ratings):
@@ -506,7 +532,7 @@ async function main() {
   await check('off: player cannot chat in a match', () => assertFails(setDoc(doc(as('warned1'), 'online_matches/m1/chat/off2'), { senderId: 'warned1', text: 'hi' })));
   await check('off: player cannot send a friend request', () => assertFails(setDoc(doc(as('warned1'), 'friend_requests/warned1_alice'), { ...req, fromUserId: 'warned1', toUserId: 'alice' })));
   await check('off: new accounts cannot register', () => assertFails(setDoc(doc(as('latecomer'), 'users/latecomer'), profile('latecomer'))));
-  await check('off: guests cannot create matches', () => assertFails(setDoc(doc(env.unauthenticatedContext().firestore(), 'online_matches/g1'), { id: 'g1', fen: 'x', status: 'waiting', turn: 'w' })));
+  await check('off: guests cannot create matches', () => assertFails(setDoc(doc(env.unauthenticatedContext().firestore(), 'online_matches/g1'), { id: 'g1', fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', status: 'waiting', turn: 'w', whitePlayer: { uid: 'guest_off1' }, hostId: 'guest_off1' })));
   await check('off: tournaments cannot be created', () => assertFails(setDoc(doc(as('warned1'), 'tournaments/t1'), { name: 'x', creatorId: 'warned1' })));
   await check('off: notifications cannot be sent', () => assertFails(setDoc(doc(as('warned1'), 'users/alice/notifications/n1'), { text: 'hi' })));
   await check('off: existing players can still update their profile', () => assertSucceeds(updateDoc(doc(as('warned1'), 'users/warned1'), { presence: { status: 'online', lastSeen: new Date().toISOString() } })));

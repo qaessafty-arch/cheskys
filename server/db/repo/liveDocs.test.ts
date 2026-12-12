@@ -19,7 +19,7 @@ const update = (path: string, data: Record<string, unknown>) => ({ ops: [{ op: '
 const del = (path: string) => ({ ops: [{ op: 'delete', path }] });
 
 const match = (over: Record<string, unknown> = {}) => ({
-  id: 'm1', hostId: 'alice', fen: 'start', pgn: '', turn: 'w', status: 'waiting',
+  id: 'm1', hostId: 'alice', fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', pgn: '', turn: 'w', status: 'waiting',
   whitePlayer: { uid: 'alice' }, blackPlayer: null, ...over,
 });
 
@@ -54,8 +54,14 @@ async function run(pool: Pool) {
   await denied(writeLiveDocs(pool, banned, set('online_matches/m3', match({ id: 'm3' }))));
   // A player joins the open seat; the game starts.
   await writeLiveDocs(pool, bob, update('online_matches/m1', { guestId: 'bob', blackPlayer: { uid: 'bob' }, status: 'in_progress' }));
-  // Seated players move; a stranger cannot, and nobody can swap a seat once it started.
-  await writeLiveDocs(pool, alice, update('online_matches/m1', { fen: 'after e4', turn: 'b' }));
+  // Moves, clocks and results are the game server's: a seated player cannot write them either.
+  await denied(writeLiveDocs(pool, alice, update('online_matches/m1', { fen: 'after e4', turn: 'b' })));
+  await denied(writeLiveDocs(pool, alice, update('online_matches/m1', { status: 'resigned', winner: 'b' })));
+  await denied(writeLiveDocs(pool, alice, update('online_matches/m1', { whiteSecondsRemaining: 9999 })));
+  await writeLiveDocs(pool, alice, update('online_matches/m1', { updatedAt: 'now' }));
+  // A new room starts at the opening position with nothing played.
+  await denied(writeLiveDocs(pool, alice, set('online_matches/m4', match({ id: 'm4', fen: '8/8/8/8/8/8/8/K6k w - - 0 1' }))));
+  await denied(writeLiveDocs(pool, alice, set('online_matches/m5', match({ id: 'm5', serverVersion: 1 }))));
   await denied(writeLiveDocs(pool, carol, update('online_matches/m1', { fen: 'hijack' })));
   await denied(writeLiveDocs(pool, alice, update('online_matches/m1', { blackPlayer: { uid: 'carol' } })));
   await writeLiveDocs(pool, adm, update('online_matches/m1', { reason: 'admin note' }));
@@ -63,7 +69,8 @@ async function run(pool: Pool) {
   await denied(writeLiveDocs(pool, alice, del('online_matches/m1')));
   // Guests: a match with a guest seat may be written signed out; others not.
   await writeLiveDocs(pool, null, set('online_matches/g1', match({ id: 'g1', hostId: 'guest_x', whitePlayer: { uid: 'guest_x' } })));
-  await writeLiveDocs(pool, null, update('online_matches/g1', { fen: 'guest move' }));
+  await denied(writeLiveDocs(pool, null, update('online_matches/g1', { fen: 'guest move' })));
+  await writeLiveDocs(pool, null, update('online_matches/g1', { updatedAt: 'guest touch' }));
   await denied(writeLiveDocs(pool, null, update('online_matches/m1', { fen: 'guest hijack' })));
   // Switches: guests are refused while guest access is off; online play off closes new games to players.
   await pool.query(`INSERT INTO system_configs (key, value, updated_by) VALUES ('platform', '{"switches":{"guestAccess":false,"onlinePlay":false}}', 'adm')`);
@@ -112,9 +119,9 @@ async function run(pool: Pool) {
 
   // ---- Transactions: a stale read is refused, the whole batch or nothing ----
   const before = (await getLiveDoc(pool, 'online_matches/m1'))!;
-  await writeLiveDocs(pool, bob, { ops: [{ op: 'update', path: 'online_matches/m1', data: { fen: 'e5' } }], expect: { 'online_matches/m1': before.version } });
+  await writeLiveDocs(pool, bob, { ops: [{ op: 'update', path: 'online_matches/m1', data: { updatedAt: 'e5' } }], expect: { 'online_matches/m1': before.version } });
   await assert.rejects(
-    writeLiveDocs(pool, alice, { ops: [{ op: 'update', path: 'online_matches/m1', data: { fen: 'late' } }], expect: { 'online_matches/m1': before.version } }),
+    writeLiveDocs(pool, alice, { ops: [{ op: 'update', path: 'online_matches/m1', data: { updatedAt: 'late' } }], expect: { 'online_matches/m1': before.version } }),
     Conflict,
   );
   await assert.rejects(writeLiveDocs(pool, alice, { ops: [{ op: 'set', path: 'online_matches/m1', data: match() }], expect: { 'online_matches/m1': 0 } }), Conflict);
@@ -122,7 +129,7 @@ async function run(pool: Pool) {
     ops: [{ op: 'set', path: 'online_matches/okA', data: match({ id: 'okA' }) }, { op: 'update', path: 'online_matches/m1', data: { blackPlayer: null } }],
   }), AccessDenied);
   assert.equal(await getLiveDoc(pool, 'online_matches/okA'), null);
-  assert.equal((await getLiveDoc(pool, 'online_matches/m1'))!.data.fen, 'e5');
+  assert.equal((await getLiveDoc(pool, 'online_matches/m1'))!.data.updatedAt, 'e5');
 
   // ---- Queries ----
   await writeLiveDocs(pool, alice, set('online_matches/q1', match({ id: 'q1', code: 'ABC', createdAt: '2026-01-02', tags: ['x'] })));

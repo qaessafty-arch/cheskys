@@ -736,18 +736,46 @@ service cloud.firestore {
           && incoming().get(['blackPlayer', 'uid'], '') == resource.data.get(['blackPlayer', 'uid'], '');
       }
 
+      // The game itself (position, moves, clocks, result, offers) is written only by the game
+      // server (Admin SDK, which these rules do not govern). Browsers write the lobby: a new room
+      // at the opening position, seats while it is open, a cancel before it starts, tournament links.
+      function gameStateKeys() {
+        return ['fen', 'pgn', 'turn', 'moves', 'ucis', 'moveCount', 'winner', 'result',
+          'whiteSecondsRemaining', 'blackSecondsRemaining', 'lastMoveFrom', 'lastMoveTo', 'lastMoveTimestamp',
+          'fateDeadline', 'drawOfferFrom', 'rematchOfferFrom', 'serverVersion', 'serverUpdatedAt', 'serverMeta'];
+      }
+      function gameStateUntouched() {
+        let changed = request.resource.data.diff(resource.data).affectedKeys();
+        return !changed.hasAny(gameStateKeys())
+          && (!changed.hasAny(['timeControl']) || isOpenMatch())
+          && (!changed.hasAny(['status', 'reason'])
+            || (isOpenMatch() && incoming().get('status', '') in ['waiting', 'ready', 'in_progress', 'aborted']));
+      }
+      function isNewLobbyRecord(d) {
+        return d.get('fen', 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1') == 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
+          && d.get('pgn', '') == ''
+          && d.get('moves', []).size() == 0
+          && d.get('moveCount', 0) == 0
+          && d.get('winner', null) == null
+          && d.get('status', '') in ['waiting', 'ready', 'in_progress']
+          && !d.keys().hasAny(['serverVersion', 'serverMeta', 'serverUpdatedAt', 'fateDeadline', 'drawOfferFrom',
+            'rematchOfferFrom', 'result', 'lastMoveFrom', 'lastMoveTo', 'lastMoveTimestamp', 'ucis']);
+      }
+
       allow read: if true; // Allow spectators to watch live matches
-      allow create: if guestOk() && !blockedFrom('matchmaking') && featureOpen('onlinePlay') && isValidOnlineMatch(incoming());
-      // Only the two players change a match. Before it starts, a player may also join a free seat,
-      // and a tournament organizer may attach the tournament to it.
+      allow create: if guestOk() && !blockedFrom('matchmaking') && featureOpen('onlinePlay') && isValidOnlineMatch(incoming())
+        && isNewLobbyRecord(incoming());
+      // Only the two players change a match, and only its lobby fields. Before it starts, a player
+      // may also join a free seat, and a tournament organizer may attach the tournament to it.
       allow update: if !isRestricted() && isValidOnlineMatch(incoming()) && (
         isDeveloper()
-        || ((isMatchPlayer() || (request.auth == null && hasGuestSeat(resource.data))) && (isOpenMatch() || seatsKept()))
+        || gameStateUntouched() && (
+        ((isMatchPlayer() || (request.auth == null && hasGuestSeat(resource.data))) && (isOpenMatch() || seatsKept()))
         || isJoiningPlayer()
         || (request.auth == null && isOpenMatch() && hasGuestSeat(incoming()))
         || (isSignedIn() && isOpenMatch()
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['tournamentId', 'tournamentMatchId']))
-      );
+      ));
       allow delete: if isDeveloper() || (isSignedIn() && isOwnerOf(resource.data.get('hostId', '')) && resource.data.status in ['waiting', 'aborted']);
 
       // A message is posted once, as its sender: a signed-in player as their own uid, a
