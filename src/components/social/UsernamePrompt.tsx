@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useDialogRef } from '../../system/useDialogRef';
 import { AtSign } from 'lucide-react';
 import { UsernamePicker } from './UsernamePicker';
@@ -7,7 +8,7 @@ import { UsernamePicker } from './UsernamePicker';
 export const UsernamePrompt: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const dialogRef = useDialogRef(onClose);
   const [done, setDone] = useState<string | null>(null);
-  return (
+  return createPortal(
     <div className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm" ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="username-prompt-title">
       <div className="w-full max-w-sm rounded-2xl border p-6 space-y-4" style={{ background: 'var(--ds-elevated, #0f172a)', borderColor: 'var(--ds-border, rgba(255,255,255,0.1))', boxShadow: 'var(--ds-shadow-lg)' }}>
         <div className="flex items-start gap-3">
@@ -26,5 +27,5 @@ export const UsernamePrompt: React.FC<{ onClose: () => void }> = ({ onClose }) =
         )}
       </div>
     </div>
-  );
+  , document.body);
 };

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { useDialogRef } from '../../system/useDialogRef';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
@@ -166,7 +167,7 @@ export const ModernFloatingControls: React.FC<ModernFloatingControlsProps> = ({
       </div>
 
       {/* Resign Warning Modal */}
-      <AnimatePresence>
+      {createPortal(<AnimatePresence>
         {showResignModal && (
           <div ref={resignDialogRef} className="fixed inset-0 z-[300] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
             <motion.div
@@ -206,10 +207,10 @@ export const ModernFloatingControls: React.FC<ModernFloatingControlsProps> = ({
             </motion.div>
           </div>
         )}
-      </AnimatePresence>
+      </AnimatePresence>, document.body)}
 
       {/* Keyboard Shortcuts Dialog */}
-      <AnimatePresence>
+      {createPortal(<AnimatePresence>
         {showShortcuts && (
           <div ref={shortcutsDialogRef} className="fixed inset-0 z-[300] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4" onClick={() => setShowShortcuts(false)}>
             <motion.div
@@ -250,7 +251,7 @@ export const ModernFloatingControls: React.FC<ModernFloatingControlsProps> = ({
             </motion.div>
           </div>
         )}
-      </AnimatePresence>
+      </AnimatePresence>, document.body)}
     </>
   );
 };

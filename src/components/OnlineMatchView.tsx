@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import { useDialogRef } from '../system/useDialogRef';
 import { baseRatingChange, SPARE_STAKE, RESPECT_FOR, FATE_SECONDS } from '../utils/rating';
 import { GameOverModal } from "./GameOverModal";
@@ -1655,7 +1656,7 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
             {Boolean(
               session?.status === 'aborted' ||
               (session?.status === 'abandoned' && !hasMovesPlayed)
-            ) && (
+            ) && createPortal(
               <div ref={endedDialogRef} className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4">
                 <motion.div
                   initial={{ scale: 0.9, opacity: 0, y: 20 }}
@@ -1686,7 +1687,7 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
                   </button>
                 </motion.div>
               </div>
-            )}
+            , document.body)}
 
             {matchOver && onlineResultReady && (
               <GameOverModal
@@ -1787,7 +1788,7 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
         </div>
       </div>
 
-      {pendingPromotion && (
+      {pendingPromotion && createPortal(
         <div ref={promotionDialogRef} className="fixed inset-0 z-[200] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in">
           <div className="glass-panel p-6 rounded-3xl border-2 border-[#F5C453] shadow-2xl max-w-xs w-full text-center space-y-4 animate-in zoom-in-95">
             <h3 className="text-lg font-black text-white">Promote Pawn</h3>
@@ -1836,7 +1837,7 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
             </button>
           </div>
         </div>
-      )}
+      , document.body)}
     </PanelContainer>
   );
 };

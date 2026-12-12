@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { useDialogRef } from '../system/useDialogRef';
 import SideDot from './SideDot';
 import { PanelContainer } from './PanelContainer';
@@ -713,7 +714,7 @@ export const DailyPuzzleView: React.FC<DailyPuzzleViewProps> = ({
       </div>
 
       {/* Daily Puzzle Archive Calendar Modal */}
-      {isCalendarOpen && (
+      {isCalendarOpen && createPortal(
         <div ref={calendarDialogRef} className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4 animate-in fade-in">
           <div className="relative glass-panel rounded-3xl p-5 sm:p-7 max-w-xl w-full border border-[#F5C453]/40 shadow-2xl max-h-[90vh] overflow-y-auto">
             <button
@@ -824,7 +825,7 @@ export const DailyPuzzleView: React.FC<DailyPuzzleViewProps> = ({
             </div>
           </div>
         </div>
-      )}
+      , document.body)}
     </PanelContainer>
   );
 };

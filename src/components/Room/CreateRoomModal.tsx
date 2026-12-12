@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useDialogRef } from '../../system/useDialogRef';
 import { motion } from 'motion/react';
 import { X, Swords, ShieldCheck, Loader2, Sparkles, RefreshCw } from 'lucide-react';
@@ -64,7 +65,7 @@ export const CreateRoomModal: React.FC<CreateRoomModalProps> = ({
 
   if (!isOpen) return null;
 
-  return (
+  return createPortal(
     <div ref={dialogRef} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-md">
       <motion.div
         initial={{ opacity: 0, scale: 0.95, y: 15 }}
@@ -159,5 +160,5 @@ export const CreateRoomModal: React.FC<CreateRoomModalProps> = ({
         </div>
       </motion.div>
     </div>
-  );
+  , document.body);
 };

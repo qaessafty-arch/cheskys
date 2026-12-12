@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useDialogRef } from '../system/useDialogRef';
 import { BrandLogo } from '../brand/Brand';
 import { motion } from 'motion/react';
@@ -129,7 +130,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
   if (plies !== undefined && plies > 0) stats.push({ key: 'moves', label: t('result.moves', 'Moves'), value: Math.ceil(plies / 2) });
   if (durationSeconds) stats.push({ key: 'duration', label: t('result.duration', 'Duration'), value: formatDuration(durationSeconds) });
 
-  return (
+  return createPortal(
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm p-0 sm:p-4" role="presentation" onClick={onClose}>
       <motion.div
         ref={dialogRef} role="dialog"
@@ -250,5 +251,5 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
         )}
       </motion.div>
     </div>
-  );
+  , document.body);
 };

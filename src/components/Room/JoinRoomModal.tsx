@@ -1,6 +1,7 @@
 import { friendlyOnlineError } from '../../system/errors';
 import { useDialogRef } from '../../system/useDialogRef';
 import React, { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import { X, ArrowRight, AlertCircle } from 'lucide-react';
 import { useRoom } from '../../context/RoomContext';
@@ -38,7 +39,7 @@ export const JoinRoomModal: React.FC<JoinRoomModalProps> = ({ isOpen, onClose })
     }
   };
 
-  return (
+  return createPortal(
     <AnimatePresence>
       {isOpen && (
         <div ref={dialogRef} className="fixed inset-0 z-[100] flex items-center justify-center p-4">
@@ -107,5 +108,5 @@ export const JoinRoomModal: React.FC<JoinRoomModalProps> = ({ isOpen, onClose })
         </div>
       )}
     </AnimatePresence>
-  );
+  , document.body);
 };

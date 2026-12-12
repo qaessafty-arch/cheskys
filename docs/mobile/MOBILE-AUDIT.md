@@ -50,8 +50,8 @@ The shop root adds a second `relative z-10` layer.
 |---|---|---|
 | Game | PromotionModal (pick a piece) | CoachPanel, AnalysisPanel |
 | Game | GameOverModal (bottom sheet on phones) | OnlineMatchView |
-| Game | LeaveGameDialog | game views |
-| Game | CheckmateJudgmentModal | game views |
+| Game | promotion and "game ended" dialogs | OnlineMatchView |
+| Game | resign and shortcuts dialogs | ModernFloatingControls |
 | Shop | product sheet, ConfirmPurchase, PacksDialog | ShopView |
 | Other | DailyPuzzleView, DatabaseView, GameRoom, Matchmaking, lobby modals | each view |
 
@@ -59,6 +59,7 @@ The generic overlay was proven on the game routes. Each game pop-up has not yet 
 
 **Not affected.** These pop-ups are mounted outside `<main>`:
 
+- Leave game, Checkmate, and the App-level Promotion and Game over (corrected after the audit; they were wrongly listed as affected);
 - Profile, Settings, Friends, Leaderboard, New Game;
 - Keyboard shortcuts, Username, Worldwide match.
 
@@ -165,6 +166,31 @@ Notes:
    - Take before/after screenshots for shop, detail, profile, home and a game.
 
 All of this happens on the work branch. Nothing goes to `main` (production) without a separate yes.
+
+## Repair 1 done: pop-up layering
+
+- `<main>` keeps its place above the background (`relative`, no z-index), so it no longer traps pop-ups. The extra `z-10` on the shop root is gone.
+- The shared panel wrapper (`PanelContainer`) uses a background blur, which also traps fixed pop-ups. Removing the blur would change every screen's look, so the pop-ups inside the page now render straight into the page body with React `createPortal` instead.
+- Changed: PromotionModal, GameOverModal, ChessAvatarModal, the room create/join/invite dialogs, the lobby game-creation dialog, UsernamePrompt, Matchmaking, the GameRoom end banner, and the dialogs inside AnalysisPanel, DailyPuzzleView, DatabaseView, OnlineMatchView, ModernFloatingControls and the shop (confirm, Get KÛRO).
+- Left alone on purpose:
+  - the chess drag piece (gameplay, positioned against the board);
+  - the room countdown (meant to cover only the room card);
+  - the shop product sheet (inline on desktop; it has no trapping parent now).
+- Check: `tests/overlays.e2e.cjs` opens the real pop-ups at Pixel 7 size.
+  - New code: 8 of 8 pass, no page errors.
+  - Old code: the first checks fail (header over the top, tab bar over the bottom, ✕ not tappable).
+  - The check covers: the shop sheet, the shop sheet ✕, Get KÛRO, the analysis FEN dialog, promotion (with a real promotion played to a8) and the daily puzzle calendar.
+- Existing suites:
+
+  | Suite | Result |
+  |---|---|
+  | shop | 51/51 |
+  | online match | 27/27 |
+  | dialogs | 24/24 |
+  | coach hints | 10/10 |
+  | home | 168/169 — the one failure ("the move that arrived meanwhile is on the board") also failed before this change |
+
+  The type check and the production build pass.
 
 ## Also noted (not mobile)
 

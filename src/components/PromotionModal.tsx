@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useDialogRef } from '../system/useDialogRef';
 import { motion, useReducedMotion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
@@ -67,7 +68,7 @@ export const PromotionModal: React.FC<PromotionModalProps> = ({ color, pieceThem
     return () => window.removeEventListener('keydown', onKey, true);
   }, []);
 
-  return (
+  return createPortal(
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md px-4" data-testid="promotion-modal">
       <motion.div
         ref={dialogRef} role="dialog"
@@ -129,5 +130,5 @@ export const PromotionModal: React.FC<PromotionModalProps> = ({ color, pieceThem
         </div>
       </motion.div>
     </div>
-  );
+  , document.body);
 };

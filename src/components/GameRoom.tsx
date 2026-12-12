@@ -1,4 +1,5 @@
 import React from 'react';
+import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import { GlassCard } from './GlassUI';
 import { GlassButton } from './GlassButton';
@@ -118,7 +119,7 @@ export const GameRoom: React.FC<GameRoomProps> = ({
       </div>
 
       {/* Game State Banner */}
-      <AnimatePresence>
+      {createPortal(<AnimatePresence>
         {status === 'game_over' && winner && (
           <motion.div
             initial={{ scale: 0.9, opacity: 0 }}
@@ -141,7 +142,7 @@ export const GameRoom: React.FC<GameRoomProps> = ({
             </GlassCard>
           </motion.div>
         )}
-      </AnimatePresence>
+      </AnimatePresence>, document.body)}
     </div>
   );
 };

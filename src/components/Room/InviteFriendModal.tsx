@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { useDialogRef } from '../../system/useDialogRef';
 import { avatarSrc } from '../../utils/avatar';
 import { motion, AnimatePresence } from 'motion/react';
@@ -68,7 +69,7 @@ export const InviteFriendModal: React.FC<InviteFriendModalProps> = ({ isOpen, on
 
   if (!isOpen) return null;
 
-  return (
+  return createPortal(
     <div ref={dialogRef} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-md">
       <motion.div
         initial={{ opacity: 0, scale: 0.95, y: 10 }}
@@ -210,5 +211,5 @@ export const InviteFriendModal: React.FC<InviteFriendModalProps> = ({ isOpen, on
         </div>
       </motion.div>
     </div>
-  );
+  , document.body);
 };

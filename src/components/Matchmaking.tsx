@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useDialogRef } from '../system/useDialogRef';
 import { motion, AnimatePresence } from 'motion/react';
 import { GlassCard } from './GlassUI';
@@ -25,7 +26,7 @@ export const MatchmakingOverlay: React.FC<MatchmakingOverlayProps> = ({
   opponentFound
 }) => {
   const dialogRef = useDialogRef(onCancel);
-  return (
+  return createPortal(
     <AnimatePresence>
       {isSearching && (
         <motion.div
@@ -110,5 +111,5 @@ export const MatchmakingOverlay: React.FC<MatchmakingOverlayProps> = ({
         </motion.div>
       )}
     </AnimatePresence>
-  );
+  , document.body);
 };

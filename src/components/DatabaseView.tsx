@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { useDialogRef } from '../system/useDialogRef';
 import { PanelContainer } from './PanelContainer';
 import { 
@@ -465,7 +466,7 @@ export const DatabaseView: React.FC<DatabaseViewProps> = ({ onClose }) => {
       </div>
 
       {/* EDIT / CREATE DOCUMENT MODAL */}
-      {isEditModalOpen && (
+      {isEditModalOpen && createPortal(
         <div ref={editDialogRef} className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-3 animate-in fade-in">
           <div className="glass-panel w-full max-w-2xl rounded-3xl border border-[#F5C453]/40 shadow-2xl p-5 sm:p-6 space-y-4 max-h-[90vh] flex flex-col justify-between">
             <div>
@@ -535,7 +536,7 @@ export const DatabaseView: React.FC<DatabaseViewProps> = ({ onClose }) => {
             </div>
           </div>
         </div>
-      )}
+      , document.body)}
     </PanelContainer>
   );
 };

@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { useDialogRef } from '../system/useDialogRef';
 import { emblemAvatar } from '../utils/avatar';
 import { useAuth } from '../context/AuthContext';
@@ -380,7 +381,7 @@ export const ChessAvatarModal: React.FC<ChessAvatarModalProps> = ({
 
   if (!isOpen) return null;
 
-  return (
+  return createPortal(
     <div ref={dialogRef} className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 backdrop-blur-2xl animate-in fade-in duration-200 p-2 sm:p-4 overflow-y-auto">
       <div className="relative glass-panel rounded-3xl p-4 sm:p-7 max-w-4xl w-full shadow-2xl border border-[#F5C453]/40 overflow-hidden max-h-[94vh] flex flex-col">
         {/* Ambient Glow */}
@@ -686,5 +687,5 @@ export const ChessAvatarModal: React.FC<ChessAvatarModalProps> = ({
         </div>
       </div>
     </div>
-  );
+  , document.body);
 };

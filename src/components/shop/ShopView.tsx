@@ -5,6 +5,7 @@
  * balance and records the purchase. Nothing here is counted as bought until the server says so.
  */
 import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Chess } from 'chess.js';
 import {
   Box, Check, Coins, Crown, Flame, History, Lock, Mountain, Package, ScrollText, Search, ShoppingBag, Sparkles, Sun, X,
@@ -193,7 +194,7 @@ export const ShopView: React.FC<ShopViewProps> = ({ settings, onUpdateSettings, 
   ];
 
   return (
-    <div className="academy shop relative z-10 w-full max-w-[1280px] mx-auto px-3 sm:px-6 py-4 sm:py-6 pb-28 lg:pb-8" data-testid="shop">
+    <div className="academy shop relative w-full max-w-[1280px] mx-auto px-3 sm:px-6 py-4 sm:py-6 pb-28 lg:pb-8" data-testid="shop">
       <header className="flex flex-wrap items-end gap-4 mb-4">
         <div className="min-w-0 flex-1">
           <div className="academy-kicker">CHESKYS Shop</div>
@@ -526,7 +527,7 @@ function ConfirmPurchase({ p, price, balance, busy, error, onCancel, onConfirm }
 }) {
   const ref = useDialogRef<HTMLDivElement>(busy ? null : onCancel);
   const cost = price?.price ?? p.price;
-  return (
+  return createPortal(
     <div className="fixed inset-0 z-[60] grid place-items-center bg-black/60 p-4" onMouseDown={e => { if (e.target === e.currentTarget && !busy) onCancel(); }}>
       <div ref={ref} role="dialog" aria-modal="true" aria-labelledby="shop-confirm-title" className="academy shop academy-surface w-full max-w-sm p-5 flex flex-col gap-3" data-testid="shop-confirm">
         <h2 id="shop-confirm-title" className="academy-display text-2xl">Buy {p.name}?</h2>
@@ -545,7 +546,7 @@ function ConfirmPurchase({ p, price, balance, busy, error, onCancel, onConfirm }
         </div>
       </div>
     </div>
-  );
+  , document.body);
 }
 
 function PacksDialog({ busy, onClose, onPick }: { busy: string | null; onClose: () => void; onPick: (id: string) => void }) {
@@ -556,7 +557,7 @@ function PacksDialog({ busy, onClose, onPick }: { busy: string | null; onClose: 
     academyApi.topupStatus().then(r => { if (alive) setOn(!!r.enabled); }).catch(() => { if (alive) setOn(false); });
     return () => { alive = false; };
   }, []);
-  return (
+  return createPortal(
     <div className="fixed inset-0 z-[60] grid place-items-center bg-black/60 p-4" onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}>
       <div ref={ref} role="dialog" aria-modal="true" aria-labelledby="shop-packs-title" className="academy shop academy-surface w-full max-w-sm p-5 flex flex-col gap-3" data-testid="shop-packs">
         <div className="flex items-center">
@@ -574,7 +575,7 @@ function PacksDialog({ busy, onClose, onPick }: { busy: string | null; onClose: 
         <p className="academy-muted text-xs">{on === null ? 'Checking…' : on ? 'Paid securely on Stripe. The KÛRO is added when Stripe confirms the payment.' : 'Buying with money is not switched on yet. You can earn KÛRO in the Academy and by playing rated online games.'}</p>
       </div>
     </div>
-  );
+  , document.body);
 }
 
 function ProCard({ onOpenPro, compact }: { onOpenPro?: () => void; compact?: boolean }) {

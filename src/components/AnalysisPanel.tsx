@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { useDialogRef } from '../system/useDialogRef';
 import { PanelContainer } from './PanelContainer';
 import { Chess, Square } from 'chess.js';
@@ -353,7 +354,7 @@ export const AnalysisPanel: React.FC<AnalysisPanelProps> = ({
       </div>
 
       {/* FEN Import Modal */}
-      {showFenModal && (
+      {showFenModal && createPortal(
         <div ref={fenDialogRef} className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-xl p-4">
           <div className="glass-panel rounded-3xl p-6 max-w-md w-full shadow-2xl border-white/15">
             <h3 className="text-base font-bold text-white font-ui mb-2">
@@ -384,7 +385,7 @@ export const AnalysisPanel: React.FC<AnalysisPanelProps> = ({
             </div>
           </div>
         </div>
-      )}
+      , document.body)}
       {pendingPromotion && (
         <PromotionModal
           color={analysisGame.turn() as PieceColor}
