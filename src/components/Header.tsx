@@ -127,7 +127,7 @@ export const Header: React.FC<HeaderProps> = ({
   }, [isNotifOpen]);
 
   const { user, profile } = useAuth();
-  const kuro = useKuroBalance();
+  const kuro = useKuroBalance(showKuro);
   const { notifications, unreadCount, markAsRead, markAllAsRead, deleteNotification } = useNotification();
 
   const currentRespect = profile?.respectPoints ?? respectProfile?.respectPoints ?? 100;

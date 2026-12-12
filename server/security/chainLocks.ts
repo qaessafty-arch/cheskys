@@ -3,15 +3,15 @@
  *
  * The same rule as the app (src/admin/chainLocksCore.ts): a locked target opens only for super
  * admins, for the staff roles the lock names, and for people with a grant in lock_grants/{uid}.
- * The lock config is cached for a few seconds and each caller's role and grant briefly, so a
+ * The lock config is cached for a minute and each caller's role and grant for two minutes, so a
  * new lock reaches the server within LOCK_TTL_MS without a database read on every request.
  */
 import type { Firestore } from 'firebase-admin/firestore';
 import { canOpen, parseLocks, EMPTY_LOCKS, lockTarget, type LockConfig, type Viewer } from '../../src/admin/chainLocksCore';
 import type { StaffRole } from '../../src/admin/roles';
 
-export const LOCK_TTL_MS = 10_000;
-export const VIEWER_TTL_MS = 30_000;
+export const LOCK_TTL_MS = 60_000;
+export const VIEWER_TTL_MS = 120_000;
 
 export interface ChainLockGuard {
   /** The first of these targets that keeps this caller out, or null when they may enter. */

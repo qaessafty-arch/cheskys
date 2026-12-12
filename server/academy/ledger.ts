@@ -114,6 +114,12 @@ export function academyLedger(db: Firestore, now: () => Date = () => new Date())
   const write = writeAcademy;
 
   return {
+    /** The balance only: one document read, for the top bar (summary() also reads 30 ledger rows). */
+    async balance(uid: string): Promise<{ kuro: number }> {
+      const snap = await docRef(uid).get();
+      return { kuro: readAcademy(snap.data() as Partial<AcademyDoc> | undefined).kuro };
+    },
+
     async summary(uid: string): Promise<AcademySummary> {
       const ref = docRef(uid);
       const [snap, hist] = await Promise.all([ref.get(), ref.collection('ledger').orderBy('at', 'desc').limit(30).get()]);

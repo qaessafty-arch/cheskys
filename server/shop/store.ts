@@ -16,7 +16,7 @@ export class ShopError extends Error {
   constructor(public status: number, message: string) { super(message); }
 }
 
-const CACHE_MS = 15_000;
+const CACHE_MS = 60_000;
 
 export interface ShopStore {
   overrides(): Promise<Record<string, ProductOverride>>;

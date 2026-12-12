@@ -806,6 +806,8 @@ function requireOpen(targets: string[]) {
 app.use('/api/academy', (req, res, next) => (req.path === '/topup/status' ? next() : requireOpen(['learn', 'screen.academy'])(req, res, next)));
 app.use('/api/leaderboard', requireOpen(['panel.leaderboard']));
 app.get('/api/academy/me', requireLearner, academyRateLimit, (req, res) => academyRoute(res, () => academyStore().summary(learner(req))));
+// The top bar only needs the balance: one Firestore read instead of 31.
+app.get('/api/academy/balance', requireLearner, academyRateLimit, (req, res) => academyRoute(res, () => academyStore().balance(learner(req))));
 app.post('/api/academy/quiz/answer', requireLearner, academyRateLimit, (req, res) =>
   academyRoute(res, () => academyStore().answer(learner(req), req.body?.questionId, req.body?.answer)));
 app.post('/api/academy/lesson/complete', requireLearner, academyRateLimit, (req, res) =>

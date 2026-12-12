@@ -76,6 +76,11 @@ const attemptsFor = (lessonId: string) => Object.fromEntries(lessonById(lessonId
     await Promise.all([1, 2, 3, 4].map(() => ledger.answer(U, q2.id, q2.answer)));
     assert.equal((await ledger.summary(U)).kuro, before + QUESTION_REWARD[q2.difficulty]);
   });
+  await t('balance() returns the same KÛRO as summary(), and 0 for a new learner', async () => {
+    assert.deepEqual(await ledger.balance(U), { kuro: (await ledger.summary(U)).kuro });
+    assert.deepEqual(await ledger.balance(`nobody${run}`), { kuro: 0 });
+    await rejects(ledger.balance('bad/uid'), 400);
+  });
   await t('unknown questions and malformed answers are refused or wrong', async () => {
     await rejects(ledger.answer(U, 'no-such-q', 'x'), 404);
     await rejects(ledger.answer(U, '../users/x', 'x'), 400);
