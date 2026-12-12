@@ -59,7 +59,7 @@ The falcon only appears on Home, the Tournaments lobby and the loading screen. W
 | Theme checks (new, browser), default theme: no falcon brand, original king hero, original trophies tile, no blue line, no falcon art on Home, Trophy icon in the tournaments empty state, no wings on the loading screen | 7 passed |
 | Theme checks, Falcon theme: theme applied, hero loads and settles, name clear of the bird, king replaced, blue line, soaring tile, wings drawn, no falcon on 6 game screens, tournaments wing mark, reduced motion (no entrance, no hover move), falcon images blocked (text and Sign in still shown, no page errors), no sideways scroll on mobile, loading-screen wings | 21 passed |
 | Picking Falcon in the Themes window | switches at once and is saved |
-| Home suite | still running at the time of writing; see the final message |
+| Home suite | 168 passed, 1 failed (the old failure below). A first run also failed "vs AI opens the New Game dialog" on timing; rechecked 3 times (dialog opens in about 0.5 s) and passed on the rerun |
 | 3D board suite | 35 passed, 0 failed |
 | Dialogs | 24 passed, 0 failed |
 | System states | 116 passed, 0 failed |
