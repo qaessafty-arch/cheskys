@@ -231,7 +231,7 @@ export const ShopView: React.FC<ShopViewProps> = ({ settings, onUpdateSettings, 
             <div role="group" aria-label="Categories" className="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1 flex-1">
               {filters.map(f => (
                 <button key={f.id} type="button" aria-pressed={filter === f.id}
-                  className={`academy-btn !min-h-[40px] whitespace-nowrap ${filter === f.id ? 'academy-btn--primary' : ''}`}
+                  className={`academy-btn !min-h-[40px] shrink-0 whitespace-nowrap ${filter === f.id ? 'academy-btn--primary' : ''}`}
                   onClick={() => { setFilter(f.id); setCollection(null); setSelectedId(null); setSheetOpen(false); restoreTheme(); }}
                   data-testid={`shop-filter-${f.id}`}>{f.label}</button>
               ))}
