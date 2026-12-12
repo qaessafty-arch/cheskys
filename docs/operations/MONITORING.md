@@ -3,7 +3,7 @@
 | What | How | Alert | Status |
 |---|---|---|---|
 | Site, API, databases, game saving | `GET /api/health/deep` (Firestore read, Postgres `SELECT 1`, match-store state; cached 60 s; 503 when players are affected) | — | implemented, verified locally |
-| Outside check, hourly | `.github/workflows/uptime.yml` | GitHub emails the owner when a run fails | runs after merge to main |
+| Outside check, every 3 hours | `.github/workflows/uptime.yml` | GitHub emails the owner when a run fails | runs after merge to main |
 | Outside check, every 5 min | Free external monitor (owner sets up, below) | email / phone app | owner action |
 | Render health | `healthCheckPath: /api/health` (liveness only, never databases, so a database outage cannot cause restart loops) | Render restarts the instance | live |
 | Failed deploys | Render → cheskys → Settings → Notifications | email | owner action |

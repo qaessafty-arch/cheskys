@@ -7,7 +7,7 @@ name: Uptime
 # monitor too (docs/operations/MONITORING.md).
 on:
   schedule:
-    - cron: '23 * * * *'
+    - cron: '23 */3 * * *'   # every 3 hours: each run counts as a full Actions minute
   workflow_dispatch:
 
 permissions:
