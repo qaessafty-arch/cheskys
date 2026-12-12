@@ -49,13 +49,19 @@
       @keyframes cks-boot-orbit { to { transform: rotate(360deg); } }
       .cks-boot-word { font-family: 'Space Grotesk', Inter, system-ui, sans-serif; font-weight: 700; font-size: 34px; letter-spacing: .08em; text-transform: uppercase; line-height: 1;
         background: linear-gradient(180deg,#ffffff 0%,#dde5f0 46%,#8796aa 54%,#dde5f0 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
-      @media (prefers-reduced-motion: reduce) { .cks-boot-mark::before { animation: none; } }
+      /* The falcon's spread wings, a faint electric-blue silhouette behind the mark. It only fades in; the app never waits for it. */
+      .cks-boot-wings { position: absolute; left: 50%; top: 50%; width: min(560px, 88vw); aspect-ratio: 640 / 255; translate: -50% -62%; pointer-events: none;
+        background: rgba(54,164,255,.1); -webkit-mask: url('/brand/falcon/falcon-wings-640.webp') center / contain no-repeat; mask: url('/brand/falcon/falcon-wings-640.webp') center / contain no-repeat;
+        animation: cks-boot-wings 900ms 150ms ease-out both; }
+      @keyframes cks-boot-wings { from { opacity: 0; scale: .96; } to { opacity: 1; scale: 1; } }
+      @media (prefers-reduced-motion: reduce) { .cks-boot-mark::before, .cks-boot-wings { animation: none; } }
     </style>
     <script src="/boot.js"></script>
   </head>
   <body class="bg-slate-950 text-slate-100 antialiased selection:bg-amber-500/30 selection:text-amber-200">
     <div id="root">
-      <div id="app-loading-fallback" role="status" aria-live="polite" style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:radial-gradient(70% 50% at 50% 0%,rgba(8,124,255,.22) 0%,transparent 70%),#05070D;color:#F5F8FF;font-family:Inter,system-ui,-apple-system,sans-serif;">
+      <div id="app-loading-fallback" role="status" aria-live="polite" style="position:relative;overflow:hidden;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:radial-gradient(70% 50% at 50% 0%,rgba(8,124,255,.22) 0%,transparent 70%),#05070D;color:#F5F8FF;font-family:Inter,system-ui,-apple-system,sans-serif;">
+        <div class="cks-boot-wings" aria-hidden="true"></div>
         <div class="cks-boot-mark"><img src="/brand/logo-256.webp" width="132" height="132" alt="" /></div>
         <div class="cks-boot-word">Cheskys</div>
         <div style="font-size:11px;letter-spacing:0.3em;color:#B8C3D2;text-transform:uppercase;">Play &middot; Compete &middot; Strategize</div>

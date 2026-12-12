@@ -563,3 +563,21 @@ html[data-brand='midnight-industrial'][data-ui-style='apple'] .app-rail button[a
   box-shadow: inset 3px 0 0 #C9A45C;
   color: var(--ds-text);
 }
+
+/* ---- Falcon identity marks ----
+   The wing silhouette as a mask, so it takes the colour of its context (currentColor).
+   The photographs themselves live in public/brand/falcon (see CREDITS.md there). They are
+   only used around the game, never on a board screen. */
+.falcon-mark {
+  display: block; width: 112px; aspect-ratio: 640 / 255; background-color: currentColor;
+  -webkit-mask: url('/brand/falcon/falcon-wings-240.webp') center / contain no-repeat;
+  mask: url('/brand/falcon/falcon-wings-240.webp') center / contain no-repeat;
+}
+[dir='rtl'] .falcon-mark { transform: scaleX(-1); }
+/* An empty state with a faint feather texture behind it. */
+.falcon-empty { position: relative; overflow: hidden; isolation: isolate; }
+.falcon-empty::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: url('/brand/falcon/feather-texture-960.webp') center / cover no-repeat;
+  opacity: 0.12;
+}

@@ -29,6 +29,7 @@ interface HomeDashboardProps {
 }
 
 const IMG = './home/';
+const FALCON = './brand/falcon/';
 const srcSet = (name: string, small: number, large: number) => `${IMG}${name}-${small}.webp ${small}w, ${IMG}${name}-${large}.webp ${large}w`;
 
 export const HomeDashboard: React.FC<HomeDashboardProps> = ({ pieceTheme, resumable, onNavigate, onPlayAi, onOpenFriends, onOpenLogin, onOpenGame }) => {
@@ -111,9 +112,9 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ pieceTheme, resuma
         <div className="home-dash__main">
           {/* Hero: greeting, name, rating */}
           <section className="home-hero" aria-labelledby="home-greeting">
-            <img className="home-hero__backdrop" src={`${IMG}hero-mountains-900.webp`} srcSet={srcSet('hero-mountains', 900, 1600)} sizes="(min-width: 1024px) 760px, 100vw" alt="" width={900} height={477} fetchPriority="high" decoding="async" />
-            <img className="home-hero__king" src={`${IMG}hero-king-560.webp`} srcSet={srcSet('hero-king', 560, 960)} sizes="(min-width: 1024px) 320px, 45vw" alt="" width={560} height={763} fetchPriority="high" decoding="async" />
+            <img className="home-hero__falcon" src={`${FALCON}falcon-portrait-800.webp`} srcSet={`${FALCON}falcon-portrait-480.webp 480w, ${FALCON}falcon-portrait-800.webp 800w, ${FALCON}falcon-portrait-1200.webp 1200w`} sizes="(min-width: 1024px) 400px, 55vw" alt="" width={800} height={800} fetchPriority="high" decoding="async" onError={e => { e.currentTarget.hidden = true; }} />
             <div className="home-hero__text">
+              <p className="home-hero__eyebrow">{t('home.eyebrow', 'The art of precision')}</p>
               <p className="home-hero__greeting" id="home-greeting">{t(`home.greeting.${greeting}`, greeting === 'morning' ? 'Good morning,' : greeting === 'afternoon' ? 'Good afternoon,' : 'Good evening,')}</p>
               <h1 className="home-hero__name">{displayName}</h1>
               <p className="home-hero__tagline">{t('home.tagline', 'Better moves. A stronger you.')}</p>
@@ -142,6 +143,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ pieceTheme, resuma
               <span className="home-play__title">{t('home.playNow', 'Play Now')}</span>
               <span className="home-play__detail">{t('home.playNowDetail', 'Find an opponent online')}</span>
             </span>
+            <span className="home-play__wings" aria-hidden />
             <span className="home-play__arrow" aria-hidden><ArrowRight /></span>
             <ChainOverlay view={tileLock.online} size="md" angle={-8} />
           </button>

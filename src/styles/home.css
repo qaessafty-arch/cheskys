@@ -40,27 +40,44 @@
 }
 @media (min-width: 640px) { .home-hero { min-height: 240px; } }
 @media (min-width: 1024px) { .home-hero { min-height: 280px; } }
-.home-hero__backdrop {
-  position: absolute; inset: 0; width: 100%; height: 100%;
-  object-fit: cover; object-position: center 60%;
-  filter: saturate(0.55) brightness(0.55) hue-rotate(-8deg);
+/* The falcon: a graded monochrome photo on the right, fading into the obsidian on the text
+   side. Its gaze leads to the player's name. Art-directed per width: on phones the bird
+   takes a narrower column and the crop sits higher so the head stays clear of the text. */
+.home-hero { background: #05080d; }
+.home-hero__falcon {
+  position: absolute; top: 0; bottom: 0; right: 0; width: 50%; height: 100%;
+  object-fit: cover; object-position: 30% 12%;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 38%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 38%);
   z-index: -2;
+  animation: home-falcon-reveal 1400ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
-.home-hero__king {
-  position: absolute; right: 0; bottom: 0; height: 118%; width: auto; max-width: 52%;
-  object-fit: cover; object-position: left top;
-  mix-blend-mode: lighten;
-  filter: saturate(0.7) contrast(1.05);
-  z-index: -1;
+@media (min-width: 640px) { .home-hero__falcon { width: 52%; object-position: 30% 22%; } }
+@media (min-width: 1024px) { .home-hero__falcon { width: 56%; object-position: 32% 24%; } }
+@keyframes home-falcon-reveal {
+  from { opacity: 0; scale: 1.06; translate: 2% 0; }
+  to { opacity: 1; scale: 1; translate: 0 0; }
+}
+/* A restrained electric-blue light along the base of the hero, the identity's one accent. */
+.home-hero::before {
+  content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; z-index: 1; pointer-events: none;
+  background: linear-gradient(90deg, transparent 0%, var(--hd-electric) 30%, transparent 85%);
+  opacity: 0.7;
 }
 /* Legibility scrim on the text side only. */
 .home-hero::after {
   content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
-  background: linear-gradient(90deg, rgba(5, 11, 20, 0.92) 0%, rgba(5, 11, 20, 0.7) 45%, rgba(5, 11, 20, 0) 75%);
+  background: linear-gradient(90deg, rgba(5, 8, 13, 0.9) 0%, rgba(5, 8, 13, 0.55) 45%, rgba(5, 8, 13, 0) 70%);
 }
-[dir='rtl'] .home-hero__king { right: auto; left: 0; transform: scaleX(-1); }
-[dir='rtl'] .home-hero::after { background: linear-gradient(270deg, rgba(5, 11, 20, 0.92) 0%, rgba(5, 11, 20, 0.7) 45%, rgba(5, 11, 20, 0) 75%); }
-.home-hero__text { position: relative; padding: 20px 18px; max-width: 62%; display: grid; gap: 4px; }
+[dir='rtl'] .home-hero__falcon { right: auto; left: 0; transform: scaleX(-1); }
+[dir='rtl'] .home-hero::before { background: linear-gradient(270deg, transparent 0%, var(--hd-electric) 30%, transparent 85%); }
+[dir='rtl'] .home-hero::after { background: linear-gradient(270deg, rgba(5, 8, 13, 0.9) 0%, rgba(5, 8, 13, 0.55) 45%, rgba(5, 8, 13, 0) 70%); }
+.home-hero__eyebrow {
+  margin: 0 0 6px; font-size: 10px; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase;
+  color: var(--hd-electric);
+}
+@media (min-width: 1024px) { .home-hero__eyebrow { font-size: 11px; } }
+.home-hero__text { position: relative; padding: 20px 18px; max-width: 58%; display: grid; gap: 4px; }
 @media (min-width: 1024px) { .home-hero__text { padding: 32px 32px; } }
 .home-hero__greeting { margin: 0; color: var(--hd-text-2); font-size: 14px; }
 .home-hero__name {
@@ -97,10 +114,25 @@
   content: ''; position: absolute; inset: 0; z-index: -1;
   background: linear-gradient(90deg, rgba(23, 103, 191, 0.92) 0%, rgba(39, 137, 232, 0.55) 100%);
 }
-.home-play__text { display: grid; gap: 2px; flex: 1; min-width: 0; }
+/* The wing silhouette: a featured-challenge mark behind the arrow. Painted with a mask so it
+   takes the banner's colours in every theme; it glides forward a few pixels on hover. */
+.home-play__wings {
+  position: absolute; right: 56px; top: 50%; width: 180px; aspect-ratio: 640 / 255; z-index: 0;
+  translate: 0 -50%; background: rgba(5, 11, 20, 0.4); pointer-events: none;
+  -webkit-mask: url('/brand/falcon/falcon-wings-640.webp') center / contain no-repeat;
+  mask: url('/brand/falcon/falcon-wings-640.webp') center / contain no-repeat;
+  transition: translate 500ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+@media (min-width: 640px) { .home-play__wings { width: 240px; right: 72px; } }
+.home-play:hover .home-play__wings { translate: 8px -50%; }
+[dir='rtl'] .home-play__wings { right: auto; left: 56px; transform: scaleX(-1); }
+[dir='rtl'] .home-play:hover .home-play__wings { translate: -8px -50%; }
+@media (min-width: 640px) { [dir='rtl'] .home-play__wings { left: 72px; } }
+.home-play__text { position: relative; z-index: 1; display: grid; gap: 2px; flex: 1; min-width: 0; }
 .home-play__title { font-size: 20px; font-weight: 800; letter-spacing: 0.01em; }
 .home-play__detail { font-size: 13px; color: rgba(255, 255, 255, 0.85); }
 .home-play__arrow {
+  position: relative; z-index: 1;
   display: grid; place-items: center; width: 40px; height: 40px; border-radius: 6px;
   background: rgba(5, 11, 20, 0.28); border: 1px solid rgba(255, 255, 255, 0.25);
 }
@@ -234,6 +266,9 @@
 .home-dash button { cursor: pointer; font: inherit; }
 .home-dash button:focus-visible { outline: 2px solid var(--hd-electric); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) {
+  .home-hero__falcon { animation: none; }
+  .home-play__wings { transition: none; }
+  .home-play:hover .home-play__wings, [dir='rtl'] .home-play:hover .home-play__wings { translate: 0 -50%; }
   .home-tile__img { transition: none; }
   .home-tile:hover .home-tile__img { transform: none; }
 }
