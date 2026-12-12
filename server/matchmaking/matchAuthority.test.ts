@@ -280,6 +280,58 @@ async function main() {
   }
 
   await A.stop();
+
+  // ---- Saving down: production refuses new games instead of keeping them in memory only ----
+  {
+    const mem = memoryMatchStore();
+    const P = await startServer(mem, { requireDurable: true, saveRetryMs: [5, 5] });
+    const z = await P.player('zed');
+    const qErr = new Promise<any>(r => z.once('queue_error', r));
+    z.emit('join_queue', { rating: 1500 });
+    const qe = await Promise.race([qErr, wait(500).then(() => null)]);
+    check('without a durable store, joining the queue is refused with a message', !!qe?.message && /paused/i.test(qe.message), JSON.stringify(qe));
+    const cg = await new Promise<any>(r => z.emit('createGame', { timeControl: { initialSeconds: 300, incrementSeconds: 0 } }, r));
+    check('without a durable store, a private game cannot be created', !!cg?.error && /paused/i.test(cg.error), JSON.stringify(cg));
+    check('the status says new games are refused', P.engine.storeStatus().acceptingNewGames === false && P.engine.storeStatus().durable === false);
+    await P.stop();
+
+    const inner = memoryMatchStore({ FLAKY1: lobby(seats('ana', 'ben')) });
+    let failNext = 0;
+    let failAll = false;
+    const flaky = {
+      load: inner.load, listLive: inner.listLive, probe: async () => {},
+      async save(id: string, f: any) { if (failAll || failNext > 0) { failNext--; throw new Error('quota'); } return inner.save(id, f); },
+    };
+    const F = await startServer(flaky as any, { requireDurable: true, saveRetryMs: [5, 5] });
+    check('a durable store accepts new games', F.engine.newGameBlocker() === null);
+    const ana = await F.player('ana');
+    const ben = await F.player('ben');
+    await join(ana, 'FLAKY1');
+    await join(ben, 'FLAKY1');
+    failNext = 1;
+    const m1 = await move(ana, 'FLAKY1', 'e2', 'e4');
+    await F.engine.flushSaves();
+    check('a save that fails once is retried and lands', m1?.success && inner.docs.get('FLAKY1')?.moveCount === 1 && F.engine.storeStatus().totalFailures === 0,
+      JSON.stringify({ n: inner.docs.get('FLAKY1')?.moveCount, s: F.engine.storeStatus() }));
+    failAll = true;
+    await move(ben, 'FLAKY1', 'e7', 'e5');
+    await move(ana, 'FLAKY1', 'g1', 'f3');
+    const m4 = await move(ben, 'FLAKY1', 'b8', 'c6');
+    await F.engine.flushSaves();
+    check('the running game carries on while saves fail', m4?.success === true, JSON.stringify(m4));
+    check('after three failed saves new games are refused', F.engine.newGameBlocker() !== null && F.engine.storeStatus().consecutiveFailures === 3,
+      JSON.stringify(F.engine.storeStatus()));
+    const q2 = new Promise<any>(r => ana.once('queue_error', r));
+    ana.emit('join_queue', { rating: 1500 });
+    check('the queue explains why', /paused/i.test((await Promise.race([q2, wait(500).then(() => ({}))]))?.message ?? ''));
+    failAll = false;
+    await move(ana, 'FLAKY1', 'f1', 'c4');
+    await F.engine.flushSaves();
+    check('once saving works again, new games are allowed and the latest state is saved',
+      F.engine.newGameBlocker() === null && inner.docs.get('FLAKY1')?.moveCount === 5, JSON.stringify({ n: inner.docs.get('FLAKY1')?.moveCount }));
+    await F.stop();
+  }
+
   console.log(`\nResults: ${passed} passed, ${failed} failed.`);
   process.exit(failed ? 1 : 0);
 }

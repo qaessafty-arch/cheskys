@@ -17,6 +17,10 @@ export interface MatchStore {
   save(matchId: string, fields: StoredMatch): Promise<void>;
   /** Matches the server was playing when it stopped (in progress or waiting for the winner's choice). */
   listLive(): Promise<Array<{ id: string; data: StoredMatch }>>;
+  /** False for a store that does not survive a restart (memory). Durable when absent. */
+  durable?: boolean;
+  /** One tiny write that proves saving works again after failures. */
+  probe?(): Promise<void>;
 }
 
 export const MATCH_COLLECTION = 'online_matches';
@@ -41,6 +45,9 @@ export function firestoreMatchStore(db: Firestore): MatchStore {
       const snap = await col().where('status', 'in', LIVE_STORED_STATUSES).limit(500).get();
       return snap.docs.map((d) => ({ id: d.id, data: d.data() as StoredMatch }));
     },
+    async probe() {
+      await db.collection('_system_health_').doc('match_store').set({ at: FieldValue.serverTimestamp() });
+    },
   };
 }
 
@@ -52,6 +59,7 @@ export function memoryMatchStore(initial: Record<string, StoredMatch> = {}): Mat
   const docs = new Map<string, StoredMatch>(Object.entries(initial).map(([k, v]) => [k, { ...v }]));
   const saves: Array<{ id: string; fields: StoredMatch }> = [];
   return {
+    durable: false,
     docs,
     saves,
     async load(matchId) {

@@ -80,6 +80,11 @@ export class MatchmakingEngine {
   private onDecided: ((matchId: string, winnerUid: string) => void) | null;
   private loading = new Map<string, Promise<MatchSession | undefined>>();
   private saveChains = new Map<string, Promise<void>>();
+  /** Production: refuse new games when they could not be saved (see acceptingNewGames). */
+  private requireDurable: boolean;
+  private saveRetryMs: number[];
+  private storeHealth = { consecutiveFailures: 0, lastFailureAt: 0, lastSuccessAt: 0, totalFailures: 0 };
+  private probeTimer: ReturnType<typeof setTimeout> | null = null;
   /** How long a restored game waits for its players before the clocks run anyway. */
   private resumeGraceMs: number;
   private botDelay: () => number;
@@ -91,7 +96,13 @@ export class MatchmakingEngine {
     botDelayMs?: () => number;
     /** Told once when the first game of a match is won (a tournament bracket moves on). */
     onDecided?: (matchId: string, winnerUid: string) => void;
+    /** Refuse new games while they cannot be saved durably (production). */
+    requireDurable?: boolean;
+    /** Waits before each retry of a failed save. */
+    saveRetryMs?: number[];
   } = {}) {
+    this.requireDurable = opts.requireDurable ?? false;
+    this.saveRetryMs = opts.saveRetryMs ?? [500, 2000];
     this.onDecided = opts.onDecided ?? null;
     this.io = io;
     this.ratings = opts.ratings ?? null;
@@ -665,11 +676,80 @@ export class MatchmakingEngine {
     const fields = { ...snapshotOf(match), ...extra };
     const store = this.store;
     const prev = this.saveChains.get(match.matchId) ?? Promise.resolve();
+    const attempt = async () => {
+      let lastErr: any;
+      for (let i = 0; i <= this.saveRetryMs.length; i++) {
+        if (i > 0) await new Promise((r) => setTimeout(r, this.saveRetryMs[i - 1]));
+        try {
+          await store.save(match.matchId, fields);
+          this.noteSave(true);
+          return;
+        } catch (e) {
+          lastErr = e;
+        }
+      }
+      this.noteSave(false);
+      throw lastErr;
+    };
     const next = prev
-      .then(() => store.save(match.matchId, fields))
-      .catch((e) => console.error(`[Matches] Could not save ${match.matchId} (version ${fields.serverVersion}):`, e?.message ?? e));
+      .then(attempt)
+      .catch((e) => console.error(`[Matches] Could not save ${match.matchId} (version ${fields.serverVersion}) after retries:`, e?.message ?? e));
     this.saveChains.set(match.matchId, next);
     return next;
+  }
+
+  private noteSave(ok: boolean): void {
+    const h = this.storeHealth;
+    if (ok) {
+      if (h.consecutiveFailures >= MatchmakingEngine.DEGRADED_AFTER) console.log('[Matches] Saving works again; new games are allowed.');
+      h.consecutiveFailures = 0;
+      h.lastSuccessAt = Date.now();
+      return;
+    }
+    h.consecutiveFailures++;
+    h.totalFailures++;
+    h.lastFailureAt = Date.now();
+    if (h.consecutiveFailures === MatchmakingEngine.DEGRADED_AFTER) {
+      console.error('[Matches] DEGRADED: games cannot be saved; new games are refused until saving works again.');
+      this.scheduleProbe();
+    }
+  }
+
+  /** While degraded, one tiny write every 30 s checks whether saving works again. */
+  private scheduleProbe(): void {
+    if (this.probeTimer || !this.store?.probe) return;
+    this.probeTimer = setTimeout(async () => {
+      this.probeTimer = null;
+      if (this.storeHealth.consecutiveFailures < MatchmakingEngine.DEGRADED_AFTER) return;
+      try {
+        await this.store!.probe!();
+        this.noteSave(true);
+      } catch {
+        this.scheduleProbe();
+      }
+    }, 30_000);
+    (this.probeTimer as any).unref?.();
+  }
+
+  static readonly DEGRADED_AFTER = 3;
+
+  /** Why new games are refused right now, or null when they may start. */
+  public newGameBlocker(): string | null {
+    if (!this.requireDurable) return null;
+    if (!this.store || this.store.durable === false) return 'Online games are paused: the game server cannot save games right now. Please try again later.';
+    if (this.storeHealth.consecutiveFailures >= MatchmakingEngine.DEGRADED_AFTER) return 'Online games are paused for a moment: the game server cannot save games right now. Please try again in a minute.';
+    return null;
+  }
+
+  /** For the health check: no player data, only counts and times. */
+  public storeStatus() {
+    return {
+      durable: !!this.store && this.store.durable !== false,
+      acceptingNewGames: this.newGameBlocker() === null,
+      activeMatches: this.activeMatches.size,
+      queued: this.queue.size,
+      ...this.storeHealth,
+    };
   }
 
   /** Waits for every save in flight (tests and shutdown). */
@@ -1103,6 +1183,12 @@ export class MatchmakingEngine {
     // Everything else the client claims is clamped; a malformed message must not break pairing.
     const { rating, rd, ping, pool, rated, recentColors } = sanitizeQueueClaims(data);
     const uid = this.boundUid(socket, data?.uid);
+
+    const blocker = this.newGameBlocker();
+    if (blocker) {
+      socket.emit('queue_error', { message: blocker });
+      return;
+    }
 
     const unbanTime = this.dodgePenalties.get(uid);
     if (unbanTime && Date.now() < unbanTime) {
@@ -1619,6 +1705,8 @@ export class MatchmakingEngine {
   // ---- Queue matching ----
 
   private processQueue(): void {
+    // Players stay in the queue while saving is down; they are paired once it works again.
+    if (this.newGameBlocker()) return;
     const pools = new Map<string, QueuePlayer[]>();
     for (const player of this.queue.values()) {
       const key = `${player.pool}_${player.rated}`;
@@ -1789,6 +1877,8 @@ export class MatchmakingEngine {
     side?: 'w' | 'b' | 'random';
     customCode?: string;
   }): { gameId: string; gameCode: string; session: MatchSession } {
+    const blocker = this.newGameBlocker();
+    if (blocker) throw new Error(blocker);
     let gameCode = '';
     let isUnique = false;
 

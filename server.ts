@@ -227,12 +227,14 @@ const cspReports = new CspReportLog();
 const cspReportRateLimit = createRateLimiter('csp', 30, 60 * 1000);
 app.post(CSP_REPORT_PATH, ...cspReportRouter(cspReports, cspReportRateLimit,
   express.json({ type: ['application/csp-report', 'application/reports+json', 'application/json'], limit: '16kb' })));
-if (process.env.LOG_CLIENT_IP_SHAPE === '1') {
-  // Deploy check for the proxy chain: logs a few request shapes, never an address.
+{
+  // Deploy check for the proxy chain: logs a few request shapes after every start, never an
+  // address (only counts and private/public flags). LOG_CLIENT_IP_SHAPE=1 logs 20 instead of 3.
   const isPrivate = (() => { const fn = express().set('trust proxy', DEFAULT_TRUST_PROXY).get('trust proxy fn'); return (a: string) => fn(a, 0) === true; })();
+  const limit = process.env.LOG_CLIENT_IP_SHAPE === '1' ? 20 : 3;
   let logged = 0;
   app.use((req, _res, next) => {
-    if (logged < 20) { logged++; console.log('[client-ip shape]', JSON.stringify(addressChainShape(req, isPrivate))); }
+    if (logged < limit && req.path !== '/api/health') { logged++; console.log('[client-ip shape]', JSON.stringify(addressChainShape(req, isPrivate))); }
     next();
   });
 }
@@ -417,6 +419,71 @@ app.get('/api/health', (req, res) => {
   });
 });
 
+// Deeper check for uptime monitors: can the server reach its databases, and can it save games?
+// Cached for 60 s, so a monitor polling it costs at most one Firestore read a minute.
+// Answers 503 when something players depend on is down. Holds no player data.
+let matchStoreStatus: (() => Record<string, unknown>) | null = null;
+let pgHealthPool: { query: (sql: string) => Promise<unknown> } | null = null;
+let deepHealthCache: { at: number; status: number; body: Record<string, unknown> } | null = null;
+let deepHealthRunning: Promise<void> | null = null;
+function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  return Promise.race([p, new Promise<T>((_, rej) => { timer = setTimeout(() => rej(new Error('timeout')), ms); })])
+    .finally(() => clearTimeout(timer));
+}
+async function runDeepHealth(): Promise<void> {
+  const checks: Record<string, unknown> = {};
+  let ok = true;
+  // Firestore: one read of a small health document through the Admin SDK.
+  if (adminAvailable()) {
+    const t = Date.now();
+    try {
+      await withTimeout(leaderboardDb().collection('_system_health_').doc('deep_health').get(), 5000);
+      checks.firestore = { ok: true, ms: Date.now() - t };
+    } catch (e: any) {
+      ok = false;
+      checks.firestore = { ok: false, error: String(e?.code ?? e?.message ?? 'error').slice(0, 80) };
+    }
+  } else {
+    ok = false;
+    checks.firestore = { ok: false, error: 'no admin access' };
+  }
+  // Postgres: SELECT 1 when the API database is configured (players do not depend on it today).
+  if (pgHealthPool) {
+    const t = Date.now();
+    try {
+      await withTimeout(pgHealthPool.query('SELECT 1'), 5000);
+      checks.postgres = { ok: true, ms: Date.now() - t };
+    } catch (e: any) {
+      checks.postgres = { ok: false, error: String(e?.code ?? e?.message ?? 'error').slice(0, 80) };
+    }
+  } else {
+    checks.postgres = { ok: null, configured: false };
+  }
+  const matches = matchStoreStatus ? matchStoreStatus() : null;
+  checks.matches = matches;
+  if (matches && matches.acceptingNewGames === false) ok = false;
+  deepHealthCache = {
+    at: Date.now(),
+    status: ok ? 200 : 503,
+    body: {
+      status: ok ? 'ok' : 'degraded',
+      commit: process.env.RENDER_GIT_COMMIT?.slice(0, 7) ?? null,
+      uptimeSeconds: Math.round(process.uptime()),
+      checks,
+      checkedAt: new Date().toISOString(),
+    },
+  };
+}
+app.get('/api/health/deep', async (_req, res) => {
+  if (!deepHealthCache || Date.now() - deepHealthCache.at > 60_000) {
+    if (!deepHealthRunning) deepHealthRunning = runDeepHealth().finally(() => { deepHealthRunning = null; });
+    await deepHealthRunning;
+  }
+  res.set('Cache-Control', 'no-store');
+  res.status(deepHealthCache!.status).json(deepHealthCache!.body);
+});
+
 // ----------------------------------------------------
 // 2. SERVER-SIDE CHESS MOVE VALIDATION & ANTI-CHEAT API
 // ----------------------------------------------------
@@ -583,6 +650,7 @@ if (process.env.DATABASE_URL) {
   }
   if (apiPool) {
     const pool = apiPool;
+    pgHealthPool = pool;
     const dbReady = migrateOnStart(pool);
     // Phase 6: copies Firestore data in the background when COPY_FROM_FIRESTORE is set.
     startFirestoreCopy(pool, dbReady, () => leaderboardDb());
@@ -1117,17 +1185,22 @@ async function startServer() {
 
   // Initialize Enterprise Matchmaking Engine
   // The game server keeps every match in online_matches and is its only writer of game state.
-  // Production always has database access; if it ever does not, games still follow the server
-  // (kept in memory only) rather than the browsers' records.
+  // In production a game that cannot be saved is not started: without database access (or while
+  // saving keeps failing) new online games are refused with a clear message, and games already
+  // running carry on (their saves are retried). See MatchmakingEngine.newGameBlocker.
+  const isProduction = process.env.NODE_ENV === 'production';
   const matchStore = adminAvailable() ? firestoreMatchStore(leaderboardDb())
-    : process.env.NODE_ENV === 'production' ? memoryMatchStore() : null;
+    : isProduction ? memoryMatchStore() : null;
   if (!adminAvailable()) {
-    console.warn('[Matches] No database access: games are kept in memory only and rebuilt from players\' records (development only).');
+    console.warn(isProduction
+      ? '[Matches] DEGRADED: no database access; new online games are refused until FIREBASE_SERVICE_ACCOUNT_JSON is fixed.'
+      : '[Matches] No database access: games are kept in memory only (development only).');
   }
   const tournaments = tournamentsFor();
   const matchmaking = new MatchmakingEngine(io, {
     ratings: onlineRatings(),
     store: matchStore,
+    requireDurable: isProduction,
     // A won bracket game moves the tournament on, from the server's own result.
     onDecided: (matchId, winnerUid) => {
       tournaments?.recordResult(matchId, winnerUid)
@@ -1136,6 +1209,7 @@ async function startServer() {
     },
   });
   console.log('[Matchmaking] Enterprise Real-Time Engine Initialized.');
+  matchStoreStatus = () => matchmaking.storeStatus();
   if (matchStore) {
     matchmaking.restoreLiveMatches()
       .then(({ restored, skipped }) => console.log(`[Matches] Restored ${restored} game(s) in progress (${skipped} skipped).`))
@@ -1415,6 +1489,9 @@ PGN: ${pgn}` }]
       res.status(500).json({ error: 'Failed to generate recap' });
     }
   });
+
+  // Any /api address no route answered: a JSON 404, never the web page.
+  app.use('/api', (_req, res) => res.status(404).json({ error: 'Not found.' }));
 
 if (process.env.NODE_ENV !== 'production') {
     const vite = await createViteServer({
