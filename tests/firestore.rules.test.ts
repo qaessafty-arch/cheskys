@@ -422,14 +422,14 @@ async function main() {
     players: [tp('tc1')], timeControl: { id: 'r', initialSeconds: 600, incrementSeconds: 0 }, matches: [], createdAt: 'now', ...over });
   await check('a player creates a tournament', () => assertSucceeds(setDoc(doc(as('tc1'), 'tournaments/T1'), tourn({ id: 'T1' }))));
   await check('nobody creates a tournament in someone else\'s name', () => assertFails(setDoc(doc(as('tc2'), 'tournaments/T2'), tourn({ id: 'T2' }))));
-  await check('a player joins a tournament', () => assertSucceeds(updateDoc(doc(as('tj1'), 'tournaments/T1'), { players: [tp('tc1'), tp('tj1')] })));
+  await check('a player cannot join by writing the tournament (the game server does it)', () => assertFails(updateDoc(doc(as('tj1'), 'tournaments/T1'), { players: [tp('tc1'), tp('tj1')] })));
   await check('nobody adds someone else to a tournament', () => assertFails(updateDoc(doc(as('tj2'), 'tournaments/T1'), { players: [tp('tc1'), tp('tj1'), tp('tjx')] })));
   await check('nobody removes players from a tournament', () => assertFails(updateDoc(doc(as('tj2'), 'tournaments/T1'), { players: [tp('tj2')] })));
   await check('nobody renames someone else\'s tournament', () => assertFails(updateDoc(doc(as('tj1'), 'tournaments/T1'), { name: 'Mine now' })));
   await env.withSecurityRulesDisabled(async ctx => {
     await setDoc(doc(ctx.firestore(), 'tournaments/T3'), tourn({ id: 'T3', status: 'in_progress', maxPlayers: 2, players: [tp('tc1'), tp('tj1')], matches: [{ id: 'm_1' }] }));
   });
-  await check('a started tournament can record a result', () => assertSucceeds(updateDoc(doc(as('tj1'), 'tournaments/T3'), { matches: [{ id: 'm_1', winnerId: 'tj1' }], winnerId: 'tj1', status: 'completed' })));
+  await check('a player cannot write a tournament result (the game server does it)', () => assertFails(updateDoc(doc(as('tj1'), 'tournaments/T3'), { matches: [{ id: 'm_1', winnerId: 'tj1' }], winnerId: 'tj1', status: 'completed' })));
   await check('a finished tournament cannot be reopened', () => assertFails(updateDoc(doc(as('tj1'), 'tournaments/T3'), { status: 'registration' })));
 
   /* ---------------- Developer command center ---------------- */

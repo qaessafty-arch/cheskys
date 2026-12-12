@@ -833,6 +833,46 @@ app.get('/api/shop/admin/overview', requireShopStaff('admin'), (req, res) => sho
 }));
 // Owner and admin economy actions need a sign-in from the last five minutes (server/security/freshAuth.ts).
 const adminRateLimit = createRateLimiter('admin', 20, 60 * 1000, Date.now, req => `uid:${sessionUid(req) ?? clientKey(req)}`);
+// ----------------------------------------------------
+// TOURNAMENTS: bracket games are started here and moved on by the game server
+// ----------------------------------------------------
+let tournamentsStore: TournamentStore | null = null;
+function tournamentsFor(): TournamentStore | null {
+  if (!adminAvailable()) return null;
+  return tournamentsStore ??= tournamentStore(leaderboardDb());
+}
+const tournamentRateLimit = createRateLimiter('tournaments', 20, 60 * 1000, Date.now, req => { const uid = sessionUid(req); return uid ? `uid:${uid}` : `ip:${clientKey(req)}`; });
+app.post('/api/tournaments/join', tournamentRateLimit, requireOpen(['tournaments']), async (req, res) => {
+  const uid = sessionUid(req);
+  if (!uid) return res.status(401).json({ error: 'Sign in to join tournaments.', signInRequired: true });
+  const store = tournamentsFor();
+  if (!store) return res.status(503).json({ error: 'Tournaments are not available on this server right now.', unavailable: true });
+  const { tournamentId, player } = req.body ?? {};
+  if (typeof tournamentId !== 'string') return res.status(400).json({ error: 'Invalid tournament.' });
+  try {
+    res.json(await store.join(tournamentId, uid, player && typeof player === 'object' ? player : {}));
+  } catch (e: any) {
+    if (e instanceof TournamentError) return res.status(e.status).json({ error: e.message });
+    console.error('[Tournaments]', e);
+    res.status(500).json({ error: 'Could not join the tournament. Please try again.' });
+  }
+});
+app.post('/api/tournaments/start-match', tournamentRateLimit, requireOpen(['tournaments']), async (req, res) => {
+  const uid = sessionUid(req);
+  if (!uid) return res.status(401).json({ error: 'Sign in to play tournament games.', signInRequired: true });
+  const store = tournamentsFor();
+  if (!store) return res.status(503).json({ error: 'Tournaments are not available on this server right now.', unavailable: true });
+  const { tournamentId, matchId } = req.body ?? {};
+  if (typeof tournamentId !== 'string' || typeof matchId !== 'string') return res.status(400).json({ error: 'Invalid tournament or match.' });
+  try {
+    res.json({ sessionId: await store.startMatch(tournamentId, matchId, uid) });
+  } catch (e: any) {
+    if (e instanceof TournamentError) return res.status(e.status).json({ error: e.message });
+    console.error('[Tournaments]', e);
+    res.status(500).json({ error: 'The game could not be started. Please try again.' });
+  }
+});
+
 const freshAuth = requireFreshAuth(token => getAdminAuth(adminApp()).verifyIdToken(token, true), sessionUid);
 app.post('/api/shop/admin/product', adminRateLimit, requireShopStaff('super_admin'), freshAuth, (req, res) => shopRoute(req, res, async () => {
   const reason = typeof req.body?.reason === 'string' ? req.body.reason.trim() : '';
@@ -914,7 +954,8 @@ app.post('/api/friends/rate-limit-check', friendRateLimit, (req, res) => {
 import { Server as SocketIOServer } from 'socket.io';
 import http from 'http';
 import { MatchmakingEngine } from './server/matchmaking';
-import { firestoreMatchStore } from './server/matchmaking/matchStore';
+import { firestoreMatchStore, memoryMatchStore } from './server/matchmaking/matchStore';
+import { tournamentStore, TournamentError, type TournamentStore } from './server/tournaments/bracket';
 import { mountMcp } from './mcp/chesskys-server';
 import { fairPlay, isFairPlayReviewer } from './server/security/fairPlayService';
 
@@ -1076,11 +1117,24 @@ async function startServer() {
 
   // Initialize Enterprise Matchmaking Engine
   // The game server keeps every match in online_matches and is its only writer of game state.
-  const matchStore = adminAvailable() ? firestoreMatchStore(leaderboardDb()) : null;
-  if (!matchStore) {
+  // Production always has database access; if it ever does not, games still follow the server
+  // (kept in memory only) rather than the browsers' records.
+  const matchStore = adminAvailable() ? firestoreMatchStore(leaderboardDb())
+    : process.env.NODE_ENV === 'production' ? memoryMatchStore() : null;
+  if (!adminAvailable()) {
     console.warn('[Matches] No database access: games are kept in memory only and rebuilt from players\' records (development only).');
   }
-  const matchmaking = new MatchmakingEngine(io, { ratings: onlineRatings(), store: matchStore });
+  const tournaments = tournamentsFor();
+  const matchmaking = new MatchmakingEngine(io, {
+    ratings: onlineRatings(),
+    store: matchStore,
+    // A won bracket game moves the tournament on, from the server's own result.
+    onDecided: (matchId, winnerUid) => {
+      tournaments?.recordResult(matchId, winnerUid)
+        .then((moved) => { if (moved) console.log(`[Tournaments] Bracket moved on after ${matchId}.`); })
+        .catch((e) => console.error(`[Tournaments] Could not record ${matchId}:`, e?.message ?? e));
+    },
+  });
   console.log('[Matchmaking] Enterprise Real-Time Engine Initialized.');
   if (matchStore) {
     matchmaking.restoreLiveMatches()

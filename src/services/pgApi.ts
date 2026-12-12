@@ -54,7 +54,7 @@ export class ApiError extends Error {
 
 let refreshing: Promise<boolean> | null = null;
 /** Re-creates the session cookie from a fresh Firebase ID token (one at a time). */
-function refreshSession(): Promise<boolean> {
+export function refreshSession(): Promise<boolean> {
   if (!refreshing) {
     const user = auth.currentUser;
     refreshing = (user ? user.getIdToken(true).then(establishSecureSession) : Promise.resolve(false))

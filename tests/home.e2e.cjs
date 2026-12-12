@@ -208,11 +208,16 @@ suites.match = async browser => {
   await page.addInitScript(() => sessionStorage.setItem('chess_username_later', '1'));
   await go(page, '/');
   const uid = await signIn(page, gid, 'Match Player', `${gid}@example.com`);
+  // The opponent is a real signed-in player: moves reach a game only through the game server.
+  const opp = await newPage(browser, { viewport: { width: 900, height: 700 } });
+  await opp.page.addInitScript(() => sessionStorage.setItem('chess_username_later', '1'));
+  await go(opp.page, '/');
+  const oppUid = await signIn(opp.page, gid + '-opp', 'Opponent', `${gid}-opp@example.com`);
   const fen = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1';
   const player = u => ({ uid: u, displayName: u, elo: 800 });
   const base = { fen, pgn: '1. e4', moves: ['e4'], createdAt: new Date().toISOString(), timeControl: { id: 'blitz5', name: '5+0', initialSeconds: 300, incrementSeconds: 0, category: 'blitz' }, whiteTime: 300, blackTime: 300 };
   const mine = 'mine' + Date.now().toString(36), theirs = 'theirs' + Date.now().toString(36), over = 'over' + Date.now().toString(36);
-  await patch(`online_matches/${mine}`, { ...base, id: mine, code: mine, status: 'active', hostId: uid, guestId: 'other-1', whiteId: uid, blackId: 'other-1', whitePlayer: player(uid), blackPlayer: player('other-1') });
+  await patch(`online_matches/${mine}`, { ...base, id: mine, code: mine, status: 'active', hostId: uid, guestId: oppUid, whiteId: uid, blackId: oppUid, whitePlayer: player(uid), blackPlayer: player(oppUid) });
   await patch(`online_matches/${theirs}`, { ...base, id: theirs, code: theirs, status: 'active', hostId: 'other-1', guestId: 'other-2', whiteId: 'other-1', blackId: 'other-2', whitePlayer: player('other-1'), blackPlayer: player('other-2') });
   await patch(`online_matches/${over}`, { ...base, id: over, code: over, status: 'completed', hostId: uid, guestId: 'other-1', whiteId: uid, blackId: 'other-1', whitePlayer: player(uid), blackPlayer: player('other-1') });
 
@@ -241,7 +246,10 @@ suites.match = async browser => {
   check('the pill goes once back in the game', !(await has(page, '[data-testid=return-to-game]')));
   // An opponent's move that arrives while a dialog is open is on the board when it closes.
   await page.locator('[data-testid=rail-settings]').click(); await settle(page, 800);
-  await patch(`online_matches/${mine}`, { fen: 'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2', pgn: '1. e4 e5', moves: ['e4', 'e5'] });
+  // The opponent opens the game and plays e5 on the board.
+  await go(opp.page, `/match?id=${mine}`); await settle(opp.page, 5000);
+  await opp.page.locator('[aria-label^="e7,"]').first().click(); await opp.page.waitForTimeout(250);
+  await opp.page.locator('[aria-label^="e5,"]').first().click();
   await settle(page, 2500);
   check('the game stays open behind the dialog', path(page) === `/match?id=${mine}`, path(page));
   await page.keyboard.press('Escape'); await settle(page, 800);
@@ -269,6 +277,7 @@ suites.match = async browser => {
   await go(page, '/match?id=bad%20id!');
   check('a malformed id -> lobby', path(page) === '/play', path(page));
   check('no page errors', errors.length === 0, errors.join(' | '));
+  await opp.ctx.close();
   await ctx.close();
 };
 

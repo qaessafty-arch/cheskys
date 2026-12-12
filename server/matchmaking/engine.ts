@@ -77,6 +77,7 @@ export class MatchmakingEngine {
    * (local development without the emulator).
    */
   private store: MatchStore | null;
+  private onDecided: ((matchId: string, winnerUid: string) => void) | null;
   private loading = new Map<string, Promise<MatchSession | undefined>>();
   private saveChains = new Map<string, Promise<void>>();
   /** How long a restored game waits for its players before the clocks run anyway. */
@@ -88,7 +89,10 @@ export class MatchmakingEngine {
     store?: MatchStore | null;
     resumeGraceMs?: number;
     botDelayMs?: () => number;
+    /** Told once when the first game of a match is won (a tournament bracket moves on). */
+    onDecided?: (matchId: string, winnerUid: string) => void;
   } = {}) {
+    this.onDecided = opts.onDecided ?? null;
     this.io = io;
     this.ratings = opts.ratings ?? null;
     this.store = opts.store ?? null;
@@ -994,6 +998,7 @@ export class MatchmakingEngine {
     match.blackSocketId = prevWhiteSocket;
 
     // Reset chess board & clocks; the new game is rated on its own.
+    match.gameNumber = (match.gameNumber ?? 1) + 1;
     match.chess = new Chess();
     match.fromOpening = true;
     match.movedVerified = new Set();
@@ -1483,6 +1488,12 @@ export class MatchmakingEngine {
 
     this.recordResult(match, reason, winner);
     void this.persist(match);
+    if ((winner === 'w' || winner === 'b') && (match.gameNumber ?? 1) === 1 && this.onDecided) {
+      const winnerUid = winner === 'w' ? match.whiteUid : match.blackUid;
+      // After the save, so the record shows the result before the bracket does.
+      const decided = this.onDecided;
+      void Promise.resolve(this.saveChains.get(match.matchId)).catch(() => undefined).then(() => decided(match.matchId, winnerUid));
+    }
 
     // Defer cleanup so clients have time to review, chat, and rematch
     setTimeout(() => {
@@ -1566,7 +1577,10 @@ export class MatchmakingEngine {
   private saveResult(match: MatchSession, winner: 'w' | 'b' | 'draw', ending: import('../../src/utils/rating').GameEnding): void {
     const writer = this.ratings;
     if (!writer) return;
-    writer.save({ matchId: match.matchId, whiteUid: match.whiteUid, blackUid: match.blackUid, winner, ending })
+    // Each game of a match (a rematch is the next game) is rated once, under its own key.
+    const game = match.gameNumber ?? 1;
+    const ratingKey = game > 1 ? `${match.matchId}_g${game}` : match.matchId;
+    writer.save({ matchId: ratingKey, whiteUid: match.whiteUid, blackUid: match.blackUid, winner, ending })
       .then((saved) => {
         if (!saved) return;
         const payload = { matchId: match.matchId, white: saved.white, black: saved.black, ending };

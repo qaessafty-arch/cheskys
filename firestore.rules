@@ -802,30 +802,6 @@ service cloud.firestore {
     }
 
     match /tournaments/{tournamentId} {
-      function tournamentFixed() {
-        return incoming().creatorId == existing().creatorId
-          && incoming().get('name', '') == existing().get('name', '')
-          && incoming().maxPlayers == existing().maxPlayers
-          && incoming().get('timeControl', null) == existing().get('timeControl', null);
-      }
-      // Joining: the list only grows by the caller, up to the size of the bracket.
-      function joinsTournament() {
-        let before = existing().players;
-        let after = incoming().players;
-        return existing().status == 'registration'
-          && after.size() == before.size() + 1 && after.size() <= existing().maxPlayers
-          && after[0:before.size()] == before
-          && after[before.size()].uid == uid()
-          && incoming().status in ['registration', 'in_progress'];
-      }
-      // Once it starts, the players stay; the bracket moves on, and it can only finish.
-      function playsTournament() {
-        return existing().status == 'in_progress'
-          && incoming().players == existing().players
-          && incoming().status in ['in_progress', 'completed']
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['matches', 'status', 'winnerId']);
-      }
-
       allow read: if true;
       allow create: if isSignedIn() && !blockedFrom('tournaments') && featureOpen('tournaments')
         && incoming().creatorId == uid() && incoming().status == 'registration'
@@ -833,8 +809,9 @@ service cloud.firestore {
         && incoming().players is list && incoming().players.size() == 1
         && incoming().players[0].uid == uid()
         && incoming().name is string && incoming().name.size() > 0 && incoming().name.size() <= 100;
-      allow update: if isDeveloper() || (isSignedIn() && !blockedFrom('tournaments') && featureOpen('tournaments')
-        && tournamentFixed() && (joinsTournament() || playsTournament()));
+      // Joining, starting bracket games and recording results go through the game server
+      // (/api/tournaments/*), which checks the player and writes with the Admin SDK.
+      allow update: if isDeveloper();
       allow delete: if isDeveloper() || isOwnerOf(resource.data.creatorId);
     }
 

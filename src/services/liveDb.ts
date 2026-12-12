@@ -4,7 +4,8 @@
  *
  * When the matches switch is on (VITE_PG_MATCHES=1, or localStorage "cheskys.pg.matches" = "1")
  * these paths are read and written through /api/v2/live on the Render server, which checks the
- * same rules as firestore.rules, and changes arrive over the socket. Every other path, and every
+ * same rules as firestore.rules, and changes arrive over the socket. online_matches stays in
+ * Firestore (the game server writes the match record there). Every other path, and every
  * path while the switch is off, goes to Firestore unchanged, so the callers only swap imports.
  */
 import * as fs from 'firebase/firestore';
@@ -18,12 +19,14 @@ import { apiV2, ApiError, listenRoomEvent, onSocketConnect, pgMatchesEnabled } f
 
 export { Timestamp } from 'firebase/firestore';
 
-const ROOTS = new Set(['online_matches', 'matchmaking_queue', 'rooms']);
+const ROOTS = new Set(['matchmaking_queue', 'rooms']);
 
 const joinPath = (parts: string[]): string =>
   parts.flatMap((p) => String(p).split('/')).filter(Boolean).join('/');
 
-const isLivePath = (path: string): boolean => pgMatchesEnabled() && ROOTS.has(path.split('/')[0]);
+// online_matches stays in Firestore in every mode: the game server owns the match record and
+// saves every move there, and its chat sits beside it.
+export const isLivePath = (path: string): boolean => pgMatchesEnabled() && ROOTS.has(path.split('/')[0]);
 
 function autoId(): string {
   const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';

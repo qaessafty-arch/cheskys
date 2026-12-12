@@ -3,6 +3,8 @@
 //   - a player who writes a result into the record directly is refused by firestore.rules
 //   - forged socket results (unoffered draw, loser's fate, a stranger's resign) change nothing
 //   - the server is restarted mid-game; both players resume with the saved position and clocks
+//   - a game the browsers were writing before the update carries on under the server
+//   - a two-player tournament: joined, started and decided through the server only
 // Needs the Firebase emulators (auth 9099, firestore 8085). This script starts and restarts the
 // server itself on E2E_PORT (default 3100).
 // Run: node tests/online-match.e2e.cjs
@@ -48,10 +50,12 @@ async function waitFor(fn, ms = 15000, step = 250) {
 }
 
 let server = null;
+// Sessions survive a restart, as in production (where SESSION_SECRET is set).
+const RUN_SECRET = Math.random().toString(36).slice(2);
 async function startServer() {
   server = spawn('npx', ['tsx', 'server.ts'], {
     cwd: path.join(__dirname, '..'),
-    env: { ...process.env, PORT: String(PORT), FIRESTORE_EMULATOR_HOST: '127.0.0.1:8085', FIREBASE_AUTH_EMULATOR_HOST: '127.0.0.1:9099', VITE_USE_FIREBASE_EMULATORS: 'true', SESSION_CHECK_TTL_MS: '200' },
+    env: { ...process.env, PORT: String(PORT), FIRESTORE_EMULATOR_HOST: '127.0.0.1:8085', FIREBASE_AUTH_EMULATOR_HOST: '127.0.0.1:9099', VITE_USE_FIREBASE_EMULATORS: 'true', SESSION_CHECK_TTL_MS: '200', SESSION_SECRET: 'e2e-only-session-secret-' + RUN_SECRET },
     stdio: ['ignore', 'pipe', 'pipe'], detached: true,
   });
   server.log = '';
@@ -149,8 +153,8 @@ const emit = (page, event, data) => page.evaluate(async ([e, d]) => {
     const downAt = Date.now();
     await sleep(4000);
     await startServer();
-    await waitFor(async () => /\[Matches\] Restored/.test(server.log), 15000);
-    check('the restarted server restores the game', /Restored [1-9]\d* game/.test(server.log), server.log.match(/\[Matches\][^\n]*/g)?.join(' | '));
+    await waitFor(async () => /\[Matches\] Restored/.test(server.log), 45000);
+    check('the restarted server restores the game', /Restored [1-9]\d* game/.test(server.log), server.log.match(/\[Matches\][^\n]*/g)?.join(' | ') ?? server.log.slice(-1500));
     const outage = (Date.now() - downAt) / 1000;
     // Both pages reconnect on their own; Bob (to move) then plays.
     await sleep(6000);
@@ -172,6 +176,58 @@ const emit = (page, event, data) => page.evaluate(async ([e, d]) => {
     check('a resignation is saved by the server', doc?.status === 'resigned' && doc?.winner === 'b' && /resigned/.test(doc?.reason || ''), JSON.stringify(doc && { s: doc.status, w: doc.winner, r: doc.reason }));
     const over = await waitFor(async () => (await bob.page.locator('text=/resigned/i').count()) > 0, 8000);
     check('Bob sees the game end', !!over);
+
+    // 5. A two-player tournament, run by the server: join, start the bracket game, play, result.
+    const tid = 'tourn_' + run;
+    await adminSet(`tournaments/${tid}`, {
+      id: tid, name: 'E2E Cup', creatorId: A, creatorName: 'Alice', status: 'registration', maxPlayers: 2,
+      players: [{ uid: A, displayName: 'Alice', elo: 1200 }], timeControl: { id: 'blitz5', name: '5 min', initialSeconds: 300, incrementSeconds: 0, category: 'blitz' },
+      matches: [], createdAt: new Date().toISOString(),
+    });
+    // As the app calls it: a lapsed sign-in cookie is renewed once (src/services/tournamentService.ts).
+    const api = (page, path, body) => page.evaluate(async ([pth, b]) => {
+      const go = () => fetch('/api/tournaments/' + pth, { method: 'POST', headers: { 'content-type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify(b) });
+      let r = await go();
+      if (r.status === 401 && await (await import('/src/services/pgApi.ts')).refreshSession()) r = await go();
+      return { status: r.status, body: await r.json().catch(() => null) };
+    }, [path, body]);
+    check('a player cannot join by writing the tournament directly', await playerPatch(bobToken, `tournaments/${tid}`, { players: [{ uid: A }, { uid: B }] }) === 403);
+    const joined = await api(bob.page, 'join', { tournamentId: tid, player: { displayName: 'Bob' } });
+    let t = await readDoc(`tournaments/${tid}`);
+    check('joining through the server fills the last seat and builds the bracket', joined.status === 200 && t?.status === 'in_progress' && t?.matches?.length === 1 && t.matches[0].status === 'ready', JSON.stringify({ j: joined, s: t?.status }));
+    const eveStart = await api(eve.page, 'start-match', { tournamentId: tid, matchId: 'm_1' });
+    check('someone outside the game cannot start it', eveStart.status === 403, JSON.stringify(eveStart));
+    const started = await api(alice.page, 'start-match', { tournamentId: tid, matchId: 'm_1' });
+    const tm = started.body?.sessionId;
+    const again = await api(bob.page, 'start-match', { tournamentId: tid, matchId: 'm_1' });
+    check('a player starts the bracket game; asking again opens the same one', started.status === 200 && typeof tm === 'string' && again.body?.sessionId === tm, JSON.stringify({ started, again }));
+    check('a player cannot write a tournament result', await playerPatch(aliceToken, `tournaments/${tid}`, { winnerId: A, status: 'completed' }) === 403);
+    for (const x of [alice, bob]) await x.page.goto(`${APP}/match?id=${tm}`, { waitUntil: 'load' });
+    await sleep(6000);
+    const tdoc = await readDoc(`online_matches/${tm}`);
+    const whitePage = tdoc?.whiteId === A ? alice.page : bob.page;
+    await playMove(whitePage, 'e2', 'e4');
+    await waitFor(async () => (await readDoc(`online_matches/${tm}`))?.moveCount === 1);
+    await emit(whitePage, 'resign', { matchId: tm });   // white resigns: black wins the final
+    const blackUid = tdoc?.blackId;
+    t = await waitFor(async () => { const d = await readDoc(`tournaments/${tid}`); return d?.status === 'completed' ? d : null; }, 20000);
+    check('the server moves the bracket on: the winner of the final wins the tournament', t?.winnerId === blackUid && t?.matches?.[0]?.winnerId === blackUid && t?.matches?.[0]?.status === 'completed', JSON.stringify(t && { s: t.status, w: t.winnerId, m: t.matches?.[0] }));
+
+    // 6. A game under way when the server took over (written by the browsers, no server fields).
+    const lid = 'LG' + run.toUpperCase();
+    await adminSet(`online_matches/${lid}`, {
+      id: lid, code: lid, status: 'in_progress', fen: 'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2', pgn: '1. e4 e5', moves: ['e4', 'e5'], turn: 'w', winner: null,
+      hostId: A, guestId: B, whiteId: A, blackId: B, whitePlayer: p(A, 'Alice'), blackPlayer: p(B, 'Bob'),
+      timeControl: { id: 'blitz5', name: '5 min', initialSeconds: 300, incrementSeconds: 0, category: 'blitz' },
+      whiteSecondsRemaining: 240, blackSecondsRemaining: 250, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
+    });
+    for (const x of [alice, bob]) await x.page.goto(`${APP}/match?id=${lid}`, { waitUntil: 'load' });
+    await sleep(6000);
+    check('the earlier game shows its position', /black pawn/.test(await squareLabel(alice.page, 'e5')));
+    await playMove(alice.page, 'g1', 'f3');
+    doc = await waitFor(async () => { const d = await readDoc(`online_matches/${lid}`); return d?.moveCount === 3 ? d : null; }, 20000);
+    check('the earlier game carries on under the server, with its clocks', doc?.moves?.join(',') === 'e4,e5,Nf3' && doc?.serverVersion >= 1 && doc.whiteSecondsRemaining <= 240 && doc.whiteSecondsRemaining > 200 && doc.blackSecondsRemaining === 250,
+      JSON.stringify(doc && { m: doc.moves, v: doc.serverVersion, w: doc.whiteSecondsRemaining, b: doc.blackSecondsRemaining }));
 
     for (const [n, x] of [['Alice', alice], ['Bob', bob], ['Eve', eve]]) {
       const errs = x.page.errors.filter(e => !/ResizeObserver/.test(e));

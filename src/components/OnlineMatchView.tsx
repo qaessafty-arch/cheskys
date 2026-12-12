@@ -20,7 +20,6 @@ import {
   InGameMessage
 } from '../services/chatService';
 import { getOnlineMatchSessionLocal } from '../services/matchService';
-import { advanceTournamentMatch } from '../services/tournamentService';
 import { getBotMoveForElo, getCapturedMaterial, evaluateBoard } from '../utils/chessEngine';
 import { useAuth } from '../context/AuthContext';
 import { ChessBoard } from './ChessBoard';
@@ -877,21 +876,7 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
     return () => clearInterval(interval);
   }, [isGameLive, session?.turn, isOpponentPresent, socketStatus, isSpectator]);
 
-  // A tournament game's result moves the bracket on. The result is the one the game server saved;
-  // the winner's browser (or the player's, when a worldwide opponent won) passes it on, once.
-  const tournamentAdvancedRef = useRef<string | null>(null);
-  useEffect(() => {
-    if (!session?.tournamentId || !session?.tournamentMatchId || isSpectator) return;
-    if (session.status !== 'resigned' && session.status !== 'completed') return;
-    const w = session.winner;
-    if (w !== 'w' && w !== 'b') return;
-    const winnerUid = w === 'w' ? session.whitePlayer?.uid : session.blackPlayer?.uid;
-    if (!winnerUid || (winnerUid !== myUid && !winnerUid.startsWith('ww_'))) return;
-    const key = `${matchId}:${session.tournamentMatchId}`;
-    if (tournamentAdvancedRef.current === key) return;
-    tournamentAdvancedRef.current = key;
-    advanceTournamentMatch(session.tournamentId, session.tournamentMatchId, winnerUid).catch(console.error);
-  }, [session?.status, session?.winner, session?.tournamentId, session?.tournamentMatchId, matchId, myUid, isSpectator]);
+  // A tournament game's result moves the bracket on: the game server does it when it decides the game.
 
   // Worldwide (ww_) opponents are played by the game server, like any other opponent's moves.
 

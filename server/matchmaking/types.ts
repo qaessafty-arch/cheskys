@@ -98,6 +98,8 @@ export interface MatchSession {
   /** Restored after a server restart: the clocks wait until the players are back. */
   resumePending?: boolean;
   resumeTimer?: NodeJS.Timeout;
+  /** Which game of this match it is (1, then 2 after a rematch...): each is rated on its own. */
+  gameNumber?: number;
   /** A server-played opponent (ww_ challenger) is thinking. */
   botTimer?: NodeJS.Timeout;
 }

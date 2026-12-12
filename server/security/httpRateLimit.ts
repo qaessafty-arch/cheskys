@@ -9,7 +9,7 @@ import type express from 'express';
  * header (x-vercel-forwarded-for, x-real-ip, true-client-ip, cf-connecting-ip ...),
  * cannot choose the key. Expired windows are swept so the stores do not grow without bound.
  */
-export type RateLimitCategory = 'auth' | 'chat' | 'friend' | 'move' | 'telemetry' | 'ai' | 'aiAccount' | 'academy' | 'feedback' | 'shop' | 'csp' | 'admin';
+export type RateLimitCategory = 'auth' | 'chat' | 'friend' | 'move' | 'telemetry' | 'ai' | 'aiAccount' | 'academy' | 'feedback' | 'shop' | 'csp' | 'admin' | 'tournaments';
 
 interface RateLimitBucket {
   count: number;
@@ -29,6 +29,7 @@ export const rateLimitStores: Record<RateLimitCategory, Map<string, RateLimitBuc
   shop: new Map(),
   csp: new Map(),
   admin: new Map(),
+  tournaments: new Map(),
 };
 
 /** The caller's address as Express resolved it through the trusted proxies only. */

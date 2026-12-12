@@ -89,6 +89,23 @@ async function main() {
     }
   }
 
+  // ---- Games the browsers were writing when the server took over ----
+  {
+    const after = 'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq e6 0 2';
+    const recent = new Date().toISOString();
+    const legacy = matchFromStored('L1', lobby({ ...seats('a', 'b'), pgn: '1. e4 e5', moves: ['e4', 'e5'], fen: after, whiteSecondsRemaining: 250, blackSecondsRemaining: 260, updatedAt: recent }));
+    check('a recent game in progress carries on from its replayed moves and saved clocks',
+      legacy.kind === 'live' && legacy.match.movesCount === 2 && legacy.match.status === 'active'
+      && legacy.match.whiteSecondsRemaining === 250 && legacy.match.blackSecondsRemaining === 260 && legacy.match.fromOpening === false,
+      JSON.stringify(legacy.kind === 'live' ? { n: legacy.match.movesCount, w: legacy.match.whiteSecondsRemaining } : legacy));
+    const lying = matchFromStored('L2', lobby({ ...seats('a', 'b'), pgn: '1. e4 e5', fen: MATE_FEN, updatedAt: recent }));
+    check('a record whose position does not follow from its moves is not used', lying.kind === 'unusable');
+    const illegal = matchFromStored('L3', lobby({ ...seats('a', 'b'), moves: ['e4', 'Ke7', 'Qh5', 'Kxe9'], updatedAt: recent }));
+    check('a record with illegal moves is not used', illegal.kind === 'unusable');
+    const stale = matchFromStored('L4', lobby({ ...seats('a', 'b'), pgn: '1. e4 e5', fen: after, updatedAt: new Date(Date.now() - 7 * 3600 * 1000).toISOString() }));
+    check('an old abandoned record is not used', stale.kind === 'unusable');
+  }
+
   const store = memoryMatchStore({
     GAME01: lobby(seats('alice', 'bob')),
     FORGED: lobby({ ...seats('mal', 'vic'), fen: MATE_FEN, pgn: '1. f3 e5 2. g4 Qh4#', status: 'in_progress' }),
@@ -236,8 +253,9 @@ async function main() {
     const fin = store.docs.get('GAME01')!;
     check('the winner\'s choice finishes the saved game', ok?.success && fin.status === 'completed' && fin.reason === 'Spared' && fin.winner === 'b');
     // Two rated games in this room: the draw (played across the restart) and the rematch.
-    const rated = A.saves.filter(s => s.matchId === 'GAME01').map(s => s.ending).join(',');
-    check('each result was rated once, by the server, and the restart kept the game rated', rated === 'draw,spare', rated);
+    const rated = A.saves.filter(s => s.matchId.startsWith('GAME01')).map(s => `${s.matchId}:${s.ending}`).join(',');
+    check('each result was rated once, by the server, and the restart kept the game rated', rated === 'GAME01:draw,GAME01_g2:spare', rated);
+    check('the rematch is saved as the second game of the match', (store.docs.get('GAME01') as any)?.serverMeta?.gameNumber === 2);
   }
 
   // ---- Server-played opponent ----
@@ -251,10 +269,14 @@ async function main() {
     check('the server plays the worldwide opponent\'s reply and saves it', r?.success && doc.moveCount === 2 && doc.turn === 'w', JSON.stringify({ n: doc.moveCount, t: doc.turn }));
     const cheat = await move(hana, 'BOTG01', 'e7', 'e5');
     check('the human cannot move the opponent\'s pieces', !!cheat?.error);
+    const decided: string[] = [];
+    A.engine.onDecided = (id: string, uid: string) => decided.push(`${id}:${uid}`);
     hana.emit('resign', { matchId: 'BOTG01' });
     await wait(150);
     await A.engine.flushSaves();
     check('a resignation is saved by the server', store.docs.get('BOTG01')!.status === 'resigned' && store.docs.get('BOTG01')!.winner === 'b');
+    await wait(50);
+    check('the decided game is reported once, after its save (tournament brackets)', decided.join() === 'BOTG01:ww_rival', decided.join());
   }
 
   await A.stop();

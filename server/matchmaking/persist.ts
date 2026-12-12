@@ -106,9 +106,36 @@ export function snapshotOf(match: MatchSession): StoredMatch {
       endReason: match.endReason ?? null,
       fateWinner: match.pendingFate?.winner ?? null,
       fateRated: !!match.pendingFate?.rated,
+      gameNumber: match.gameNumber ?? 1,
     },
     updatedAt: new Date().toISOString(),
   };
+}
+
+/** How long a game the browsers were writing may sit idle and still carry on under the server. */
+export const LEGACY_MAX_AGE_MS = 6 * 60 * 60 * 1000;
+
+/**
+ * The game in a record the browsers wrote before the server owned it: its moves replayed from the
+ * PGN (or the move list), and only if they are legal, reach the position the record shows, and
+ * the record changed in the last few hours. Anything else is null.
+ */
+export function legacyGame(data: StoredMatch, now = Date.now()): Chess | null {
+  const touched = Date.parse(String(data?.updatedAt ?? data?.lastMoveTimestamp ?? data?.createdAt ?? ''));
+  if (!Number.isFinite(touched) || now - touched > LEGACY_MAX_AGE_MS) return null;
+  const chess = new Chess();
+  try {
+    if (typeof data?.pgn === 'string' && data.pgn.trim()) chess.loadPgn(data.pgn);
+    else if (Array.isArray(data?.moves) && data.moves.length > 0) {
+      for (const m of data.moves) chess.move(String(typeof m === 'string' ? m : m?.san ?? ''));
+    } else return null;
+  } catch {
+    return null;
+  }
+  if (chess.history().length === 0 || chess.isGameOver()) return null;
+  // The position must be the one the record shows (same board, side to move and castling rights; en passant is written differently by different libraries).
+  if (typeof data?.fen === 'string' && data.fen.split(' ').slice(0, 3).join(' ') !== chess.fen().split(' ').slice(0, 3).join(' ')) return null;
+  return chess;
 }
 
 export type RestoredMatch =
@@ -130,6 +157,7 @@ export function matchFromStored(id: string, data: StoredMatch, now = Date.now())
 
   const tc = clampTimeControl(data?.timeControl);
   const serverOwned = typeof data?.serverVersion === 'number';
+  let legacyInProgress = false;
   let chess: Chess;
   if (serverOwned) {
     chess = new Chess();
@@ -143,8 +171,16 @@ export function matchFromStored(id: string, data: StoredMatch, now = Date.now())
     const hasMoves = (Array.isArray(data?.moves) && data.moves.length > 0)
       || (typeof data?.pgn === 'string' && data.pgn.trim() !== '')
       || (typeof data?.fen === 'string' && data.fen !== START_FEN);
-    if (hasMoves) return { kind: 'unusable', why: 'game record was not written by the game server' };
     chess = new Chess();
+    if (hasMoves) {
+      // A game already under way when the server took over the record (written by the browsers
+      // under the old rules). It carries on only if it is recent and its moves replay legally to
+      // the position it shows; it is never rated (the server did not see it from the opening).
+      const legacy = legacyGame(data, now);
+      if (!legacy) return { kind: 'unusable', why: 'game record was not written by the game server' };
+      chess = legacy;
+      legacyInProgress = true;
+    }
   }
 
   const whiteUid = String(data?.whitePlayer?.uid || data?.whiteId || '');
@@ -185,8 +221,8 @@ export function matchFromStored(id: string, data: StoredMatch, now = Date.now())
     status: matchStatus,
     createdAt: now,
     lastMoveAt: now,
-    whiteSecondsRemaining: serverOwned ? secs(data.whiteSecondsRemaining) : tc.initialSeconds,
-    blackSecondsRemaining: serverOwned ? secs(data.blackSecondsRemaining) : tc.initialSeconds,
+    whiteSecondsRemaining: serverOwned || legacyInProgress ? secs(data.whiteSecondsRemaining) : tc.initialSeconds,
+    blackSecondsRemaining: serverOwned || legacyInProgress ? secs(data.blackSecondsRemaining) : tc.initialSeconds,
     movesCount: plies,
     movesList,
     capturedByWhite,
@@ -194,11 +230,12 @@ export function matchFromStored(id: string, data: StoredMatch, now = Date.now())
     chess,
     blurCountWhite: 0,
     blurCountBlack: 0,
-    fromOpening: serverOwned ? !!meta.fromOpening : true,
+    fromOpening: serverOwned ? !!meta.fromOpening : !legacyInProgress,
     movedVerified: new Set(Array.isArray(meta.movedVerified) ? meta.movedVerified.filter((u: unknown) => typeof u === 'string') : []),
     resultRecorded: !!meta.resultRecorded,
     drawOfferedBy: serverOwned && typeof data.drawOfferFrom === 'string' ? data.drawOfferFrom : null,
     version: serverOwned ? data.serverVersion : 0,
+    gameNumber: serverOwned && Number.isInteger(meta.gameNumber) && meta.gameNumber > 0 ? meta.gameNumber : 1,
     docPlayers: { white: data?.whitePlayer ?? null, black: data?.blackPlayer ?? null },
   };
 
