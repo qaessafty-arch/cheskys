@@ -45,11 +45,14 @@ async function session(browser, viewport = { width: 1440, height: 900 }) {
   page.on('pageerror', e => errors.push(e.message));
   return { ctx, page, errors };
 }
-const api = (page, path, body) => page.evaluate(async ([p, b]) => {
-  const r = await fetch('/api/shop/' + p, b === undefined ? {} : { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) });
+// fresh: send a token from the recent emulator sign-in, as the admin screens do (server/security/freshAuth.ts).
+const api = (page, path, body, fresh = false) => page.evaluate(async ([p, b, f]) => {
+  const headers = { 'content-type': 'application/json' };
+  if (f) headers['x-fresh-id-token'] = await window.__emulatorIdToken();
+  const r = await fetch('/api/shop/' + p, b === undefined ? {} : { method: 'POST', headers, body: JSON.stringify(b) });
   let data = null; try { data = await r.json(); } catch { /* empty */ }
   return { status: r.status, data };
-}, [path, body]);
+}, [path, body, fresh]);
 const shot = (page, name) => page.screenshot({ path: `${OUT}/${name}.png` });
 const balance = async page => Number((await page.locator('[data-testid=shop-balance]').innerText()).replace(/[^\d]/g, ''));
 
@@ -176,9 +179,11 @@ const balance = async page => Number((await page.locator('[data-testid=shop-bala
   check('admin: an admin can see the overview', asAdmin.status === 200 && asAdmin.data.stats.some(s => s.id === 'emblem-sun'), String(asAdmin.status));
   check('admin: an admin cannot change prices', (await api(page, 'admin/product', { productId: 'theme-aot', patch: { price: 1 }, reason: 'cheap' })).status === 403);
   await patchREST(`staff/${uid}`, { role: 'developer' });
-  check('admin: a reason is required', (await api(page, 'admin/product', { productId: 'emblem-mountain', patch: { price: 70 } })).status === 400);
-  check('admin: a bad price is refused', (await api(page, 'admin/product', { productId: 'emblem-mountain', patch: { price: -5 }, reason: 'test' })).status === 400);
-  const changed = await api(page, 'admin/product', { productId: 'emblem-mountain', patch: { price: 70 }, reason: 'e2e price test' });
+  const noFresh = await api(page, 'admin/product', { productId: 'emblem-mountain', patch: { price: 70 }, reason: 'e2e price test' });
+  check('admin: a price change without a recent sign-in token is refused', noFresh.status === 401 && noFresh.data?.reauthRequired === true, String(noFresh.status));
+  check('admin: a reason is required', (await api(page, 'admin/product', { productId: 'emblem-mountain', patch: { price: 70 } }, true)).status === 400);
+  check('admin: a bad price is refused', (await api(page, 'admin/product', { productId: 'emblem-mountain', patch: { price: -5 }, reason: 'test' }, true)).status === 400);
+  const changed = await api(page, 'admin/product', { productId: 'emblem-mountain', patch: { price: 70 }, reason: 'e2e price test' }, true);
   check('admin: a super admin changes a price', changed.status === 200, JSON.stringify(changed.data));
   check('admin: the new price is public', (await api(page, 'catalog')).data.prices['emblem-mountain'].price === 70);
   check('admin: the old price is refused at checkout', (await api(page, 'buy', { productId: 'emblem-mountain', expectedPrice: 60 })).status === 409);

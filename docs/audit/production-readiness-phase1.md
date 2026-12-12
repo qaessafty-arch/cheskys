@@ -133,7 +133,7 @@ You chose to keep Vercel for the site and connect it to the server on Render (op
 How it works:
 - `vercel.json` forwards `/api/*` to `https://cheskys.onrender.com/api/*`. The browser still talks to cheskys.online, so the sign-in cookie stays on the site's own domain.
 - The live connection (Socket.IO) goes straight from the browser to `cheskys.onrender.com`, because Vercel cannot forward it. Only the site's own addresses may open it (`ALLOWED_ORIGINS` overrides the list). A signed-in player proves who they are with their Firebase sign-in token, which the server checks with Firebase. Guests connect as before.
-- Behind Vercel every request comes from Vercel's network, so the server reads the player's real address from Vercel's `x-vercel-forwarded-for` header for its rate limits. Trade-off: someone calling `cheskys.onrender.com` directly can set that header themselves and dodge the per-address limits. The limits it affects guard cheap checks, sign-in (which still needs a valid Firebase token) and the AI coach (which also has a per-account daily cap). `CLIENT_IP_HEADER=none` turns it off.
+- (Superseded in Stage D1.) The server used to read the player's address from Vercel's `x-vercel-forwarded-for` header, which anyone calling `cheskys.onrender.com` directly could forge. Rate limits now use only `req.ip`, which Express resolves through the trusted proxies in `TRUST_PROXY` (default: loopback and private peers). `CLIENT_IP_HEADER` no longer exists.
 
 Problems found while testing it with two separate browsers (Verified):
 

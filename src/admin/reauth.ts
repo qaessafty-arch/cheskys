@@ -24,3 +24,19 @@ export async function ensureRecentSignIn(): Promise<void> {
   await reauthenticateWithPopup(user, new GoogleAuthProvider());
   await user.getIdToken(true);
 }
+
+/** How recent the server wants a sign-in for KÛRO and price changes (5 minutes, kept a bit shorter here). */
+const ECONOMY_FRESH_MS = 4 * 60 * 1000;
+
+/**
+ * A Firebase ID token from a sign-in made in the last few minutes, for owner and admin
+ * economy actions. Asks the developer to confirm their Google sign-in when it is older.
+ * The server checks the token and the sign-in time itself; this only avoids a refused request.
+ */
+export async function freshIdToken(): Promise<string> {
+  const user = auth.currentUser;
+  if (!user) throw Object.assign(new Error('Sign in first.'), { code: 'unauthenticated' });
+  const age = await signInAgeMs();
+  if (age === null || age >= ECONOMY_FRESH_MS) await reauthenticateWithPopup(user, new GoogleAuthProvider());
+  return user.getIdToken(true);
+}

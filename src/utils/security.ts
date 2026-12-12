@@ -101,6 +101,20 @@ export async function destroySecureSession(): Promise<void> {
   }
 }
 
+/**
+ * Ends every session of the signed-in player on the server (all devices). The caller should
+ * then sign out of Firebase locally. Returns false when the server refused or could not be reached.
+ */
+export async function signOutEverywhere(): Promise<boolean> {
+  try {
+    const res = await fetch('/api/auth/sign-out-everywhere', { method: 'POST' });
+    return res.ok;
+  } catch (e) {
+    console.warn('[Security] Failed to sign out everywhere:', e);
+    return false;
+  }
+}
+
 // 5. Rate Limit Guard for Friend Requests
 export async function checkFriendRequestRateLimit(): Promise<boolean> {
   try {

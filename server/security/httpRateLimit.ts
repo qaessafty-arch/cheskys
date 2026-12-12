@@ -1,15 +1,15 @@
 import type express from 'express';
-import { clientIpHeader, forwardedClientIp } from './gameServerAccess';
 
 /**
  * Fixed-window per-client rate limiting for the HTTP API.
  *
- * The client is `req.ip`, which Express derives from X-Forwarded-For only for
- * proxies allowed by the app's `trust proxy` setting. Keying on the raw header
- * let any client pick a new "address" per request and skip every limit.
- * Expired windows are swept so the stores do not grow without bound.
+ * The client is `req.ip` and nothing else. Express derives it from X-Forwarded-For by
+ * walking the list from the right and skipping only the proxies the app's `trust proxy`
+ * setting names, so values a client writes at the left of the list, or in any other
+ * header (x-vercel-forwarded-for, x-real-ip, true-client-ip, cf-connecting-ip ...),
+ * cannot choose the key. Expired windows are swept so the stores do not grow without bound.
  */
-export type RateLimitCategory = 'auth' | 'chat' | 'friend' | 'move' | 'telemetry' | 'ai' | 'aiAccount' | 'academy' | 'feedback' | 'shop';
+export type RateLimitCategory = 'auth' | 'chat' | 'friend' | 'move' | 'telemetry' | 'ai' | 'aiAccount' | 'academy' | 'feedback' | 'shop' | 'csp' | 'admin';
 
 interface RateLimitBucket {
   count: number;
@@ -27,16 +27,13 @@ export const rateLimitStores: Record<RateLimitCategory, Map<string, RateLimitBuc
   academy: new Map(),
   feedback: new Map(),
   shop: new Map(),
+  csp: new Map(),
+  admin: new Map(),
 };
 
-const forwardedHeader = clientIpHeader();
-
-/**
- * The player's address. Behind Vercel's rewrite the connection comes from Vercel,
- * so the address Vercel forwards is used (see gameServerAccess.clientIpHeader).
- */
-export function clientKey(req: express.Request, headerName: string | null = forwardedHeader): string {
-  return forwardedClientIp(req.headers, headerName) || req.ip || req.socket?.remoteAddress || 'unknown';
+/** The caller's address as Express resolved it through the trusted proxies only. */
+export function clientKey(req: express.Request): string {
+  return req.ip || req.socket?.remoteAddress || 'unknown';
 }
 
 export function createRateLimiter(
@@ -82,11 +79,40 @@ export function sweepRateLimits(t: number = Date.now()): number {
   return removed;
 }
 
-/** Express `trust proxy` value from TRUST_PROXY, defaulting to private/loopback peers only. */
-export function trustProxySetting(value: string | undefined): boolean | number | string {
-  if (value === undefined || value.trim() === '') return 'loopback, linklocal, uniquelocal';
-  if (value === 'true') return true;
-  if (value === 'false') return false;
-  if (/^\d+$/.test(value)) return Number(value);
-  return value;
+export const DEFAULT_TRUST_PROXY = 'loopback, linklocal, uniquelocal';
+
+/**
+ * Express `trust proxy` value from TRUST_PROXY. The default trusts loopback and private
+ * peers only: Render's own proxies reach the app from private addresses and append the
+ * visitor's address to X-Forwarded-For, so the right-most public address is the visitor.
+ * `true` (trust every hop, which makes the left-most, client-written value the address)
+ * is refused. A hop count or an address list is accepted for a proxy chain an operator
+ * has checked.
+ */
+export function trustProxySetting(value: string | undefined, warn: (msg: string) => void = console.warn): boolean | number | string {
+  const v = value?.trim() ?? '';
+  if (v === '') return DEFAULT_TRUST_PROXY;
+  if (v === 'false') return false;
+  if (v === 'true') {
+    warn('[security] TRUST_PROXY=true would trust every proxy, so any client could choose its own address. Using the default (loopback and private peers) instead.');
+    return DEFAULT_TRUST_PROXY;
+  }
+  if (/^\d+$/.test(v)) return Number(v);
+  return v;
+}
+
+/**
+ * The shape of a request's address chain, with no address in it: how many X-Forwarded-For
+ * entries arrived, whether the connecting peer and the resolved address are private, and
+ * whether the resolved address is the peer itself. Turned on with LOG_CLIENT_IP_SHAPE=1 to
+ * check, after a deploy, that Render's proxies are the trusted hops (peer private, resolved
+ * public). A resolved address that is private, or the same for every visitor, means
+ * TRUST_PROXY needs adjusting.
+ */
+export function addressChainShape(req: express.Request, isPrivate: (addr: string) => boolean): Record<string, unknown> {
+  const xff = req.headers['x-forwarded-for'];
+  const entries = (Array.isArray(xff) ? xff.join(',') : xff ?? '').split(',').map(s => s.trim()).filter(Boolean).length;
+  const peer = req.socket?.remoteAddress ?? '';
+  const resolved = req.ip ?? '';
+  return { xffEntries: entries, peerPrivate: isPrivate(peer), resolvedPrivate: isPrivate(resolved), resolvedIsPeer: resolved === peer };
 }

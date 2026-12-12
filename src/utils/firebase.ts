@@ -71,6 +71,8 @@ if (import.meta.env?.DEV && import.meta.env?.VITE_USE_FIREBASE_EMULATORS === 'tr
   connectFirestoreEmulator(db, '127.0.0.1', 8085);
   (window as any).__emulatorGoogleSignIn = (uid: string, name: string, email = `${uid}@example.com`) =>
     signInWithCredential(auth, GoogleAuthProvider.credential(JSON.stringify({ sub: uid, email, name, email_verified: true })));
+  // A fresh ID token for tests of owner/admin actions that need a recent sign-in.
+  (window as any).__emulatorIdToken = () => auth.currentUser?.getIdToken(true) ?? Promise.resolve(null);
 }
 /** Firebase Storage, loaded on first use (avatar uploads) so it is not part of startup. */
 export async function getAppStorage() {

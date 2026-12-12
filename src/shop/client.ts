@@ -10,12 +10,15 @@ export class ShopApiError extends Error {
   constructor(public status: number, message: string) { super(message); }
 }
 
-async function call<T>(path: string, body?: unknown): Promise<T> {
+async function call<T>(path: string, body?: unknown, freshIdToken?: string): Promise<T> {
   let res: Response;
+  const headers: Record<string, string> = body === undefined ? { accept: 'application/json' } : { 'content-type': 'application/json', accept: 'application/json' };
+  // Owner and admin economy actions carry a token from a recent sign-in (checked by the server).
+  if (freshIdToken) headers['x-fresh-id-token'] = freshIdToken;
   try {
     res = await fetch(`/api/shop/${path}`, {
       method: body === undefined ? 'GET' : 'POST',
-      headers: body === undefined ? { accept: 'application/json' } : { 'content-type': 'application/json', accept: 'application/json' },
+      headers,
       credentials: 'same-origin',
       body: body === undefined ? undefined : JSON.stringify(body),
     });
@@ -53,10 +56,14 @@ export interface ShopOverview {
   you: { role: 'super_admin' | 'admin' | 'moderator' | null; founder: boolean };
 }
 
-/** Staff tools. The server checks the role on every call; these only send. */
+/**
+ * Staff tools. The server checks the role on every call; these only send. Changes need a
+ * token from a sign-in in the last five minutes (see src/admin/reauth.ts freshIdToken).
+ */
 export const shopAdminApi = {
   overview: () => call<ShopOverview>('admin/overview'),
-  setProduct: (productId: string, patch: ProductOverride, reason: string) =>
-    call<{ ok: true; override: ProductOverride }>('admin/product', { productId, patch, reason }),
-  grant: (uid: string, amount: number, reason: string) => call<{ ok: true; kuro: number }>('admin/grant', { uid, amount, reason }),
+  setProduct: (productId: string, patch: ProductOverride, reason: string, freshIdToken: string) =>
+    call<{ ok: true; override: ProductOverride }>('admin/product', { productId, patch, reason }, freshIdToken),
+  grant: (uid: string, amount: number, reason: string, freshIdToken: string) =>
+    call<{ ok: true; kuro: number }>('admin/grant', { uid, amount, reason }, freshIdToken),
 };

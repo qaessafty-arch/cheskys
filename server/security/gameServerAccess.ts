@@ -1,12 +1,10 @@
-import { isIP } from 'node:net';
 
 /**
  * Who may reach the game server, and how a player is identified, once the site on
  * Vercel (cheskys.online) talks to the server on Render.
  *
- * - REST calls go through a Vercel rewrite, so they arrive from Vercel's network.
- *   Vercel puts the player's own address in `x-vercel-forwarded-for`; without it,
- *   every player would share Vercel's address and its rate limits.
+ * - A player's address for rate limits is `req.ip` only (see httpRateLimit.clientKey):
+ *   no header a client can write, such as `x-vercel-forwarded-for`, is read.
  * - Socket.IO cannot go through the rewrite (Vercel does not pass WebSocket
  *   upgrades), so the browser connects to Render directly. Only the site's own
  *   origins may open that connection, and a signed-in player proves who they are
@@ -58,36 +56,6 @@ export function allowedSocketOrigins(env: Env = process.env): Set<string> {
 export function isAllowedSocketOrigin(origin: string | undefined, allowed: Set<string>): boolean {
   if (!origin) return true;
   return allowed.has(origin.replace(/\/+$/, ''));
-}
-
-/**
- * The request header that carries the player's address when the server sits behind
- * another proxy. CLIENT_IP_HEADER names it ("none" turns it off). On Render (which
- * sets RENDER) it defaults to Vercel's `x-vercel-forwarded-for`; elsewhere it is off
- * and Express's `trust proxy` setting decides.
- */
-export function clientIpHeader(env: Env = process.env): string | null {
-  const configured = env.CLIENT_IP_HEADER?.trim().toLowerCase();
-  if (configured === 'none' || configured === 'off' || configured === 'false') return null;
-  if (configured) return configured;
-  return env.RENDER ? 'x-vercel-forwarded-for' : null;
-}
-
-/**
- * The first address in the header, only when it is a real IP address. Anything else
- * (empty, a name, junk) is ignored so the caller falls back to the connection's
- * address.
- */
-export function forwardedClientIp(
-  headers: Record<string, string | string[] | undefined>,
-  headerName: string | null,
-): string | null {
-  if (!headerName) return null;
-  const raw = headers[headerName];
-  const value = Array.isArray(raw) ? raw[0] : raw;
-  if (!value) return null;
-  const first = value.split(',')[0].trim();
-  return isIP(first) ? first : null;
 }
 
 /** Firebase Identity Toolkit endpoint for checking an ID token (the Auth emulator when one is set). */

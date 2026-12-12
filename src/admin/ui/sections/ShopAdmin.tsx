@@ -3,6 +3,7 @@ import { Coins, Search, ShoppingBag } from 'lucide-react';
 import { PRODUCTS, SECTIONS, productById, type Product, type ProductOverride } from '../../../shop/catalog';
 import { shopAdminApi, type ShopOverview } from '../../../shop/client';
 import { Empty, ErrorNote, SkeletonRows, ago, fmtTime, useAsync, useConfirm } from '../kit';
+import { freshIdToken } from '../../reauth';
 
 const SOLD = PRODUCTS.filter(p => p.access === 'sold');
 
@@ -68,7 +69,7 @@ function Products({ o, reload }: { o: ShopOverview; reload: () => void }) {
     confirmLabel: 'Save',
     requireReason: true,
     danger: patch.published === false,
-    run: async reason => { await shopAdminApi.setProduct(p.id, patch, reason); setEditing(null); reload(); },
+    run: async reason => { await shopAdminApi.setProduct(p.id, patch, reason, await freshIdToken()); setEditing(null); reload(); },
     done: 'Saved.',
   });
 
@@ -218,7 +219,7 @@ function Grant() {
     danger: n < 0,
     typeToConfirm: n < 0 ? 'REMOVE' : undefined,
     requireReason: true,
-    run: async reason => { await shopAdminApi.grant(uid.trim(), n, reason); setAmount(''); },
+    run: async reason => { await shopAdminApi.grant(uid.trim(), n, reason, await freshIdToken()); setAmount(''); },
     done: 'Done. The player’s balance has changed.',
   });
   return (

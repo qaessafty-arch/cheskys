@@ -10,8 +10,11 @@ import { migrateOnStart, startRetention } from './server/db/bootstrap';
 import { RealtimeHub } from './server/db/realtime';
 import { startFirestoreCopy } from './server/db/copy/startCopy';
 import { apiSessionFromCookie, authTimeFromIdToken } from './server/db/api/session';
+import { SessionValidator, parseSessionCookie, newSessionId, SESSION_COOKIE, type SessionCookie, type AccountFacts } from './server/security/sessionValidity';
+import { requireFreshAuth } from './server/security/freshAuth';
 import crypto from 'node:crypto';
-import { createRateLimiter, sweepRateLimits, trustProxySetting, clientKey } from './server/security/httpRateLimit';
+import { securityHeaders, cspModeFrom, hstsMaxAgeFrom, CspReportLog, cspReportRouter, CSP_REPORT_PATH } from './server/security/securityHeaders';
+import { createRateLimiter, sweepRateLimits, trustProxySetting, clientKey, addressChainShape, DEFAULT_TRUST_PROXY } from './server/security/httpRateLimit';
 import { validateLiveFeedback } from './server/feedback/liveFeedback';
 import { accountLookupUrl, allowedSocketOrigins, isAllowedSocketOrigin } from './server/security/gameServerAccess';
 import { createServer as createViteServer } from 'vite';
@@ -22,7 +25,7 @@ import Redis from 'ioredis-mock';
 import { initializeApp, getApps, getApp } from 'firebase/app';
 import { getFirestore, collection, getDocs, doc, getDoc, setLogLevel } from 'firebase/firestore';
 import { initializeApp as initAdminApp, getApps as getAdminApps, cert as adminCert } from 'firebase-admin/app';
-import { getFirestore as getAdminFirestore, FieldValue, type Firestore as AdminFirestore } from 'firebase-admin/firestore';
+import { getFirestore as getAdminFirestore, FieldValue, Timestamp, type Firestore as AdminFirestore } from 'firebase-admin/firestore';
 import { getAuth as getAdminAuth } from 'firebase-admin/auth';
 import { firestoreRatings, type RatingWriter } from './server/ratings/firestoreRatings';
 import { academyLedger, AcademyError, type AcademyLedger } from './server/academy/ledger';
@@ -208,9 +211,113 @@ const app = express();
 // Hosts such as Render set PORT and expect the app to listen on it; 3000 stays the local default.
 const PORT = Number(process.env.PORT) || 3000;
 
-// Client addresses: X-Forwarded-For is honoured only from loopback/private peers
-// (the nginx container) unless TRUST_PROXY says otherwise.
+// Client addresses: X-Forwarded-For is honoured only from loopback/private peers (Render's
+// own proxies, or the nginx container) unless TRUST_PROXY says otherwise. No other header is read.
 app.set('trust proxy', trustProxySetting(process.env.TRUST_PROXY));
+app.disable('x-powered-by');
+app.use(securityHeaders({
+  production: process.env.NODE_ENV === 'production',
+  cspMode: cspModeFrom(process.env.CSP_MODE),
+  hstsMaxAge: hstsMaxAgeFrom(process.env.HSTS_MAX_AGE),
+  firebaseAuthDomain: firebaseConfig.authDomain,
+  extraConnectOrigins: (process.env.CSP_CONNECT_EXTRA || '').split(',').map(s => s.trim()).filter(Boolean),
+}));
+// Browsers post what the report-only policy would have blocked. Small, rate-limited, logged once per kind.
+const cspReports = new CspReportLog();
+const cspReportRateLimit = createRateLimiter('csp', 30, 60 * 1000);
+app.post(CSP_REPORT_PATH, ...cspReportRouter(cspReports, cspReportRateLimit,
+  express.json({ type: ['application/csp-report', 'application/reports+json', 'application/json'], limit: '16kb' })));
+if (process.env.LOG_CLIENT_IP_SHAPE === '1') {
+  // Deploy check for the proxy chain: logs a few request shapes, never an address.
+  const isPrivate = (() => { const fn = express().set('trust proxy', DEFAULT_TRUST_PROXY).get('trust proxy fn'); return (a: string) => fn(a, 0) === true; })();
+  let logged = 0;
+  app.use((req, _res, next) => {
+    if (logged < 20) { logged++; console.log('[client-ip shape]', JSON.stringify(addressChainShape(req, isPrivate))); }
+    next();
+  });
+}
+// Signs the session cookie. A secret written in the source would let anyone forge a
+// session (it authorises the fair-play reviewer endpoints), so without SESSION_SECRET
+// each run gets a random one: sessions keep working until the server restarts.
+const SESSION_SECRET = process.env.SESSION_SECRET || (() => {
+  console.warn('[security] SESSION_SECRET is not set; using a random secret for this run. Set SESSION_SECRET so sessions survive restarts.');
+  return crypto.randomBytes(32).toString('hex');
+})();
+app.use(cookieParser(SESSION_SECRET));
+
+// ----------------------------------------------------
+// SESSION VALIDITY (Stage D1, H3)
+// ----------------------------------------------------
+// Every /api request with a session cookie is checked here, before any route reads the cookie:
+// the account must exist and be enabled, and the session must not be revoked (Firebase
+// tokensValidAfterTime, users/{uid}.sessionsRevokedAt, or this session signed out). A cookie that
+// fails is removed from the request, so every route below sees a signed-out caller.
+const COOKIE_OPTS = { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'strict' as const, path: '/' };
+function setSessionCookie(res: express.Response, payload: SessionCookie) {
+  const maxAge = typeof payload.expiresAt === 'number' ? Math.max(0, payload.expiresAt - Date.now()) : 1000 * 60 * 60 * 24 * 7;
+  res.cookie(SESSION_COOKIE, JSON.stringify(payload), { ...COOKIE_OPTS, signed: true, maxAge });
+}
+function clearSessionCookie(res: express.Response) {
+  res.clearCookie(SESSION_COOKIE, COOKIE_OPTS);
+}
+async function accountFacts(uid: string): Promise<AccountFacts | null> {
+  let user;
+  try {
+    user = await getAdminAuth(adminApp()).getUser(uid);
+  } catch (e: any) {
+    if (e?.code === 'auth/user-not-found') return null;
+    throw e;
+  }
+  const snap = await leaderboardDb().collection('users').doc(uid).get();
+  const revokedAt = snap.exists ? snap.get('sessionsRevokedAt') : null;
+  const validAfter = user.tokensValidAfterTime ? Date.parse(user.tokensValidAfterTime) : NaN;
+  return {
+    disabled: user.disabled === true,
+    tokensValidAfterMs: Number.isFinite(validAfter) ? validAfter : null,
+    sessionsRevokedAtMs: typeof revokedAt?.toMillis === 'function' ? revokedAt.toMillis() : null,
+  };
+}
+// Signed-out session ids, server-only (no rule opens this collection). expiresAt allows a TTL policy.
+const sessionValidator: SessionValidator | null = adminAvailable() ? new SessionValidator({
+  // SESSION_CHECK_TTL_MS shortens the 60 s account cache (tests use it; production keeps the default).
+  accountTtlMs: Number(process.env.SESSION_CHECK_TTL_MS) > 0 ? Number(process.env.SESSION_CHECK_TTL_MS) : undefined,
+  account: accountFacts,
+  isSidRevoked: async sid => (await leaderboardDb().collection('revoked_sessions').doc(sid).get()).exists,
+  revokeSid: async (sid, uid, expiresAtMs) => {
+    await leaderboardDb().collection('revoked_sessions').doc(sid).set({ uid, revokedAt: FieldValue.serverTimestamp(), expiresAt: Timestamp.fromMillis(expiresAtMs) });
+  },
+}) : null;
+if (!sessionValidator) console.warn('[security] Firebase Admin is not configured: session cookies cannot be checked for revocation or disabled accounts.');
+
+/** Checks a raw signed cookie value; null when it is not a usable session right now. */
+async function validSession(raw: unknown): Promise<{ session: SessionCookie | null; invalid: boolean }> {
+  if (raw === undefined || raw === null || raw === '') return { session: null, invalid: false };
+  if (raw === false) return { session: null, invalid: true }; // bad signature
+  if (!sessionValidator) return { session: parseSessionCookie(raw), invalid: false };
+  const v = await sessionValidator.check(raw);
+  if (v.state === 'valid') return { session: v.session, invalid: false };
+  return { session: null, invalid: v.state === 'invalid' };
+}
+app.use('/api', async (req, res, next) => {
+  const raw = req.signedCookies?.[SESSION_COOKIE];
+  if (raw === undefined) return next();
+  try {
+    const { session, invalid } = await validSession(raw);
+    if (session) {
+      (req as any).verifiedSession = session;
+      // Cookies from before session ids get one, so they can be signed out individually.
+      if (!session.sid) setSessionCookie(res, { ...session, sid: newSessionId() });
+      return next();
+    }
+    delete req.signedCookies[SESSION_COOKIE];
+    if (invalid) clearSessionCookie(res);
+  } catch (e: any) {
+    console.error('[session] check failed', e?.code || e?.name || 'error');
+    delete req.signedCookies[SESSION_COOKIE];
+  }
+  next();
+});
+
 // Stripe calls this when a KÛRO purchase is paid. It needs the raw body to check the
 // signature, so it is registered before the JSON parser. See server/payments/stripe.ts.
 const stripeConfig: StripeConfig = {
@@ -267,14 +374,6 @@ app.post('/api/feedback', feedbackRateLimit, async (req, res) => {
     res.status(503).json({ error: 'Feedback could not be saved. Please try again.' });
   }
 });
-// Signs the session cookie. A secret written in the source would let anyone forge a
-// session (it authorises the fair-play reviewer endpoints), so without SESSION_SECRET
-// each run gets a random one: sessions keep working until the server restarts.
-const SESSION_SECRET = process.env.SESSION_SECRET || (() => {
-  console.warn('[security] SESSION_SECRET is not set; using a random secret for this run. Set SESSION_SECRET so sessions survive restarts.');
-  return crypto.randomBytes(32).toString('hex');
-})();
-app.use(cookieParser(SESSION_SECRET));
 
 // Rate Limiter instances
 const authRateLimit = createRateLimiter('auth', 5, 60 * 1000); // 5 auth requests / min
@@ -419,14 +518,28 @@ app.post('/api/auth/session-login', authRateLimit, async (req, res) => {
       return res.status(401).json({ error: 'Invalid or expired ID token.' });
     }
 
-    // The token's auth_time, used to refuse sessions that started before a revoke (Postgres API).
-    const authTimeMs = authTimeFromIdToken(idToken);
+    // The token's auth_time: when the player last really signed in. With the Admin SDK the token
+    // is checked again in full (signature, revocation, disabled account) and the claim read from it.
+    let authTimeMs: number | null;
+    if (adminAvailable()) {
+      let decoded;
+      try {
+        decoded = await getAdminAuth(adminApp()).verifyIdToken(idToken, true);
+      } catch {
+        return res.status(401).json({ error: 'Invalid or expired ID token.' });
+      }
+      if (decoded.uid !== account.localId) return res.status(401).json({ error: 'Invalid or expired ID token.' });
+      authTimeMs = typeof decoded.auth_time === 'number' ? decoded.auth_time * 1000 : null;
+    } else {
+      authTimeMs = authTimeFromIdToken(idToken);
+    }
     if (authTimeMs == null) {
       return res.status(401).json({ error: 'Invalid or expired ID token.' });
     }
 
-    const sessionPayload = {
+    const sessionPayload: SessionCookie = {
       uid: sanitizeString(account.localId),
+      sid: newSessionId(),
       displayName: sanitizeString(account.displayName || 'Grandmaster'),
       email: sanitizeString(account.email || ''),
       phoneNumber: sanitizeString(account.phoneNumber || ''),
@@ -436,21 +549,22 @@ app.post('/api/auth/session-login', authRateLimit, async (req, res) => {
       expiresAt: Date.now() + 1000 * 60 * 60 * 24 * 7, // 7 days
     };
 
-    const isProduction = process.env.NODE_ENV === 'production';
+    // A disabled account, or a sign-in older than a revoke, gets no session.
+    if (sessionValidator) {
+      sessionValidator.forgetUser(sessionPayload.uid);
+      const v = await sessionValidator.check(JSON.stringify(sessionPayload));
+      if (v.state !== 'valid') {
+        return res.status(v.state === 'unverifiable' ? 503 : 401).json({ error: v.state === 'unverifiable' ? 'Sign-in could not be checked. Please try again.' : 'This sign-in is no longer valid. Sign in again.' });
+      }
+    }
 
-    // Store in HttpOnly, Secure, SameSite=Strict cookie
-    res.cookie('chesskys_auth_session', JSON.stringify(sessionPayload), {
-      httpOnly: true,
-      secure: isProduction,
-      signed: true,
-      sameSite: 'strict',
-      maxAge: 1000 * 60 * 60 * 24 * 7,
-      path: '/',
-    });
-
-    res.json({ success: true, session: sessionPayload });
+    // HttpOnly, Secure, SameSite=Strict cookie
+    setSessionCookie(res, sessionPayload);
+    const { sid: _sid, ...visible } = sessionPayload;
+    res.json({ success: true, session: visible });
   } catch (e: any) {
-    res.status(500).json({ error: e.message || 'Session creation failed' });
+    console.error('[session] login failed', e?.code || e?.name || 'error');
+    res.status(500).json({ error: 'Session creation failed' });
   }
 });
 
@@ -484,49 +598,59 @@ if (process.env.DATABASE_URL) {
   }
 }
 
-app.post('/api/auth/session-logout', (req, res) => {
-  res.clearCookie('chesskys_auth_session', {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'strict',
-    path: '/',
-  });
+// Sign-out ends this session on the server too: a copy of the cookie kept elsewhere stops working.
+app.post('/api/auth/session-logout', async (req, res) => {
+  const session = (req as any).verifiedSession as SessionCookie | undefined;
+  if (session && sessionValidator) {
+    try { await sessionValidator.revoke(session); } catch (e: any) { console.error('[session] could not store sign-out', e?.code || e?.name || 'error'); }
+  }
+  clearSessionCookie(res);
   res.json({ success: true, message: 'Session terminated securely.' });
 });
 
-app.get('/api/auth/session-verify', (req, res) => {
-  const sessionCookie = req.signedCookies.chesskys_auth_session;
-  if (!sessionCookie) {
-    return res.status(401).json({ authenticated: false });
-  }
-
+// Signs the player out on every device: Firebase revokes their refresh tokens (moving
+// tokensValidAfterTime forward), so every session cookie that started earlier is refused here,
+// and other devices lose their Firebase sign-in when their current token runs out (within an hour).
+app.post('/api/auth/sign-out-everywhere', authRateLimit, async (req, res) => {
+  const session = (req as any).verifiedSession as SessionCookie | undefined;
+  if (!session) return res.status(401).json({ error: 'Sign in first.' });
+  if (!sessionValidator) return res.status(503).json({ error: 'This server cannot do that right now.' });
   try {
-    const session = typeof sessionCookie === 'string' ? JSON.parse(sessionCookie) : sessionCookie;
-    if (session.expiresAt && Date.now() > session.expiresAt) {
-      res.clearCookie('chesskys_auth_session');
-      return res.status(401).json({ authenticated: false, error: 'Session expired.' });
-    }
-    res.json({ authenticated: true, session });
-  } catch (e) {
-    res.clearCookie('chesskys_auth_session');
-    res.status(401).json({ authenticated: false, error: 'Invalid session signature.' });
+    await getAdminAuth(adminApp()).revokeRefreshTokens(session.uid);
+    sessionValidator.forgetAllSessionsOf(session.uid);
+    try { await sessionValidator.revoke(session); } catch { /* tokensValidAfterTime already ends it */ }
+    clearSessionCookie(res);
+    res.json({ success: true });
+  } catch (e: any) {
+    console.error('[session] sign-out-everywhere failed', e?.code || e?.name || 'error');
+    res.status(503).json({ error: 'Could not sign out everywhere. Please try again.' });
   }
+});
+
+app.get('/api/auth/session-verify', (req, res) => {
+  const session = sessionOf(req);
+  if (!session) return res.status(401).json({ authenticated: false });
+  const { sid: _sid, ...visible } = session;
+  res.json({ authenticated: true, session: visible });
 });
 
 // ----------------------------------------------------
 // FAIR PLAY
 // ----------------------------------------------------
 
-/** The signed-in player's uid from the signed session cookie, or null. */
+/**
+ * The session the /api gate checked for this request, or null. Without Firebase Admin (local
+ * development without the emulators) the gate cannot check, and the signed cookie is read as before.
+ */
+function sessionOf(req: express.Request): SessionCookie | null {
+  const checked = (req as any).verifiedSession as SessionCookie | undefined;
+  if (checked) return checked;
+  if (sessionValidator) return null;
+  return parseSessionCookie(req.signedCookies?.[SESSION_COOKIE]);
+}
+/** The signed-in player's uid from a checked session, or null. */
 function sessionUid(req: express.Request): string | null {
-  try {
-    const cookie = req.signedCookies.chesskys_auth_session;
-    const session = typeof cookie === 'string' ? JSON.parse(cookie) : cookie;
-    if (session?.uid && (!session.expiresAt || Date.now() < session.expiresAt)) return String(session.uid);
-  } catch {
-    // unsigned, tampered or malformed cookie
-  }
-  return null;
+  return sessionOf(req)?.uid ?? null;
 }
 
 /** AI endpoints: signed-in players only (they cost money per call). */
@@ -707,7 +831,10 @@ app.get('/api/shop/admin/overview', requireShopStaff('admin'), (req, res) => sho
   const staff = (req as any).shopStaff;
   return { catalog, overrides, stats, failures, topUps, you: { role: staff.role, founder: staff.founder } };
 }));
-app.post('/api/shop/admin/product', requireShopStaff('super_admin'), (req, res) => shopRoute(req, res, async () => {
+// Owner and admin economy actions need a sign-in from the last five minutes (server/security/freshAuth.ts).
+const adminRateLimit = createRateLimiter('admin', 20, 60 * 1000, Date.now, req => `uid:${sessionUid(req) ?? clientKey(req)}`);
+const freshAuth = requireFreshAuth(token => getAdminAuth(adminApp()).verifyIdToken(token, true), sessionUid);
+app.post('/api/shop/admin/product', adminRateLimit, requireShopStaff('super_admin'), freshAuth, (req, res) => shopRoute(req, res, async () => {
   const reason = typeof req.body?.reason === 'string' ? req.body.reason.trim() : '';
   if (reason.length < 3) throw new ShopError(400, 'Write a short reason for the change.');
   const productId = req.body?.productId;
@@ -715,7 +842,7 @@ app.post('/api/shop/admin/product', requireShopStaff('super_admin'), (req, res) 
   await shopAudit(req, { action: 'shop.product.update', target: `shop_catalog/${productId}`, targetLabel: String(productId), reason, before: r.before, after: r.after });
   return { ok: true, override: r.after };
 }));
-app.post('/api/shop/admin/grant', requireShopStaff('founder'), (req, res) => shopRoute(req, res, async () => {
+app.post('/api/shop/admin/grant', adminRateLimit, requireShopStaff('founder'), freshAuth, (req, res) => shopRoute(req, res, async () => {
   const reason = typeof req.body?.reason === 'string' ? req.body.reason.trim() : '';
   if (reason.length < 3) throw new ShopError(400, 'Write a short reason.');
   const uid = req.body?.uid;
@@ -917,15 +1044,25 @@ async function startServer() {
   io.use((socket, next) => {
     const req = socket.request as any;
     cookieParser(SESSION_SECRET)(req, {} as any, async () => {
-      const session = sessionFromCookie(req.signedCookies?.chesskys_auth_session);
-      let verifiedUid: string | null = session?.uid ?? null;
+      // The same check as the /api gate: a revoked or disabled session gives no identity.
+      let verifiedUid: string | null = null;
+      try {
+        verifiedUid = (await validSession(req.signedCookies?.[SESSION_COOKIE])).session?.uid ?? null;
+      } catch (e: any) {
+        console.warn('[socket] session check failed:', e?.code || e?.name || 'error');
+      }
       const idToken = socket.handshake.auth?.idToken;
       if (!verifiedUid && typeof idToken === 'string' && idToken.length > 0 && idToken.length < 8192) {
         try {
-          const account = await verifyFirebaseIdToken(idToken);
-          verifiedUid = account?.localId ?? null;
+          if (adminAvailable()) {
+            // Signature, revocation and disabled account, checked by the Admin SDK.
+            verifiedUid = (await getAdminAuth(adminApp()).verifyIdToken(idToken, true)).uid;
+          } else {
+            const account = await verifyFirebaseIdToken(idToken);
+            verifiedUid = account?.localId ?? null;
+          }
         } catch (e: any) {
-          console.warn('[socket] ID token check failed:', e?.name || 'error');
+          console.warn('[socket] ID token check failed:', e?.code || e?.name || 'error');
         }
       }
       (socket.data as any).verifiedUid = verifiedUid;

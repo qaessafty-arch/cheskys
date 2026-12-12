@@ -1,6 +1,6 @@
 // Run with: npx tsx server/security/gameServerAccess.test.ts
 import {
-  allowedSocketOrigins, isAllowedSocketOrigin, clientIpHeader, forwardedClientIp, accountLookupUrl,
+  allowedSocketOrigins, isAllowedSocketOrigin, accountLookupUrl,
 } from './gameServerAccess';
 import { clientKey } from './httpRateLimit';
 import { gameServerOrigin, RENDER_GAME_SERVER } from '../../src/config/gameServer';
@@ -25,24 +25,11 @@ check('development allows localhost', isAllowedSocketOrigin('http://localhost:51
 const custom = allowedSocketOrigins({ NODE_ENV: 'production', ALLOWED_ORIGINS: 'https://a.example/, https://b.example' });
 check('ALLOWED_ORIGINS replaces the defaults', isAllowedSocketOrigin('https://a.example', custom) && !isAllowedSocketOrigin('https://cheskys.online', custom));
 
-// Player address behind Vercel
-check('on Render the Vercel header is used by default', clientIpHeader({ RENDER: 'true' }) === 'x-vercel-forwarded-for');
-check('off by default elsewhere', clientIpHeader({}) === null);
-check('CLIENT_IP_HEADER=none turns it off', clientIpHeader({ RENDER: 'true', CLIENT_IP_HEADER: 'none' }) === null);
-check('CLIENT_IP_HEADER names another header', clientIpHeader({ CLIENT_IP_HEADER: 'X-Real-IP' }) === 'x-real-ip');
-const h = 'x-vercel-forwarded-for';
-check('reads the first address', forwardedClientIp({ [h]: '203.0.113.9, 10.0.0.1' }, h) === '203.0.113.9');
-check('reads an IPv6 address', forwardedClientIp({ [h]: '2001:db8::1' }, h) === '2001:db8::1');
-check('ignores a value that is not an address', forwardedClientIp({ [h]: 'not-an-ip' }, h) === null);
-check('ignores a missing header', forwardedClientIp({}, h) === null);
-check('ignores the header when turned off', forwardedClientIp({ [h]: '203.0.113.9' }, null) === null);
-
+// Rate-limit key: only the address Express resolved, never a header value.
 const fakeReq = (headers: Record<string, string>, ip: string) => ({ headers, ip, socket: { remoteAddress: ip } }) as any;
-check('rate-limit key uses the forwarded address', clientKey(fakeReq({ [h]: '203.0.113.9' }, '76.76.21.1'), h) === '203.0.113.9');
-check('two players behind Vercel get different keys',
-  clientKey(fakeReq({ [h]: '203.0.113.9' }, '76.76.21.1'), h) !== clientKey(fakeReq({ [h]: '198.51.100.4' }, '76.76.21.1'), h));
-check('rate-limit key falls back to the connection address', clientKey(fakeReq({}, '198.51.100.20'), h) === '198.51.100.20');
-check('rate-limit key ignores the header when turned off', clientKey(fakeReq({ [h]: '203.0.113.9' }, '198.51.100.20'), null) === '198.51.100.20');
+check('rate-limit key is req.ip', clientKey(fakeReq({}, '198.51.100.20')) === '198.51.100.20');
+check('rate-limit key ignores x-vercel-forwarded-for', clientKey(fakeReq({ 'x-vercel-forwarded-for': '203.0.113.9' }, '198.51.100.20')) === '198.51.100.20');
+check('rate-limit key ignores other client headers', clientKey(fakeReq({ 'x-real-ip': '203.0.113.9', 'true-client-ip': '203.0.113.8', 'cf-connecting-ip': '203.0.113.7' }, '198.51.100.20')) === '198.51.100.20');
 
 // Token check endpoint
 check('token check uses Google by default', accountLookupUrl('k', {}).startsWith('https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=k'));
