@@ -132,12 +132,17 @@ async function restore(file: string) {
   const d = await digest(file);
   if (!d.ok) throw new Error('the backup is incomplete or damaged; not restoring');
   const db = database();
-  let batch = db.batch(), n = 0, total = 0;
+  // A commit is one gRPC message, capped at 4 MiB. A count alone is not enough (400 large
+  // documents once made a 26 MB message), so a batch also closes before it passes ~3 MB.
+  // One Firestore document is at most 1 MiB, so a single document always fits.
+  const MAX_BATCH_BYTES = 3 * 1024 * 1024;
+  let batch = db.batch(), n = 0, bytes = 0, total = 0;
   for await (const o of lines(file)) {
     if (!o.path) continue;
+    const size = JSON.stringify(o.data ?? null).length + o.path.length;
+    if (n > 0 && (n === 400 || bytes + size > MAX_BATCH_BYTES)) { await batch.commit(); batch = db.batch(); n = 0; bytes = 0; }
     batch.set(db.doc(o.path), decode(o.data, db) as Record<string, unknown>);
-    if (++n === 400) { await batch.commit(); batch = db.batch(); n = 0; }
-    total++;
+    n++; bytes += size; total++;
   }
   if (n) await batch.commit();
   console.log(JSON.stringify({ restored: total }));

@@ -91,6 +91,18 @@ const t = async (name: string, fn: () => Promise<void>) => { await fn(); passed+
     assert.ok(refused);
   });
 
+  await t('restore splits large documents into batches under the 4 MiB message limit', async () => {
+    // 12 documents of ~600 KB: one 400-document batch would be ~7 MB, over the limit.
+    const big = Array.from({ length: 12 }, (_, i) => `${root}_big/d${i}`);
+    for (const p of big) await db.doc(p).set({ blob: 'x'.repeat(600_000) });
+    const bigFile = path.join(dir, 'big.ndjson.gz');
+    cli('export', bigFile);
+    for (const p of big) await db.doc(p).delete();
+    cli('restore', bigFile);
+    for (const p of big) assert.equal(((await db.doc(p).get()).data()!.blob as string).length, 600_000, p);
+    for (const p of big) await db.doc(p).delete();
+  });
+
   for (const p of Object.keys(seeded)) await db.doc(p).delete();
   console.log(`backup: ${passed} passed`);
   process.exit(0);
