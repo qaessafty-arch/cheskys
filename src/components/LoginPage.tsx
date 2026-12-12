@@ -358,6 +358,12 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onCancel, onNav
         {/* Invisible reCAPTCHA required by Firebase phone sign-in. */}
         <div id="phone-recaptcha" />
 
+        <p className="mt-6 text-[11px] leading-relaxed text-slate-500 text-center" data-testid="login-legal">
+          For players 13 and over. By signing in you agree to the{' '}
+          <a href="/terms/" target="_blank" rel="noopener" className="underline text-slate-400 hover:text-white">Terms of Service</a>
+          {' '}and the{' '}
+          <a href="/privacy/" target="_blank" rel="noopener" className="underline text-slate-400 hover:text-white">Privacy Policy</a>.
+        </p>
       </motion.div>
     </div>
   );

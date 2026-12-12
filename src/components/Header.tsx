@@ -24,6 +24,8 @@ interface HeaderProps {
   onOpenPro?: () => void;
   /** Opens the Shop (the KÛRO balance links there). */
   onOpenShop?: () => void;
+  /** Show the KÛRO balance; only on the screens where KÛRO is used (Shop, Academy). */
+  showKuro?: boolean;
   respectProfile?: RespectProfile;
   /** Evaluation of the game on the board in pawns, White's point of view; hidden when null. */
   evaluation?: number | null;
@@ -82,6 +84,7 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenLogin,
   onOpenPro,
   onOpenShop,
+  showKuro = false,
   respectProfile,
   evaluation = null,
   nav,
@@ -189,7 +192,7 @@ export const Header: React.FC<HeaderProps> = ({
         </div>
 
         {/* KÛRO balance, from the server; opens the Shop */}
-        {kuro !== null && (
+        {showKuro && kuro !== null && (
           <button
             type="button"
             onClick={onOpenShop}

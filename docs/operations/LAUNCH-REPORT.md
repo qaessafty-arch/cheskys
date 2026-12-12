@@ -11,7 +11,7 @@ Live version: commit `7e55bc3` on Render (`cheskys`), www.cheskys.online.
 | Game safety | Online games are only started when they can be saved. After 3 failed saves in a row, new games are refused with a clear message and a test save runs every 30 s; saves are retried twice. Games already running continue. | 9 new engine checks; 3201 local run without database: health 503, games refused |
 | API | Unknown `/api/...` addresses answer a JSON 404 instead of the web page | live: `/api/does-not-exist` → 404 JSON |
 | Health | `/api/health/deep`: Firestore read, Postgres, game saving, live commit | live: `status ok`, commit 7e55bc3 |
-| Proxy chain | 3 log lines after each start show the forwarded-address shape (counts only) | live logs: 2 forwarded entries, client resolved to a public address (rate limits are per player, not per proxy) |
+| Proxy chain | 3 log lines after each start show the forwarded-address shape (counts only) | live logs: 2 forwarded entries, the client is resolved to a public address, not the proxy (the shape is right; per-player limits were not load-tested) |
 | Payments (still off) | Refunds and chargebacks take back the KÛRO of that payment; won disputes return it; KÛRO already spent is recorded as "unrecovered" and logged | 19 Stripe + 18 ledger tests |
 | CI | Every push and pull request: typecheck, all tests, build; Firestore emulator job; Postgres job | `.github/workflows/ci.yml` |
 | Uptime | Every-3-hours outside check of the site, health, deep health and JSON 404 | `.github/workflows/uptime.yml` |
@@ -51,11 +51,16 @@ Watch: if pushes are very frequent, GitHub minutes can run out (runs then stop; 
 
 ## 4. Blockers for a public launch
 
+Done on 2026-12-12 (second release): Privacy Policy and Terms (`/privacy/`, `/terms/`, 13+,
+Qays Ibrahim / Null-tech, Erbil, contact cheskys.null@gmail.com), linked from the sign-in screen and
+About; full account deletion (server-side, from Profile → Edit profile → Delete account, which
+did not exist in the app before); KÛRO shown in the top bar only on the Shop and the Academy.
+
+Still open:
 1. **No production backup yet** until the owner adds three GitHub secrets (OWNER-CHECKLIST §1).
-2. **No privacy policy or terms** — needs owner facts (§6). Required before public sign-ups and before payments.
-3. **Account deletion is incomplete**: it removes the profile and sign-in, but leaves academy, KÛRO ledger and other records. Must be fixed before public launch (needs a careful server-side deletion; not done without approval since it deletes data).
-4. **Firebase Spark limits**: 50,000 reads / 20,000 writes a day for everything. Fine for a private beta (tens of players); a public launch spike can hit the limit and stop the site until midnight Pacific time. The way out without Blaze is moving hot data to Postgres (plan in ARCHITECTURE.md), which needs a database decision (OWNER-CHECKLIST §4).
-5. **Postgres expires 2027-01-08** — no player impact, but the decision is needed.
+2. **Firebase Spark limits**: 50,000 reads / 20,000 writes a day for everything. Fine for a private beta; a public launch spike can hit the limit and stop the site until midnight Pacific time. The way out without Blaze is moving hot data to Postgres (plan in ARCHITECTURE.md), which needs a database decision (OWNER-CHECKLIST §4).
+3. **Postgres expires 2027-01-08** — no player impact, but the decision is needed.
+4. The legal pages are written from how the app really works, but were not reviewed by a lawyer; English only.
 
 ## 5. Other risks / follow-ups
 

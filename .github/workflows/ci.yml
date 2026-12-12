@@ -63,6 +63,7 @@ jobs:
            export FIRESTORE_EMULATOR_HOST=127.0.0.1:8085 FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 &&
            npm run test:firestore &&
            npx tsx server/academy/ledger.test.ts &&
+           npx tsx server/account/deleteAccount.test.ts &&
            npx tsx server/shop/store.test.ts &&
            npx tsx server/ratings/firestoreRatings.test.ts &&
            npx tsx scripts/backup/backup.test.ts"

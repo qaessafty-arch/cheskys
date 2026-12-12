@@ -12,6 +12,7 @@ import { startFirestoreCopy } from './server/db/copy/startCopy';
 import { apiSessionFromCookie, authTimeFromIdToken } from './server/db/api/session';
 import { SessionValidator, parseSessionCookie, newSessionId, SESSION_COOKIE, type SessionCookie, type AccountFacts } from './server/security/sessionValidity';
 import { requireFreshAuth } from './server/security/freshAuth';
+import { deleteAccountData, deleteAccountRows } from './server/account/deleteAccount';
 import crypto from 'node:crypto';
 import { securityHeaders, cspModeFrom, hstsMaxAgeFrom, CspReportLog, cspReportRouter, CSP_REPORT_PATH } from './server/security/securityHeaders';
 import { createRateLimiter, sweepRateLimits, trustProxySetting, clientKey, addressChainShape, DEFAULT_TRUST_PROXY } from './server/security/httpRateLimit';
@@ -955,6 +956,32 @@ app.post('/api/tournaments/start-match', tournamentRateLimit, requireOpen(['tour
 });
 
 const freshAuth = requireFreshAuth(token => getAdminAuth(adminApp()).verifyIdToken(token, true), sessionUid);
+
+// Deleting an account: the player's data goes from Firestore (and the Postgres copy), then the
+// sign-in. Needs a sign-in from the last few minutes and the typed confirmation.
+app.post('/api/account/delete', authRateLimit, freshAuth, async (req, res) => {
+  const uid = sessionUid(req);
+  if (!uid) return res.status(401).json({ error: 'Sign in first.' });
+  if (req.body?.confirm !== 'DELETE') return res.status(400).json({ error: 'Type DELETE to confirm.' });
+  if (!adminAvailable()) return res.status(503).json({ error: 'Account deletion is not available right now. Please try again later.' });
+  try {
+    const summary = await deleteAccountData(leaderboardDb(), uid);
+    if (pgHealthPool) {
+      try { await deleteAccountRows(pgHealthPool as any, uid); }
+      catch (e: any) { console.error('[account] Postgres copy not cleaned', e?.code || e?.name || 'error'); }
+    }
+    const adminAuth = getAdminAuth(adminApp());
+    try { await adminAuth.revokeRefreshTokens(uid); } catch { /* the account is deleted next */ }
+    sessionValidator?.forgetAllSessionsOf(uid);
+    try { await adminAuth.deleteUser(uid); } catch (e: any) { if (e?.code !== 'auth/user-not-found') throw e; }
+    clearSessionCookie(res);
+    console.log('[account] deleted an account', JSON.stringify(summary));
+    res.json({ success: true });
+  } catch (e: any) {
+    console.error('[account] deletion failed', e?.code || e?.name || 'error');
+    res.status(500).json({ error: 'Could not delete the account. Nothing was lost; please try again.' });
+  }
+});
 app.post('/api/shop/admin/product', adminRateLimit, requireShopStaff('super_admin'), freshAuth, (req, res) => shopRoute(req, res, async () => {
   const reason = typeof req.body?.reason === 'string' ? req.body.reason.trim() : '';
   if (reason.length < 3) throw new ShopError(400, 'Write a short reason for the change.');

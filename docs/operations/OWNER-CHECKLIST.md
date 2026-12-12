@@ -55,15 +55,13 @@ The free Render Postgres `cheskys-db` expires on **2027-01-08**. Players do not 
 - **Cost:** $0. **Risk:** none; it causes a restart (games in progress are saved and restored).
 - **Send back:** "removed" or "not there".
 
-## 6. Legal pages (needed before a public launch)
+## 6. Legal pages — done
 
-There are no privacy policy or terms pages yet. I will not invent them. Send:
-- the owner or company name, and country/city for the legal address;
-- a contact email for privacy requests;
-- minimum age for players (13? 16?);
-- whether you sell KÛRO for real money at launch.
-
-Services that receive player data (to list in the policy): Google Firebase (accounts, database), Render (hosting, logs), Stripe (only if payments are on), Google Gemini (only if AI coach features are used).
+`/privacy/` and `/terms/` are live with Qays Ibrahim / Null-tech, Erbil, Kurdistan Region, Iraq,
+contact cheskys.null@gmail.com, minimum age 13 (parent's permission under the local age of digital
+consent and for purchases under 18). Check that the mailbox cheskys.null@gmail.com is read. A
+lawyer's review is recommended before live payments. If a processor is added or removed (for
+example payments switched on), the Privacy Policy must be updated.
 
 ## 7. Old Vercel site
 

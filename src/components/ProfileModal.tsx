@@ -153,7 +153,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, onO
       onClose();
     } catch (e: any) {
       if (e.code === 'auth/requires-recent-login') {
-        setDeleteError('Requires recent login. Please sign out and sign in again before deleting your account.');
+        setDeleteError(e.message || 'Please confirm your sign-in, then try again.');
       } else {
         setDeleteError(e.message || 'Failed to delete account');
       }
@@ -1211,6 +1211,57 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, onO
                   </div>
                 </div>
               </button>
+            </div>
+
+            {/* Delete account: everything stored about the player goes (see /privacy/). */}
+            <div className="mt-4 p-3 rounded-2xl border border-red-500/25 bg-red-950/10" data-testid="delete-account">
+              {!showDeleteConfirm ? (
+                <button
+                  type="button"
+                  onClick={() => { setShowDeleteConfirm(true); setDeleteInput(''); setDeleteError(''); }}
+                  className="text-xs font-black text-red-300 hover:text-red-200 cursor-pointer"
+                  data-testid="delete-account-open"
+                >
+                  Delete account
+                </button>
+              ) : (
+                <div className="flex flex-col gap-2">
+                  <div className="text-xs font-black text-red-200">Delete your account for good?</div>
+                  <p className="text-[11px] leading-relaxed text-[#DFD0B0]/70">
+                    Your profile, friends, messages, Academy progress, KÛRO and items are deleted and cannot be recovered.
+                    Finished games stay for your opponents as &ldquo;Deleted player&rdquo;.{' '}
+                    <a href="/privacy/" target="_blank" rel="noopener" className="underline">Details</a>
+                  </p>
+                  <label className="text-[11px] text-[#DFD0B0]/70" htmlFor="delete-account-input">Type DELETE to confirm</label>
+                  <input
+                    id="delete-account-input"
+                    value={deleteInput}
+                    onChange={e => setDeleteInput(e.target.value)}
+                    autoComplete="off"
+                    className="px-3 py-2 rounded-xl bg-black/40 border border-red-500/30 text-white text-sm font-mono"
+                    data-testid="delete-account-input"
+                  />
+                  {deleteError && <div role="alert" className="text-[11px] text-red-300">{deleteError}</div>}
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setShowDeleteConfirm(false)}
+                      className="flex-1 py-2 rounded-xl border border-white/10 text-xs font-bold text-white cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleDeleteAccount}
+                      disabled={deleteInput !== 'DELETE'}
+                      className="flex-1 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-xs font-black text-white disabled:opacity-40 cursor-pointer"
+                      data-testid="delete-account-confirm"
+                    >
+                      Delete my account
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         )}

@@ -246,6 +246,8 @@ export const AboutUsModal: React.FC<AboutUsModalProps> = ({ isOpen, onClose }) =
                 </button>
               )}
               <span role="status" className="text-xs text-emerald-400 font-medium">{savedNote}</span>
+              <a href="/privacy/" target="_blank" rel="noopener" className="text-xs text-slate-400 underline hover:text-white">Privacy</a>
+              <a href="/terms/" target="_blank" rel="noopener" className="text-xs text-slate-400 underline hover:text-white">Terms</a>
             </div>
             <button
               onClick={onClose}

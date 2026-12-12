@@ -1433,7 +1433,7 @@ export default function App() {
       />
 
       <AmbientBackground />
-      <Header onToggleSidebar={() => setIsSidebarOpen(prev => !prev)} isSidebarOpen={isSidebarOpen} onOpenProfile={() => goToMode('profile_page')} onOpenLogin={() => goToMode('login')} onOpenPro={() => setIsProModalOpen(true)} onOpenShop={() => goToMode('shop')} respectProfile={respectProfile}
+      <Header onToggleSidebar={() => setIsSidebarOpen(prev => !prev)} isSidebarOpen={isSidebarOpen} onOpenProfile={() => goToMode('profile_page')} onOpenLogin={() => goToMode('login')} onOpenPro={() => setIsProModalOpen(true)} onOpenShop={() => goToMode('shop')} showKuro={activeMode === 'shop' || activeMode === 'academy'} respectProfile={respectProfile}
         evaluation={activeMode === 'ai' || activeMode === 'pass_and_play' ? evalScore : null}
         mateIn={activeMode === 'ai' || activeMode === 'pass_and_play' ? evalMate : null}
         resultLabel={(activeMode === 'ai' || activeMode === 'pass_and_play') && gameResult ? (gameResult.winner === 'w' ? '1-0' : gameResult.winner === 'b' ? '0-1' : '½-½') : null}

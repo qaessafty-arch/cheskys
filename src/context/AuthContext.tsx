@@ -1,7 +1,6 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import {
   User,
-  deleteUser,
   linkWithPopup,
   unlink,
   EmailAuthProvider,
@@ -20,6 +19,7 @@ import {
   signInAnonymously,
   sendPasswordResetEmail,
   OAuthProvider,
+  reauthenticateWithPopup,
   updateProfile as firebaseUpdateProfile,
   sendEmailVerification
 } from 'firebase/auth';
@@ -876,17 +876,37 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const deleteAccount = async (confirmText: string) => {
     if (confirmText !== 'DELETE') throw new Error('Confirmation text did not match');
-    if (!auth.currentUser) throw new Error('Not logged in');
-    try {
-      await fetch('/api/auth/session-logout', { method: 'POST' });
-      await safeDeleteDoc(doc(db, 'users', auth.currentUser.uid));
-      intentionalSignOutRef.current = true;
-      await deleteUser(auth.currentUser);
-      setUser(null);
-      setProfile(null);
-    } catch (err) {
-      throw err;
+    const current = auth.currentUser;
+    if (!current) throw new Error('Not logged in');
+    // The server deletes everything stored about the player, then the sign-in. It needs a
+    // sign-in from the last few minutes, so the player may be asked to confirm it first.
+    const { signInAgeMs } = await import('../admin/reauth');
+    const recentEnough = async () => { const age = await signInAgeMs(); return age !== null && age < 4 * 60 * 1000; };
+    if (!(await recentEnough())) {
+      const providers = current.providerData.map(p => p.providerId);
+      try {
+        if (providers.includes('google.com')) await reauthenticateWithPopup(current, googleProvider);
+        else if (providers.includes('apple.com')) await reauthenticateWithPopup(current, new OAuthProvider('apple.com'));
+        else throw new Error('no popup');
+      } catch {
+        throw Object.assign(new Error('For your safety, sign out and sign in again, then delete your account within 5 minutes.'), { code: 'auth/requires-recent-login' });
+      }
     }
+    const token = await current.getIdToken(true);
+    const r = await fetch('/api/account/delete', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'content-type': 'application/json', 'x-fresh-id-token': token },
+      body: JSON.stringify({ confirm: 'DELETE' }),
+    });
+    if (!r.ok) {
+      const d = await r.json().catch(() => ({}));
+      throw Object.assign(new Error(d.error || 'Failed to delete account'), d.reauthRequired ? { code: 'auth/requires-recent-login' } : {});
+    }
+    intentionalSignOutRef.current = true;
+    try { await firebaseSignOut(auth); } catch { /* the account no longer exists */ }
+    setUser(null);
+    setProfile(null);
   };
 
   const linkProvider = async (providerId: string) => {
