@@ -75,10 +75,20 @@ async function exportAll(file: string, maxDocs: number) {
 
   async function walk(col: CollectionReference) {
     let last: FirebaseFirestore.QueryDocumentSnapshot | null = null;
+    // A page of large documents can pass the 4 MiB message limit (one page of 26 MB was
+    // seen). Firestore allows 1 MiB per document, so when a page is refused, halve it and retry.
+    let pageSize = 300;
     for (;;) {
-      let q = col.orderBy('__name__').limit(300);
+      let q = col.orderBy('__name__').limit(pageSize);
       if (last) q = q.startAfter(last);
-      const snap = await q.get();
+      let snap: FirebaseFirestore.QuerySnapshot;
+      try {
+        snap = await q.get();
+      } catch (e: any) {
+        const tooBig = e?.code === 8 || /RESOURCE_EXHAUSTED|exceeds maximum size/.test(String(e?.message ?? ''));
+        if (tooBig && pageSize > 1) { pageSize = Math.max(1, Math.floor(pageSize / 2)); continue; }
+        throw e;
+      }
       for (const d of snap.docs) {
         if (++docs > maxDocs) throw new Error(`stopped at --max-docs ${maxDocs}: backup incomplete (raise the limit on a quiet day)`);
         const line = JSON.stringify({ path: d.ref.path, data: encode(d.data()) });
@@ -87,7 +97,7 @@ async function exportAll(file: string, maxDocs: number) {
         if (!gz.write(line + '\n')) await once(gz, 'drain');
         for (const sub of await d.ref.listCollections()) await walk(sub);
       }
-      if (snap.size < 300) break;
+      if (snap.size < pageSize) break;
       last = snap.docs[snap.docs.length - 1];
     }
   }
