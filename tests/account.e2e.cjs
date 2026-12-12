@@ -79,6 +79,9 @@ async function session(browser) {
     check('before: the wallet exists', await docExists(`academy/${uid}`));
     await page.goto(APP + '/profile', { waitUntil: 'load' });
     await page.locator('[data-testid=profile-edit]').click({ timeout: 20000 });
+    await page.locator('[data-testid=delete-account-open]').waitFor({ timeout: 15000 });
+    check('profile: a normal player sees no Developer Settings', await page.locator('[data-testid=dev-settings-open]').count() === 0
+      && await page.getByText('Developer Settings').count() === 0);
     await page.locator('[data-testid=delete-account-open]').click({ timeout: 15000 });
     const confirm = page.locator('[data-testid=delete-account-confirm]');
     check('delete: the button waits for DELETE to be typed', await confirm.isDisabled());

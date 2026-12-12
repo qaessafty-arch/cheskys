@@ -1185,14 +1185,14 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, onO
                 </div>
               </button>
 
+              {/* Staff only. The database rules are what actually protect roles and data;
+                  this only keeps the console out of sight for everyone else. */}
+              {(isDeveloper || isOwner) && (
               <button
                 type="button"
                 onClick={() => setIsDevSettingsOpen(true)}
-                className={`p-3 rounded-2xl border text-left transition-all flex items-center justify-between group cursor-pointer ${
-                  isDeveloper || isOwner || devModeUnlocked
-                    ? 'bg-gradient-to-r from-amber-950/40 to-slate-900/60 border-[#F5C453] shadow-md shadow-[#F5C453]/10'
-                    : 'bg-white/[0.03] hover:bg-white/[0.07] border-white/10'
-                }`}
+                data-testid="dev-settings-open"
+                className="p-3 rounded-2xl border text-left transition-all flex items-center justify-between group cursor-pointer bg-gradient-to-r from-amber-950/40 to-slate-900/60 border-[#F5C453] shadow-md shadow-[#F5C453]/10"
               >
                 <div className="flex items-center gap-2.5">
                   <div className="p-2 rounded-xl bg-amber-500/20 text-amber-300 border border-amber-400/40">
@@ -1211,6 +1211,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, onO
                   </div>
                 </div>
               </button>
+              )}
             </div>
 
             {/* Delete account: everything stored about the player goes (see /privacy/). */}
@@ -1286,7 +1287,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, onO
 
       {/* Developer Command Center Modal [Dev Set] */}
       <DeveloperSettingsModal
-        isOpen={isDevSettingsOpen}
+        isOpen={isDevSettingsOpen && (isDeveloper || isOwner)}
         onClose={() => setIsDevSettingsOpen(false)}
       />
 

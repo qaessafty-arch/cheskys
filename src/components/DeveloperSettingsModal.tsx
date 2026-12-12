@@ -160,7 +160,7 @@ export const DeveloperSettingsModal: React.FC<DeveloperSettingsModalProps> = ({ 
     }
   };
 
-  if (!isOpen) return null;
+  if (!isOpen || !(isDeveloper || isOwner)) return null;
 
   const showSuccess = (msg: string) => {
     setActionSuccessMsg(msg);
