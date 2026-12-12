@@ -1,30 +1,93 @@
 name: CI
 
+# Quality gate for every change to main and every pull request. Render can be set to deploy only
+# after these checks pass (Render → cheskys → Settings → Build & Deploy → Auto-Deploy:
+# "After CI Checks Pass"); see docs/operations/DEPLOY-AND-ROLLBACK.md.
 on:
   push:
-    branches: ['**']
+    branches: [main]
   pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   verify:
-    name: Typecheck and Build
+    name: Typecheck, unit tests and build
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
-
-      - name: Install dependencies
-        run: npm ci --no-audit --no-fund
-
+          node-version: '22'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
       - name: Typecheck
         run: npm run lint
-
-      - name: Build
+      # Suites that need the Firestore emulator skip themselves here and run in the next job.
+      - name: Unit and server tests
+        run: npm test
+      - name: Production build
         run: npm run build
 
-      # NOTE: Removed long-running engine benchmarks and perft tests from CI to prevent
-      # intermittent timeouts and CPU-heavy failures. Re-enable them in a separate
-      # workflow or run them in a scheduled workflow on dedicated runners if needed.
+  emulator:
+    name: Firestore rules and database tests (emulator)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: npm ci --no-audit --no-fund
+      - name: Write emulator config
+        run: |
+          cat > "$RUNNER_TEMP/firebase.json" <<EOF
+          { "firestore": { "rules": "$GITHUB_WORKSPACE/firestore.rules" },
+            "emulators": { "auth": { "port": 9099, "host": "127.0.0.1" }, "firestore": { "port": 8085, "host": "127.0.0.1" },
+                           "ui": { "enabled": false }, "singleProjectMode": true } }
+          EOF
+      - name: Rules, KÛRO ledger, shop, ratings and backup restore drill
+        working-directory: ${{ runner.temp }}
+        run: >
+          npx -y firebase-tools@14 emulators:exec --only auth,firestore --project gen-lang-client-0785877481
+          "cd $GITHUB_WORKSPACE &&
+           export FIRESTORE_EMULATOR_HOST=127.0.0.1:8085 FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 &&
+           npm run test:firestore &&
+           npx tsx server/academy/ledger.test.ts &&
+           npx tsx server/shop/store.test.ts &&
+           npx tsx server/ratings/firestoreRatings.test.ts &&
+           npx tsx scripts/backup/backup.test.ts"
+
+  postgres:
+    name: PostgreSQL repository tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: cheskys_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgres://postgres:test@127.0.0.1:5432/cheskys_test
+      PGSSL: disable
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run test:db

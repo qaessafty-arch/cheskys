@@ -1,0 +1,127 @@
+name: Backup
+
+# Weekly encrypted backup of Firestore and Render Postgres, kept as a GitHub Actions artifact
+# (outside Render and Firebase), with a restore drill on every run: the Firestore copy is
+# restored into an emulator and the Postgres dump into a fresh Postgres, and both are checked.
+#
+# Needs three repository secrets (Settings → Secrets and variables → Actions):
+#   FIREBASE_SERVICE_ACCOUNT  the service account JSON (the same one Render uses)
+#   BACKUP_DATABASE_URL       Render Postgres "External Database URL"
+#   BACKUP_PASSPHRASE         a long passphrase you keep somewhere safe; without it the
+#                             backups cannot be opened
+# A part whose secret is missing is skipped with a warning, and the run fails, so a missing
+# backup is never silent. See docs/operations/BACKUP-AND-RESTORE.md.
+on:
+  schedule:
+    - cron: '17 2 * * 0'   # Sundays 02:17 UTC (05:17 in Iraq), a quiet hour
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    services:
+      restore-target:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: drill
+        ports: ['5433:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      HAS_FS: ${{ secrets.FIREBASE_SERVICE_ACCOUNT != '' }}
+      HAS_PG: ${{ secrets.BACKUP_DATABASE_URL != '' }}
+      HAS_KEY: ${{ secrets.BACKUP_PASSPHRASE != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: npm ci --no-audit --no-fund
+      - name: Check secrets
+        run: |
+          mkdir -p "$RUNNER_TEMP/out"
+          [ "$HAS_KEY" = "true" ] || { echo "::error::BACKUP_PASSPHRASE is not set: nothing can be stored safely."; exit 1; }
+          [ "$HAS_FS" = "true" ] || echo "::warning::FIREBASE_SERVICE_ACCOUNT is not set: Firestore is not backed up."
+          [ "$HAS_PG" = "true" ] || echo "::warning::BACKUP_DATABASE_URL is not set: Postgres is not backed up."
+
+      - name: Firestore export
+        if: env.HAS_FS == 'true'
+        env:
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: npx tsx scripts/backup/firestore-backup.ts export "$RUNNER_TEMP/out/firestore.ndjson.gz" --max-docs=25000
+
+      - name: Firestore restore drill (emulator)
+        if: env.HAS_FS == 'true'
+        run: |
+          cat > "$RUNNER_TEMP/firebase.json" <<EOF
+          { "emulators": { "firestore": { "port": 8086, "host": "127.0.0.1" }, "ui": { "enabled": false }, "singleProjectMode": true } }
+          EOF
+          cd "$RUNNER_TEMP"
+          npx -y firebase-tools@14 emulators:exec --only firestore --project gen-lang-client-0785877481 \
+            "cd $GITHUB_WORKSPACE && export FIRESTORE_EMULATOR_HOST=127.0.0.1:8086 &&
+             npx tsx scripts/backup/firestore-backup.ts restore $RUNNER_TEMP/out/firestore.ndjson.gz &&
+             npx tsx scripts/backup/firestore-backup.ts export $RUNNER_TEMP/drill.ndjson.gz --max-docs=1000000 &&
+             a=\$(npx tsx scripts/backup/firestore-backup.ts digest $RUNNER_TEMP/out/firestore.ndjson.gz) &&
+             b=\$(npx tsx scripts/backup/firestore-backup.ts digest $RUNNER_TEMP/drill.ndjson.gz) &&
+             echo \"backup:   \$a\" && echo \"restored: \$b\" &&
+             [ \"\$(echo \$a | jq -r .sha256)\" = \"\$(echo \$b | jq -r .sha256)\" ]"
+
+      - name: Postgres dump
+        if: env.HAS_PG == 'true'
+        env:
+          BACKUP_DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+        run: |
+          docker run --rm --network host -e BACKUP_DATABASE_URL -v "$RUNNER_TEMP/out:/out" postgres:18 \
+            sh -c 'pg_dump --format=custom --no-owner --no-privileges --file=/out/postgres.dump "$BACKUP_DATABASE_URL"'
+          docker run --rm --network host -e BACKUP_DATABASE_URL postgres:18 \
+            psql "$BACKUP_DATABASE_URL" -At -c "select relname||'='||n_live_tup from pg_stat_user_tables order by 1" > "$RUNNER_TEMP/out/postgres.counts.txt"
+
+      - name: Postgres restore drill
+        if: env.HAS_PG == 'true'
+        run: |
+          docker run --rm --network host -e PGPASSWORD=drill -v "$RUNNER_TEMP/out:/out" postgres:18 \
+            pg_restore --no-owner --no-privileges --exit-on-error -h 127.0.0.1 -p 5433 -U postgres -d postgres /out/postgres.dump
+          docker run --rm --network host -e PGPASSWORD=drill postgres:18 \
+            psql -h 127.0.0.1 -p 5433 -U postgres -d postgres -At -c "select count(*) from schema_migrations"
+
+      - name: Encrypt
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          cd "$RUNNER_TEMP/out"
+          stamp=$(date -u +%Y%m%dT%H%M%SZ)
+          tar -cf "cheskys-backup-$stamp.tar" $(ls)
+          echo "$BACKUP_PASSPHRASE" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 \
+            --symmetric --cipher-algo AES256 -o "$RUNNER_TEMP/cheskys-backup-$stamp.tar.gpg" "cheskys-backup-$stamp.tar"
+          sha256sum "$RUNNER_TEMP/cheskys-backup-$stamp.tar.gpg" | tee "$RUNNER_TEMP/cheskys-backup-$stamp.sha256"
+          echo "STAMP=$stamp" >> "$GITHUB_ENV"
+          # Plaintext copies never leave the runner.
+          rm -rf "$RUNNER_TEMP/out" "$RUNNER_TEMP/drill.ndjson.gz"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cheskys-backup-${{ env.STAMP }}
+          path: |
+            ${{ runner.temp }}/cheskys-backup-${{ env.STAMP }}.tar.gpg
+            ${{ runner.temp }}/cheskys-backup-${{ env.STAMP }}.sha256
+          retention-days: 90
+          if-no-files-found: error
+
+      - name: Fail when a part was skipped
+        if: env.HAS_FS != 'true' || env.HAS_PG != 'true'
+        run: |
+          echo "::error::A backup part was skipped because its secret is missing (see warnings above)."
+          exit 1

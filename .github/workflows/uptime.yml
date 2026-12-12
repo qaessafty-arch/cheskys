@@ -1,0 +1,35 @@
+name: Uptime
+
+# Free availability check from outside Render, every hour. A failed run sends GitHub's
+# "workflow run failed" email to whoever last changed this schedule (repository owner).
+# It reads only public endpoints and costs at most one Firestore read per run (the deep
+# check is cached for 60 s on the server). For alerts within minutes, add a free external
+# monitor too (docs/operations/MONITORING.md).
+on:
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Site, API and databases
+        run: |
+          set -u
+          base=https://www.cheskys.online
+          fail=0
+          check() { # name url expected-status
+            code=$(curl -s -o /tmp/body -w '%{http_code}' --max-time 20 --retry 2 --retry-delay 10 "$2" || echo 000)
+            if [ "$code" = "$3" ]; then echo "OK   $1 ($code)"; else echo "::error::$1 answered $code, expected $3"; head -c 400 /tmp/body; echo; fail=1; fi
+          }
+          check "home page" "$base/" 200
+          check "health" "$base/api/health" 200
+          check "deep health (databases, game saving)" "$base/api/health/deep" 200
+          check "unknown API answers JSON 404" "$base/api/does-not-exist" 404
+          curl -s --max-time 20 "$base/api/health/deep" | head -c 1000; echo
+          exit $fail
