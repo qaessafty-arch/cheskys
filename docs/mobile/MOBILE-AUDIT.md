@@ -192,6 +192,15 @@ All of this happens on the work branch. Nothing goes to `main` (production) with
 
   The type check and the production build pass.
 
+## Repair 2 done: shop layout
+
+- **Shop header:** on phones the title takes the full width and the balance box sits on its own row under the description. From 768 px up, they stay side by side as before.
+- **Top bar:** below 640 px, when the KÛRO amount is shown (Shop and Academy only), the "CHESKYS" text is hidden and the logo stays, so nothing is half cut.
+- **Measured at 360 and 412 px:** the description runs the full width (3 lines instead of about 5 words a line), and there is no sideways scroll at 360, 412, 768 or 1280.
+- **Tests:** shop 51/51, academy 28/28, pop-ups 8/8. The type check and the build pass.
+- **Not changed:** the background photo behind the hero (low severity, left for later).
+- **Screenshot:** `after-shop-phones.jpg` (360, 412, 768).
+
 ## Also noted (not mobile)
 
 The backup export now halves its page size when Firestore answers `RESOURCE_EXHAUSTED` (`0af2bc5`). Firestore uses the same error code for "free daily read quota used up". On a quota error the script therefore retries with smaller and smaller pages before it fails. It still fails correctly, just more slowly. It could check the message text and fail at once on a quota error.

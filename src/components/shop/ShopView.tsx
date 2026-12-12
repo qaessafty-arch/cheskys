@@ -196,19 +196,19 @@ export const ShopView: React.FC<ShopViewProps> = ({ settings, onUpdateSettings, 
   return (
     <div className="academy shop relative w-full max-w-[1280px] mx-auto px-3 sm:px-6 py-4 sm:py-6 pb-28 lg:pb-8" data-testid="shop">
       <header className="flex flex-wrap items-end gap-4 mb-4">
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 basis-full md:basis-0 md:flex-1">
           <div className="academy-kicker">CHESKYS Shop</div>
           <h1 className="academy-display text-3xl sm:text-5xl mt-1">Customize. Collect. Enjoy.</h1>
           <p className="academy-muted mt-2 max-w-2xl text-sm sm:text-base">Boards, pieces, rooms, effects and styles. Everything here changes how CHESKYS looks, never how a game is played.</p>
         </div>
-        <div className="academy-surface px-4 py-3 flex items-center gap-3" aria-label="Your balance">
+        <div className="academy-surface px-4 py-3 flex items-center gap-3 w-full md:w-auto" aria-label="Your balance">
           <Coins className="w-5 h-5 text-[var(--ac-gold)]" aria-hidden />
           {mode === 'server' && summary ? (
             <span data-testid="shop-balance"><span className="academy-display text-2xl">{summary.kuro.toLocaleString()}</span> <span className="academy-kicker">{CURRENCY}</span></span>
           ) : mode === 'loading' ? <span className="academy-muted text-sm">Loading…</span>
             : mode === 'guest' ? <span className="text-sm">Sign in to buy</span>
             : <span className="text-sm academy-muted">{CURRENCY} unavailable</span>}
-          {earns && <button type="button" className="academy-btn academy-btn--gold !min-h-[36px]" onClick={() => setPacksOpen(true)} data-testid="shop-get-kuro">Get {CURRENCY}</button>}
+          {earns && <button type="button" className="academy-btn academy-btn--gold !min-h-[36px] ms-auto md:ms-0" onClick={() => setPacksOpen(true)} data-testid="shop-get-kuro">Get {CURRENCY}</button>}
         </div>
       </header>
 
