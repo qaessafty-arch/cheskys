@@ -6,13 +6,14 @@ import type { PlatformConfig } from '../platformConfig';
 
 export type SectionId =
   | 'overview' | 'controls' | 'users' | 'moderation' | 'security' | 'threats' | 'emergency'
-  | 'data' | 'backups' | 'infrastructure' | 'api' | 'database' | 'configuration' | 'audit' | 'locks';
+  | 'data' | 'backups' | 'infrastructure' | 'api' | 'database' | 'configuration' | 'audit' | 'locks' | 'shop';
 
 export interface SectionDef { id: SectionId; label: string; group: string; needs: Capability; keywords: string }
 
 export const SECTIONS: SectionDef[] = [
   { id: 'overview', label: 'Overview', group: 'Platform', needs: 'view', keywords: 'dashboard status home' },
   { id: 'controls', label: 'Global Controls', group: 'Platform', needs: 'view', keywords: 'switches matchmaking chat registration panels announcement maintenance' },
+  { id: 'shop', label: 'Shop', group: 'Platform', needs: 'sanction', keywords: 'shop store price sale discount featured kuro coins sales revenue purchases grant refund' },
   { id: 'users', label: 'Users', group: 'People', needs: 'view', keywords: 'search player account ban suspend sessions staff roles' },
   { id: 'moderation', label: 'Moderation', group: 'People', needs: 'view', keywords: 'appeals reports investigations warnings' },
   { id: 'security', label: 'Security Center', group: 'Security', needs: 'view', keywords: 'findings review integrity win trading rating' },

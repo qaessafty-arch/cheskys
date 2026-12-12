@@ -20,6 +20,7 @@ export const SCREEN_PATHS: Record<GameMode, string> = {
   analysis: 'analysis',
   coach: 'learn',
   academy: 'academy',
+  shop: 'shop',
   tournament: 'tournaments',
   leaderboard: 'leaderboard',
   profile_page: 'profile',

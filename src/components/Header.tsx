@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { GameMode, RespectProfile, Notification } from '../types/chess';
-import { Menu, X, User, Crown, Bell, Swords, UserPlus, Trophy, Info, Check, Sun, Moon } from 'lucide-react';
+import { Menu, X, User, Crown, Bell, Coins, Swords, UserPlus, Trophy, Info, Check, Sun, Moon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { APPLE_THEME_MODES, DEFAULT_THEME_ID, PRESET_THEMES } from '../utils/themePresets';
 import { commitTheme } from '../themes/resolver';
@@ -13,6 +13,7 @@ import { motion, AnimatePresence } from 'motion/react';
 const LAST_DARK_KEY = 'cheskys_last_dark_theme';
 import { formatDistanceToNow } from 'date-fns';
 import { BrandLogo, Wordmark } from '../brand/Brand';
+import { useKuroBalance } from '../shop/useKuroBalance';
 
 interface HeaderProps {
   onToggleSidebar: () => void;
@@ -21,6 +22,8 @@ interface HeaderProps {
   onOpenLogin?: () => void;
   /** Opens the Cheskys PRO supporter plans. */
   onOpenPro?: () => void;
+  /** Opens the Shop (the KÛRO balance links there). */
+  onOpenShop?: () => void;
   respectProfile?: RespectProfile;
   /** Evaluation of the game on the board in pawns, White's point of view; hidden when null. */
   evaluation?: number | null;
@@ -78,6 +81,7 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenProfile,
   onOpenLogin,
   onOpenPro,
+  onOpenShop,
   respectProfile,
   evaluation = null,
   nav,
@@ -120,6 +124,7 @@ export const Header: React.FC<HeaderProps> = ({
   }, [isNotifOpen]);
 
   const { user, profile } = useAuth();
+  const kuro = useKuroBalance();
   const { notifications, unreadCount, markAsRead, markAllAsRead, deleteNotification } = useNotification();
 
   const currentRespect = profile?.respectPoints ?? respectProfile?.respectPoints ?? 100;
@@ -182,6 +187,23 @@ export const Header: React.FC<HeaderProps> = ({
             {currentElo} <span className="text-[var(--secondary-accent)]">Elo</span>
           </span>
         </div>
+
+        {/* KÛRO balance, from the server; opens the Shop */}
+        {kuro !== null && (
+          <button
+            type="button"
+            onClick={onOpenShop}
+            disabled={!onOpenShop}
+            className="h-10 px-3 glass-button flex items-center gap-1.5 interactive-btn"
+            aria-label={`${kuro.toLocaleString()} KÛRO. Open the Shop`}
+            title="Your KÛRO. Open the Shop"
+            data-testid="header-kuro"
+          >
+            <Coins className="w-4 h-4 text-[#E8B64C]" aria-hidden />
+            <span className="text-[13px] font-mono font-black text-[var(--text-main,#fff)]">{kuro.toLocaleString()}</span>
+            <span className="hidden md:inline text-[10px] font-black tracking-[0.12em] text-[var(--text-muted)]">KÛRO</span>
+          </button>
+        )}
 
         {/* Notification Bell - rendered for guests too so Celestial Messages always opens */}
         <div className="relative" ref={notifRef}>

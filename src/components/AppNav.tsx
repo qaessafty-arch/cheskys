@@ -1,12 +1,12 @@
 import React from 'react';
 import { motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
-import { Home, Swords, Puzzle, LineChart, GraduationCap, Trophy, Users, User, Eye, Settings, Palette, Menu, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+import { Home, Swords, Puzzle, LineChart, GraduationCap, Trophy, Users, User, Eye, Settings, Palette, ShoppingBag, Menu, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { GameMode } from '../types/chess';
 import type { LockView } from '../admin/chainLocks';
 import { ChainOverlay } from './locks/ChainLock';
 
-export type NavId = 'home' | 'play' | 'puzzles' | 'analysis' | 'learn' | 'watch' | 'tournaments' | 'friends' | 'profile';
+export type NavId = 'home' | 'play' | 'puzzles' | 'analysis' | 'learn' | 'shop' | 'watch' | 'tournaments' | 'friends' | 'profile';
 
 interface NavItem {
   id: NavId;
@@ -21,6 +21,7 @@ const ITEMS: NavItem[] = [
   { id: 'puzzles', labelKey: 'sidebar.puzzles', fallback: 'Puzzles', icon: Puzzle },
   { id: 'analysis', labelKey: 'sidebar.analysis', fallback: 'Analysis', icon: LineChart },
   { id: 'learn', labelKey: 'nav.learn', fallback: 'Learn', icon: GraduationCap },
+  { id: 'shop', labelKey: 'nav.shop', fallback: 'Shop', icon: ShoppingBag },
   { id: 'watch', labelKey: 'nav.watch', fallback: 'Watch', icon: Eye },
   { id: 'tournaments', labelKey: 'nav.tournaments', fallback: 'Tournaments', icon: Trophy },
   { id: 'friends', labelKey: 'sidebar.friends', fallback: 'Friends', icon: Users },
@@ -55,6 +56,8 @@ export function navIdForMode(mode: GameMode, spectating = false): NavId | null {
     case 'coach':
     case 'academy':
       return 'learn';
+    case 'shop':
+      return 'shop';
     case 'profile_page':
       return 'profile';
     default:

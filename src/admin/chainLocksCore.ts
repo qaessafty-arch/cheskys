@@ -35,6 +35,7 @@ export const LOCK_TARGETS: LockTarget[] = [
   { id: 'puzzles', label: 'Puzzles', kind: 'section', modes: ['puzzle', 'daily_puzzle', 'puzzle_practice'], impact: 'Puzzles, the daily puzzle and the tactics trainer.' },
   { id: 'analysis', label: 'Analysis', kind: 'section', modes: ['analysis'], impact: 'The analysis board.' },
   { id: 'learn', label: 'Learn', kind: 'section', modes: ['coach', 'academy'], impact: 'The coach and the Academy, including KÛRO earning and the shop.' },
+  { id: 'shop', label: 'Shop', kind: 'section', modes: ['shop'], impact: 'The shop: buying, equipping and the inventory.' },
   { id: 'watch', label: 'Watch', kind: 'section', modes: ['watch'], impact: 'Watching live games.' },
   { id: 'tournaments', label: 'Tournaments', kind: 'section', modes: ['tournament'], impact: 'The tournaments section.' },
   { id: 'friends', label: 'Friends', kind: 'section', modes: [], impact: 'The friends panel.' },

@@ -35,6 +35,18 @@ async function main() {
   clock += 60_001;
   check('window resets after it ends', (await get('/limited')).status === 200);
 
+  // Feedback is open to guests: its own bucket, ten a minute, as wired in server.ts.
+  const fb = express();
+  fb.set('trust proxy', trustProxySetting(undefined));
+  fb.post('/feedback', createRateLimiter('feedback', 10, 60_000, () => clock), (_req, res) => res.status(201).json({ ok: true }));
+  const fbServer = fb.listen(0, '127.0.0.1');
+  await new Promise(r => fbServer.once('listening', r));
+  const fbBase = `http://127.0.0.1:${(fbServer.address() as AddressInfo).port}`;
+  const feedbackCodes: number[] = [];
+  for (let i = 0; i < 11; i++) feedbackCodes.push((await fetch(fbBase + '/feedback', { method: 'POST' })).status);
+  check('feedback: ten a minute, then 429', feedbackCodes.slice(0, 10).every(c => c === 201) && feedbackCodes[10] === 429, feedbackCodes.join(','));
+  fbServer.close();
+
   server.close();
 
   // Public peers are not trusted: Express ignores X-Forwarded-For from them.

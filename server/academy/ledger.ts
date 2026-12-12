@@ -25,13 +25,15 @@ export interface AcademyDoc extends ProgressState {
   spent: number;
   owned: string[];
   equipped: Partial<Record<ShopCategory, string>>;
+  /** When each item was bought (ms), for the inventory. Items bought before this was kept have no date. */
+  acquired: Record<string, number>;
   daily: { day: string; quiz: number; play: number };
 }
 
 export interface LedgerEntry {
   kind: 'earn' | 'spend';
   amount: number;
-  reason: 'question' | 'lesson' | 'level' | 'purchase' | 'game' | 'topup';
+  reason: 'question' | 'lesson' | 'level' | 'purchase' | 'game' | 'topup' | 'grant' | 'revoke';
   ref: string;
   balance: number;
   at: number;
@@ -50,6 +52,7 @@ export function readAcademy(data: Partial<AcademyDoc> | undefined): AcademyDoc {
     ...EMPTY_PROGRESS,
     kuro: 0, earned: 0, spent: 0, owned: [], equipped: {},
     ...(data ?? {}),
+    acquired: { ...(data?.acquired ?? {}) },
     daily: { day: typeof d?.day === 'string' ? d.day : '', quiz: Number(d?.quiz) || 0, play: Number(d?.play) || 0 },
     lessons: { ...(data?.lessons ?? {}) },
     firstTry: { ...(data?.firstTry ?? {}) },
@@ -69,6 +72,7 @@ export interface AcademySummary {
   mastery: ReturnType<typeof allMastery>;
   owned: string[];
   equipped: Partial<Record<ShopCategory, string>>;
+  acquired: Record<string, number>;
   dailyQuizLeft: number;
   ledger: LedgerEntry[];
 }
@@ -121,7 +125,7 @@ export function academyLedger(db: Firestore, now: () => Date = () => new Date())
         correct: Object.keys(doc.correct),
         firstTry: doc.firstTry,
         mastery: allMastery(doc),
-        owned: doc.owned, equipped: doc.equipped,
+        owned: doc.owned, equipped: doc.equipped, acquired: doc.acquired,
         dailyQuizLeft: Math.max(0, DAILY_QUIZ_CAP - (doc.daily.day === today ? doc.daily.quiz : 0)),
         ledger: hist.docs.map(d => d.data() as LedgerEntry),
       };
@@ -196,22 +200,63 @@ export function academyLedger(db: Firestore, now: () => Date = () => new Date())
       });
     },
 
-    /** Buys an item at its catalogue price if the balance and any level requirement allow. */
-    async buy(uid: string, itemId: unknown) {
+    /**
+     * Buys an item once. `price` is the price the server quoted (catalogue price unless an
+     * admin changed it); `expectedPrice` is the price the player confirmed. If they differ the
+     * purchase is refused, so nobody pays a price they did not see. Buying an item you own
+     * already is a no-op, so a repeated or double-clicked request never charges twice.
+     */
+    async buy(uid: string, itemId: unknown, opts: { price?: number; expectedPrice?: unknown } = {}) {
       if (typeof itemId !== 'string' || !ID.test(itemId)) throw new AcademyError(400, 'bad item');
       const item = shopItem(itemId);
       if (!item) throw new AcademyError(404, 'no such item');
+      const price = opts.price ?? item.price;
+      if (!Number.isInteger(price) || price < 0) throw new AcademyError(500, 'bad price');
       const ref = docRef(uid);
       return db.runTransaction(async tx => {
         const snap = await tx.get(ref);
         const doc = readAcademy(snap.data() as Partial<AcademyDoc> | undefined);
-        if (doc.owned.includes(item.id)) return { kuro: doc.kuro, owned: doc.owned, already: true };
+        if (doc.owned.includes(item.id)) return { kuro: doc.kuro, owned: doc.owned, already: true, price: 0 };
+        if (opts.expectedPrice !== undefined && opts.expectedPrice !== price) throw new AcademyError(409, `The price is now ${price} KÛRO. Check it and confirm again.`);
         if (item.requiresLevel !== undefined && !levelMastery(doc, item.requiresLevel).mastered) throw new AcademyError(403, `master level ${item.requiresLevel} first`);
-        if (doc.kuro < item.price) throw new AcademyError(402, 'not enough KÛRO');
+        if (doc.kuro < price) throw new AcademyError(402, 'not enough KÛRO');
+        const at = now().getTime();
         doc.owned = [...doc.owned, item.id];
-        post(tx, ref, doc, { kind: 'spend', amount: item.price, reason: 'purchase', ref: item.id });
+        doc.acquired[item.id] = at;
+        if (price > 0) post(tx, ref, doc, { kind: 'spend', amount: price, reason: 'purchase', ref: item.id });
         write(tx, ref, doc, snap.exists);
-        return { kuro: doc.kuro, owned: doc.owned, already: false };
+        // Sales figures for the admin shop page, kept in the same transaction as the sale.
+        tx.set(db.doc(`shop_stats/${item.id}`), { count: FieldValue.increment(1), kuro: FieldValue.increment(price), lastAt: at }, { merge: true });
+        return { kuro: doc.kuro, owned: doc.owned, already: false, price };
+      });
+    },
+
+    /** One page of the balance history, newest first. `before` is the `at` of the last entry already shown. */
+    async history(uid: string, before?: unknown, pageSize = 50): Promise<{ entries: LedgerEntry[]; more: boolean }> {
+      const ref = docRef(uid);
+      let q = ref.collection('ledger').orderBy('at', 'desc');
+      if (typeof before === 'number' && Number.isFinite(before)) q = q.where('at', '<', before);
+      const snap = await q.limit(pageSize + 1).get();
+      const entries = snap.docs.slice(0, pageSize).map(d => d.data() as LedgerEntry);
+      return { entries, more: snap.size > pageSize };
+    },
+
+    /**
+     * Adds or removes KÛRO by hand (the owner's support tool). A removal never takes the
+     * balance below zero. Recorded in the ledger like every other change.
+     */
+    async adjust(uid: string, amount: unknown, note: string) {
+      if (typeof amount !== 'number' || !Number.isInteger(amount) || amount === 0 || Math.abs(amount) > 100000) throw new AcademyError(400, 'amount must be a whole number from -100000 to 100000, not 0');
+      const ref = docRef(uid);
+      return db.runTransaction(async tx => {
+        const snap = await tx.get(ref);
+        const doc = readAcademy(snap.data() as Partial<AcademyDoc> | undefined);
+        if (amount < 0 && doc.kuro + amount < 0) throw new AcademyError(409, `that would leave a negative balance (the player has ${doc.kuro})`);
+        post(tx, ref, doc, amount > 0
+          ? { kind: 'earn', amount, reason: 'grant', ref: note.slice(0, 96) || 'grant' }
+          : { kind: 'spend', amount: -amount, reason: 'revoke', ref: note.slice(0, 96) || 'revoke' });
+        write(tx, ref, doc, snap.exists);
+        return { kuro: doc.kuro };
       });
     },
 
