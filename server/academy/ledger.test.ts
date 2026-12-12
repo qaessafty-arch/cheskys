@@ -201,6 +201,37 @@ const attemptsFor = (lessonId: string) => Object.fromEntries(lessonById(lessonId
     const b = await ledger.history(U, a.entries[1].at, 2);
     assert.deepEqual(b.entries.map(e => e.amount), [12, 11]);
   });
+  await t('a refund takes back the KÛRO of that payment once, in proportion, and a won dispute gives it back', async () => {
+    const U = `refund-${run}`;
+    const pi = `pi_${run}a`;
+    await ledger.topUp(U, 1000, `cs_ref_${run}`, pi);
+    assert.equal((await ledger.reconcilePayment(`pi_${run}none`, { disputeOpen: true })).found, false);
+    const half = await ledger.reconcilePayment(pi, { refundedCents: 250, chargedCents: 500 });
+    assert.deepEqual([half.found, half.taken, half.kuro], [true, 500, 500]);
+    // Stripe repeats the same event, and repeats arrive at once: nothing more is taken.
+    await Promise.all([1, 2, 3].map(() => ledger.reconcilePayment(pi, { refundedCents: 250, chargedCents: 500 })));
+    assert.equal((await ledger.summary(U)).kuro, 500);
+    // A later full refund takes the rest; an older partial event cannot undo it.
+    await ledger.reconcilePayment(pi, { refundedCents: 500, chargedCents: 500 });
+    await ledger.reconcilePayment(pi, { refundedCents: 250, chargedCents: 500 });
+    assert.equal((await ledger.summary(U)).kuro, 0);
+  });
+  await t('a chargeback on spent KÛRO stops at 0, keeps the rest as unrecovered, and a won dispute settles it', async () => {
+    const U = `dispute-${run}`;
+    const pi = `pi_${run}b`;
+    await ledger.topUp(U, 600, `cs_dis_${run}`, pi);
+    await ledger.buy(U, 'emblem-sun', { price: 120, expectedPrice: 120 });
+    clock = new Date(clock.getTime() + 1000);
+    const open = await ledger.reconcilePayment(pi, { disputeOpen: true });
+    assert.deepEqual([open.taken, open.unrecovered, open.kuro], [480, 120, 0]);
+    assert.equal((await ledger.reconcilePayment(pi, { disputeOpen: true })).taken, 0);
+    clock = new Date(clock.getTime() + 1000);
+    const won = await ledger.reconcilePayment(pi, { disputeOpen: false });
+    assert.deepEqual([won.returned, won.unrecovered, won.kuro], [480, 0, 480]);
+    const s = await ledger.summary(U);
+    assert.equal(s.kuro, 480);
+    assert.deepEqual(s.ledger.slice(0, 2).map(e => [e.reason, e.amount]), [['grant', 480], ['revoke', 480]]);
+  });
   await t('bad account ids are refused', async () => {
     await rejects(ledger.summary('a/b'), 400);
   });

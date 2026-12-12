@@ -39,7 +39,26 @@ const session = (over: Record<string, unknown> = {}) => ({
     assert.equal(verifySignature('{}', `t=${NOW}`, SECRET, NOW), false);
   });
   await t('a paid session credits its pack to its account', () => {
-    assert.deepEqual(decide(session()), { action: 'credit', uid: 'user1', kuro: pack.kuro, ref: 'cs_test_abc' });
+    assert.deepEqual(decide(session()), { action: 'credit', uid: 'user1', kuro: pack.kuro, ref: 'cs_test_abc', paymentIntent: null });
+    assert.equal((decide(session({ payment_intent: 'pi_123' })) as any).paymentIntent, 'pi_123');
+    assert.equal((decide(session({ payment_intent: 'evil/../x' })) as any).paymentIntent, null);
+  });
+  const charge = (over: Record<string, unknown> = {}) => ({ type: 'charge.refunded', data: { object: { object: 'charge', payment_intent: 'pi_123', amount: 499, amount_refunded: 499, ...over } } });
+  await t('a refund names its payment and how much was refunded', () => {
+    assert.deepEqual(decide(charge()), { action: 'refund', paymentIntent: 'pi_123', refundedCents: 499, chargedCents: 499 });
+    assert.deepEqual(decide(charge({ amount_refunded: 200 })), { action: 'refund', paymentIntent: 'pi_123', refundedCents: 200, chargedCents: 499 });
+    assert.equal(decide(charge({ payment_intent: { id: 'pi_456' } })).action, 'refund');
+  });
+  await t('a refund with odd amounts or no payment changes nothing', () => {
+    assert.equal(decide(charge({ amount_refunded: 600 })).action, 'ignore');
+    assert.equal(decide(charge({ amount: 0 })).action, 'ignore');
+    assert.equal(decide(charge({ payment_intent: null })).action, 'ignore');
+  });
+  await t('a dispute takes back until the seller wins it', () => {
+    const d = (type: string, status?: string) => decide({ type, data: { object: { object: 'dispute', payment_intent: 'pi_123', status } } });
+    assert.deepEqual(d('charge.dispute.created', 'needs_response'), { action: 'dispute', paymentIntent: 'pi_123', open: true });
+    assert.deepEqual(d('charge.dispute.closed', 'lost'), { action: 'dispute', paymentIntent: 'pi_123', open: true });
+    assert.deepEqual(d('charge.dispute.closed', 'won'), { action: 'dispute', paymentIntent: 'pi_123', open: false });
   });
   await t('an unpaid session credits nothing', () => {
     assert.equal(decide(session({ payment_status: 'unpaid' })).action, 'ignore');

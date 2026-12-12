@@ -99,12 +99,48 @@ export function verifySignature(raw: Buffer | string, header: unknown, secret: s
   });
 }
 
-/** What to credit for a verified event, or why nothing is credited. */
+/** What to credit (or take back) for a verified event, or why nothing changes. */
 export type WebhookDecision =
-  | { action: 'credit'; uid: string; kuro: number; ref: string }
+  | { action: 'credit'; uid: string; kuro: number; ref: string; paymentIntent: string | null }
+  | { action: 'refund'; paymentIntent: string; refundedCents: number; chargedCents: number }
+  | { action: 'dispute'; paymentIntent: string; open: boolean }
   | { action: 'ignore'; why: string };
 
+const PAYMENT_INTENT = /^pi_[A-Za-z0-9_]{1,200}$/;
+const paymentIntentOf = (v: unknown): string | null => {
+  const id = typeof v === 'string' ? v : (v && typeof v === 'object' && typeof (v as any).id === 'string' ? (v as any).id : null);
+  return id && PAYMENT_INTENT.test(id) ? id : null;
+};
+
+/**
+ * Refunds and chargebacks take the KÛRO of that payment back (server/academy/ledger.ts
+ * reconcilePayment): a refund in proportion to the amount refunded so far, an open dispute in
+ * full; a dispute the seller wins gives it back. Each is keyed by the payment, so repeats are harmless.
+ */
+function decideReversal(event: any): WebhookDecision | null {
+  const o = event?.data?.object;
+  if (event?.type === 'charge.refunded') {
+    const pi = paymentIntentOf(o?.payment_intent);
+    if (!pi) return { action: 'ignore', why: 'refund without payment' };
+    const charged = Number(o?.amount), refunded = Number(o?.amount_refunded);
+    if (!Number.isInteger(charged) || charged <= 0 || !Number.isInteger(refunded) || refunded < 0 || refunded > charged) {
+      return { action: 'ignore', why: 'refund amounts' };
+    }
+    return { action: 'refund', paymentIntent: pi, refundedCents: refunded, chargedCents: charged };
+  }
+  if (event?.type === 'charge.dispute.created' || event?.type === 'charge.dispute.funds_withdrawn' || event?.type === 'charge.dispute.closed') {
+    const pi = paymentIntentOf(o?.payment_intent);
+    if (!pi) return { action: 'ignore', why: 'dispute without payment' };
+    // Only a dispute closed in the seller's favour gives the KÛRO back.
+    const open = !(event.type === 'charge.dispute.closed' && o?.status === 'won');
+    return { action: 'dispute', paymentIntent: pi, open };
+  }
+  return null;
+}
+
 export function decide(event: any): WebhookDecision {
+  const reversal = decideReversal(event);
+  if (reversal) return reversal;
   if (event?.type !== 'checkout.session.completed' && event?.type !== 'checkout.session.async_payment_succeeded') {
     return { action: 'ignore', why: `event ${event?.type}` };
   }
@@ -117,5 +153,5 @@ export function decide(event: any): WebhookDecision {
   const uid = s.client_reference_id;
   if (typeof uid !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(uid) || s.metadata?.uid !== uid) return { action: 'ignore', why: 'no account' };
   if (typeof s.id !== 'string') return { action: 'ignore', why: 'no session id' };
-  return { action: 'credit', uid, kuro: pack.kuro, ref: s.id };
+  return { action: 'credit', uid, kuro: pack.kuro, ref: s.id, paymentIntent: paymentIntentOf(s.payment_intent) };
 }

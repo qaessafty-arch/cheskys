@@ -337,8 +337,21 @@ app.post('/api/stripe/webhook', express.raw({ type: 'application/json', limit: '
   try { event = JSON.parse(raw.toString('utf8')); } catch { return res.status(400).json({ error: 'Bad body.' }); }
   const d = decide(event);
   if (d.action === 'ignore') return res.json({ received: true, ignored: d.why });
+  if (d.action === 'refund' || d.action === 'dispute') {
+    try {
+      const r = await academyStore().reconcilePayment(d.paymentIntent, d.action === 'refund'
+        ? { refundedCents: d.refundedCents, chargedCents: d.chargedCents } : { disputeOpen: d.open });
+      if (!r.found) console.error(`[Payments] ${d.action} for a payment with no KÛRO top-up: ${d.paymentIntent}`);
+      else console.log(`[Payments] ${d.action} ${d.paymentIntent}: took ${r.taken}, returned ${r.returned}, unrecovered ${r.unrecovered}`);
+      if (r.found && (r.unrecovered ?? 0) > 0) console.error(`[Payments] ACTION NEEDED: ${r.unrecovered} KÛRO of ${d.paymentIntent} were already spent and could not be taken back.`);
+      return res.json({ received: true, reconciled: r.found });
+    } catch (e: any) {
+      console.error('[Payments] Could not reconcile', d.paymentIntent, e?.message ?? e);
+      return res.status(500).json({ error: 'Could not reconcile yet.' });
+    }
+  }
   try {
-    const r = await academyStore().topUp(d.uid, d.kuro, d.ref);
+    const r = await academyStore().topUp(d.uid, d.kuro, d.ref, d.paymentIntent);
     res.json({ received: true, credited: r.credited });
   } catch (e: any) {
     // A 5xx makes Stripe retry later; the session id keeps the retry from paying twice.

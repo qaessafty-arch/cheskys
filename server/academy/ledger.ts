@@ -291,7 +291,7 @@ export function academyLedger(db: Firestore, now: () => Date = () => new Date())
      * Credits a paid top-up once per payment reference (a Stripe Checkout session id). The
      * marker in academy_topups/{ref} makes a repeated webhook a no-op.
      */
-    async topUp(uid: string, amount: number, paymentRef: string): Promise<{ credited: boolean; kuro: number }> {
+    async topUp(uid: string, amount: number, paymentRef: string, paymentIntent: string | null = null): Promise<{ credited: boolean; kuro: number }> {
       if (!Number.isInteger(amount) || amount <= 0 || amount > 100000) throw new AcademyError(400, 'bad amount');
       if (!/^[A-Za-z0-9_-]{1,200}$/.test(paymentRef)) throw new AcademyError(400, 'bad payment reference');
       const ref = docRef(uid);
@@ -302,8 +302,57 @@ export function academyLedger(db: Firestore, now: () => Date = () => new Date())
         if (seen.exists) return { credited: false, kuro: doc.kuro };
         post(tx, ref, doc, { kind: 'earn', amount, reason: 'topup', ref: paymentRef.slice(0, 96) });
         write(tx, ref, doc, snap.exists);
-        tx.create(marker, { uid, amount, at: FieldValue.serverTimestamp() });
+        tx.create(marker, { uid, amount, ...(paymentIntent ? { paymentIntent } : {}), at: FieldValue.serverTimestamp() });
         return { credited: true, kuro: doc.kuro };
+      });
+    },
+
+    /**
+     * A refund or chargeback for a paid top-up: takes back the KÛRO of that payment (never more,
+     * never twice). The marker keeps how much was refunded, whether a dispute is open and how much
+     * was taken back, so every Stripe repeat or later event converges on the same total. When the
+     * player already spent the KÛRO, the balance stops at 0 and the rest is kept as `unrecovered`
+     * on the marker for staff to see. A dispute the seller wins gives back what it took.
+     */
+    async reconcilePayment(paymentIntent: string, change: { refundedCents: number; chargedCents: number } | { disputeOpen: boolean }):
+      Promise<{ found: boolean; uid?: string; taken?: number; returned?: number; unrecovered?: number; kuro?: number }> {
+      if (!/^pi_[A-Za-z0-9_]{1,200}$/.test(paymentIntent)) throw new AcademyError(400, 'bad payment');
+      return db.runTransaction(async tx => {
+        const found = await tx.get(db.collection('academy_topups').where('paymentIntent', '==', paymentIntent).limit(1));
+        if (found.empty) return { found: false };
+        const marker = found.docs[0];
+        const m = marker.data() as { uid: string; amount: number; refundedKuro?: number; disputeOpen?: boolean; reversedKuro?: number; unrecovered?: number };
+        if (!UID.test(m.uid) || !Number.isInteger(m.amount) || m.amount <= 0) throw new AcademyError(500, 'bad top-up record');
+        const ref = docRef(m.uid);
+        const snap = await tx.get(ref);
+        const doc = readAcademy(snap.data() as Partial<AcademyDoc> | undefined);
+        let refundedKuro = m.refundedKuro ?? 0;
+        let disputeOpen = m.disputeOpen ?? false;
+        if ('refundedCents' in change) {
+          const share = Math.floor((m.amount * change.refundedCents) / change.chargedCents);
+          refundedKuro = Math.min(m.amount, Math.max(refundedKuro, share));
+        } else {
+          disputeOpen = change.disputeOpen;
+        }
+        const target = disputeOpen ? m.amount : refundedKuro;
+        const before = m.reversedKuro ?? 0;
+        let unrecovered = m.unrecovered ?? 0;
+        let taken = 0, returned = 0;
+        if (target > before) {
+          const delta = target - before;
+          taken = Math.min(delta, Math.max(0, doc.kuro));
+          unrecovered += delta - taken;
+          if (taken > 0) post(tx, ref, doc, { kind: 'spend', amount: taken, reason: 'revoke', ref: `${disputeOpen ? 'chargeback' : 'refund'} ${paymentIntent}`.slice(0, 96) });
+        } else if (target < before) {
+          const back = before - target;
+          const cancelled = Math.min(back, unrecovered);
+          unrecovered -= cancelled;
+          returned = back - cancelled;
+          if (returned > 0) post(tx, ref, doc, { kind: 'earn', amount: returned, reason: 'grant', ref: `dispute won ${paymentIntent}`.slice(0, 96) });
+        }
+        if (taken > 0 || returned > 0) write(tx, ref, doc, snap.exists);
+        tx.update(marker.ref, { refundedKuro, disputeOpen, reversedKuro: target, unrecovered, reconciledAt: FieldValue.serverTimestamp() });
+        return { found: true, uid: m.uid, taken, returned, unrecovered, kuro: doc.kuro };
       });
     },
   };
