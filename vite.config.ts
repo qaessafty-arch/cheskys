@@ -92,6 +92,9 @@ export default defineConfig(({ mode }) => ({
     // Deployment version shown in the developer command center. Vercel and GitHub
     // Actions provide the commit; local builds say "local build".
     'import.meta.env.VITE_BUILD_COMMIT': JSON.stringify((process.env.VERCEL_GIT_COMMIT_SHA || process.env.GITHUB_SHA || '').slice(0, 12)),
+    // Where the game server saves online games (server.ts reads the same MATCH_STORE). Built in,
+    // so the browser and the server it is served from always agree.
+    'import.meta.env.VITE_MATCH_STORE': JSON.stringify(process.env.MATCH_STORE === 'postgres' ? 'postgres' : ''),
     'import.meta.env.VITE_BUILD_TIME': JSON.stringify(mode === 'production' ? new Date().toISOString() : ''),
   }
 }));

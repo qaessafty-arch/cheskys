@@ -653,6 +653,8 @@ app.post('/api/auth/session-login', authRateLimit, async (req, res) => {
 // until DATABASE_URL is set. Callers come from the signed session cookie, never from the request.
 // Live updates for Postgres data. Routes publish here after each write; the socket server attaches later.
 const dbRealtime = new RealtimeHub();
+// The Postgres pool for the game server's own match saves (MATCH_STORE=postgres).
+let pgLive: { pool: ReturnType<typeof createPool>; ready: Promise<unknown> } | null = null;
 
 if (process.env.DATABASE_URL) {
   let apiPool: ReturnType<typeof createPool> | null = null;
@@ -666,6 +668,7 @@ if (process.env.DATABASE_URL) {
     const pool = apiPool;
     pgHealthPool = pool;
     const dbReady = migrateOnStart(pool);
+    pgLive = { pool, ready: dbReady };
     // Phase 6: copies Firestore data in the background when COPY_FROM_FIRESTORE is set.
     startFirestoreCopy(pool, dbReady, () => leaderboardDb());
     // Old security events and stale matchmaking rows are removed every 15 minutes.
@@ -1064,7 +1067,8 @@ app.post('/api/friends/rate-limit-check', friendRateLimit, (req, res) => {
 import { Server as SocketIOServer } from 'socket.io';
 import http from 'http';
 import { MatchmakingEngine } from './server/matchmaking';
-import { firestoreMatchStore, memoryMatchStore } from './server/matchmaking/matchStore';
+import { firestoreMatchStore, memoryMatchStore, postgresMatchStore } from './server/matchmaking/matchStore';
+import { copyMatchesToPostgres, firestoreMatchesSource } from './server/db/copy/matchesCopy';
 import { tournamentStore, TournamentError, type TournamentStore } from './server/tournaments/bracket';
 import { mountMcp } from './mcp/chesskys-server';
 import { fairPlay, isFairPlayReviewer } from './server/security/fairPlayService';
@@ -1231,9 +1235,16 @@ async function startServer() {
   // saving keeps failing) new online games are refused with a clear message, and games already
   // running carry on (their saves are retried). See MatchmakingEngine.newGameBlocker.
   const isProduction = process.env.NODE_ENV === 'production';
-  const matchStore = adminAvailable() ? firestoreMatchStore(leaderboardDb())
+  // MATCH_STORE=postgres keeps games in Render Postgres (live_docs) instead of Firestore. Browsers
+  // must read them there too (VITE_PG_MATCHES). Without a database it falls back to Firestore.
+  const wantPgMatches = process.env.MATCH_STORE === 'postgres';
+  if (wantPgMatches && !pgLive) console.error('[Matches] MATCH_STORE=postgres but DATABASE_URL is missing or invalid; using Firestore.');
+  const matchStore = wantPgMatches && pgLive
+    ? postgresMatchStore(pgLive.pool, { ready: pgLive.ready, publish: (room, event, payload) => dbRealtime.publish(room, event, payload) })
+    : adminAvailable() ? firestoreMatchStore(leaderboardDb())
     : isProduction ? memoryMatchStore() : null;
-  if (!adminAvailable()) {
+  console.log(`[Matches] Games are saved to ${wantPgMatches && pgLive ? 'Postgres' : adminAvailable() ? 'Firestore' : 'memory'}.`);
+  if (!(wantPgMatches && pgLive) && !adminAvailable()) {
     console.warn(isProduction
       ? '[Matches] DEGRADED: no database access; new online games are refused until FIREBASE_SERVICE_ACCOUNT_JSON is fixed.'
       : '[Matches] No database access: games are kept in memory only (development only).');
@@ -1253,7 +1264,17 @@ async function startServer() {
   console.log('[Matchmaking] Enterprise Real-Time Engine Initialized.');
   matchStoreStatus = () => matchmaking.storeStatus();
   if (matchStore) {
-    matchmaking.restoreLiveMatches()
+    // Switching to Postgres: games still in Firestore are copied over once (never overwriting a
+    // game already in Postgres) before the games in progress are picked up again.
+    const copyGames = wantPgMatches && pgLive && adminAvailable()
+      ? (async () => {
+        const live = pgLive!;
+        await live.ready;
+        const r = await copyMatchesToPostgres(live.pool, firestoreMatchesSource(leaderboardDb()));
+        if (r.status === 'already-done') console.log('[copy] online games: already copied to Postgres.');
+      })().catch((e) => console.error('[copy] online games could not be copied (will try again at the next start):', e?.code ?? e?.message ?? e))
+      : Promise.resolve();
+    copyGames.then(() => matchmaking.restoreLiveMatches())
       .then(({ restored, skipped }) => console.log(`[Matches] Restored ${restored} game(s) in progress (${skipped} skipped).`))
       .catch((e) => console.error('[Matches] Could not restore games in progress:', e?.message ?? e));
   }

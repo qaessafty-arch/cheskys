@@ -7,6 +7,9 @@
 
 import type { Firestore } from 'firebase-admin/firestore';
 import { FieldValue } from 'firebase-admin/firestore';
+import type { Pool } from 'pg';
+import { getLiveDoc, serverMergeLiveDoc } from '../db/repo/liveDocs.js';
+import { InvalidInput } from '../db/repo/access.js';
 
 export type StoredMatch = Record<string, any>;
 
@@ -47,6 +50,59 @@ export function firestoreMatchStore(db: Firestore): MatchStore {
     },
     async probe() {
       await db.collection('_system_health_').doc('match_store').set({ at: FieldValue.serverTimestamp() });
+    },
+  };
+}
+
+/** Turns stored timestamps ({"__ts": ms}) at the top of a record into milliseconds for the server. */
+function fromLiveDoc(data: StoredMatch): StoredMatch {
+  const out: StoredMatch = { ...data };
+  for (const [k, v] of Object.entries(out)) {
+    if (v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length === 1 && typeof v.__ts === 'number') out[k] = v.__ts;
+  }
+  return out;
+}
+
+/**
+ * The Render Postgres store: the same documents, kept in live_docs under online_matches/{id}
+ * (what browsers read through /api/v2/live when the matches switch is on). Every save is
+ * published so watching browsers see it at once. `ready` is the migrations finishing.
+ */
+export function postgresMatchStore(
+  pool: Pool,
+  opts: { ready?: Promise<unknown>; publish?: (room: string, event: string, payload: unknown) => void } = {},
+): MatchStore {
+  const ready = () => opts.ready ?? Promise.resolve();
+  const valid = (id: string) => !!id && !id.includes('/') && id.length <= 200;
+  return {
+    async load(matchId) {
+      if (!valid(matchId)) return null;
+      await ready();
+      const d = await getLiveDoc(pool, `${MATCH_COLLECTION}/${matchId}`).catch((e) => {
+        if (e instanceof InvalidInput) return null;
+        throw e;
+      });
+      return d ? fromLiveDoc(d.data as StoredMatch) : null;
+    },
+    async save(matchId, fields) {
+      if (!valid(matchId)) throw new Error('bad match id');
+      await ready();
+      // JSON only: undefined fields are dropped, as Firestore's ignoreUndefinedProperties would.
+      const data = JSON.parse(JSON.stringify(fields));
+      const r = await serverMergeLiveDoc(pool, `${MATCH_COLLECTION}/${matchId}`, { ...data, serverUpdatedAt: { __op: 'serverTimestamp' } });
+      opts.publish?.(`livedoc:${r.path}`, 'live:doc', { path: r.path, data: r.data, version: r.version });
+      opts.publish?.(`live:${r.parent}`, 'live:col', { parent: r.parent, path: r.path });
+    },
+    async listLive() {
+      await ready();
+      const { rows } = await pool.query(
+        `SELECT id, data FROM live_docs WHERE parent = $1 AND data->>'status' = ANY($2) ORDER BY updated_at DESC LIMIT 500`,
+        [MATCH_COLLECTION, LIVE_STORED_STATUSES],
+      );
+      return rows.map((r) => ({ id: String(r.id), data: fromLiveDoc(r.data) }));
+    },
+    async probe() {
+      await pool.query('SELECT 1');
     },
   };
 }

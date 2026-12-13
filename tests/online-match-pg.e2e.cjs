@@ -1,0 +1,193 @@
+// Online games kept in Render Postgres (MATCH_STORE=postgres), end to end: two browsers play one
+// game through the real server, and the game record lives in live_docs, not Firestore.
+//   - each move is saved by the server in Postgres with a version; the other board shows it live
+//   - the browsers never read or write the game in Firestore
+//   - a player who writes a result or a position through the Postgres API is refused
+//   - forged socket results change nothing
+//   - the server is restarted mid-game; play carries on from the record in Postgres
+//   - a resignation is saved and both players see the end
+// Needs the Firebase emulators (auth 9099, firestore 8085) and a throwaway Postgres in
+// TEST_DATABASE_URL (it is wiped). This script starts and restarts the server on E2E_PORT.
+// Run: TEST_DATABASE_URL=postgres://... node tests/online-match-pg.e2e.cjs
+const { spawn } = require('node:child_process');
+const path = require('node:path');
+const { chromium } = require('playwright');
+const { Pool } = require('pg');
+
+const PORT = Number(process.env.E2E_PORT || 3100);
+const APP = `http://127.0.0.1:${PORT}`;
+const DB_URL = process.env.TEST_DATABASE_URL;
+const FS = 'http://127.0.0.1:8085/v1/projects/gen-lang-client-0785877481/databases/ai-studio-remixchesskys-6c088f58-af18-48d5-9cf2-00c06a6d836a/documents';
+const FIREBASE_REAL = /^https?:\/\/([\w-]+\.)*(googleapis\.com|firebaseio\.com|firebaseapp\.com)\//;
+const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+
+let pass = 0, fail = 0; const failures = [];
+const check = (name, ok, extra = '') => { if (ok) pass++; else { fail++; failures.push(name + (extra ? ' :: ' + extra : '')); } console.log((ok ? 'PASS ' : 'FAIL ') + name + (extra && !ok ? ' :: ' + extra : '')); };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function waitFor(fn, ms = 15000, step = 250) {
+  const end = Date.now() + ms; let last;
+  while (Date.now() < end) { last = await fn(); if (last) return last; await sleep(step); }
+  return last;
+}
+
+if (!DB_URL) { console.log('online-match-pg: skipped (set TEST_DATABASE_URL to a throwaway database)'); process.exit(0); }
+const pool = new Pool({ connectionString: DB_URL, ssl: false });
+// null until the server has created the tables (it migrates as it starts).
+const readDoc = async (p) => (await pool.query('SELECT data FROM live_docs WHERE path = $1', [p]).catch(() => ({ rows: [] }))).rows[0]?.data ?? null;
+
+let server = null;
+const RUN_SECRET = Math.random().toString(36).slice(2);
+async function startServer() {
+  server = spawn('npx', ['tsx', 'server.ts'], {
+    cwd: path.join(__dirname, '..'),
+    env: {
+      ...process.env, PORT: String(PORT), FIRESTORE_EMULATOR_HOST: '127.0.0.1:8085', FIREBASE_AUTH_EMULATOR_HOST: '127.0.0.1:9099',
+      VITE_USE_FIREBASE_EMULATORS: 'true', SESSION_CHECK_TTL_MS: '200', SESSION_SECRET: 'e2e-only-session-secret-' + RUN_SECRET,
+      DATABASE_URL: DB_URL, PGSSL: 'disable', MATCH_STORE: 'postgres', COPY_FROM_FIRESTORE: '',
+    },
+    stdio: ['ignore', 'pipe', 'pipe'], detached: true,
+  });
+  server.log = '';
+  server.stdout.on('data', d => { server.log += d; });
+  server.stderr.on('data', d => { server.log += d; });
+  const up = await waitFor(async () => { try { return (await fetch(APP + '/api/health')).ok; } catch { return false; } }, 90000, 500);
+  if (!up) throw new Error('server did not start:\n' + server.log.slice(-2000));
+}
+async function stopServer() {
+  if (!server) return;
+  const s = server; server = null;
+  try { process.kill(-s.pid, 'SIGKILL'); } catch {}
+  await waitFor(async () => { try { await fetch(APP + '/api/health'); return false; } catch { return true; } }, 15000, 250);
+}
+
+const firestoreGameCalls = [];
+async function player(browser, uid, name) {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, bypassCSP: true, reducedMotion: 'reduce' });
+  await ctx.route(FIREBASE_REAL, r => r.abort());
+  await ctx.addInitScript(() => sessionStorage.setItem('chess_username_later', '1'));
+  const page = await ctx.newPage();
+  page.errors = []; page.on('pageerror', e => page.errors.push(e.message));
+  page.on('dialog', d => d.accept());
+  page.on('request', (r) => {
+    const u = r.url();
+    if (/127\.0\.0\.1:8085/.test(u) && /online_matches/.test(u + (r.postData() || ''))) firestoreGameCalls.push(u);
+  });
+  await page.goto(APP + '/', { waitUntil: 'load' });
+  await page.waitForFunction(() => typeof window.__emulatorGoogleSignIn === 'function', null, { timeout: 30000 });
+  const realUid = await page.evaluate(([u, n]) => window.__emulatorGoogleSignIn(u, n, `${u}@example.com`).then(r => r.user.uid), [uid, name]);
+  await page.waitForTimeout(3000);
+  return { ctx, page, uid: realUid };
+}
+const squareLabel = (page, sq) => page.locator(`[aria-label^="${sq},"]`).first().getAttribute('aria-label').catch(() => '');
+async function playMove(page, from, to) {
+  await page.locator(`[aria-label^="${from},"]`).first().click();
+  await page.waitForTimeout(250);
+  await page.locator(`[aria-label^="${to},"]`).first().click();
+}
+const emit = (page, event, data) => page.evaluate(async ([e, d]) => {
+  const { socketService } = await import('/src/utils/socket.ts');
+  socketService.getSocket()?.emit(e, d);
+}, [event, data]);
+/** A write through the Postgres API with the player's own session cookie: the rules apply. */
+const liveWrite = (page, ops) => page.evaluate(async (o) => {
+  const r = await fetch('/api/v2/live/write', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ops: o }) });
+  return r.status;
+}, ops);
+
+(async () => {
+  const run = Date.now().toString(36);
+  const id = 'PG' + run.toUpperCase();
+  const browser = await chromium.launch({ args: ['--no-sandbox'] });
+  try {
+    await pool.query('DROP SCHEMA public CASCADE; CREATE SCHEMA public;');
+    // A finished game that is only in Firestore, from before the switch.
+    const oldId = 'FS' + run.toUpperCase();
+    const fsr = await fetch(`${FS}/online_matches/${oldId}`, { method: 'PATCH', headers: { Authorization: 'Bearer owner', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ fields: { status: { stringValue: 'completed' }, winner: { stringValue: 'w' }, createdAt: { timestampValue: '2026-12-01T10:00:00Z' } } }) });
+    if (!fsr.ok) throw new Error('seed firestore ' + fsr.status);
+    await startServer();
+    check('the server saves games in Postgres', /\[Matches\] Games are saved to Postgres/.test(server.log), server.log.match(/\[Matches\][^\n]*/g)?.join(' | '));
+    const copiedOld = await waitFor(() => readDoc(`online_matches/${oldId}`), 30000);
+    check('games from Firestore are copied to Postgres at the switch', copiedOld?.status === 'completed' && copiedOld?.createdAt?.__ts === Date.parse('2026-12-01T10:00:00Z'), JSON.stringify(copiedOld) + ' ' + (server.log.match(/\[copy\][^\n]*/g)?.join(' | ') ?? ''));
+    const alice = await player(browser, 'pg-alice-' + run, 'Alice');
+    const bob = await player(browser, 'pg-bob-' + run, 'Bob');
+    const eve = await player(browser, 'pg-eve-' + run, 'Eve');
+    const A = alice.uid, B = bob.uid;
+    check('the browser build reads games from Postgres', await alice.page.evaluate(async () => (await import('/src/services/pgApi.ts')).pgMatchRecordsEnabled()));
+
+    // The paired lobby record, as the browsers write it: opening position, no server fields.
+    const p = (u, n) => ({ uid: u, displayName: n, elo: 1200 });
+    await pool.query("INSERT INTO live_docs (path, parent, id, data) VALUES ($1, 'online_matches', $2, $3)", [`online_matches/${id}`, id, {
+      id, code: id, status: 'in_progress', fen: START, pgn: '', moves: [], turn: 'w', winner: null,
+      hostId: A, guestId: B, whiteId: A, blackId: B, whitePlayer: p(A, 'Alice'), blackPlayer: p(B, 'Bob'),
+      timeControl: { id: 'blitz5', name: '5 min', initialSeconds: 300, incrementSeconds: 0, category: 'blitz' },
+      whiteSecondsRemaining: 300, blackSecondsRemaining: 300, createdAt: { __ts: Date.now() },
+    }]);
+    for (const x of [alice, bob, eve]) await x.page.goto(`${APP}/match?id=${id}`, { waitUntil: 'load' });
+    await sleep(6000);
+
+    // 1. Two browsers, moves through the server, saved in Postgres.
+    await playMove(alice.page, 'e2', 'e4');
+    let doc = await waitFor(async () => { const d = await readDoc(`online_matches/${id}`); return d?.serverVersion >= 1 ? d : null; });
+    check('Alice\'s move is saved in Postgres with a version', doc?.moves?.join(',') === 'e4' && doc?.turn === 'b' && doc?.serverVersion === 1, JSON.stringify(doc && { m: doc.moves, v: doc.serverVersion }));
+    check('Bob\'s board shows Alice\'s move', !!await waitFor(async () => /white pawn/.test(await squareLabel(bob.page, 'e4'))));
+    await playMove(bob.page, 'e7', 'e5');
+    doc = await waitFor(async () => { const d = await readDoc(`online_matches/${id}`); return d?.moveCount === 2 ? d : null; });
+    check('Bob\'s reply is saved (one save per move)', doc?.moves?.join(',') === 'e4,e5' && doc?.serverVersion === 2, JSON.stringify(doc && { m: doc.moves, v: doc.serverVersion }));
+    check('Alice\'s board shows Bob\'s move', !!await waitFor(async () => /black pawn/.test(await squareLabel(alice.page, 'e5'))));
+
+    // 2. Forged results.
+    const path_ = `online_matches/${id}`;
+    check('Bob cannot write a win into the record', await liveWrite(bob.page, [{ op: 'update', path: path_, data: { status: 'resigned', winner: 'b' } }]) === 403);
+    check('Alice cannot write a position into the record', await liveWrite(alice.page, [{ op: 'update', path: path_, data: { fen: '8/8/8/8/8/8/8/K6k w - - 0 1' } }]) === 403);
+    check('Alice cannot add time to her clock', await liveWrite(alice.page, [{ op: 'update', path: path_, data: { whiteSecondsRemaining: 9999 } }]) === 403);
+    check('Eve cannot overwrite the record', await liveWrite(eve.page, [{ op: 'set', path: path_, data: { status: 'aborted' } }]) === 403);
+    await emit(bob.page, 'accept_draw', { matchId: id });
+    await emit(bob.page, 'resolve_fate', { matchId: id, choice: 'spare' });
+    await emit(eve.page, 'resign', { matchId: id });
+    await emit(eve.page, 'make_move', { matchId: id, from: 'g1', to: 'f3' });
+    await sleep(1500);
+    doc = await readDoc(`online_matches/${id}`);
+    check('forged socket results change nothing', doc?.status === 'in_progress' && doc?.winner === null && doc?.moveCount === 2, JSON.stringify(doc && { s: doc.status, w: doc.winner, n: doc.moveCount }));
+
+    // 3. Restart mid-game.
+    await playMove(alice.page, 'g1', 'f3');
+    doc = await waitFor(async () => { const d = await readDoc(`online_matches/${id}`); return d?.moveCount === 3 ? d : null; });
+    const saved = { w: doc?.whiteSecondsRemaining, b: doc?.blackSecondsRemaining, v: doc?.serverVersion };
+    check('third move saved before the restart', doc?.turn === 'b' && typeof saved.b === 'number');
+    check('Bob\'s board shows the third move before the restart', !!await waitFor(async () => /white knight/.test(await squareLabel(bob.page, 'f3')), 8000));
+    await stopServer();
+    await sleep(4000);
+    await startServer();
+    await waitFor(async () => /\[Matches\] Restored/.test(server.log), 45000);
+    check('the copy runs only once', /online games: already copied/.test(server.log), server.log.match(/\[copy\][^\n]*/g)?.join(' | '));
+    check('the restarted server restores the game from Postgres', /Restored [1-9]\d* game/.test(server.log), server.log.match(/\[Matches\][^\n]*/g)?.join(' | ') ?? server.log.slice(-1500));
+    const f3Label = await waitFor(async () => { const l = await squareLabel(bob.page, 'f3'); return /white knight/.test(l) ? l : ''; }, 20000) || await squareLabel(bob.page, 'f3');
+    check('Bob\'s board still shows the game after the restart', /white knight/.test(f3Label), f3Label);
+    await playMove(bob.page, 'b8', 'c6');
+    doc = await waitFor(async () => { const d = await readDoc(`online_matches/${id}`); return d?.moveCount === 4 ? d : null; }, 20000);
+    check('play continues after the restart', doc?.moves?.join(',') === 'e4,e5,Nf3,Nc6' && doc?.serverVersion > saved.v, JSON.stringify(doc && { m: doc.moves, v: doc.serverVersion }));
+    check('White\'s clock is unchanged by the restart', Math.abs((doc?.whiteSecondsRemaining ?? 0) - saved.w) < 0.6, JSON.stringify({ saved: saved.w, now: doc?.whiteSecondsRemaining }));
+
+    // 4. A real result.
+    await emit(alice.page, 'resign', { matchId: id });
+    doc = await waitFor(async () => { const d = await readDoc(`online_matches/${id}`); return d?.status === 'resigned' ? d : null; });
+    check('a resignation is saved in Postgres', doc?.status === 'resigned' && doc?.winner === 'b', JSON.stringify(doc && { s: doc.status, w: doc.winner }));
+    check('Bob sees the game end', !!await waitFor(async () => (await bob.page.locator('text=/resigned/i').count()) > 0, 8000));
+
+    // 5. Firestore was never used for the game.
+    check('the browsers never touched the game in Firestore', firestoreGameCalls.length === 0, firestoreGameCalls.slice(0, 3).join(' | '));
+    const errs = [alice, bob, eve].flatMap(x => x.page.errors);
+    check('no page errors', errs.length === 0, errs.slice(0, 3).join(' | '));
+  } catch (e) {
+    fail++; failures.push('crashed: ' + (e?.stack || e));
+    console.log('CRASH', e?.stack || e, server?.log?.slice(-1500));
+  } finally {
+    await browser.close();
+    await stopServer();
+    await pool.end();
+  }
+  console.log(`\n${pass} passed, ${fail} failed`);
+  if (failures.length) console.log(failures.join('\n'));
+  process.exit(fail ? 1 : 0);
+})();

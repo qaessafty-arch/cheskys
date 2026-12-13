@@ -86,6 +86,19 @@ game logs, announcements, system configs and health, and the Command Center coll
 2. Match persistence first: add `postgresMatchStore(pool)` implementing `MatchStore`
    (`load`, `save`, `listLive`, `probe`, `durable`), migration for the match columns, chosen in
    `server.ts` by a `MATCH_STORE=postgres` setting. Biggest Firestore write saving.
+   **Built, not switched on (Dec 2026).** `postgresMatchStore` (server/matchmaking/matchStore.ts)
+   saves games in `live_docs` (online_matches/{id}); the setting `MATCH_STORE=postgres` on the
+   Render service switches the server *and* the browser build together (vite.config.ts builds it
+   in, so they cannot disagree; there is no per-browser override). Games, the matchmaking queue,
+   rooms and in-game chat then use Postgres. At the first start with the setting, games still in
+   Firestore are copied once (`server/db/copy/matchesCopy.ts`, recorded in `copy_runs` as
+   `live-matches-1`; a game already in Postgres is never overwritten) before games in progress are
+   restored. Account deletion cleans the Postgres copies too. Rollback: remove the setting; the
+   server goes back to Firestore (games played meanwhile stay only in Postgres).
+   Tests: `server/matchmaking/postgresMatchStore.test.ts`, `server/db/copy/matchesCopy.test.ts`
+   (TEST_DATABASE_URL), `tests/online-match-pg.e2e.cjs` (two browsers, restart, forgeries).
+   Not moved yet: the admin Command Center (probes, detectors, moderation, exports) still reads
+   games from Firestore, so its game counts and lists would be out of date after the switch.
 3. Ratings and leaderboards (`firestoreRatings` → SQL with row locks), then tournaments.
 4. KÛRO ledger and shop last (money): new tables with a balance row locked `FOR UPDATE`, unique
    payment references, a reconciliation report comparing every balance with Firestore before cutover.

@@ -35,8 +35,23 @@ export function pgGamesEnabled(): boolean {
 
 const MATCHES_KEY = 'cheskys.pg.matches';
 
-/** True when online matches, the matchmaking queue and rooms should use Postgres for this browser. */
+/**
+ * True when the game server saves online games in Postgres (MATCH_STORE=postgres at build time).
+ * Then games, the matchmaking queue and rooms all live there. There is no per-browser override:
+ * a browser reading games anywhere else than where the server writes them could not play.
+ */
+export function pgMatchRecordsEnabled(): boolean {
+  // Written out in full so the build can replace it (vite.config.ts); absent outside a Vite build.
+  try {
+    return import.meta.env.VITE_MATCH_STORE === 'postgres';
+  } catch {
+    return false;
+  }
+}
+
+/** True when the matchmaking queue and rooms (and, with pgMatchRecordsEnabled, games) use Postgres for this browser. */
 export function pgMatchesEnabled(): boolean {
+  if (pgMatchRecordsEnabled()) return true;
   try {
     if ((import.meta as any).env?.VITE_PG_MATCHES === '1') return true;
     return typeof localStorage !== 'undefined' && localStorage.getItem(MATCHES_KEY) === '1';

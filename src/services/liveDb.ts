@@ -4,9 +4,10 @@
  *
  * When the matches switch is on (VITE_PG_MATCHES=1, or localStorage "cheskys.pg.matches" = "1")
  * these paths are read and written through /api/v2/live on the Render server, which checks the
- * same rules as firestore.rules, and changes arrive over the socket. online_matches stays in
- * Firestore (the game server writes the match record there). Every other path, and every
- * path while the switch is off, goes to Firestore unchanged, so the callers only swap imports.
+ * same rules as firestore.rules, and changes arrive over the socket. online_matches follows the
+ * game server: it moves to Postgres only when the server saves games there (MATCH_STORE=postgres,
+ * built in). Every other path, and every path while the switch is off, goes to Firestore
+ * unchanged, so the callers only swap imports.
  */
 import * as fs from 'firebase/firestore';
 import {
@@ -15,7 +16,7 @@ import {
   safeAddDoc as fsSafeAddDoc,
   safeDeleteDoc as fsSafeDeleteDoc,
 } from '../utils/firebase';
-import { apiV2, ApiError, listenRoomEvent, onSocketConnect, pgMatchesEnabled } from './pgApi';
+import { apiV2, ApiError, listenRoomEvent, onSocketConnect, pgMatchesEnabled, pgMatchRecordsEnabled } from './pgApi';
 
 export { Timestamp } from 'firebase/firestore';
 
@@ -24,9 +25,12 @@ const ROOTS = new Set(['matchmaking_queue', 'rooms']);
 const joinPath = (parts: string[]): string =>
   parts.flatMap((p) => String(p).split('/')).filter(Boolean).join('/');
 
-// online_matches stays in Firestore in every mode: the game server owns the match record and
-// saves every move there, and its chat sits beside it.
-export const isLivePath = (path: string): boolean => pgMatchesEnabled() && ROOTS.has(path.split('/')[0]);
+// online_matches (with its chat and typing) goes wherever the game server saves the match record.
+export const isLivePath = (path: string): boolean => {
+  const root = path.split('/')[0];
+  if (root === 'online_matches') return pgMatchRecordsEnabled();
+  return pgMatchesEnabled() && ROOTS.has(root);
+};
 
 function autoId(): string {
   const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';

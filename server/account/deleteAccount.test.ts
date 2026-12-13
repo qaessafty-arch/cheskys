@@ -111,7 +111,7 @@ await t('the Postgres copy is cleaned in one transaction', async () => {
   const calls: string[] = [];
   const client = { query: async (sql: string) => { calls.push(sql.split(' ')[0] + (sql.includes('users') ? ' users' : sql.includes('feedbacks') ? ' feedbacks' : '')); return { rowCount: 1 }; }, release: () => calls.push('release') };
   assert.equal(await deleteAccountRows({ connect: async () => client }, A), 1);
-  assert.deepEqual(calls, ['BEGIN', 'DELETE feedbacks', 'DELETE users', 'COMMIT', 'release']);
+  assert.deepEqual(calls, ['BEGIN', 'DELETE feedbacks', 'DELETE', 'DELETE', 'UPDATE', 'UPDATE', 'DELETE users', 'COMMIT', 'release']);
   const failing = { query: async (sql: string) => { calls.push(sql); if (sql.includes('users')) throw new Error('boom'); return { rowCount: 0 }; }, release: () => calls.push('release') };
   calls.length = 0;
   await assert.rejects(deleteAccountRows({ connect: async () => failing }, A));

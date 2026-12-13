@@ -502,6 +502,38 @@ export async function writeLiveDocs(
 }
 
 /**
+ * The game server's own write: merges `fields` into one document, like the Admin SDK's
+ * set(..., {merge: true}). It is trusted, so the rules are not applied (they refuse game-state
+ * fields from browsers precisely because only the server writes them). Values must be JSON;
+ * transforms ({"__op": ...}) work as in writeLiveDocs.
+ */
+export async function serverMergeLiveDoc(pool: Pool, path: string, fields: Doc): Promise<WriteResult> {
+  const p = parseDocPath(path);
+  if (!isMap(fields)) throw new InvalidInput('data must be an object');
+  const c = await pool.connect();
+  try {
+    await c.query('BEGIN');
+    const nowMs = Number((await c.query('SELECT (extract(epoch FROM clock_timestamp()) * 1000)::bigint AS ms')).rows[0].ms);
+    const { rows } = await c.query('SELECT data FROM live_docs WHERE path = $1 FOR UPDATE', [p.path]);
+    const after = mergeInto(rows[0]?.data ?? {}, fields, nowMs);
+    if (Buffer.byteLength(JSON.stringify(after)) > MAX_DOC_BYTES) throw new InvalidInput('document too large');
+    const r = await c.query(
+      `INSERT INTO live_docs (path, parent, id, data) VALUES ($1, $2, $3, $4)
+       ON CONFLICT (path) DO UPDATE SET data = EXCLUDED.data, version = live_docs.version + 1, updated_at = now()
+       RETURNING version`,
+      [p.path, p.parent, p.id, after],
+    );
+    await c.query('COMMIT');
+    return { path: p.path, parent: p.parent, data: after, version: Number(r.rows[0].version) };
+  } catch (e) {
+    await c.query('ROLLBACK').catch(() => {});
+    throw e;
+  } finally {
+    c.release();
+  }
+}
+
+/**
  * Removes leftovers: matchmaking tickets untouched for a day (closed tabs) and rooms, with their
  * chat, untouched for a week. Games are kept, as they were in Firestore.
  */
