@@ -77,7 +77,7 @@ jobs:
              a=\$(npx tsx scripts/backup/firestore-backup.ts digest $RUNNER_TEMP/out/firestore.ndjson.gz) &&
              b=\$(npx tsx scripts/backup/firestore-backup.ts digest $RUNNER_TEMP/drill.ndjson.gz) &&
              echo \"backup:   \$a\" && echo \"restored: \$b\" &&
-             [ \"\$(echo \$a | jq -r .sha256)\" = \"\$(echo \$b | jq -r .sha256)\" ]"
+             { [ \"\$(echo \$a | jq -r .contentSha256)\" = \"\$(echo \$b | jq -r .contentSha256)\" ] || { npx tsx scripts/backup/firestore-backup.ts diff $RUNNER_TEMP/out/firestore.ndjson.gz $RUNNER_TEMP/drill.ndjson.gz; false; }; }"
 
       - name: Postgres dump
         if: env.HAS_PG == 'true'

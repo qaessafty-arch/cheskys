@@ -126,15 +126,23 @@ async function* lines(file: string): AsyncGenerator<any> {
 export async function digest(file: string) {
   const hash = createHash('sha256');
   let header: any = null, trailer: any = null, documents = 0;
+  const docLines: string[] = [];
   for await (const o of lines(file)) {
     if (o.format) { header = o; continue; }
     if (o.complete) { trailer = o; continue; }
     documents++;
-    hash.update(JSON.stringify({ path: o.path, data: o.data }) + '\n');
+    const line = JSON.stringify({ path: o.path, data: o.data });
+    hash.update(line + '\n');
+    docLines.push(line);
   }
   const sha256 = hash.digest('hex');
+  // The same documents in any order: a restored copy is read back in the emulator's order,
+  // which need not match production's, so the drill compares this one.
+  const content = createHash('sha256');
+  for (const l of docLines.sort()) content.update(l + '\n');
+  const contentSha256 = content.digest('hex');
   const ok = !!header && header.format === FORMAT && !!trailer && trailer.documents === documents && trailer.sha256 === sha256;
-  return { ok, documents, sha256, header, trailer };
+  return { ok, documents, sha256, contentSha256, header, trailer };
 }
 
 async function restore(file: string) {
@@ -162,13 +170,34 @@ const [cmd, file, ...rest] = process.argv.slice(2);
 const maxArg = rest.find(a => a.startsWith('--max-docs='));
 const maxDocs = maxArg ? Number(maxArg.split('=')[1]) : 25_000;
 (async () => {
-  if (!file) throw new Error('usage: firestore-backup.ts export|restore|digest <file.ndjson.gz> [--max-docs=N]');
+  if (!file) throw new Error('usage: firestore-backup.ts export|restore|digest|diff <file.ndjson.gz> [second.ndjson.gz] [--max-docs=N]');
   if (cmd === 'export') await exportAll(file, maxDocs);
   else if (cmd === 'restore') await restore(file);
   else if (cmd === 'digest') {
     const d = await digest(file);
-    console.log(JSON.stringify({ ok: d.ok, documents: d.documents, sha256: d.sha256, collections: d.trailer?.collections ?? null }));
+    console.log(JSON.stringify({ ok: d.ok, documents: d.documents, sha256: d.sha256, contentSha256: d.contentSha256, collections: d.trailer?.collections ?? null }));
     if (!d.ok) process.exit(2);
+  } else if (cmd === 'diff') {
+    // Which documents differ between two backups: paths and field names only, never values.
+    const read = async (f: string) => {
+      const m = new Map<string, any>();
+      for await (const o of lines(f)) if (o.path) m.set(o.path, o.data);
+      return m;
+    };
+    const [a, b] = [await read(file), await read(rest[0])];
+    let shown = 0;
+    for (const [path, da] of a) {
+      if (shown >= 20) break;
+      if (!b.has(path)) { console.log(`only in first: ${path}`); shown++; continue; }
+      const db2 = b.get(path);
+      if (JSON.stringify(da) === JSON.stringify(db2)) continue;
+      const keys = new Set([...Object.keys(da ?? {}), ...Object.keys(db2 ?? {})]);
+      const changed = [...keys].filter(k => JSON.stringify(da?.[k]) !== JSON.stringify(db2?.[k]));
+      console.log(`differs: ${path} fields: ${changed.join(',')}`);
+      shown++;
+    }
+    for (const path of b.keys()) if (!a.has(path) && shown++ < 20) console.log(`only in second: ${path}`);
+    console.log(`diff done (${shown} shown)`);
   } else throw new Error(`unknown command ${cmd}`);
   process.exit(0);
 })().catch(e => { console.error(`[backup] ${e?.message ?? e}`); process.exit(1); });
