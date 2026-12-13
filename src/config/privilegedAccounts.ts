@@ -67,8 +67,8 @@ export function skyProfileFields(): { displayName: string; username: string; fla
     flag: '🦋',
     role: 'grandmaster',
     badgeNumber: 999,
-    honorRank: 'CELESTIAL IMMORTAL 🦋',
+    honorRank: 'DESIGNER 🦋',
     rankBadge: '🦋',
-    customBadge: '🦋 CELESTIAL',
+    customBadge: '🦋 DESIGNER',
   };
 }

@@ -287,7 +287,7 @@ export const WorldwideLeaderboardView: React.FC<{ onOpenChat?: (friend: FriendUs
     
     return (
       <span className={`text-[10px] font-black px-1.5 py-0.5 rounded-sm border ${bg}`}>
-        {title === 'CELESTIAL' ? '🦋 CELESTIAL' : title}
+        {title === 'CELESTIAL' ? '🦋 DESIGNER' : title}
       </span>
     );
   };

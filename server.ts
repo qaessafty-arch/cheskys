@@ -31,7 +31,8 @@ import { getAuth as getAdminAuth } from 'firebase-admin/auth';
 import { firestoreRatings, type RatingWriter } from './server/ratings/firestoreRatings';
 import { academyLedger, AcademyError, type AcademyLedger } from './server/academy/ledger';
 import { createCheckout, verifySignature, decide, paymentsEnabled, PaymentError, type StripeConfig } from './server/payments/stripe';
-import { privilegedAccountForEmail } from './src/config/privilegedAccounts';
+import { privilegedAccountForEmail, DEVELOPER_EMAILS, SKY_EMAILS } from './src/config/privilegedAccounts';
+import { resetDemoData } from './server/account/resetDemo';
 import { chainLockGuard, type ChainLockGuard } from './server/security/chainLocks';
 import { shopStore, staffRoleResolver, ShopError, type ShopStore } from './server/shop/store';
 
@@ -1263,17 +1264,33 @@ async function startServer() {
   });
   console.log('[Matchmaking] Enterprise Real-Time Engine Initialized.');
   matchStoreStatus = () => matchmaking.storeStatus();
+  // One-time clean start (RESET_DEMO_DATA=<label>): every account but the developer and Sky
+  // accounts goes, with all games. Runs once per label, before games are copied or restored.
+  const resetLabel = (process.env.RESET_DEMO_DATA || '').trim();
+  const demoReset = resetLabel && pgLive && adminAvailable()
+    ? (async () => {
+      const live = pgLive!;
+      await live.ready;
+      const r = await resetDemoData({
+        db: leaderboardDb(), auth: getAdminAuth(adminApp()), pool: live.pool as any,
+        keepEmails: [...DEVELOPER_EMAILS, ...SKY_EMAILS], log: (m) => console.log(m),
+      }, resetLabel);
+      console.log(`[reset] demo reset ${resetLabel}: ${r.status}`, JSON.stringify(r));
+    })().catch((e) => console.error('[reset] demo reset failed (will try again at the next start):', e?.code ?? e?.message ?? e))
+    : Promise.resolve();
+  if (resetLabel && !(pgLive && adminAvailable())) console.error('[reset] demo reset needs Postgres and the Admin SDK; not run.');
   if (matchStore) {
     // Switching to Postgres: games still in Firestore are copied over once (never overwriting a
     // game already in Postgres) before the games in progress are picked up again.
     const copyGames = wantPgMatches && pgLive && adminAvailable()
       ? (async () => {
         const live = pgLive!;
+        await demoReset;
         await live.ready;
         const r = await copyMatchesToPostgres(live.pool, firestoreMatchesSource(leaderboardDb()));
         if (r.status === 'already-done') console.log('[copy] online games: already copied to Postgres.');
       })().catch((e) => console.error('[copy] online games could not be copied (will try again at the next start):', e?.code ?? e?.message ?? e))
-      : Promise.resolve();
+      : demoReset;
     copyGames.then(() => matchmaking.restoreLiveMatches())
       .then(({ restored, skipped }) => console.log(`[Matches] Restored ${restored} game(s) in progress (${skipped} skipped).`))
       .catch((e) => console.error('[Matches] Could not restore games in progress:', e?.message ?? e));

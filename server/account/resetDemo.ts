@@ -1,0 +1,128 @@
+/**
+ * One-time clean start after the demo: every account except the kept ones (the developer and
+ * Sky accounts) is deleted with its data, and all games, queues, rooms and tournaments go.
+ * The kept accounts' profiles, ratings, wallets and logs are not touched.
+ *
+ * Runs once per label (recorded in copy_runs as `reset-demo-<label>`), only when asked with
+ * RESET_DEMO_DATA=<label>, and refuses to run when:
+ *   - no kept account is found among the sign-ins (a wrong email list would wipe everyone),
+ *   - any real-money payment exists (academy_topups), since those must be kept.
+ * Admin audit logs, shop and system settings stay.
+ */
+import type { Firestore } from 'firebase-admin/firestore';
+import { deleteAccountData, deleteAccountRows, type PgClient } from './deleteAccount';
+
+export interface AuthLike {
+  listUsers(max: number, pageToken?: string): Promise<{ users: { uid: string; email?: string | null }[]; pageToken?: string }>;
+  deleteUser(uid: string): Promise<void>;
+}
+export interface PoolLike {
+  query: (sql: string, args?: unknown[]) => Promise<{ rows: any[]; rowCount?: number | null }>;
+  connect: () => Promise<PgClient>;
+}
+
+export type ResetStatus = 'done' | 'already-done' | 'no-kept-account' | 'payments-found';
+export interface ResetResult {
+  status: ResetStatus;
+  kept: number;
+  accountsDeleted: number;
+  profilesDeleted: number;
+  gameDocsDeleted: number;
+  pgRowsDeleted: number;
+}
+
+/** Collections that hold games and brackets: emptied completely. */
+export const GAME_COLLECTIONS = ['online_matches', 'matchmaking_queue', 'rooms', 'tournaments'] as const;
+const MATCHES_COPY_LABEL = 'live-matches-1';
+
+async function emptyCollection(db: Firestore, name: string): Promise<number> {
+  let n = 0;
+  for (;;) {
+    const snap = await db.collection(name).limit(200).get();
+    if (snap.empty) return n;
+    for (const d of snap.docs) await db.recursiveDelete(d.ref);
+    n += snap.size;
+  }
+}
+
+async function ids(db: Firestore, name: string): Promise<string[]> {
+  const refs = await db.collection(name).listDocuments();
+  return refs.map(r => r.id);
+}
+
+export async function resetDemoData(
+  deps: { db: Firestore; auth: AuthLike; pool: PoolLike; keepEmails: string[]; log?: (m: string) => void },
+  label: string,
+): Promise<ResetResult> {
+  const { db, auth, pool } = deps;
+  const log = deps.log ?? (() => undefined);
+  const result: ResetResult = { status: 'done', kept: 0, accountsDeleted: 0, profilesDeleted: 0, gameDocsDeleted: 0, pgRowsDeleted: 0 };
+  if (!/^[a-z0-9-]{1,40}$/i.test(label)) throw new Error('bad label');
+  const marker = `reset-demo-${label}`;
+
+  const done = await pool.query('SELECT 1 FROM copy_runs WHERE label = $1 AND finished_at IS NOT NULL', [marker]);
+  if (done.rows.length) return { ...result, status: 'already-done' };
+
+  // Every sign-in, split into kept and the rest.
+  const keep = new Set(deps.keepEmails.map(e => e.toLowerCase().trim()));
+  const keptUids = new Set<string>();
+  const others: string[] = [];
+  let token: string | undefined;
+  do {
+    const page = await auth.listUsers(1000, token);
+    for (const u of page.users) {
+      if (u.email && keep.has(u.email.toLowerCase().trim())) keptUids.add(u.uid);
+      else others.push(u.uid);
+    }
+    token = page.pageToken;
+  } while (token);
+  result.kept = keptUids.size;
+  if (keptUids.size === 0) return { ...result, status: 'no-kept-account' };
+
+  const paid = await db.collection('academy_topups').limit(1).get();
+  if (!paid.empty) return { ...result, status: 'payments-found' };
+
+  await pool.query('INSERT INTO copy_runs (label) VALUES ($1) ON CONFLICT DO NOTHING', [marker]);
+
+  // Games first, so deleting each account has no games or brackets left to scan.
+  for (const name of GAME_COLLECTIONS) result.gameDocsDeleted += await emptyCollection(db, name);
+  log(`[reset] games, queues, rooms and tournaments removed (${result.gameDocsDeleted} documents)`);
+
+  // Accounts with a sign-in, then profiles left without one (old guests and test players).
+  for (const uid of others) {
+    await deleteAccountData(db, uid);
+    await deleteAccountRows(pool, uid);
+    try { await auth.deleteUser(uid); } catch (e: any) { if (e?.code !== 'auth/user-not-found') throw e; }
+    result.accountsDeleted++;
+  }
+  const leftover = new Set<string>();
+  for (const name of ['users', 'academy', 'guests']) {
+    for (const id of await ids(db, name)) if (!keptUids.has(id)) leftover.add(id);
+  }
+  for (const uid of leftover) {
+    if (uid.includes('/')) continue;
+    await deleteAccountData(db, uid);
+    await deleteAccountRows(pool, uid);
+    result.profilesDeleted++;
+  }
+  log(`[reset] ${result.accountsDeleted} sign-in(s) and ${result.profilesDeleted} other profile(s) removed`);
+
+  // Postgres: the same, plus every game copy; the old-games copy from Firestore is marked done.
+  const keepList = [...keptUids];
+  const pgSteps: [string, unknown[]][] = [
+    [`DELETE FROM live_docs WHERE parent = ANY($1) OR split_part(path, '/', 1) = ANY($1)`, [[...GAME_COLLECTIONS]]],
+    ['DELETE FROM matchmaking', []],
+    ['DELETE FROM matches', []],
+    ['DELETE FROM tournaments', []],
+    ['DELETE FROM users WHERE NOT (uid = ANY($1))', [keepList]],
+  ];
+  for (const [sql, args] of pgSteps) result.pgRowsDeleted += (await pool.query(sql, args)).rowCount ?? 0;
+  await pool.query(
+    `INSERT INTO copy_runs (label, finished_at) VALUES ($1, now())
+       ON CONFLICT (label) DO UPDATE SET finished_at = COALESCE(copy_runs.finished_at, now())`,
+    [MATCHES_COPY_LABEL],
+  );
+  await pool.query('UPDATE copy_runs SET finished_at = now() WHERE label = $1', [marker]);
+  log(`[reset] done: kept ${result.kept} account(s); ${result.pgRowsDeleted} Postgres row(s) removed`);
+  return result;
+}

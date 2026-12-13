@@ -131,9 +131,9 @@ function applyPrivilegedAccount(profile: UserProfileData, kind: PrivilegedAccoun
       ...ADMIN_INFINITE_STATS,
       role: 'owner',
       badgeNumber: 0,
-      honorRank: 'SUPREME OWNER & CREATOR 👑',
+      honorRank: 'DEVELOPER 👑',
       rankBadge: '👑',
-      customBadge: profile.customBadge || '👑 FOUNDER #0',
+      customBadge: profile.customBadge && profile.customBadge !== '👑 FOUNDER #0' ? profile.customBadge : '👑 DEVELOPER',
       isOwner: true,
       isAdmin: true,
       isDeveloper: true,
@@ -164,7 +164,7 @@ function applyPrivilegedAccount(profile: UserProfileData, kind: PrivilegedAccoun
 
 export const PRESET_BADGES = [
   { id: 'founder_0', label: '👑 OWNER #0', role: 'owner' as UserRole, badgeNumber: 0, desc: 'Supreme Founder & Architect' },
-  { id: 'sky_celestial', label: '🦋 CELESTIAL IMMORTAL', role: 'grandmaster' as UserRole, badgeNumber: 999, desc: 'Infinite Celestial Master' },
+  { id: 'sky_celestial', label: '🦋 DESIGNER', role: 'grandmaster' as UserRole, badgeNumber: 999, desc: 'Infinite Celestial Master' },
   { id: 'admin_1', label: '🛡️ CHIEF ADMIN #1', role: 'admin' as UserRole, badgeNumber: 1, desc: 'Supreme Security Sentinel' },
   { id: 'admin_vip', label: '🛡️ VIP ADMIN #2', role: 'admin' as UserRole, badgeNumber: 2, desc: 'Executive Realm Moderator' },
   { id: 'gm_sun', label: '☀️ SUPREME GRANDMASTER', role: 'grandmaster' as UserRole, badgeNumber: 7, desc: '21-Ray Kurdish Sun Bearer' },
@@ -333,11 +333,11 @@ export const SKY_PROFILE_DEFAULT: UserProfileData = {
   merciesGranted: 999999,
   gamesPlayed: 999999,
   wins: 999999,
-  honorRank: 'CELESTIAL IMMORTAL 🦋',
+  honorRank: 'DESIGNER 🦋',
   rankBadge: '🦋',
   role: 'grandmaster',
   badgeNumber: 999,
-  customBadge: '🦋 CELESTIAL',
+  customBadge: '🦋 DESIGNER',
   customStatus: '🦋 Free as the azure wind, eternal infinite mastery.',
   isDeveloper: true,
   isOwner: true
@@ -357,11 +357,11 @@ export const DEVELOPER_PROFILE_DEFAULT: UserProfileData = {
   merciesGranted: 250,
   gamesPlayed: 800,
   wins: 750,
-  honorRank: 'SUPREME OWNER & CREATOR 👑',
+  honorRank: 'DEVELOPER 👑',
   rankBadge: '👑',
   role: 'owner',
   badgeNumber: 0,
-  customBadge: '👑 FOUNDER #0',
+  customBadge: '👑 DEVELOPER',
   customStatus: '👑 Peshmerga Chess Architect & Master of the Realm',
   isOwner: true,
   isAdmin: true,
@@ -550,7 +550,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           if (docSnap.exists()) {
             const data = docSnap.data() as UserProfileData;
             const rank = isDev 
-              ? { title: 'SUPREME OWNER & CREATOR 👑', badge: '👑' }
+              ? { title: 'DEVELOPER 👑', badge: '👑' }
               : getHonorRank(typeof data.respectPoints === 'number' ? data.respectPoints : 100);
 
             const effectiveRole = isDev ? 'owner' : (data.role || 'member');
@@ -592,7 +592,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             // New user registration - calculate badge number
             const isDev = privileged === 'founder';
             const rank = isDev 
-              ? { title: 'SUPREME OWNER & CREATOR 👑', badge: '👑' }
+              ? { title: 'DEVELOPER 👑', badge: '👑' }
               : getHonorRank(100);
 
             // Assign badge number: 0 for developer/owner, otherwise sequential badge #10+
@@ -632,7 +632,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
               role: isDev ? 'owner' : 'member',
               ...(isDev ? { throneSeat: founderSeat(currentUser.email) } : {}),
               badgeNumber: assignedBadgeNumber,
-              customBadge: isDev ? '👑 FOUNDER #0' : `#${assignedBadgeNumber}`,
+              customBadge: isDev ? '👑 DEVELOPER' : `#${assignedBadgeNumber}`,
               customStatus: isDev ? '👑 Peshmerga Chess Architect & Master of the Realm' : '',
               isOwner: isDev,
               isAdmin: isDev,
@@ -652,7 +652,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           console.warn('Firestore user profile fetch notice (operating with resilient profile):', err);
           const isDev = privileged === 'founder';
           const rank = isDev 
-            ? { title: 'SUPREME OWNER & CREATOR 👑', badge: '👑' }
+            ? { title: 'DEVELOPER 👑', badge: '👑' }
             : getHonorRank(100);
           
           const fallbackProfile: UserProfileData = {
@@ -672,7 +672,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             rankBadge: rank.badge,
             role: isDev ? 'owner' : 'member',
             badgeNumber: isDev ? 0 : 10,
-            customBadge: isDev ? '👑 FOUNDER #0' : '#10',
+            customBadge: isDev ? '👑 DEVELOPER' : '#10',
             customStatus: isDev ? '👑 Peshmerga Chess Architect' : '',
             isOwner: isDev,
             isAdmin: isDev,
@@ -1004,7 +1004,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } : {};
 
     const rank = profile.isOwner
-      ? { title: 'SUPREME OWNER & CREATOR 👑', badge: '👑' }
+      ? { title: 'DEVELOPER 👑', badge: '👑' }
       : getHonorRank(newRespect);
 
     const updatedProfile: UserProfileData = {

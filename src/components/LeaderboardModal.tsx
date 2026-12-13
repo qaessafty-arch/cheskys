@@ -289,7 +289,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({ profile, onC
                           </div>
                           <div className="flex items-center gap-2 text-[10px] font-black uppercase text-[var(--text-muted)] tracking-widest">
                             <span className={isCelestial ? 'text-purple-300' : 'text-[var(--secondary-accent)]'}>
-                              {isCelestial ? '🦋 CELESTIAL' : isThrone ? '👑 FOUNDER' : entry.title}
+                              {isCelestial ? '🦋 DESIGNER' : isThrone ? '👑 DEVELOPER' : entry.title}
                             </span>
                             <span>•</span>
                             <span>{showStat(entry.elo)} ELO</span>
