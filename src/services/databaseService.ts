@@ -10,6 +10,7 @@ import {
 } from 'firebase/firestore';
 import { db, auth, handleFirestoreError, OperationType, safeSetDoc, safeDeleteDoc, isFirestoreQuotaExhausted } from '../utils/firebase';
 import firebaseConfig from '../../firebase-applet-config.json';
+import { getPageById, isLivePath } from './liveDb';
 
 export interface DatabaseCollectionMeta {
   id: string;
@@ -80,6 +81,8 @@ export const getCollectionDocuments = async (
   maxLimit: number = 50
 ): Promise<{ id: string; data: Record<string, any> }[]> => {
   try {
+    // Games, queue and rooms may be kept in Postgres (MATCH_STORE): read them there.
+    if (isLivePath(collectionName)) return await getPageById(collectionName, null, maxLimit);
     const colRef = collection(db, collectionName);
     const q = query(colRef, limit(maxLimit));
     const snap = await getDocs(q);

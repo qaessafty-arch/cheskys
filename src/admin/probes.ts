@@ -1,5 +1,6 @@
 import { ONLINE_WINDOW_MS } from '../services/friendService';
 import { collection, doc, getCountFromServer, getDocFromServer, query, where, type Query } from 'firebase/firestore';
+import * as live from '../services/liveDb';
 import { db, auth } from '../utils/firebase';
 
 /**
@@ -76,6 +77,9 @@ export interface PlatformCounts {
 const count = async (q: Query) => {
   try { return (await getCountFromServer(q)).data().count; } catch { return null; }
 };
+const liveCount = async (q: unknown) => {
+  try { return (await live.getCountFromServer(q)).data().count; } catch { return null; }
+};
 
 /**
  * Real counts from Firestore aggregation queries (each costs one read per 1,000
@@ -87,8 +91,9 @@ export async function loadCounts(): Promise<PlatformCounts> {
   const [users, onlineNow, activeMatches, waitingInQueue, tournaments, openReports, activeRestrictions] = await Promise.all([
     count(collection(db, 'users')),
     count(query(collection(db, 'users'), where('presence.lastSeen', '>=', twoMinAgo))),
-    count(query(collection(db, 'online_matches'), where('status', 'in', ['active', 'in_progress']))),
-    count(query(collection(db, 'matchmaking_queue'), where('status', '==', 'waiting'))),
+    // Games and the queue are read wherever they are kept (Firestore, or Postgres after the switch).
+    liveCount(live.query(live.collection(db, 'online_matches'), live.where('status', 'in', ['active', 'in_progress']))),
+    liveCount(live.query(live.collection(db, 'matchmaking_queue'), live.where('status', '==', 'waiting'))),
     count(collection(db, 'tournaments')),
     count(query(collection(db, 'feedbacks'), where('status', 'in', ['pending', 'new', 'open']))),
     count(query(collection(db, 'users'), where('restriction.type', 'in', ['suspension', 'ban', 'limit']))),

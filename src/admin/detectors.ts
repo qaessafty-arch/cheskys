@@ -1,4 +1,5 @@
 import { collection, doc, getDocs, limit, onSnapshot, orderBy, query, serverTimestamp } from 'firebase/firestore';
+import * as live from '../services/liveDb';
 import { db } from '../utils/firebase';
 import { auditedBatch, type Actor } from './audit';
 import type { SecurityThresholds } from './platformConfig';
@@ -172,7 +173,7 @@ const ms = (v: any): number | null => (v && typeof v.toMillis === 'function' ? v
 /** Reads the recent data the checks need (bounded: about 1,500 reads at most). */
 export async function loadScanData(): Promise<ScanData> {
   const [m, u, e] = await Promise.all([
-    getDocs(query(collection(db, 'online_matches'), orderBy('createdAt', 'desc'), limit(500))).catch(() => null),
+    live.getDocs(live.query(live.collection(db, 'online_matches'), live.orderBy('createdAt', 'desc'), live.limit(500))).catch(() => null),
     getDocs(query(collection(db, 'users'), orderBy('elo', 'desc'), limit(500))).catch(() => null),
     getDocs(query(collection(db, 'security_events'), orderBy('at', 'desc'), limit(500))).catch(() => null),
   ]);

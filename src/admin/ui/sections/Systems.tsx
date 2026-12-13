@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
-import { collection, getCountFromServer } from 'firebase/firestore';
+// Counts follow each collection: games, queue and rooms may be kept in Postgres (MATCH_STORE).
+import { collection, getCountFromServer, isLivePath } from '../../../services/liveDb';
 import { db } from '../../../utils/firebase';
 import { BUILD_INFO, loadCounts, probeApi, probeAuth, probeFirestore, probeStatic, runProbes, type ProbeResult } from '../../probes';
 import { validateConfigBody, stripMeta } from '../../platformConfig';
@@ -138,7 +139,7 @@ export const DatabaseSection: React.FC = () => {
         <h3 id="db-col">Collections</h3>
         {busy && !counts ? <SkeletonRows rows={6} /> : !counts ? <p className="muted" style={{ margin: 0 }}>Press “Count documents” to load sizes.</p> : (
           <div className="cc-table-wrap"><table className="cc-table"><thead><tr><th>Collection</th><th>Documents</th></tr></thead><tbody>
-            {COLLECTIONS.map(c => <tr key={c}><td className="mono">{c}</td><td>{counts[c] === null ? <span className="faint">not readable with your role</span> : fmtNum(counts[c])}</td></tr>)}
+            {COLLECTIONS.map(c => <tr key={c}><td className="mono">{c}{isLivePath(c) && <span className="faint"> · Postgres</span>}</td><td>{counts[c] === null ? <span className="faint">not readable with your role</span> : fmtNum(counts[c])}</td></tr>)}
           </tbody></table></div>
         )}
       </section>

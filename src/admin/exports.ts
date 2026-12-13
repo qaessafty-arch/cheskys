@@ -1,4 +1,5 @@
-import { collection, doc, getCountFromServer, getDocs, limit, orderBy, query, serverTimestamp, startAfter, documentId, type DocumentSnapshot } from 'firebase/firestore';
+import { collection, doc, getDocs, limit, orderBy, query, serverTimestamp } from 'firebase/firestore';
+import * as live from '../services/liveDb';
 import { db } from '../utils/firebase';
 import { auditedBatch, type Actor } from './audit';
 
@@ -115,7 +116,7 @@ export async function sha256Hex(text: string): Promise<string> {
 }
 
 export async function countRecords(def: ExportDef): Promise<number> {
-  const snap = await getCountFromServer(collection(db, def.collection));
+  const snap = await live.getCountFromServer(live.collection(db, def.collection));
   return snap.data().count;
 }
 
@@ -142,23 +143,22 @@ export async function runExport(
   signal?: AbortSignal,
 ): Promise<ExportResult> {
   const rows: Record<string, unknown>[] = [];
-  let cursor: DocumentSnapshot | null = null;
+  let cursor: string | null = null;
   let scanned = 0;
   for (;;) {
     if (signal?.aborted) throw Object.assign(new Error('Export cancelled.'), { code: 'cancelled' });
-    const parts: any[] = [orderBy(documentId()), limit(PAGE)];
-    if (cursor) parts.push(startAfter(cursor));
-    const snap = await getDocs(query(collection(db, def.collection), ...parts));
-    for (const d of snap.docs) {
-      const raw = { id: d.id, ...d.data() } as Record<string, unknown>;
+    // Games live in Firestore or Postgres (MATCH_STORE); getPageById reads either, in id order.
+    const page = await live.getPageById(def.collection, cursor, PAGE);
+    for (const d of page) {
+      const raw = { id: d.id, ...d.data } as Record<string, unknown>;
       if (!inRange(raw, def.dateField, opts.from, opts.to)) continue;
       const clean = redact(raw) as Record<string, unknown>;
       rows.push(def.pick ? { id: d.id, ...def.pick(clean) } : clean);
     }
-    scanned += snap.docs.length;
+    scanned += page.length;
     onProgress(scanned);
-    if (snap.docs.length < PAGE || scanned >= EXPORT_READ_CAP) break;
-    cursor = snap.docs[snap.docs.length - 1];
+    if (page.length < PAGE || scanned >= EXPORT_READ_CAP) break;
+    cursor = page[page.length - 1].id;
   }
   const content = opts.format === 'csv'
     ? toCSV(rows)

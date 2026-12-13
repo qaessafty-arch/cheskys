@@ -270,6 +270,42 @@ export async function getDocs(q: any): Promise<any> {
   return fs.getDocs(q);
 }
 
+/** Firestore's count aggregation, for live collections too ({ data: () => ({ count }) }). */
+export async function getCountFromServer(q: any): Promise<{ data: () => { count: number } }> {
+  if (q instanceof LiveQuery || q instanceof LiveCollectionRef) {
+    const { body } = wireQuery(q);
+    try {
+      const r = await apiV2<{ count: number }>('POST', '/live/count', { collection: body.collection, where: body.where });
+      return { data: () => ({ count: r.count }) };
+    } catch (e) {
+      throw asLiveError(e);
+    }
+  }
+  return fs.getCountFromServer(q);
+}
+
+/**
+ * One page of a collection in document-id order, after `afterId` (admin exports). Works for live
+ * and Firestore collections alike; returns plain records.
+ */
+export async function getPageById(collectionPath: string, afterId: string | null, size: number): Promise<Array<{ id: string; data: Record<string, any> }>> {
+  if (isLivePath(collectionPath)) {
+    try {
+      const body: Record<string, unknown> = { collection: collectionPath, limit: size };
+      if (afterId) body.afterPath = `${collectionPath}/${afterId}`;
+      const rows = await apiV2<WireDoc[]>('POST', '/live/query', body);
+      return rows.map((r) => ({ id: r.path.split('/').pop() as string, data: decode(r.data) }));
+    } catch (e) {
+      throw asLiveError(e);
+    }
+  }
+  const { db } = await import('../utils/firebase');
+  const parts: fs.QueryConstraint[] = [fs.orderBy(fs.documentId()), fs.limit(size)];
+  if (afterId) parts.push(fs.startAfter(afterId));
+  const snap = await fs.getDocs(fs.query(fs.collection(db, collectionPath), ...parts));
+  return snap.docs.map((d) => ({ id: d.id, data: d.data() }));
+}
+
 // ---------- writes ----------
 
 type WireOp =

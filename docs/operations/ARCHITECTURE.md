@@ -97,8 +97,9 @@ game logs, announcements, system configs and health, and the Command Center coll
    server goes back to Firestore (games played meanwhile stay only in Postgres).
    Tests: `server/matchmaking/postgresMatchStore.test.ts`, `server/db/copy/matchesCopy.test.ts`
    (TEST_DATABASE_URL), `tests/online-match-pg.e2e.cjs` (two browsers, restart, forgeries).
-   Not moved yet: the admin Command Center (probes, detectors, moderation, exports) still reads
-   games from Firestore, so its game counts and lists would be out of date after the switch.
+   The admin Command Center follows the same setting: overview counts, a player's games, the
+   security scan, exports and the Database section read games, queue and rooms wherever they are
+   kept (`/api/v2/live/count` and id-order pages), and label the Postgres rows.
 3. Ratings and leaderboards (`firestoreRatings` → SQL with row locks), then tournaments.
 4. KÛRO ledger and shop last (money): new tables with a balance row locked `FOR UPDATE`, unique
    payment references, a reconciliation report comparing every balance with Firestore before cutover.

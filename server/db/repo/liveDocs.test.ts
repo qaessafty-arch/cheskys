@@ -3,7 +3,7 @@ import path from 'node:path';
 import { Pool } from 'pg';
 import { loadMigrations, migrate } from '../migrate';
 import { AccessDenied, InvalidInput, type Caller } from './access';
-import { applyWrite, Conflict, getLiveDoc, NotFoundDoc, parseDocPath, queryLiveDocs, writeLiveDocs, cleanupLiveDocs } from './liveDocs';
+import { applyWrite, Conflict, getLiveDoc, NotFoundDoc, parseDocPath, queryLiveDocs, writeLiveDocs, cleanupLiveDocs, countLiveDocs } from './liveDocs';
 
 const alice: Caller = { uid: 'alice' };
 const bob: Caller = { uid: 'bob' };
@@ -142,6 +142,22 @@ async function run(pool: Pool) {
   assert.deepEqual(ids(await queryLiveDocs(pool, { collection: 'online_matches', where: [['tags', 'array-contains', 'x']] })), ['q1']);
   assert.deepEqual(ids(await queryLiveDocs(pool, { collection: 'online_matches/m1/chat' })), ['c1']);
   await assert.rejects(queryLiveDocs(pool, { collection: 'users' }), InvalidInput);
+
+  // ---- Counts and id-order pages (admin Command Center) ----
+  const all = ids(await queryLiveDocs(pool, { collection: 'online_matches' }));
+  assert.equal(await countLiveDocs(pool, { collection: 'online_matches' }), all.length);
+  assert.equal(await countLiveDocs(pool, { collection: 'online_matches', where: [['whitePlayer.uid', '==', 'guest_x']] }), 1);
+  assert.equal(await countLiveDocs(pool, { collection: 'online_matches', where: [['status', 'in', ['nope']]] }), 0);
+  await assert.rejects(countLiveDocs(pool, { collection: 'users' }), InvalidInput);
+  const paged: string[] = [];
+  for (let after: string | undefined; ;) {
+    const page = await queryLiveDocs(pool, { collection: 'online_matches', limit: 2, ...(after ? { afterPath: after } : {}) });
+    paged.push(...ids(page));
+    if (page.length < 2) break;
+    after = page[page.length - 1].path;
+  }
+  assert.deepEqual(paged, [...all].sort(), 'pages cover every game once, in id order');
+  await assert.rejects(queryLiveDocs(pool, { collection: 'online_matches', afterPath: 'online_matches/a', orderBy: [['createdAt', 'asc']] }), InvalidInput);
 
   // ---- Cleanup: old tickets and rooms go; games stay ----
   await writeLiveDocs(pool, alice, set('rooms/OLD', { creatorId: 'alice' }));

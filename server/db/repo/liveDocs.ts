@@ -362,6 +362,8 @@ export interface LiveQuery {
   where?: [string, WhereOp, Json][];
   orderBy?: [string, 'asc' | 'desc'][];
   limit?: number;
+  /** Paging in document-id order: only documents after this path (no orderBy allowed with it). */
+  afterPath?: string;
 }
 
 const fieldKeys = (f: unknown): string[] => {
@@ -371,8 +373,8 @@ const fieldKeys = (f: unknown): string[] => {
   return keys;
 };
 
-/** Runs a Firestore-style query over one collection. */
-export async function queryLiveDocs(pool: Pool, q: LiveQuery): Promise<LiveDoc[]> {
+/** The WHERE part of a query (shared by queryLiveDocs and countLiveDocs). */
+function whereSql(q: LiveQuery): { conds: string[]; params: unknown[]; arg: (v: unknown) => string } {
   const parent = parseCollectionPath(q.collection);
   const params: unknown[] = [parent];
   const conds: string[] = ['parent = $1'];
@@ -395,6 +397,23 @@ export async function queryLiveDocs(pool: Pool, q: LiveQuery): Promise<LiveDoc[]
       case 'array-contains-any': conds.push(`jsonb_typeof(${f}) = 'array' AND EXISTS (SELECT 1 FROM jsonb_array_elements(${v}::jsonb) x WHERE ${f} @> jsonb_build_array(x))`); break;
       default: conds.push(`jsonb_typeof(${f}) = jsonb_typeof(${v}::jsonb) AND ${f} ${opName} ${v}::jsonb`);
     }
+  }
+  return { conds, params, arg };
+}
+
+/** How many documents a query matches (Firestore's count aggregation). */
+export async function countLiveDocs(pool: Pool, q: LiveQuery): Promise<number> {
+  const { conds, params } = whereSql(q);
+  const { rows } = await pool.query(`SELECT count(*)::int AS n FROM live_docs WHERE ${conds.join(' AND ')}`, params);
+  return Number(rows[0].n);
+}
+
+/** Runs a Firestore-style query over one collection. */
+export async function queryLiveDocs(pool: Pool, q: LiveQuery): Promise<LiveDoc[]> {
+  const { conds, params, arg } = whereSql(q);
+  if (q.afterPath !== undefined) {
+    if (q.orderBy?.length) throw new InvalidInput('afterPath pages in document order only');
+    conds.push(`path > ${arg(String(q.afterPath))}`);
   }
   const order: string[] = [];
   for (const o of q.orderBy ?? []) {

@@ -2,6 +2,7 @@ import {
   collection, doc, getDoc, getDocs, limit, orderBy, query, serverTimestamp, where, type WriteBatch,
 } from 'firebase/firestore';
 import { db } from '../utils/firebase';
+import * as live from '../services/liveDb';
 import { contactRef, loadContactEmails } from '../services/privateContact';
 import { auditedBatch, type Actor } from './audit';
 import type { AccountRestriction, RestrictionCategory } from '../system/restrictions';
@@ -263,12 +264,12 @@ export async function listOpenInvestigations(max = 50) {
 
 /** Recent online games of one player (white or black), newest first. */
 export async function listPlayerMatches(uid: string, max = 20) {
-  const col = collection(db, 'online_matches');
+  const col = live.collection(db, 'online_matches');
   const [w, b] = await Promise.all([
-    getDocs(query(col, where('whitePlayer.uid', '==', uid), limit(max))).catch(() => null),
-    getDocs(query(col, where('blackPlayer.uid', '==', uid), limit(max))).catch(() => null),
+    live.getDocs(live.query(col, live.where('whitePlayer.uid', '==', uid), live.limit(max))).catch(() => null),
+    live.getDocs(live.query(col, live.where('blackPlayer.uid', '==', uid), live.limit(max))).catch(() => null),
   ]);
-  const rows = [...(w?.docs ?? []), ...(b?.docs ?? [])].map(d => {
+  const rows = [...(w?.docs ?? []), ...(b?.docs ?? [])].map((d: any) => {
     const x = d.data();
     return {
       id: d.id, status: x.status as string, winner: x.winner as string | null,

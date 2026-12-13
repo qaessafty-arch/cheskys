@@ -61,7 +61,7 @@ async function stopServer() {
 }
 
 const firestoreGameCalls = [];
-async function player(browser, uid, name) {
+async function player(browser, uid, name, email) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, bypassCSP: true, reducedMotion: 'reduce' });
   await ctx.route(FIREBASE_REAL, r => r.abort());
   await ctx.addInitScript(() => sessionStorage.setItem('chess_username_later', '1'));
@@ -74,7 +74,7 @@ async function player(browser, uid, name) {
   });
   await page.goto(APP + '/', { waitUntil: 'load' });
   await page.waitForFunction(() => typeof window.__emulatorGoogleSignIn === 'function', null, { timeout: 30000 });
-  const realUid = await page.evaluate(([u, n]) => window.__emulatorGoogleSignIn(u, n, `${u}@example.com`).then(r => r.user.uid), [uid, name]);
+  const realUid = await page.evaluate(([u, n, e]) => window.__emulatorGoogleSignIn(u, n, e || `${u}@example.com`).then(r => r.user.uid), [uid, name, email]);
   await page.waitForTimeout(3000);
   return { ctx, page, uid: realUid };
 }
@@ -175,7 +175,46 @@ const liveWrite = (page, ops) => page.evaluate(async (o) => {
     check('a resignation is saved in Postgres', doc?.status === 'resigned' && doc?.winner === 'b', JSON.stringify(doc && { s: doc.status, w: doc.winner }));
     check('Bob sees the game end', !!await waitFor(async () => (await bob.page.locator('text=/resigned/i').count()) > 0, 8000));
 
-    // 5. Firestore was never used for the game.
+    // 5. The admin Command Center sees the games in Postgres.
+    const ACT = 'AC' + run.toUpperCase();
+    await pool.query("INSERT INTO live_docs (path, parent, id, data) VALUES ($1, 'online_matches', $2, $3)",
+      [`online_matches/${ACT}`, ACT, { status: 'in_progress', whitePlayer: p(A, 'Alice'), blackPlayer: p(B, 'Bob'), createdAt: { __ts: Date.now() } }]);
+    await pool.query("INSERT INTO live_docs (path, parent, id, data) VALUES ('matchmaking_queue/QT' || $1, 'matchmaking_queue', 'QT' || $1, $2)",
+      [run, { status: 'waiting', player: { uid: B } }]);
+    const total = Number((await pool.query("SELECT count(*) FROM live_docs WHERE parent = 'online_matches'")).rows[0].count);
+    const dev = await player(browser, 'pg-founder-' + run, 'Founder', process.env.E2E_FOUNDER_EMAIL || 'qaessafty@gmail.com');
+    const adm = await dev.page.evaluate(async ([a, id]) => {
+      const probes = await import('/src/admin/probes.ts');
+      const mod = await import('/src/admin/moderation.ts');
+      const det = await import('/src/admin/detectors.ts');
+      const ex = await import('/src/admin/exports.ts');
+      const dbs = await import('/src/services/databaseService.ts');
+      const counts = await probes.loadCounts();
+      const mine = await mod.listPlayerMatches(a);
+      const scan = await det.loadScanData();
+      const def = ex.EXPORTS.find(e => e.id === 'matches');
+      const n = await ex.countRecords(def);
+      const browse = await dbs.getCollectionDocuments('online_matches', 50);
+      return { active: counts.activeMatches, waiting: counts.waitingInQueue, mine: mine.map(m => m.id + ':' + m.status), scan: scan.matches.map(m => m.id), n, browse: browse.map(d => d.id), browseFen: browse.find(d => d.id === id)?.data?.fen };
+    }, [A, id]);
+    check('admin overview counts live games and the queue from Postgres', adm.active === 1 && adm.waiting === 1, JSON.stringify(adm));
+    check('admin player page lists the player\'s games', adm.mine.includes(id + ':resigned') && adm.mine.some(x => x.startsWith(ACT)), JSON.stringify(adm.mine));
+    check('admin security scan reads the games', adm.scan.includes(id) && adm.scan.includes(ACT), JSON.stringify(adm.scan));
+    check('admin export counts every game', adm.n === total, JSON.stringify({ n: adm.n, total }));
+    check('admin database browser shows the games with their position', adm.browse.includes(id) && typeof adm.browseFen === 'string', JSON.stringify(adm.browse));
+    await dev.page.goto(APP + '/developer/command-center', { waitUntil: 'load' });
+    await dev.page.waitForSelector('.cc-nav', { timeout: 20000 }).catch(() => {});
+    await dev.page.locator('.cc-nav button', { hasText: 'Database' }).first().click({ force: true });
+    await dev.page.locator('button', { hasText: 'Count documents' }).first().click();
+    const row = await waitFor(async () => {
+      const t = await dev.page.locator('tr', { has: dev.page.locator('td.mono', { hasText: /^online_matches/ }) }).first().innerText().catch(() => '');
+      return /\d/.test(t) ? t : '';
+    }, 20000);
+    check('Command Center Database section counts the games in Postgres', new RegExp('\\b' + total + '\\b').test(row || '') && /Postgres/.test(row || ''), row);
+    await dev.page.screenshot({ path: path.join(require('os').tmpdir(), 'cc-database-pg.png') }).catch(() => {});
+    dev.page.errors.length = 0;
+
+    // 6. Firestore was never used for the game.
     check('the browsers never touched the game in Firestore', firestoreGameCalls.length === 0, firestoreGameCalls.slice(0, 3).join(' | '));
     const errs = [alice, bob, eve].flatMap(x => x.page.errors);
     check('no page errors', errs.length === 0, errs.slice(0, 3).join(' | '));

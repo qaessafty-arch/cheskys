@@ -94,6 +94,9 @@ export function createApiRouter(opts: { pool: Pool; resolveSession: SessionResol
   router.post('/live/query', wrap(async (req, res) => {
     res.json(await live.queryLiveDocs(pool, body(req) as unknown as live.LiveQuery));
   }));
+  router.post('/live/count', wrap(async (req, res) => {
+    res.json({ count: await live.countLiveDocs(pool, body(req) as unknown as live.LiveQuery) });
+  }));
   router.post('/live/write', wrap(async (req, res) => {
     const results = await live.writeLiveDocs(pool, res.locals.caller ?? null, body(req));
     for (const r of results) {
