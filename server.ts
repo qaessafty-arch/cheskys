@@ -1276,7 +1276,7 @@ async function startServer() {
         keepEmails: [...DEVELOPER_EMAILS, ...SKY_EMAILS], log: (m) => console.log(m),
       }, resetLabel);
       console.log(`[reset] demo reset ${resetLabel}: ${r.status}`, JSON.stringify(r));
-    })().catch((e) => console.error('[reset] demo reset failed (will try again at the next start):', e?.code ?? e?.message ?? e))
+    })().catch((e) => console.error('[reset] demo reset failed (will try again at the next start):', e?.code, String(e?.message ?? e).slice(0, 300)))
     : Promise.resolve();
   if (resetLabel && !(pgLive && adminAvailable())) console.error('[reset] demo reset needs Postgres and the Admin SDK; not run.');
   if (matchStore) {

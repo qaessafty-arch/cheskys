@@ -10,7 +10,7 @@
  * Admin audit logs, shop and system settings stay.
  */
 import type { Firestore } from 'firebase-admin/firestore';
-import { deleteAccountData, deleteAccountRows, type PgClient } from './deleteAccount';
+import { deleteAccountData, deleteAccountRows, deleteTree, type PgClient } from './deleteAccount';
 
 export interface AuthLike {
   listUsers(max: number, pageToken?: string): Promise<{ users: { uid: string; email?: string | null }[]; pageToken?: string }>;
@@ -39,9 +39,12 @@ async function emptyCollection(db: Firestore, name: string): Promise<number> {
   let n = 0;
   for (;;) {
     const snap = await db.collection(name).limit(200).get();
+    // Documents kept only as parents of deeper data (e.g. a room's chat) are not returned by get().
+    const refs = snap.empty ? await db.collection(name).listDocuments() : snap.docs.map(d => d.ref);
+    if (!refs.length) return n;
+    for (const r of refs) await deleteTree(db, r);
+    n += refs.length;
     if (snap.empty) return n;
-    for (const d of snap.docs) await db.recursiveDelete(d.ref);
-    n += snap.size;
   }
 }
 

@@ -24,13 +24,32 @@ export interface DeleteSummary {
 
 const BATCH = 300;
 
+/**
+ * Deletes a document and everything under it, by listing each level. Firestore's own
+ * recursiveDelete uses a query over all descendants that fails on this project's database
+ * ("Failed to fetch children documents", reported as code 14), so it is not used.
+ */
+export async function deleteTree(db: Firestore, ref: DocumentReference): Promise<void> {
+  for (const sub of await ref.listCollections()) {
+    for (;;) {
+      const snap = await sub.limit(BATCH).get();
+      // Documents that exist only as parents of deeper data are not returned by get().
+      const refs = snap.empty ? await sub.listDocuments() : snap.docs.map(d => d.ref);
+      if (!refs.length) break;
+      for (const r of refs) await deleteTree(db, r);
+      if (snap.empty) break;
+    }
+  }
+  await ref.delete();
+}
+
 async function deleteQuery(db: Firestore, q: Query, recursive = false): Promise<number> {
   let n = 0;
   for (;;) {
     const snap = await q.limit(BATCH).get();
     if (snap.empty) return n;
     if (recursive) {
-      for (const d of snap.docs) await db.recursiveDelete(d.ref);
+      for (const d of snap.docs) await deleteTree(db, d.ref);
     } else {
       const b = db.batch();
       snap.docs.forEach(d => b.delete(d.ref));
@@ -68,7 +87,7 @@ export async function deleteAccountData(db: Firestore, uid: string): Promise<Del
     for (const id of [`${uid}_${other}`, `${other}_${uid}`]) {
       const chat = db.doc(`direct_messages/${id}`);
       const sub = await chat.listCollections();
-      if ((await exists(chat)) || sub.length) { await db.recursiveDelete(chat); chats++; }
+      if ((await exists(chat)) || sub.length) { await deleteTree(db, chat); chats++; }
     }
   }
   deleted.friendLinks = friendSides;
@@ -77,7 +96,7 @@ export async function deleteAccountData(db: Firestore, uid: string): Promise<Del
   // Profile (with private contact, friends, settings ...), Academy wallet and ledger.
   for (const [name, ref] of [['profile', userRef], ['academy', db.doc(`academy/${uid}`)], ['guest', db.doc(`guests/${uid}`)]] as const) {
     const had = (await exists(ref)) || (await ref.listCollections()).length > 0;
-    if (had) await db.recursiveDelete(ref);
+    if (had) await deleteTree(db, ref);
     deleted[name] = had ? 1 : 0;
   }
 
