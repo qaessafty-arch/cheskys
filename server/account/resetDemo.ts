@@ -140,7 +140,7 @@ export async function resetDemoData(
  * The payment check needs a read too: payment records are never deleted here.
  */
 export async function resetDemoWithoutReads(
-  deps: { db: Firestore; auth: AuthLike; pool: PoolLike; keepEmails: string[]; log?: (m: string) => void },
+  deps: { db: Firestore; auth: AuthLike; pool: PoolLike; keepEmails: string[]; log?: (m: string) => void; firestoreTimeoutMs?: number },
   label: string,
 ): Promise<ResetResult> {
   const { db, auth, pool } = deps;
@@ -182,15 +182,28 @@ export async function resetDemoWithoutReads(
   }
   for (const n of names) if (n && !n.includes('/')) paths.push(`usernames/${n}`);
   for (const p of games) if (p.split('/').length % 2 === 0) paths.push(p);
-  for (let i = 0; i < paths.length; i += 400) {
-    const batch = db.batch();
-    for (const p of paths.slice(i, i + 400)) batch.delete(db.doc(p));
-    await batch.commit();
+  // A Firestore call that never answers must not stop the sign-in and Postgres steps:
+  // each batch gets a time limit, and the full run cleans whatever is left later.
+  const limitMs = deps.firestoreTimeoutMs ?? 60_000;
+  log(`[reset] without reads: removing ${paths.length} Firestore document(s) by path`);
+  try {
+    for (let i = 0; i < paths.length; i += 400) {
+      const batch = db.batch();
+      for (const p of paths.slice(i, i + 400)) batch.delete(db.doc(p));
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      await Promise.race([
+        batch.commit(),
+        new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('firestore timed out')), limitMs); }),
+      ]).finally(() => clearTimeout(timer));
+    }
+    log(`[reset] without reads: ${paths.length} Firestore document(s) removed by path`);
+  } catch (e: any) {
+    log(`[reset] without reads: Firestore step skipped (${String(e?.message ?? e).slice(0, 200)}); going on`);
   }
   result.profilesDeleted = others.size;
   result.gameDocsDeleted = games.length;
-  log(`[reset] without reads: ${paths.length} Firestore document(s) removed by path`);
 
+  log(`[reset] without reads: removing ${others.size} player(s) from Postgres and ${authOthers.length} sign-in(s)`);
   for (const uid of others) await deleteAccountRows(pool, uid);
   for (const uid of authOthers) {
     try { await auth.deleteUser(uid); } catch (e: any) { if (e?.code !== 'auth/user-not-found') throw e; }

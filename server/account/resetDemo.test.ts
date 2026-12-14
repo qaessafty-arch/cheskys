@@ -165,5 +165,17 @@ await t('without reads: removes other sign-ins, profiles, wallets, usernames and
   assert.ok(await has(`users/${K}`));
 });
 
+await t('without reads: a Firestore that never answers does not stop sign-ins and Postgres', async () => {
+  await seed();
+  const auth = fakeAuth(allUsers);
+  const stuck = { batch: () => ({ delete() { return this; }, commit: () => new Promise(() => undefined) }), doc: (p: string) => db.doc(p) } as any;
+  const logs: string[] = [];
+  const r = await resetDemoWithoutReads({ db: stuck, auth, pool, keepEmails: KEEP_EMAILS, firestoreTimeoutMs: 200, log: m => logs.push(m) }, 'nr2');
+  assert.equal(r.status, 'done');
+  assert.deepEqual(auth.left().sort(), [K, S].sort());
+  assert.equal(await count('SELECT count(*) n FROM users'), 2);
+  assert.ok(logs.some(l => l.includes('Firestore step skipped')), logs.join('\n'));
+});
+
 await pool.end();
 console.log(`resetDemo: ${passed} passed`);
