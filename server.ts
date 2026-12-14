@@ -32,7 +32,7 @@ import { firestoreRatings, type RatingWriter } from './server/ratings/firestoreR
 import { academyLedger, AcademyError, type AcademyLedger } from './server/academy/ledger';
 import { createCheckout, verifySignature, decide, paymentsEnabled, PaymentError, type StripeConfig } from './server/payments/stripe';
 import { privilegedAccountForEmail, DEVELOPER_EMAILS, SKY_EMAILS } from './src/config/privilegedAccounts';
-import { resetDemoData } from './server/account/resetDemo';
+import { resetDemoData, resetDemoWithoutReads } from './server/account/resetDemo';
 import { chainLockGuard, type ChainLockGuard } from './server/security/chainLocks';
 import { shopStore, staffRoleResolver, ShopError, type ShopStore } from './server/shop/store';
 
@@ -1271,7 +1271,8 @@ async function startServer() {
     ? (async () => {
       const live = pgLive!;
       await live.ready;
-      const r = await resetDemoData({
+      const run = process.env.RESET_DEMO_MODE === 'no-reads' ? resetDemoWithoutReads : resetDemoData;
+      const r = await run({
         db: leaderboardDb(), auth: getAdminAuth(adminApp()), pool: live.pool as any,
         keepEmails: [...DEVELOPER_EMAILS, ...SKY_EMAILS], log: (m) => console.log(m),
       }, resetLabel);

@@ -8,7 +8,7 @@ import { initializeApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import { Pool } from 'pg';
 import { loadMigrations, migrate } from '../db/migrate';
-import { resetDemoData, type AuthLike } from './resetDemo';
+import { resetDemoData, resetDemoWithoutReads, type AuthLike } from './resetDemo';
 
 if (!process.env.FIRESTORE_EMULATOR_HOST || !process.env.TEST_DATABASE_URL) {
   console.log('SKIP: needs FIRESTORE_EMULATOR_HOST and TEST_DATABASE_URL.');
@@ -133,6 +133,36 @@ await t('runs only once per label', async () => {
   assert.equal(r.status, 'already-done');
   assert.ok(await has('online_matches/new'));
   await db.doc('online_matches/new').delete();
+});
+
+await t('without reads: removes other sign-ins, profiles, wallets, usernames and games by path', async () => {
+  await seed();
+  await pool.query('INSERT INTO usernames (name, uid) VALUES ($1, $2), ($3, $4)', ['otherone', O1, 'devname', K]);
+  await db.doc('usernames/otherone').set({ uid: O1 });
+  await db.doc('usernames/devname').set({ uid: K });
+  const auth = fakeAuth(allUsers);
+  const r = await resetDemoWithoutReads({ db, auth, pool, keepEmails: KEEP_EMAILS }, 'nr1');
+  assert.equal(r.status, 'done');
+  assert.equal(r.kept, 2);
+  assert.deepEqual(auth.left().sort(), [K, S].sort());
+  for (const uid of [K, S]) {
+    assert.ok(await has(`users/${uid}`));
+    assert.equal((await db.doc(`academy/${uid}`).get()).data()?.kuro, 50);
+  }
+  for (const uid of [O1, O2]) { assert.ok(!(await has(`users/${uid}`)), uid); assert.ok(!(await has(`academy/${uid}`)), uid); }
+  assert.ok(!(await has(`users/${K}/friends/${O1}`)));
+  assert.ok(!(await has('usernames/otherone')));
+  assert.ok(await has('usernames/devname'));
+  assert.ok(!(await has('online_matches/m1')));   // known from Postgres
+  assert.ok(await has('admin_audit/a1'));
+  assert.equal(await count('SELECT count(*) n FROM users'), 2);
+  assert.equal(await count(`SELECT count(*) n FROM live_docs WHERE path <> 'other/x'`), 0);
+  // The full run still has work to do, so the marker stays open.
+  assert.equal(await count(`SELECT count(*) n FROM copy_runs WHERE label = 'reset-demo-nr1' AND finished_at IS NULL`), 1);
+  const full = await resetDemoData({ db, auth, pool, keepEmails: KEEP_EMAILS }, 'nr1');
+  assert.equal(full.status, 'done');
+  assert.ok(!(await has(`users/${G}`)));          // the orphan profile goes in the full run
+  assert.ok(await has(`users/${K}`));
 });
 
 await pool.end();

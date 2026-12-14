@@ -129,3 +129,81 @@ export async function resetDemoData(
   log(`[reset] done: kept ${result.kept} account(s); ${result.pgRowsDeleted} Postgres row(s) removed`);
   return result;
 }
+
+/**
+ * The same clean start without reading Firestore, for a day when the free read quota is used
+ * up: every path deleted here is known without a read (sign-ins from Firebase Auth, usernames
+ * and game ids from Postgres), and Firestore deletes count against a separate quota.
+ * Removes other players' sign-ins, profiles, wallets, usernames and the kept accounts' friend
+ * links to them, and every game, queue and room in Postgres. What needs a read (friend requests,
+ * chats, game logs, nested data) is left for the full run, so the marker is not finished.
+ * The payment check needs a read too: payment records are never deleted here.
+ */
+export async function resetDemoWithoutReads(
+  deps: { db: Firestore; auth: AuthLike; pool: PoolLike; keepEmails: string[]; log?: (m: string) => void },
+  label: string,
+): Promise<ResetResult> {
+  const { db, auth, pool } = deps;
+  const log = deps.log ?? (() => undefined);
+  const result: ResetResult = { status: 'done', kept: 0, accountsDeleted: 0, profilesDeleted: 0, gameDocsDeleted: 0, pgRowsDeleted: 0 };
+  if (!/^[a-z0-9-]{1,40}$/i.test(label)) throw new Error('bad label');
+  const marker = `reset-demo-${label}`;
+  const done = await pool.query('SELECT 1 FROM copy_runs WHERE label = $1 AND finished_at IS NOT NULL', [marker]);
+  if (done.rows.length) return { ...result, status: 'already-done' };
+
+  const keep = new Set(deps.keepEmails.map(e => e.toLowerCase().trim()));
+  const keptUids = new Set<string>();
+  const others = new Set<string>();
+  let token: string | undefined;
+  do {
+    const page = await auth.listUsers(1000, token);
+    for (const u of page.users) {
+      if (u.email && keep.has(u.email.toLowerCase().trim())) keptUids.add(u.uid);
+      else others.add(u.uid);
+    }
+    token = page.pageToken;
+  } while (token);
+  result.kept = keptUids.size;
+  if (keptUids.size === 0) return { ...result, status: 'no-kept-account' };
+  await pool.query('INSERT INTO copy_runs (label) VALUES ($1) ON CONFLICT DO NOTHING', [marker]);
+
+  const keepList = [...keptUids];
+  const authOthers = [...others];
+  for (const r of (await pool.query('SELECT uid FROM users WHERE NOT (uid = ANY($1))', [keepList])).rows) others.add(r.uid);
+  const names = (await pool.query('SELECT name FROM usernames WHERE NOT (uid = ANY($1))', [keepList])).rows.map(r => r.name as string);
+  const games = (await pool.query(`SELECT path FROM live_docs WHERE split_part(path, '/', 1) = ANY($1)`, [[...GAME_COLLECTIONS]])).rows.map(r => r.path as string);
+
+  // Firestore: deletes by path only, in batches.
+  const paths: string[] = [];
+  for (const uid of others) {
+    if (!uid || uid.includes('/')) continue;
+    paths.push(`users/${uid}`, `academy/${uid}`, `guests/${uid}`);
+    for (const k of keptUids) paths.push(`users/${k}/friends/${uid}`);
+  }
+  for (const n of names) if (n && !n.includes('/')) paths.push(`usernames/${n}`);
+  for (const p of games) if (p.split('/').length % 2 === 0) paths.push(p);
+  for (let i = 0; i < paths.length; i += 400) {
+    const batch = db.batch();
+    for (const p of paths.slice(i, i + 400)) batch.delete(db.doc(p));
+    await batch.commit();
+  }
+  result.profilesDeleted = others.size;
+  result.gameDocsDeleted = games.length;
+  log(`[reset] without reads: ${paths.length} Firestore document(s) removed by path`);
+
+  for (const uid of others) await deleteAccountRows(pool, uid);
+  for (const uid of authOthers) {
+    try { await auth.deleteUser(uid); } catch (e: any) { if (e?.code !== 'auth/user-not-found') throw e; }
+    result.accountsDeleted++;
+  }
+  const pgSteps: [string, unknown[]][] = [
+    [`DELETE FROM live_docs WHERE parent = ANY($1) OR split_part(path, '/', 1) = ANY($1)`, [[...GAME_COLLECTIONS]]],
+    ['DELETE FROM matchmaking', []],
+    ['DELETE FROM matches', []],
+    ['DELETE FROM tournaments', []],
+    ['DELETE FROM users WHERE NOT (uid = ANY($1))', [keepList]],
+  ];
+  for (const [sql, args] of pgSteps) result.pgRowsDeleted += (await pool.query(sql, args)).rowCount ?? 0;
+  log(`[reset] without reads done: kept ${result.kept}; ${result.accountsDeleted} sign-in(s) removed; the full run finishes the rest`);
+  return { ...result, status: 'done' };
+}
