@@ -13,6 +13,7 @@ import { apiSessionFromCookie, authTimeFromIdToken } from './server/db/api/sessi
 import { SessionValidator, parseSessionCookie, newSessionId, SESSION_COOKIE, type SessionCookie, type AccountFacts } from './server/security/sessionValidity';
 import { requireFreshAuth } from './server/security/freshAuth';
 import { deleteAccountData, deleteAccountRows } from './server/account/deleteAccount';
+import { RevocationWatch, type Subscribe } from './server/security/revocationWatch';
 import crypto from 'node:crypto';
 import { securityHeaders, cspModeFrom, hstsMaxAgeFrom, CspReportLog, cspReportRouter, CSP_REPORT_PATH } from './server/security/securityHeaders';
 import { createRateLimiter, sweepRateLimits, trustProxySetting, clientKey, addressChainShape, DEFAULT_TRUST_PROXY } from './server/security/httpRateLimit';
@@ -309,22 +310,43 @@ async function accountFacts(uid: string): Promise<AccountFacts | null> {
     if (e?.code === 'auth/user-not-found') return null;
     throw e;
   }
-  const snap = await leaderboardDb().collection('users').doc(uid).get();
-  const revokedAt = snap.exists ? snap.get('sessionsRevokedAt') : null;
+  // Known from the live watch when it is running; otherwise one read of the profile.
+  let revokedMs = revocations?.sessionsRevokedAtMs(uid);
+  if (revokedMs === undefined) {
+    const snap = await leaderboardDb().collection('users').doc(uid).get();
+    const revokedAt = snap.exists ? snap.get('sessionsRevokedAt') : null;
+    revokedMs = typeof revokedAt?.toMillis === 'function' ? revokedAt.toMillis() : null;
+  }
   const validAfter = user.tokensValidAfterTime ? Date.parse(user.tokensValidAfterTime) : NaN;
   return {
     disabled: user.disabled === true,
     tokensValidAfterMs: Number.isFinite(validAfter) ? validAfter : null,
-    sessionsRevokedAtMs: typeof revokedAt?.toMillis === 'function' ? revokedAt.toMillis() : null,
+    sessionsRevokedAtMs: revokedMs,
   };
 }
+// Ended and signed-out sessions, watched live (a read per change, not per player per minute).
+const revocations: RevocationWatch | null = adminAvailable() && process.env.REVOCATION_WATCH !== '0' ? (() => {
+  const watchOf = (q: FirebaseFirestore.Query): Subscribe => (next, error) => q.onSnapshot(
+    snap => next({ docs: snap.docs.map(d => ({ id: d.id, get: (f: string) => d.get(f) })) }), error);
+  try {
+    return new RevocationWatch(
+      watchOf(leaderboardDb().collection('users').where('sessionsRevokedAt', '>', Timestamp.fromMillis(0))),
+      watchOf(leaderboardDb().collection('revoked_sessions').where('expiresAt', '>', Timestamp.now())),
+      msg => console.log(msg),
+    );
+  } catch (e: any) {
+    console.warn('[security] could not watch ended sessions, reading directly:', e?.message);
+    return null;
+  }
+})() : null;
 // Signed-out session ids, server-only (no rule opens this collection). expiresAt allows a TTL policy.
 const sessionValidator: SessionValidator | null = adminAvailable() ? new SessionValidator({
   // SESSION_CHECK_TTL_MS shortens the 60 s account cache (tests use it; production keeps the default).
   accountTtlMs: Number(process.env.SESSION_CHECK_TTL_MS) > 0 ? Number(process.env.SESSION_CHECK_TTL_MS) : undefined,
   account: accountFacts,
-  isSidRevoked: async sid => (await leaderboardDb().collection('revoked_sessions').doc(sid).get()).exists,
+  isSidRevoked: async sid => revocations?.sidRevoked(sid) ?? (await leaderboardDb().collection('revoked_sessions').doc(sid).get()).exists,
   revokeSid: async (sid, uid, expiresAtMs) => {
+    revocations?.noteSidRevoked(sid);
     await leaderboardDb().collection('revoked_sessions').doc(sid).set({ uid, revokedAt: FieldValue.serverTimestamp(), expiresAt: Timestamp.fromMillis(expiresAtMs) });
   },
 }) : null;
