@@ -43,10 +43,32 @@ import { FeedbackModal } from './FeedbackModal';
 import { DeveloperSettingsModal } from './DeveloperSettingsModal';
 import { ChessAvatarModal } from './ChessAvatarModal';
 import { AVATAR_PRESETS, compressAndResizeImage } from '../utils/imageUtils';
-import { getAppStorage } from '../utils/firebase';
 import { listenToBlockedUsers, unblockUser } from '../services/friendService';
 import { sanitizeChatText } from '../utils/security';
 import { copyText } from '../utils/clipboard';
+
+/** Crops the picture to a square of AVATAR_SIZE and encodes it, so every upload is small. */
+const AVATAR_SIZE = 256;
+function resizeAvatar(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      const side = Math.min(img.naturalWidth, img.naturalHeight);
+      if (!side) return reject(new Error('That file is not a valid picture.'));
+      const canvas = document.createElement('canvas');
+      canvas.width = AVATAR_SIZE;
+      canvas.height = AVATAR_SIZE;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return reject(new Error('Could not process the picture on this device.'));
+      ctx.drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, AVATAR_SIZE, AVATAR_SIZE);
+      resolve(canvas.toDataURL('image/webp', 0.85));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('That file is not a valid picture.')); };
+    img.src = url;
+  });
+}
 
 interface ProfileModalProps {
   isOpen: boolean;
@@ -247,10 +269,16 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, onO
 
     setIsUploadingPhoto(true);
     try {
-      const [{ ref, uploadBytes, getDownloadURL }, storage] = await Promise.all([import('firebase/storage'), getAppStorage()]);
-      const storageRef = ref(storage, `avatars/${user?.uid}/${Date.now()}_${file.name}`);
-      await uploadBytes(storageRef, file);
-      const downloadUrl = await getDownloadURL(storageRef);
+      const dataUrl = await resizeAvatar(file);
+      const r = await fetch('/api/avatar', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ dataUrl }),
+      });
+      const body = await r.json().catch(() => ({}));
+      if (!r.ok || typeof body.url !== 'string') throw new Error(body.error || 'Could not save the picture. Try again.');
+      const downloadUrl: string = body.url;
 
       setProfilePhotoInput(downloadUrl);
       setCustomPhotoUrlInput(downloadUrl);

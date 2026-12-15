@@ -38,6 +38,7 @@ import { createCheckout, verifySignature, decide, paymentsEnabled, PaymentError,
 import { privilegedAccountForEmail, DEVELOPER_EMAILS, SKY_EMAILS } from './src/config/privilegedAccounts';
 import { publicProfileLoader, type ProfileDb } from './server/profile/publicProfile';
 import { checkReport, reportId, reportRecord } from './server/profile/reports';
+import { checkAvatarBody, avatarPath } from './server/profile/avatarImage';
 import { resetDemoData, resetDemoWithoutReads } from './server/account/resetDemo';
 import { chainLockGuard, type ChainLockGuard } from './server/security/chainLocks';
 import { shopStore, staffRoleResolver, ShopError, type ShopStore } from './server/shop/store';
@@ -1315,6 +1316,50 @@ app.post('/api/profile/:uid/report', reportRateLimit, async (req, res) => {
   } catch (e: any) {
     console.error('[report] failed', e?.code || e?.name || 'error');
     res.status(500).json({ error: 'Could not send the report. Try again.' });
+  }
+});
+
+// Profile pictures uploaded in the app: stored in avatar_images/{uid} (server-only, no client access)
+// and served from /api/avatar/{uid}. The user's profile then keeps that short address.
+const avatarRateLimit = createRateLimiter('avatar', 10, 60 * 60 * 1000, Date.now, req => { const uid = sessionUid(req); return uid ? `uid:${uid}` : `ip:${clientKey(req)}`; });
+
+app.post('/api/avatar', avatarRateLimit, async (req, res) => {
+  if (!adminAvailable()) return res.status(503).json({ error: 'Picture upload is unavailable right now.' });
+  try {
+    const uid = sessionUid(req);
+    if (!uid) return res.status(401).json({ error: 'Sign in to change your picture.' });
+    const u = await getAdminAuth(adminApp()).getUser(uid).catch(() => null);
+    if (!u || u.providerData.length === 0) return res.status(403).json({ error: 'Guests cannot upload a picture. Sign in first.' });
+    const check = checkAvatarBody(req.body);
+    if (!check.ok) return res.status(check.status).json({ error: check.error });
+    const db = leaderboardDb();
+    if (!(await db.doc(`users/${uid}`).get()).exists) return res.status(404).json({ error: 'Profile not found.' });
+    const version = Date.now();
+    await db.doc(`avatar_images/${uid}`).set({ type: check.type, base64: check.base64, bytes: check.bytes, version, updatedAt: FieldValue.serverTimestamp() });
+    res.json({ url: avatarPath(uid, version) });
+  } catch (e: any) {
+    console.error('[avatar] upload failed', e?.code || e?.name || 'error');
+    res.status(500).json({ error: 'Could not save the picture. Try again.' });
+  }
+});
+
+app.get('/api/avatar/:uid', async (req, res) => {
+  const uid = String(req.params.uid);
+  if (!/^[A-Za-z0-9_-]{6,128}$/.test(uid) || !adminAvailable()) return res.status(404).end();
+  try {
+    const snap = await leaderboardDb().doc(`avatar_images/${uid}`).get();
+    if (!snap.exists) return res.status(404).end();
+    const d = snap.data() as { type?: string; base64?: string };
+    if (!d.type || !d.base64) return res.status(404).end();
+    res.set({
+      'Content-Type': d.type,
+      'Cache-Control': 'public, max-age=31536000, immutable',
+      'X-Content-Type-Options': 'nosniff',
+    });
+    res.send(Buffer.from(d.base64, 'base64'));
+  } catch (e: any) {
+    console.error('[avatar] read failed', e?.code || e?.name || 'error');
+    res.status(500).end();
   }
 });
 

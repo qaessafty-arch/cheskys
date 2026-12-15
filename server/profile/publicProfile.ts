@@ -1,3 +1,4 @@
+import { isAvatarPath } from './avatarImage';
 /**
  * Public profiles, read on the server.
  *
@@ -70,7 +71,7 @@ export function isoOf(v: unknown): string | null {
 const safeImage = (v: unknown): string | null => {
   const s = str(v, 2000);
   if (!s) return null;
-  if (/^https:\/\//i.test(s) || /^\/[\w\-./]+$/.test(s)) return s;
+  if (/^https:\/\//i.test(s) || /^\/[\w\-./]+$/.test(s) || isAvatarPath(s)) return s;
   return null;
 };
 
