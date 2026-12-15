@@ -48,8 +48,12 @@ export const AccountGate: React.FC<{ children: React.ReactNode }> = ({ children 
     setFresh(null);
     if (!user) return;
     let alive = true;
+    let lastAt = 0;
     const load = () => {
       if (document.hidden) return;
+      // Returning to the tab often (phones) would read the profile each time: at most every 2 min.
+      if (Date.now() - lastAt < 120_000) return;
+      lastAt = Date.now();
       getDoc(doc(db, 'users', user.uid)).then(snap => {
         if (!alive || !snap.exists()) return;
         const d = snap.data() as RestrictionFields;

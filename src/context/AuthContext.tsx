@@ -428,6 +428,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const seedDefaultDocs = async () => {
       try {
         if (!auth.currentUser || isFirestoreQuotaExhausted()) return;
+        // Only the founders and Sky may need it; everyone else skips the read.
+        if (!privilegedAccountOf(auth.currentUser)) return;
         const skyDocRef = doc(db, 'users', SKY_PROFILE_DEFAULT.uid);
         const skySnap = await getDoc(skyDocRef);
         if (!skySnap.exists()) {
