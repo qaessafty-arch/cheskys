@@ -157,7 +157,9 @@ export const WorldwideLeaderboardView: React.FC<{ onOpenChat?: (friend: FriendUs
         // Static hosting has no ranking server: skip straight to the direct read below.
         const data = isJson(res) ? await res.json() : {};
         
-        if (Array.isArray(data.data) && data.data.length > 0 && scope !== 'friends') {
+        // The server answers OK only when it read the ranking, so an empty list is the real board:
+        // reading every profile from this browser again would cost one read per player.
+        if (res.ok && Array.isArray(data.data) && scope !== 'friends') {
           let formattedPlayers = data.data.map((p: any) => ({
             ...p,
             isCurrentUser: p.uid === user?.uid
@@ -413,7 +415,7 @@ export const WorldwideLeaderboardView: React.FC<{ onOpenChat?: (friend: FriendUs
 
           {/* Top 3 Podium Hero */}
           {page === 1 && !search && podiumPlayers.length > 0 && (
-            <div className="glass-panel p-6 sm:p-8 rounded-3xl border border-[#F5C453]/20 flex items-end justify-center gap-4 sm:gap-8 h-[240px]">
+            <div className="glass-panel p-6 sm:p-8 rounded-3xl border border-[#F5C453]/20 flex items-end justify-center gap-4 sm:gap-8 min-h-[240px]">
               {podiumPlayers.map((p, i) => {
                 const isFirst = p.rank === 1;
                 const isSecond = p.rank === 2;

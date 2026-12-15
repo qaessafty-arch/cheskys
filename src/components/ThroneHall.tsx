@@ -84,6 +84,7 @@ function Throne({ player }: { player: ThronePlayer }) {
         <span className="mt-1 inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-widest text-[#F5C453]">
           <Crown className="w-3 h-3" aria-hidden="true" /> Throne {seat}
         </span>
+        <span className="mt-1 text-[10px] font-black px-1.5 py-0.5 rounded-sm border border-[#F5C453]/50 bg-[#F5C453]/15 text-[#FCE7A8]">👑 DEVELOPER</span>
         <span className="text-xs font-mono font-bold text-white/70">{showStat(player.elo)}</span>
       </figcaption>
     </figure>
