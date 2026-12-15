@@ -70,7 +70,7 @@ suites.entry = async browser => {
   const three = await page.evaluate(() => performance.getEntriesByType('resource').some(r => /three\.module|SpatialBoard/.test(r.name)));
   check('3D code not loaded on Home', !three);
   const tabs = await page.$$eval('.app-tab-bar button', bs => bs.map(b => b.innerText.trim()));
-  check('tab bar: Home Play Puzzles Learn Watch Profile', JSON.stringify(tabs) === JSON.stringify(['Home', 'Play', 'Puzzles', 'Learn', 'Watch', 'Profile']), JSON.stringify(tabs));
+  check('tab bar: Home Play Puzzles Learn Profile', JSON.stringify(tabs) === JSON.stringify(['Home', 'Play', 'Puzzles', 'Learn', 'Profile']), JSON.stringify(tabs));
   await page.reload({ waitUntil: 'load' }); await settle(page);
   check('refresh on Home stays on Home', path(page) === '/' && await has(page, '[data-testid=home-dashboard]'));
   check('no page errors', errors.length === 0, errors.join(' | '));
@@ -103,12 +103,12 @@ suites.history = async browser => {
   await go(page, '/');
   await clickTab(page, 'Play'); await settle(page, 1200);
   check('Play tab -> /play', path(page) === '/play', path(page));
-  await clickTab(page, 'Watch'); await settle(page, 1200);
-  check('Watch tab -> /watch', path(page) === '/watch', path(page));
+  await clickTab(page, 'Learn'); await settle(page, 1200);
+  check('Learn tab -> /learn', path(page) === '/learn', path(page));
   await clickTab(page, 'Puzzles'); await settle(page, 1200);
   check('Puzzles tab -> /puzzles', path(page) === '/puzzles', path(page));
   await page.goBack(); await settle(page, 1200);
-  check('Back -> /watch', path(page) === '/watch', path(page));
+  check('Back -> /learn', path(page) === '/learn', path(page));
   await page.goBack(); await settle(page, 1200);
   check('Back -> /play', path(page) === '/play', path(page));
   await page.goBack(); await settle(page, 1200);
@@ -360,7 +360,7 @@ suites.rail = async browser => {
     return { rail: getComputedStyle(rail).display, tab: getComputedStyle(document.querySelector('.app-tab-bar')).display, ids: shown.map(b => b.getAttribute('data-testid')), right: r.right, main: document.querySelector('main').getBoundingClientRect().left, fits: shown.every(b => b.getBoundingClientRect().bottom <= innerHeight) };
   });
   check('landscape: slim rail shown, tab bar hidden', land.rail !== 'none' && land.tab === 'none', JSON.stringify(land));
-  check('landscape: tab-bar destinations plus More', JSON.stringify(land.ids) === JSON.stringify(['rail-home', 'rail-play', 'rail-puzzles', 'rail-learn', 'rail-watch', 'rail-profile', 'rail-more']), JSON.stringify(land.ids));
+  check('landscape: tab-bar destinations plus More', JSON.stringify(land.ids) === JSON.stringify(['rail-home', 'rail-play', 'rail-puzzles', 'rail-learn', 'rail-profile', 'rail-more']), JSON.stringify(land.ids));
   check('landscape: every rail button fits on screen', land.fits);
   check('landscape: rail does not cover the page', land.main >= land.right - 1, JSON.stringify(land));
   await page.locator('[data-testid=rail-learn]').click(); await settle(page, 1200);

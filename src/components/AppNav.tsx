@@ -28,8 +28,11 @@ const ITEMS: NavItem[] = [
   { id: 'profile', labelKey: 'sidebar.profile', fallback: 'Profile', icon: User },
 ];
 
-/** The phone tab bar holds six items; the rest stay one tap away in the side menu. */
-export const TAB_BAR_IDS: NavId[] = ['home', 'play', 'puzzles', 'learn', 'watch', 'profile'];
+/**
+ * The phone tab bar holds five items; the rest stay one tap away in the side menu.
+ * Watch is left out: it opens the Play lobby on its Watch tab, so Play already reaches it.
+ */
+export const TAB_BAR_IDS: NavId[] = ['home', 'play', 'puzzles', 'learn', 'profile'];
 
 /** Which navigation item a game mode belongs to; null when none does. */
 export function navIdForMode(mode: GameMode, spectating = false): NavId | null {
@@ -123,6 +126,8 @@ export const AppNavBar: React.FC<AppNavProps> = ({ active, onSelect, hidden = []
 export const AppTabBar: React.FC<AppNavProps> = ({ active, onSelect, hidden = [], lockOf }) => {
   const { t } = useTranslation();
   const tabItems = ITEMS.filter(item => TAB_BAR_IDS.includes(item.id) && !hidden.includes(item.id));
+  // Watching lives inside the Play lobby, so Play stays lit there.
+  const current = active === 'watch' && !hidden.includes('play') ? 'play' : active;
   return (
     <nav
       aria-label="Main"
@@ -131,7 +136,7 @@ export const AppTabBar: React.FC<AppNavProps> = ({ active, onSelect, hidden = []
     >
       <div className="max-w-xl mx-auto grid" style={{ gridTemplateColumns: `repeat(${tabItems.length}, minmax(0, 1fr))` }}>
         {tabItems.map(item => {
-          const isActive = active === item.id;
+          const isActive = current === item.id;
           const Icon = item.icon;
           const lock = viewOf(lockOf, item.id);
           return (

@@ -51,7 +51,7 @@ check('/404 stays a system page', resolveRoute('/404', '/').kind === 'system');
 check('screens under a sub-path', resolveRoute('/sub/watch', '/sub/').kind === 'app');
 
 // ---- Navigation
-check('tab bar has six items', TAB_BAR_IDS.length === 6 && TAB_BAR_IDS.includes('watch') && TAB_BAR_IDS[0] === 'home');
+check('tab bar has five items, no Watch', TAB_BAR_IDS.length === 5 && !TAB_BAR_IDS.includes('watch') && TAB_BAR_IDS[0] === 'home');
 check('Home highlights Home', navIdForMode('home') === 'home');
 check('the bot game is under Play, not Home', navIdForMode('ai') === 'play');
 check('spectating highlights Watch', navIdForMode('online_match', true) === 'watch');
