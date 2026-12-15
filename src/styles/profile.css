@@ -388,3 +388,22 @@
 .pf-row { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--ds-border, rgba(255, 255, 255, 0.1)); min-width: 0; }
 .pf-row:last-child { border-bottom: 0; }
 .pf-initials { width: 32px; height: 32px; flex-shrink: 0; display: grid; place-items: center; border-radius: 999px; background: var(--ds-fill-hover, rgba(255, 255, 255, 0.1)); color: var(--ds-text, #fff); font-size: 0.75rem; font-weight: 600; }
+
+/* Milestone badges (Profile 2.0): a shield per milestone in its tier's colour. */
+.pf-medal { position: relative; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.pf-medal__shape { position: absolute; inset: 0; }
+.pf-medal__glyph { position: relative; width: 42%; height: 42%; margin-top: -6%; color: var(--ds-on-accent, #0b0b0f); }
+.pf-medal[data-earned='false'] .pf-medal__glyph { color: var(--pf-tier); opacity: 0.7; }
+[data-tier='common'] { --pf-tier: #b9c0c7; }
+[data-tier='uncommon'] { --pf-tier: #7fc8a9; }
+[data-tier='rare'] { --pf-tier: #5ea8ff; }
+[data-tier='epic'] { --pf-tier: #a78bfa; }
+[data-tier='legendary'] { --pf-tier: #e8b64c; }
+.pf-tier { display: inline-flex; align-items: center; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; letter-spacing: 0.02em;
+  color: var(--pf-tier); background: color-mix(in srgb, var(--pf-tier) 14%, transparent); border: 1px solid color-mix(in srgb, var(--pf-tier) 35%, transparent); }
+:root[data-color-mode='light'] [data-tier='common'] { --pf-tier: #5f6870; }
+:root[data-color-mode='light'] [data-tier='uncommon'] { --pf-tier: #1f8a5e; }
+:root[data-color-mode='light'] [data-tier='rare'] { --pf-tier: #1f6fd1; }
+:root[data-color-mode='light'] [data-tier='epic'] { --pf-tier: #7254d9; }
+:root[data-color-mode='light'] [data-tier='legendary'] { --pf-tier: #a87410; }
+:root[data-color-mode='light'] .pf-medal[data-earned='true'] .pf-medal__glyph { color: #fff; }

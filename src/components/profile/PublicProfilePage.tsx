@@ -1,12 +1,13 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, Ban, CalendarDays, Check, Code2, Compass, Crown, Feather, Flag, History, Lock, Medal, MessageSquare, PieChart, Share2, Shield, ShieldCheck, Sprout, Star, Swords, Trophy, User, UserCheck, UserMinus, UserPlus, X } from 'lucide-react';
+import { ArrowLeft, Award, Ban, CalendarDays, Check, Code2, Compass, Crown, Feather, Flag, History, Lock, Medal, MessageSquare, PieChart, Share2, Shield, ShieldCheck, Sprout, Star, Swords, Trophy, User, UserCheck, UserMinus, UserPlus, X } from 'lucide-react';
 import type { IdentityId, PublicProfileView } from '../../../server/profile/publicProfile';
 import { REPORT_REASONS, type ReportReason } from '../../../server/profile/reports';
 import { PanelContainer } from '../PanelContainer';
 import { KurdishFlag } from '../KurdishFlag';
 import { useAuth } from '../../context/AuthContext';
 import { bannerOf } from '../../utils/profileBanners';
-import { categoryOf } from '../../utils/profileStats';
+import { categoryOf, computeAchievements, type ProfileStats } from '../../utils/profileStats';
+import { MilestoneBadge, TierChip } from './MilestoneBadge';
 import { TIME_CONTROLS } from '../../utils/chessEngine';
 import { detectOpening } from '../../utils/openings';
 import { Chess } from 'chess.js';
@@ -54,7 +55,7 @@ export async function fetchPublicProfile(key: string): Promise<PublicProfileView
 export const PublicProfilePage: React.FC<Props> = ({ profileKey, onBack, onOpenOwnProfile, onSignIn, onOpenFriends, onAnalyzeGame }) => {
   const { user, profile } = useAuth();
   const [load, setLoad] = useState<Load>({ state: 'loading' });
-  const [tab, setTab] = useState<'overview' | 'games'>('overview');
+  const [tab, setTab] = useState<'overview' | 'games' | 'achievements'>('overview');
   const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
@@ -119,6 +120,16 @@ export const PublicProfilePage: React.FC<Props> = ({ profileKey, onBack, onOpenO
         opponent: g.opponent.name || 'Opponent',
       };
     });
+  }, [view]);
+
+  // Only milestones the server's own numbers prove. Streaks and wins against strong players need the
+  // full game history, which public profiles do not hold, so they are left out rather than guessed.
+  const verified = useMemo(() => {
+    const comp = view?.competitive;
+    if (!comp || comp.exempt) return [];
+    const best = Math.max(comp.rating ?? 0, comp.peakVerified ?? 0);
+    const stats = { total: { games: comp.games, wins: comp.wins }, peak: best, longestWinStreak: 0, bestWinAgainst: null } as unknown as ProfileStats;
+    return computeAchievements(stats, comp.respect ?? 0).filter(a => a.id !== 'streak_5' && a.id !== 'giant_slayer');
   }, [view]);
 
   if (load.state === 'loading') {
@@ -353,12 +364,31 @@ export const PublicProfilePage: React.FC<Props> = ({ profileKey, onBack, onOpenO
             tabs={[
               { id: 'overview', label: 'Overview', icon: <Compass className="w-4 h-4" /> },
               { id: 'games', label: 'Games', icon: <History className="w-4 h-4" />, count: games.length },
+              ...(verified.length ? [{ id: 'achievements' as const, label: 'Achievements', icon: <Award className="w-4 h-4" />, count: `${verified.filter(a => a.earned).length}/${verified.length}` }] : []),
             ]}
             active={tab}
-            onChange={id => setTab(id === 'games' ? 'games' : 'overview')}
+            onChange={id => setTab(id === 'games' || id === 'achievements' ? id : 'overview')}
           />
           <div role="tabpanel" id={`pf-panel-${tab}`} aria-labelledby={`pf-tab-${tab}`} tabIndex={0} className="outline-none">
-            {tab === 'overview' ? (
+            {tab === 'achievements' ? (
+              <section className="pf-card" aria-label="Verified achievements" data-testid="public-profile-achievements">
+                <p className="pf-sub mt-0 mb-3">Checked against the server's record of this player's rated games, rating and respect.</p>
+                <ul className="list-none p-0 m-0 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  {verified.map(a => (
+                    <li key={a.id} className="pf-tile" data-milestone={a.id} data-earned={a.earned ? 'true' : 'false'}>
+                      <div className="flex items-start gap-3">
+                        <MilestoneBadge id={a.id} earned={a.earned} />
+                        <div className="min-w-0 flex-1">
+                          <h3 className="m-0 text-base font-semibold" style={{ color: 'var(--ds-text)' }}>{a.name}</h3>
+                          <p className="pf-sub mt-0.5 mb-2">{a.desc}</p>
+                          <div className="flex items-center gap-2"><TierChip id={a.id} /><span className="pf-muted">{a.earned ? 'Earned' : a.progress}</span></div>
+                        </div>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ) : tab === 'overview' ? (
               <section className="pf-card" aria-label="Rating progression">
                 <h2 className="pf-tile-label m-0 mb-2">Rating in verified online games</h2>
                 {chart.length ? <RatingChart data={chart} /> : (

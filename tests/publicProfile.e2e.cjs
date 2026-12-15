@@ -77,6 +77,15 @@ async function session(browser, viewport) {
       });
       check('mobile: last game not under the tab bar', gap >= 0, String(gap));
       if (SHOTS) await page.screenshot({ path: `${SHOTS}/public-360.png`, fullPage: false });
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await page.getByRole('tab', { name: /Achievements/ }).click();
+      await page.waitForSelector('[data-testid=public-profile-achievements]', { timeout: 5000 });
+      const earned = await page.$$eval('[data-testid=public-profile-achievements] li[data-earned=true]', els => els.map(e => e.getAttribute('data-milestone')).sort().join(','));
+      check('verified achievements from server numbers', earned === 'first_win,games_10', earned);
+      check('no streak or giant-slayer guesses', await page.locator('[data-milestone=streak_5], [data-milestone=giant_slayer]').count() === 0);
+      check('tier shown, no player percentage', /Common|Uncommon|Rare/.test(await page.locator('[data-testid=public-profile-achievements]').innerText())
+        && !/%/.test(await page.locator('[data-testid=public-profile-achievements]').innerText()));
+      if (SHOTS) await page.screenshot({ path: `${SHOTS}/public-achievements-360.png`, fullPage: true });
       const anon = await page.evaluate(async (target) => (await fetch(`/api/profile/${target}/report`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reason: 'spam' }) })).status, a);
       check('signed out: report refused by the server', anon === 401);
       check('no page errors (signed out)', errors.length === 0, errors.join(' | '));

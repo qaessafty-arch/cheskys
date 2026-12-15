@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { MilestoneBadge, TierChip } from './MilestoneBadge';
 import { Activity, Award, BarChart3, Bot, Check, ChevronRight, Clock, Flame, Layers, Lock, Search, Sparkles, Swords, TrendingUp, Trophy, Users, Zap } from 'lucide-react';
 import type { ProfileStats, Category, Record3 } from '../../utils/profileStats';
 import { ChartPoint, FriendRow, MatchItem, RESULT_CLASS, RESULT_LABEL, TabId } from './types';
@@ -227,7 +228,7 @@ export const OverviewTab: React.FC<OverviewProps & { streak?: ActivityStreak }> 
             <ul className="pf-badge-grid list-none p-0 m-0" data-testid="milestone-highlights">
               {highlightMilestones(milestones).map(m => (
                 <li key={m.id} className="pf-badge" data-earned={m.earned} title={m.desc}>
-                  <span className="pf-badge__icon" aria-hidden>{m.icon}</span>
+                  <MilestoneBadge id={m.id} earned={m.earned} size={40} />
                   <span className="pf-badge__name">{m.name}</span>
                   <span className="pf-muted">{m.earned ? 'Earned' : m.progress ?? 'Not yet'}</span>
                 </li>
@@ -598,7 +599,7 @@ const earnedOn = (at?: string) => {
 
 export const AchievementsTab: React.FC<{ achievements: Milestone[] }> = ({ achievements }) => (
   <div className="space-y-4">
-    <p className="pf-sub m-0" data-testid="milestones-note">Milestones are worked out from your own records each time you open this page. Nothing here is awarded or stored, and a date is shown only when a record says when it happened.</p>
+    <p className="pf-sub m-0" data-testid="milestones-note">Milestones are worked out from your own records each time you open this page. Nothing here is awarded or stored, and a date is shown only when a record says when it happened. Tiers (Common to Legendary) show how hard a milestone is.</p>
     {MILESTONE_CATEGORIES.map(cat => {
       const items = achievements.filter(a => a.category === cat.id);
       if (!items.length) return null;
@@ -614,7 +615,7 @@ export const AchievementsTab: React.FC<{ achievements: Milestone[] }> = ({ achie
               return (
                 <li key={a.id} className="pf-tile" data-milestone={a.id} data-earned={a.earned ? 'true' : 'false'}>
                   <div className="flex items-start gap-3">
-                    <span aria-hidden style={{ fontSize: '1.75rem', lineHeight: 1, filter: a.earned ? 'none' : 'grayscale(1)', opacity: a.earned ? 1 : 0.7 }}>{a.icon}</span>
+                    <MilestoneBadge id={a.id} earned={a.earned} />
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-2">
                         <h3 className="m-0 text-base font-semibold" style={{ color: 'var(--ds-text)' }}>{a.name}</h3>
@@ -623,6 +624,7 @@ export const AchievementsTab: React.FC<{ achievements: Milestone[] }> = ({ achie
                           : <span className="pf-result d inline-flex gap-1"><Lock className="w-3.5 h-3.5" aria-hidden />Locked</span>}
                       </div>
                       <p className="pf-sub mt-0.5 mb-2">{a.desc}</p>
+                      <div className="mb-2"><TierChip id={a.id} /></div>
                       {a.earned && on && <div className="pf-muted" data-testid="milestone-date">Earned {on}</div>}
                       {!a.earned && a.target !== undefined && (
                         <>
