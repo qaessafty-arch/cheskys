@@ -36,6 +36,7 @@ import { academyLedger, AcademyError } from './server/academy/ledger';
 import { cachedLedger, type CachedLedger } from './server/academy/ledgerCache';
 import { createCheckout, verifySignature, decide, paymentsEnabled, PaymentError, type StripeConfig } from './server/payments/stripe';
 import { privilegedAccountForEmail, DEVELOPER_EMAILS, SKY_EMAILS } from './src/config/privilegedAccounts';
+import { publicProfileLoader, type ProfileDb } from './server/profile/publicProfile';
 import { resetDemoData, resetDemoWithoutReads } from './server/account/resetDemo';
 import { chainLockGuard, type ChainLockGuard } from './server/security/chainLocks';
 import { shopStore, staffRoleResolver, ShopError, type ShopStore } from './server/shop/store';
@@ -1248,6 +1249,40 @@ app.get('/api/leaderboard/rank/:userId', async (req, res) => {
     });
   } catch (e) {
     sendLeaderboardError(res, e);
+  }
+});
+
+// Public profiles: built on the server from server-written fields only (server/profile/publicProfile.ts).
+const profileRateLimit = createRateLimiter('profile', 60, 60 * 1000, Date.now, req => { const uid = sessionUid(req); return uid ? `uid:${uid}` : `ip:${clientKey(req)}`; });
+const privilegedByUid = new Map<string, Promise<'founder' | 'sky' | null>>();
+const privilegedOfUid = (uid: string): Promise<'founder' | 'sky' | null> => {
+  if (!privilegedByUid.has(uid)) {
+    privilegedByUid.set(uid, getAdminAuth(adminApp()).getUser(uid)
+      .then((u) => (u.emailVerified === true ? privilegedAccountForEmail(u.email) : null))
+      .catch(() => null));
+    if (privilegedByUid.size > 2000) privilegedByUid.delete(privilegedByUid.keys().next().value as string);
+  }
+  return privilegedByUid.get(uid)!;
+};
+let profileLoader: ReturnType<typeof publicProfileLoader> | null = null;
+app.get('/api/profile/:key', profileRateLimit, async (req, res) => {
+  res.setHeader('Cache-Control', 'private, no-store');
+  if (!adminAvailable()) return res.status(503).json({ error: 'Profiles are unavailable right now.' });
+  try {
+    const db = leaderboardDb();
+    profileLoader ??= publicProfileLoader({ db: db as unknown as ProfileDb, privilegedOf: privilegedOfUid });
+    const viewerUid = sessionUid(req);
+    // Staff see private profiles in full (moderation). Decided here, never from the request.
+    let staff = false;
+    if (viewerUid) {
+      staff = !!(await privilegedOfUid(viewerUid))
+        || (await db.doc(`staff/${viewerUid}`).get().then(s => s.exists).catch(() => false));
+    }
+    const r = await profileLoader.load(String(req.params.key), { uid: viewerUid, staff });
+    res.status(r.status).json(r.body);
+  } catch (e: any) {
+    console.error('[profile] load failed', e?.code || e?.name || 'error');
+    res.status(500).json({ error: 'Could not load this profile.' });
   }
 });
 
