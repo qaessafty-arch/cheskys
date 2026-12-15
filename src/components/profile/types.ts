@@ -7,7 +7,8 @@ export interface MatchItem {
   opponentName: string;
   opponentRating: number;
   result: Outcome;
-  ratingChange: number;
+  /** Null when no rating change was recorded for this player (never shown as 0). */
+  ratingChange: number | null;
   /** Null when the game was never analysed. */
   accuracy: number | null;
   timeControl: string;

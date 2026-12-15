@@ -125,7 +125,8 @@ export interface PublicProfileView {
   };
 }
 
-const ONLINE_WINDOW_MS = 5 * 60 * 1000;
+// Same window as the friends list (src/services/friendService.ts): two missed 3-minute check-ins.
+const ONLINE_WINDOW_MS = 420_000;
 
 /** Presence only as online or not: no match id, no timestamps. */
 export function onlineOf(presence: unknown, now: number): boolean | null {

@@ -2,7 +2,7 @@
  * Remaps the hard-coded colour utilities used in src/ onto the theme's semantic
  * tokens (--ds-*, derived and contrast-checked by src/utils/themeTokens.ts),
  * so any theme renders through the same rules.
- * 783 utilities scanned, 4 skipped (unsupported variants).
+ * 777 utilities scanned, 4 skipped (unsupported variants).
  */
 
 /* ---- dark ---- */
@@ -116,11 +116,6 @@
 
 [data-ui-style='apple'][data-color-mode='dark'] .from-emerald-500:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
   background-color: var(--ds-c-green);
-}
-
-[data-ui-style='apple'][data-color-mode='dark'] .from-violet-300:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
-[data-ui-style='apple'][data-color-mode='dark'] .from-violet-500:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
-  background-color: var(--ds-c-indigo);
 }
 
 [data-ui-style='apple'][data-color-mode='dark'] .from-emerald-400:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
@@ -398,8 +393,7 @@
 }
 
 [data-ui-style='apple'][data-color-mode='dark'] .bg-amber-950\/50:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
-[data-ui-style='apple'][data-color-mode='dark'] .bg-emerald-950\/50:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
-[data-ui-style='apple'][data-color-mode='dark'] .bg-slate-800\/50:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
+[data-ui-style='apple'][data-color-mode='dark'] .bg-emerald-950\/50:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
   background-color: color-mix(in srgb, var(--ds-surface) 50%, transparent);
 }
 
@@ -538,8 +532,7 @@
 [data-ui-style='apple'][data-color-mode='dark'] .bg-\[\#0b0e09\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='dark'] .bg-\[\#0d1117\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='dark'] .bg-\[\#10140e\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
-[data-ui-style='apple'][data-color-mode='dark'] .bg-black:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
-[data-ui-style='apple'][data-color-mode='dark'] .bg-slate-950:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
+[data-ui-style='apple'][data-color-mode='dark'] .bg-black:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
   background-color: rgb(0 0 0);
 }
 
@@ -640,8 +633,7 @@
 [data-ui-style='apple'][data-color-mode='dark'] .bg-\[\#1a1a2e\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='dark'] .bg-emerald-950:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='dark'] .bg-sky-950:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
-[data-ui-style='apple'][data-color-mode='dark'] .bg-slate-800:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
-[data-ui-style='apple'][data-color-mode='dark'] .bg-slate-900:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
+[data-ui-style='apple'][data-color-mode='dark'] .bg-slate-800:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
   background-color: var(--ds-surface);
 }
 
@@ -1592,10 +1584,6 @@
   border-color: color-mix(in srgb, var(--ds-text) 16%, transparent);
 }
 
-[data-ui-style='apple'][data-color-mode='dark'] .focus\:ring-emerald-500\/50:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)):focus {
-  --tw-ring-color: color-mix(in srgb, var(--ds-c-green) 50%, transparent);
-}
-
 /* ---- light ---- */
 
 [data-ui-style='apple'][data-color-mode='light'] .from-sky-400\/40:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
@@ -1675,11 +1663,6 @@
 
 [data-ui-style='apple'][data-color-mode='light'] .from-emerald-500:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
   background-color: var(--ds-c-green);
-}
-
-[data-ui-style='apple'][data-color-mode='light'] .from-violet-300:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
-[data-ui-style='apple'][data-color-mode='light'] .from-violet-500:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
-  background-color: var(--ds-c-indigo);
 }
 
 [data-ui-style='apple'][data-color-mode='light'] .from-emerald-400:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
@@ -1975,7 +1958,6 @@
 [data-ui-style='apple'][data-color-mode='light'] .bg-rose-950\/60:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='light'] .bg-slate-300\/10:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='light'] .bg-slate-700\/50:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
-[data-ui-style='apple'][data-color-mode='light'] .bg-slate-800\/50:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='light'] .bg-slate-900\/60:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='light'] .bg-white\/10:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='light'] .bg-white\/\[0\.10\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
@@ -2137,9 +2119,7 @@
 [data-ui-style='apple'][data-color-mode='light'] .bg-slate-700:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='light'] .bg-slate-800:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='light'] .bg-slate-800\/90:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
-[data-ui-style='apple'][data-color-mode='light'] .bg-slate-900:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='light'] .bg-slate-900\/80:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
-[data-ui-style='apple'][data-color-mode='light'] .bg-slate-950:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='light'] .bg-slate-950\/80:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='light'] .bg-white:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
   background-color: var(--ds-surface);
@@ -3024,10 +3004,6 @@
   border-color: color-mix(in srgb, var(--ds-text) 14%, transparent);
 }
 
-[data-ui-style='apple'][data-color-mode='light'] .focus\:ring-emerald-500\/50:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)):focus {
-  --tw-ring-color: color-mix(in srgb, var(--ds-c-green) 50%, transparent);
-}
-
 /* ---- labels on solid fills ---- */
 
 [data-ui-style='apple'][data-color-mode] :is(
@@ -3109,17 +3085,6 @@
   .from-emerald-500
 ) :is(.text-\[\#05070A\], .text-\[\#0B0B0B\], .text-\[\#0B0F19\], .text-\[\#0D1117\], .text-\[\#0b1d3a\], .text-\[\#10140e\], .text-\[\#161c12\], .text-\[\#1C221A\], .text-\[\#435433\], .text-\[\#4A5D43\], .text-\[\#52525b\], .text-\[\#DDE5F0\], .text-\[\#E8EEF5\], .text-\[\#F0E9DA\], .text-\[\#F1E2C2\], .text-\[\#F2F3F5\], .text-\[\#F5F8FF\], .text-\[\#FDFCF7\], .text-\[\#dee3e6\], .text-\[\#e8ebf0\], .text-\[\#eeeed2\], .text-amber-100, .text-black, .text-emerald-100, .text-purple-100, .text-purple-200, .text-red-200, .text-rose-200, .text-sky-100, .text-slate-100, .text-slate-200, .text-slate-600, .text-slate-700, .text-slate-900, .text-slate-950, .text-white, .text-white\/85, .text-white\/90, .text-\[\#769656\], .text-emerald-200, .text-emerald-200\/60, .text-emerald-200\/70, .text-emerald-200\/80, .text-emerald-200\/90, .text-emerald-300, .text-emerald-300\/70, .text-emerald-300\/80, .text-emerald-500, .text-green-400):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
   color: var(--ds-c-green-on);
-}
-
-[data-ui-style='apple'][data-color-mode] :is(
-  .from-violet-300,
-  .from-violet-500
-):is(.text-\[\#05070A\], .text-\[\#0B0B0B\], .text-\[\#0B0F19\], .text-\[\#0D1117\], .text-\[\#0b1d3a\], .text-\[\#10140e\], .text-\[\#161c12\], .text-\[\#1C221A\], .text-\[\#435433\], .text-\[\#4A5D43\], .text-\[\#52525b\], .text-\[\#DDE5F0\], .text-\[\#E8EEF5\], .text-\[\#F0E9DA\], .text-\[\#F1E2C2\], .text-\[\#F2F3F5\], .text-\[\#F5F8FF\], .text-\[\#FDFCF7\], .text-\[\#dee3e6\], .text-\[\#e8ebf0\], .text-\[\#eeeed2\], .text-amber-100, .text-black, .text-emerald-100, .text-purple-100, .text-purple-200, .text-red-200, .text-rose-200, .text-sky-100, .text-slate-100, .text-slate-200, .text-slate-600, .text-slate-700, .text-slate-900, .text-slate-950, .text-white, .text-white\/85, .text-white\/90):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
-[data-ui-style='apple'][data-color-mode] :is(
-  .from-violet-300,
-  .from-violet-500
-) :is(.text-\[\#05070A\], .text-\[\#0B0B0B\], .text-\[\#0B0F19\], .text-\[\#0D1117\], .text-\[\#0b1d3a\], .text-\[\#10140e\], .text-\[\#161c12\], .text-\[\#1C221A\], .text-\[\#435433\], .text-\[\#4A5D43\], .text-\[\#52525b\], .text-\[\#DDE5F0\], .text-\[\#E8EEF5\], .text-\[\#F0E9DA\], .text-\[\#F1E2C2\], .text-\[\#F2F3F5\], .text-\[\#F5F8FF\], .text-\[\#FDFCF7\], .text-\[\#dee3e6\], .text-\[\#e8ebf0\], .text-\[\#eeeed2\], .text-amber-100, .text-black, .text-emerald-100, .text-purple-100, .text-purple-200, .text-red-200, .text-rose-200, .text-sky-100, .text-slate-100, .text-slate-200, .text-slate-600, .text-slate-700, .text-slate-900, .text-slate-950, .text-white, .text-white\/85, .text-white\/90):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
-  color: var(--ds-c-indigo-on);
 }
 
 [data-ui-style='apple'][data-color-mode] :is(

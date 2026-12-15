@@ -46,10 +46,14 @@ export interface ScreenLocation {
   matchId?: string;
   /** Opened as a spectator rather than a player. */
   spectate?: boolean;
+  /** Another player's profile (only for profile_page): a uid or @username. */
+  player?: string;
 }
 
 /** A match id as the app issues them: letters, digits, '_' and '-'. Anything else is rejected. */
 const MATCH_ID = /^[A-Za-z0-9_-]{1,128}$/;
+/** A profile key: a uid, or @ and a username. */
+export const PLAYER_KEY = /^(@[a-z0-9_]{3,20}|[A-Za-z0-9_-]{6,128})$/;
 
 /**
  * The screen for a path below the app base ("" for home, "play", "match", ...)
@@ -60,6 +64,10 @@ export function screenFromPath(segment: string, search = ''): ScreenLocation | n
   if (seg === '' || seg === 'index.html') return { mode: 'home' };
   const mode = MODE_BY_SEGMENT[seg];
   if (!mode) return null;
+  if (mode === 'profile_page') {
+    const player = new URLSearchParams(search).get('player') ?? '';
+    return PLAYER_KEY.test(player) ? { mode, player } : { mode };
+  }
   if (mode !== 'online_match') return { mode };
   const params = new URLSearchParams(search);
   const id = params.get('id') ?? '';
@@ -71,6 +79,7 @@ export function screenFromPath(segment: string, search = ''): ScreenLocation | n
 /** The path (relative to the app base, no leading slash) for a screen. */
 export function pathForScreen(loc: ScreenLocation): string {
   const seg = SCREEN_PATHS[loc.mode] ?? '';
+  if (loc.mode === 'profile_page' && loc.player && PLAYER_KEY.test(loc.player)) return `${seg}?player=${encodeURIComponent(loc.player)}`;
   if (loc.mode !== 'online_match') return seg;
   if (!loc.matchId || !MATCH_ID.test(loc.matchId)) return SCREEN_PATHS.multiplayer;
   return `${seg}?id=${encodeURIComponent(loc.matchId)}${loc.spectate ? '&watch=1' : ''}`;

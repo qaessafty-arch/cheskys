@@ -24,7 +24,7 @@ const Section: React.FC<{ icon: React.ReactNode; title: string; action?: React.R
   </section>
 );
 
-const Empty: React.FC<{ title: string; text: string; action?: React.ReactNode }> = ({ title, text, action }) => (
+export const Empty: React.FC<{ title: string; text: string; action?: React.ReactNode }> = ({ title, text, action }) => (
   <div className="pf-empty">
     <strong>{title}</strong>
     <p className="m-0 mb-3 mx-auto max-w-sm text-sm">{text}</p>
@@ -258,8 +258,8 @@ export const OverviewTab: React.FC<OverviewProps & { streak?: ActivityStreak }> 
                     <div className="pf-muted truncate">{m.timeControl}{m.date ? ` · ${m.date}` : ''}</div>
                   </div>
                   <span className={`pf-result ${RESULT_CLASS[m.result]}`}>{RESULT_LABEL[m.result]}</span>
-                  <span className="pf-num shrink-0 w-10 text-right text-sm" style={{ color: m.ratingChange > 0 ? 'var(--ds-c-green-text)' : m.ratingChange < 0 ? 'var(--ds-c-red-text)' : 'var(--ds-text-2)' }}>
-                    {m.ratingChange > 0 ? `+${m.ratingChange}` : m.ratingChange}
+                  <span className="pf-num shrink-0 w-10 text-right text-sm" style={{ color: (m.ratingChange ?? 0) > 0 ? 'var(--ds-c-green-text)' : (m.ratingChange ?? 0) < 0 ? 'var(--ds-c-red-text)' : 'var(--ds-text-2)' }}>
+                    {m.ratingChange === null ? '—' : m.ratingChange > 0 ? `+${m.ratingChange}` : m.ratingChange}
                   </span>
                 </li>
               ))}
@@ -417,8 +417,8 @@ export const GamesTab: React.FC<{ matches: MatchItem[]; onAnalyze?: (pgn?: strin
                 </div>
                 <div className="flex items-center justify-between sm:justify-end gap-3 w-full sm:w-auto">
                   <div className="sm:text-right">
-                    <div className="pf-num" style={{ color: m.ratingChange > 0 ? 'var(--ds-c-green-text)' : m.ratingChange < 0 ? 'var(--ds-c-red-text)' : 'var(--ds-text-2)' }}>
-                      {m.ratingChange > 0 ? `+${m.ratingChange}` : m.ratingChange}
+                    <div className="pf-num" style={{ color: (m.ratingChange ?? 0) > 0 ? 'var(--ds-c-green-text)' : (m.ratingChange ?? 0) < 0 ? 'var(--ds-c-red-text)' : 'var(--ds-text-2)' }}>
+                      {m.ratingChange === null ? '—' : m.ratingChange > 0 ? `+${m.ratingChange}` : m.ratingChange}
                     </div>
                     <div className="pf-muted">{m.accuracy === null ? 'Not analysed' : `${m.accuracy}% accuracy`}</div>
                   </div>

@@ -105,5 +105,11 @@ check('a practice game is not the main rating change', latestRatingChange([...lo
 check('recent games newest first, puzzles left out', recentGames(logs, 3).map(l => l.date).join() === '2026-01-05,2026-01-03,2026-01-02');
 check('greeting by hour', greetingFor(8) === 'morning' && greetingFor(13) === 'afternoon' && greetingFor(21) === 'evening' && greetingFor(2) === 'evening');
 
+check('profile of another player by username', screenFromPath('profile', '?player=%40ana_1')?.player === '@ana_1');
+check('profile of another player by uid', screenFromPath('profile', '?player=AbCdEf123456')?.player === 'AbCdEf123456');
+check('a bad player key opens your own profile', screenFromPath('profile', '?player=../x')?.player === undefined && screenFromPath('profile', '?player=../x')?.mode === 'profile_page');
+check('player profile path round-trips', screenFromPath('profile', pathForScreen({ mode: 'profile_page', player: '@ana_1' }).split('?')[1] ? '?' + pathForScreen({ mode: 'profile_page', player: '@ana_1' }).split('?')[1] : '')?.player === '@ana_1');
+check('own profile path has no query', pathForScreen({ mode: 'profile_page' }) === 'profile');
+
 console.log(`\n${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);

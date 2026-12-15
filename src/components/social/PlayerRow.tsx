@@ -4,6 +4,7 @@ import { FriendUser } from '../../types/chess';
 import { Relation, SocialGraph } from '../../hooks/useSocialGraph';
 import { cancelFriendRequest, requestIdFor, respondToFriendRequest, sendFriendRequest, unblockUser } from '../../services/friendService';
 import { useAuth } from '../../context/AuthContext';
+import { openPlayerProfile } from '../../services/profileNav';
 
 export const PlayerAvatar: React.FC<{ player: Pick<FriendUser, 'displayName' | 'photoURL' | 'isOnline'>; size?: number; showStatus?: boolean }> = ({ player, size = 40, showStatus = true }) => {
   const [broken, setBroken] = useState(false);
@@ -144,7 +145,7 @@ export const PlayerRow: React.FC<PlayerRowProps> = ({ player, graph, onMessage, 
     <PlayerAvatar player={player} />
     <div className="min-w-0 flex-1">
       <div className="flex items-center gap-1.5 min-w-0">
-        <span className="text-sm font-black text-white truncate">{player.displayName}</span>
+        <button type="button" onClick={() => openPlayerProfile(player.uid)} title={`View ${player.displayName}'s profile`} data-testid="player-row-open-profile" className="text-sm font-black text-white truncate text-left hover:underline underline-offset-2 cursor-pointer">{player.displayName}</button>
         {unread && <span className="shrink-0 w-2 h-2 rounded-full bg-[#F5C453]" aria-label="Unread messages" />}
       </div>
       <div className="text-[11px] text-white/60 truncate">

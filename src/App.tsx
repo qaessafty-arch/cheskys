@@ -59,7 +59,8 @@ import { LeaveGameDialog } from './components/LeaveGameDialog';
 import { ReturnToGamePill } from './components/ReturnToGamePill';
 import { isDialogOpen } from './system/useDialogRef';
 import { appBase } from './system/routes';
-import { screenFromLocation, pathForScreen, sameScreen, type ScreenLocation } from './system/screenRoutes';
+import { screenFromLocation, pathForScreen, sameScreen, PLAYER_KEY, type ScreenLocation } from './system/screenRoutes';
+import { OPEN_PROFILE_EVENT } from './services/profileNav';
 import { loadSavedLocalGame, storeLocalGame, clearLocalGame, replayMoves, isMatchParticipant, type SavedLocalGame } from './system/gameResume';
 import { SystemBanners } from './system/SystemBanners';
 import type { SkeletonVariant } from './system/Skeleton';
@@ -129,6 +130,7 @@ const UsernamePrompt = lazy(() => import('./components/social/UsernamePrompt').t
 const SpatialBoard = lazyPreload(() => import('./components/SpatialBoard').then(m => ({ default: m.SpatialBoard })));
 const HomeDashboard = lazyPreload(() => import('./components/home/HomeDashboard').then(m => ({ default: m.HomeDashboard })));
 const ResumeGamePrompt = lazy(() => import('./components/home/ResumeGamePrompt').then(m => ({ default: m.ResumeGamePrompt })));
+const PublicProfilePage = lazyPreload(() => import('./components/profile/PublicProfilePage').then(m => ({ default: m.PublicProfilePage })));
 const UserProfilePage = lazyPreload(() => import('./components/UserProfilePage').then(m => ({ default: m.UserProfilePage })));
 
 export default function App() {
@@ -202,6 +204,8 @@ export default function App() {
   // A match address is opened only after the match is checked (see the restore effect below).
   const [activeMode, setActiveMode] = useState<GameMode>(() => INITIAL_SCREEN.mode === 'online_match' ? 'multiplayer' : INITIAL_SCREEN.mode);
   const [activeOnlineMatchId, setActiveOnlineMatchId] = useState<string | null>(null);
+  // Another player's profile on the profile screen (uid or @username); null for your own.
+  const [viewedPlayer, setViewedPlayer] = useState<string | null>(() => INITIAL_SCREEN.mode === 'profile_page' ? INITIAL_SCREEN.player ?? null : null);
   const [isSpectatingOnlineMatch, setIsSpectatingOnlineMatch] = useState<boolean>(false);
 
   // ---- Screen addresses -------------------------------------------------------
@@ -233,20 +237,20 @@ export default function App() {
     const here = screenFromLocation(window.location.pathname, window.location.search, base);
     const next: ScreenLocation = activeMode === 'online_match'
       ? { mode: 'online_match', matchId: activeOnlineMatchId ?? undefined, spectate: isSpectatingOnlineMatch || undefined }
-      : { mode: activeMode };
+      : activeMode === 'profile_page' && viewedPlayer ? { mode: activeMode, player: viewedPlayer } : { mode: activeMode };
     const replace = replaceNextRef.current;
     replaceNextRef.current = false;
     const target = pathForScreen(next);
     // Same screen at its own address: nothing to do. An alias of it (/index.html,
     // /match with no id) is rewritten in place to the screen's address.
     const currentSeg = (window.location.pathname.startsWith(base) ? window.location.pathname.slice(base.length) : '').replace(/\/+$/, '').toLowerCase();
-    if (sameScreen(here, next) && currentSeg === target.split('?')[0]) return;
+    if (sameScreen(here, next) && currentSeg === target.split('?')[0] && here.player === next.player) return;
     const url = base + target;
     try {
       if (replace) window.history.replaceState({ cheskysScreen: true }, '', url);
       else window.history.pushState({ cheskysScreen: true }, '', url);
     } catch { /* history unavailable (sandboxed frame): the screen still changes */ }
-  }, [activeMode, activeOnlineMatchId, isSpectatingOnlineMatch, matchToRestore]);
+  }, [activeMode, activeOnlineMatchId, isSpectatingOnlineMatch, matchToRestore, viewedPlayer]);
 
   useEffect(() => {
     const onPop = () => {
@@ -261,11 +265,25 @@ export default function App() {
       }
       setMatchToRestore(null);
       setActiveOnlineMatchId(null);
+      setViewedPlayer(loc.mode === 'profile_page' ? loc.player ?? null : null);
       setActiveMode(loc.mode);
     };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
   }, []);
+
+  // Any screen can open a player's profile (leaderboard rows, friends, opponents).
+  useEffect(() => {
+    const onOpen = (e: Event) => {
+      const key = (e as CustomEvent<string>).detail;
+      if (typeof key !== 'string' || !PLAYER_KEY.test(key)) return;
+      closeTransientUi();
+      setViewedPlayer(key);
+      setActiveMode('profile_page');
+    };
+    window.addEventListener(OPEN_PROFILE_EVENT, onOpen);
+    return () => window.removeEventListener(OPEN_PROFILE_EVENT, onOpen);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Reopen a match from its address only when it is still being played and the
   // signed-in player has a seat in it (or asked to watch). Otherwise go to the lobby.
@@ -1060,6 +1078,8 @@ export default function App() {
   };
   const goToMode = (mode: GameMode) => guardLeave(() => {
     closeTransientUi();
+    // The Profile tab is always your own profile.
+    if (mode === 'profile_page') setViewedPlayer(null);
     if (activeMode === 'online_match') setActiveOnlineMatchId(null);
     setActiveMode(mode);
   });
@@ -1495,7 +1515,19 @@ export default function App() {
             </motion.div>
           ) : activeMode === 'profile_page' ? (
             <motion.div key="profile" className="w-full">
+              {viewedPlayer && viewedPlayer !== user?.uid && !(authProfile?.username && viewedPlayer === `@${authProfile.username}`) ? (
+                <PublicProfilePage
+                  key={viewedPlayer}
+                  profileKey={viewedPlayer}
+                  onBack={() => window.history.length > 1 ? window.history.back() : goToMode('home')}
+                  onOpenOwnProfile={() => setViewedPlayer(null)}
+                  onSignIn={() => setActiveMode('login')}
+                  onOpenFriends={openFriends}
+                  onAnalyzeGame={(pgn, fen) => openInAnalysis(pgn, fen)}
+                />
+              ) : (
               <UserProfilePage onChallenge={() => { setActiveMode('ai'); setIsNewGameModalOpen(true); }} onAnalyzeGame={(pgn, fen) => openInAnalysis(pgn, fen)} onNavigateHome={() => setActiveMode('home')} onOpenFriends={openFriends} onEditProfileModal={() => setIsProfileModalOpen(true)} />
+              )}
             </motion.div>
           ) : activeMode === 'online_match' && activeOnlineMatchId ? (
             <motion.div key="online-match-view" className="w-full h-full">

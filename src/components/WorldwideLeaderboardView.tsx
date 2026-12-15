@@ -8,6 +8,7 @@ import { FriendUser } from '../types/chess';
 import { useSocialGraph } from '../hooks/useSocialGraph';
 import { fetchSuggestedPlayers } from '../services/friendService';
 import { PlayerRow, RelationButton } from './social/PlayerRow';
+import { openPlayerProfile } from '../services/profileNav';
 
 /** A JSON reply from the ranking server (absent on static hosting, where /api returns a page). */
 const isJson = (r: Response) => r.ok && (r.headers.get('content-type') || '').includes('application/json');
@@ -441,7 +442,7 @@ export const WorldwideLeaderboardView: React.FC<{ onOpenChat?: (friend: FriendUs
                           {p.flag}
                         </div>
                       </div>
-                      <span className="text-xs font-bold text-white truncate max-w-[80px]">{p.displayName}</span>
+                      <button type="button" onClick={() => openPlayerProfile(p.uid)} className="text-xs font-bold text-white truncate max-w-[80px] hover:underline underline-offset-2 cursor-pointer">{p.displayName}</button>
                     </div>
                     
                     <div className={`w-20 sm:w-24 ${height} rounded-t-xl bg-gradient-to-b ${color} border-t-2 flex flex-col items-center justify-start pt-3 shadow-[0_0_20px_rgba(0,0,0,0.5)] ${p.pinned === 'sky' ? 'from-purple-600/40 to-purple-900/40 border-purple-500/50' : ''}`}>
@@ -514,9 +515,9 @@ export const WorldwideLeaderboardView: React.FC<{ onOpenChat?: (friend: FriendUs
                             <div className="flex flex-col">
                               <div className="flex items-center gap-1.5">
                                 {renderTitleBadge(p.title)}
-                                <span className={`text-sm font-bold ${p.isCurrentUser ? 'text-[#F5C453]' : 'text-white'}`}>
+                                <button type="button" onClick={() => openPlayerProfile(p.uid)} data-testid="leaderboard-open-profile" className={`text-sm font-bold text-left hover:underline underline-offset-2 cursor-pointer ${p.isCurrentUser ? 'text-[#F5C453]' : 'text-white'}`}>
                                   {p.displayName}
-                                </span>
+                                </button>
                               </div>
                               {p.username && <span className="text-[10px] font-mono text-white/40">@{p.username}</span>}
                             </div>
