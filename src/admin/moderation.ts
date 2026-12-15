@@ -17,7 +17,9 @@ import type { AccountRestriction, RestrictionCategory } from '../system/restrict
 export type SanctionType = 'warning' | 'suspension' | 'ban' | 'limit';
 export type LimitScope = 'chat' | 'matchmaking' | 'tournaments' | 'friends';
 export type ModerationAction = 'warn' | 'suspend' | 'ban' | 'limit' | 'lift' | 'appeal_accept' | 'appeal_reject'
-  | 'note' | 'revoke_sessions' | 'investigate' | 'close_investigation';
+  | 'note' | 'revoke_sessions' | 'investigate' | 'close_investigation'
+  /** A player's report about another player, written by the server (server/profile/reports.ts). */
+  | 'report';
 
 export const LIMIT_SCOPES: { id: LimitScope; label: string }[] = [
   { id: 'chat', label: 'Chat' },

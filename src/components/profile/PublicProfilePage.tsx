@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, Ban, CalendarDays, Check, Code2, Compass, Crown, Feather, Flag, History, Lock, Medal, MessageSquare, PieChart, Share2, Shield, ShieldCheck, Sprout, Star, Swords, Trophy, User, UserCheck, UserMinus, UserPlus, X } from 'lucide-react';
 import type { IdentityId, PublicProfileView } from '../../../server/profile/publicProfile';
+import { REPORT_REASONS, type ReportReason } from '../../../server/profile/reports';
 import { PanelContainer } from '../PanelContainer';
 import { KurdishFlag } from '../KurdishFlag';
 import { useAuth } from '../../context/AuthContext';
@@ -63,6 +64,9 @@ export const PublicProfilePage: React.FC<Props> = ({ profileKey, onBack, onOpenO
   const [outgoing, setOutgoing] = useState<FriendRequestItem[]>([]);
   const [blocked, setBlocked] = useState<Set<string>>(new Set());
   const [confirmBlock, setConfirmBlock] = useState(false);
+  const [reporting, setReporting] = useState(false);
+  const [reportReason, setReportReason] = useState<ReportReason | ''>('');
+  const [reportNote, setReportNote] = useState('');
 
   useEffect(() => {
     let alive = true;
@@ -196,6 +200,37 @@ export const PublicProfilePage: React.FC<Props> = ({ profileKey, onBack, onOpenO
     </div>
   );
 
+  const sendReport = () => {
+    if (!reportReason) return;
+    void act(async () => {
+      const r = await fetch(`/api/profile/${encodeURIComponent(v.uid)}/report`, {
+        method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reason: reportReason, note: reportNote }),
+      });
+      const json = await r.json().catch(() => ({}));
+      if (!r.ok) return { success: false, message: json.error || 'Could not send the report.' };
+      setReporting(false); setReportReason(''); setReportNote('');
+      return { success: true };
+    }, 'Report sent. Our moderators will review it.');
+  };
+
+  const reportForm = reporting && (
+    <form className="pf-card mt-0 flex flex-col gap-2" onSubmit={e => { e.preventDefault(); sendReport(); }} aria-label={`Report ${v.displayName}`} data-testid="public-profile-report-form">
+      <label className="pf-tile-label" htmlFor="ppf-report-reason">What is wrong?</label>
+      <select id="ppf-report-reason" className="pf-input pf-input--select" value={reportReason} onChange={e => setReportReason(e.target.value as ReportReason)} required>
+        <option value="" disabled>Choose a reason</option>
+        {(Object.entries(REPORT_REASONS) as [ReportReason, string][]).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+      </select>
+      <label className="pf-tile-label" htmlFor="ppf-report-note">Details (optional)</label>
+      <textarea id="ppf-report-note" className="pf-input" rows={3} maxLength={500} value={reportNote} onChange={e => setReportNote(e.target.value)} placeholder="What happened, and in which game?" />
+      <p className="pf-muted m-0">Moderators see your account with the report. {v.displayName} does not.</p>
+      <div className="flex gap-2">
+        <button type="submit" className="pf-btn pf-btn--primary" disabled={!reportReason || busy} data-testid="public-profile-report-send">Send report</button>
+        <button type="button" className="pf-btn" onClick={() => setReporting(false)}>Cancel</button>
+      </div>
+    </form>
+  );
+
   const more = member && !self && (
     <div className="pf-hero__more">
       {isFriend && (
@@ -210,6 +245,9 @@ export const PublicProfilePage: React.FC<Props> = ({ profileKey, onBack, onOpenO
       ) : (
         <button type="button" className="pf-btn pf-btn--quiet" onClick={() => setConfirmBlock(true)} data-testid="public-profile-block"><Ban className="w-4 h-4" aria-hidden />Block</button>
       ))}
+      {!reporting && (
+        <button type="button" className="pf-btn pf-btn--quiet" onClick={() => setReporting(true)} data-testid="public-profile-report"><Flag className="w-4 h-4" aria-hidden />Report</button>
+      )}
     </div>
   );
 
@@ -265,6 +303,7 @@ export const PublicProfilePage: React.FC<Props> = ({ profileKey, onBack, onOpenO
           {more}
           {note && <p className="pf-sub m-0 px-4 pb-3" role="status" aria-live="polite" data-testid="public-profile-note">{note}</p>}
         </header>
+        {reportForm}
 
         {v.private && !c ? (
           <section className="pf-card flex items-center gap-3" data-testid="public-profile-private">

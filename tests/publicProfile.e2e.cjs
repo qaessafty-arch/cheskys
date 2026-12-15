@@ -77,6 +77,8 @@ async function session(browser, viewport) {
       });
       check('mobile: last game not under the tab bar', gap >= 0, String(gap));
       if (SHOTS) await page.screenshot({ path: `${SHOTS}/public-360.png`, fullPage: false });
+      const anon = await page.evaluate(async (target) => (await fetch(`/api/profile/${target}/report`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reason: 'spam' }) })).status, a);
+      check('signed out: report refused by the server', anon === 401);
       check('no page errors (signed out)', errors.length === 0, errors.join(' | '));
       await ctx.close();
     }
@@ -121,6 +123,23 @@ async function session(browser, viewport) {
       check('button turns into Cancel request', /Cancel request/.test(await page.locator('[data-testid=public-profile-actions]').innerText()));
       await page.click('[data-testid=public-profile-block]');
       check('block asks first', await page.locator('[data-testid=public-profile-block-confirm]').count() === 1);
+      // Report: a fixed reason, stored by the server with the staff's moderation records.
+      await page.click('[data-testid=public-profile-block-confirm] + button'); // Keep: no block
+      await page.click('[data-testid=public-profile-report]');
+      check('report: send waits for a reason', await page.locator('[data-testid=public-profile-report-send]').isDisabled());
+      await page.selectOption('#ppf-report-reason', 'abuse');
+      await page.fill('#ppf-report-note', 'Insulted me in chat (test)');
+      await page.click('[data-testid=public-profile-report-send]');
+      await page.waitForFunction(() => /Report sent/.test(document.querySelector('[data-testid=public-profile-note]')?.textContent || ''), null, { timeout: 10000 }).catch(() => {});
+      check('report: confirmed', /Report sent/.test(await page.locator('[data-testid=public-profile-note]').innerText().catch(() => '')));
+      const viewerUid = await page.evaluate(async () => (await import('/src/utils/firebase.ts')).auth.currentUser.uid);
+      const day = new Date().toISOString().slice(0, 10);
+      const stored = await fetch(`${FS}/moderation_events/report_${day}_${viewerUid}_${a}`, { headers: { Authorization: 'Bearer owner' } }).then(r => r.json());
+      check('report: stored for staff', stored?.fields?.action?.stringValue === 'report' && /Abusive/.test(stored?.fields?.reason?.stringValue || ''), JSON.stringify(stored).slice(0, 200));
+      const again = await page.evaluate(async (target) => (await fetch(`/api/profile/${target}/report`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reason: 'spam' }) })).json(), a);
+      check('report: a second one the same day changes nothing', again.duplicate === true);
+      const selfReport = await page.evaluate(async (me) => (await fetch(`/api/profile/${me}/report`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reason: 'spam' }) })).status, viewerUid);
+      check('report: cannot report yourself', selfReport === 400);
       // Profile tab in the navigation always shows your own profile.
       await page.goto(`${APP}/profile`, { waitUntil: 'load' });
       await page.waitForSelector('[data-testid=profile-stats]', { timeout: 30000 });

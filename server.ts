@@ -37,6 +37,7 @@ import { cachedLedger, type CachedLedger } from './server/academy/ledgerCache';
 import { createCheckout, verifySignature, decide, paymentsEnabled, PaymentError, type StripeConfig } from './server/payments/stripe';
 import { privilegedAccountForEmail, DEVELOPER_EMAILS, SKY_EMAILS } from './src/config/privilegedAccounts';
 import { publicProfileLoader, type ProfileDb } from './server/profile/publicProfile';
+import { checkReport, reportId, reportRecord } from './server/profile/reports';
 import { resetDemoData, resetDemoWithoutReads } from './server/account/resetDemo';
 import { chainLockGuard, type ChainLockGuard } from './server/security/chainLocks';
 import { shopStore, staffRoleResolver, ShopError, type ShopStore } from './server/shop/store';
@@ -1283,6 +1284,37 @@ app.get('/api/profile/:key', profileRateLimit, async (req, res) => {
   } catch (e: any) {
     console.error('[profile] load failed', e?.code || e?.name || 'error');
     res.status(500).json({ error: 'Could not load this profile.' });
+  }
+});
+
+// Reporting a player: signed-in accounts only, stored with staff's moderation records.
+const reportRateLimit = createRateLimiter('report', 10, 60 * 60 * 1000, Date.now, req => { const uid = sessionUid(req); return uid ? `uid:${uid}` : `ip:${clientKey(req)}`; });
+app.post('/api/profile/:uid/report', reportRateLimit, async (req, res) => {
+  if (!adminAvailable()) return res.status(503).json({ error: 'Reports are unavailable right now.' });
+  try {
+    const reporterUid = sessionUid(req);
+    const targetUid = String(req.params.uid);
+    let reporterIsGuest = false;
+    if (reporterUid) {
+      const u = await getAdminAuth(adminApp()).getUser(reporterUid).catch(() => null);
+      reporterIsGuest = !u || u.providerData.length === 0;
+    }
+    const check = checkReport({ reporterUid, reporterIsGuest, targetUid, body: req.body });
+    if (!check.ok) return res.status(check.status).json({ error: check.error });
+    const db = leaderboardDb();
+    if (!(await db.doc(`users/${targetUid}`).get()).exists) return res.status(404).json({ error: 'Player not found.' });
+    const ref = db.doc(`moderation_events/${reportId(reporterUid!, targetUid, new Date())}`);
+    try {
+      await ref.create({ ...reportRecord(reporterUid!, targetUid, check.reason, check.note), at: FieldValue.serverTimestamp() });
+    } catch (e: any) {
+      // Already reported today: the first report stands.
+      if (e?.code === 6 || /already exists/i.test(String(e?.message))) return res.json({ ok: true, duplicate: true });
+      throw e;
+    }
+    res.status(201).json({ ok: true });
+  } catch (e: any) {
+    console.error('[report] failed', e?.code || e?.name || 'error');
+    res.status(500).json({ error: 'Could not send the report. Try again.' });
   }
 });
 
