@@ -115,10 +115,32 @@ function ratingsWithCopy(writer: RatingWriter | null): RatingWriter | null {
 // 30 minutes: each refresh reads every ranked player, so a shorter cache costs far more reads.
 const LEADERBOARD_TTL_MS = 30 * 60 * 1000;
 let playersCache: { at: number; players: Promise<any[]> } | null = null;
+/**
+ * Step 2 of leaving Firestore: with VITE_PG_GAMES=1 (the same switch that moves the app's stats,
+ * game history and leaderboard to Postgres) the ranked players are read from Postgres, in the
+ * field names of a Firestore profile so the ranking below is unchanged.
+ */
+const leaderboardFromPostgres = () => process.env.VITE_PG_GAMES === '1' && !!pgLive;
+async function rankedPlayersFromPostgres(): Promise<any[]> {
+  const { rows } = await pgLive!.pool.query(
+    `SELECT uid AS id, display_name AS "displayName", username, photo_url AS "photoURL",
+            CASE WHEN jsonb_typeof(avatar) = 'string' THEN avatar #>> '{}' ELSE NULL END AS avatar,
+            country, flag, elo_rapid AS elo, games_played AS "gamesPlayed", wins, losses, draws,
+            respect_points AS "respectPoints", profile->>'honorRank' AS "honorRank",
+            profile->>'rankBadge' AS "rankBadge", is_public AS "isPublic", is_guest AS "isGuest",
+            presence->>'lastSeen' AS "lastSeen", updated_at AS "updatedAt"
+       FROM users WHERE games_played > 0`,
+  );
+  return rows;
+}
 function loadRankedPlayers(): Promise<any[]> {
-  if (playersCache && Date.now() - playersCache.at < LEADERBOARD_TTL_MS) return playersCache.players;
-  const players = leaderboardDb().collection('users').where('gamesPlayed', '>', 0).get()
-    .then(snap => snap.docs.map(d => ({ id: d.id, ...d.data() } as any)));
+  // Postgres has no per-read charge, so its list is kept for one minute instead of thirty.
+  const ttl = leaderboardFromPostgres() ? 60_000 : LEADERBOARD_TTL_MS;
+  if (playersCache && Date.now() - playersCache.at < ttl) return playersCache.players;
+  const players = leaderboardFromPostgres()
+    ? rankedPlayersFromPostgres()
+    : leaderboardDb().collection('users').where('gamesPlayed', '>', 0).get()
+      .then(snap => snap.docs.map(d => ({ id: d.id, ...d.data() } as any)));
   playersCache = { at: Date.now(), players };
   players.catch(() => { if (playersCache?.players === players) playersCache = null; });
   return players;
@@ -219,7 +241,7 @@ async function getCachedLeaderboard(mode: string, period: string = 'all', userId
     };
   });
 
-  await redis.set(cacheKey, JSON.stringify(leaderboard), 'EX', LEADERBOARD_TTL_MS / 1000);
+  await redis.set(cacheKey, JSON.stringify(leaderboard), 'EX', (leaderboardFromPostgres() ? 60_000 : LEADERBOARD_TTL_MS) / 1000);
   return leaderboard;
 }
 

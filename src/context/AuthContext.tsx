@@ -1048,13 +1048,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       } catch (e: any) {
         console.warn('Profile metric sync notice:', e?.message);
       }
-      if (!playedPractice) return;
-      try {
-        await safeUpdateDoc(doc(db, 'users', targetUid), { ...practice, updatedAt: serverTimestamp() });
-      } catch (e: any) {
-        console.warn('Practice rating sync notice:', e?.message);
-      }
-      return;
+      // Firestore keeps the same numbers while it is still the source of online results: the server
+      // copies each online result to Postgres from Firestore, which must not undo this step.
     }
 
     try {

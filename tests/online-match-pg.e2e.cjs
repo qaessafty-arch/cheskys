@@ -43,7 +43,7 @@ async function startServer() {
     env: {
       ...process.env, PORT: String(PORT), FIRESTORE_EMULATOR_HOST: '127.0.0.1:8085', FIREBASE_AUTH_EMULATOR_HOST: '127.0.0.1:9099',
       VITE_USE_FIREBASE_EMULATORS: 'true', SESSION_CHECK_TTL_MS: '200', SESSION_SECRET: 'e2e-only-session-secret-' + RUN_SECRET,
-      DATABASE_URL: DB_URL, PGSSL: 'disable', MATCH_STORE: 'postgres', COPY_FROM_FIRESTORE: '', RATINGS_TO_POSTGRES: '1',
+      DATABASE_URL: DB_URL, PGSSL: 'disable', MATCH_STORE: 'postgres', COPY_FROM_FIRESTORE: '', RATINGS_TO_POSTGRES: '1', VITE_PG_GAMES: '1',
     },
     stdio: ['ignore', 'pipe', 'pipe'], detached: true,
   });
@@ -190,6 +190,17 @@ const liveWrite = (page, ops) => page.evaluate(async (o) => {
       check(`${who}'s rated result is in Postgres with the same numbers as Firestore`, !!pair && JSON.stringify(pair.f) === JSON.stringify(pair.g),
         JSON.stringify(pair ?? { f: await fsUser(u), g: await pgUser(u) }));
     }
+    // Step 2: the server's leaderboard reads Postgres (VITE_PG_GAMES=1) and lists both players.
+    const lb = await waitFor(async () => {
+      const r = await fetch(APP + '/api/leaderboard?mode=blitz&scope=global&period=all&page=1&limit=50');
+      const j = r.ok ? await r.json() : null;
+      return j && j.data?.some(x => x.uid === A) && j.data?.some(x => x.uid === B) ? j : null;
+    }, 70000, 2000);
+    const rowOf = (u) => lb?.data?.find(x => x.uid === u);
+    check('the leaderboard lists both players from Postgres', !!lb && rowOf(A).elo === (await pgUser(A)).elo && rowOf(B).elo === (await pgUser(B)).elo,
+      JSON.stringify(lb?.data?.map(x => [x.uid, x.elo])));
+    check('the leaderboard ranks the winner first', !!lb && lb.data.findIndex(x => x.uid === B) < lb.data.findIndex(x => x.uid === A));
+    check('the browser build reads stats from Postgres', await alice.page.evaluate(async () => (await import('/src/services/pgApi.ts')).pgGamesEnabled()));
 
     // 5. The admin Command Center sees the games in Postgres.
     const ACT = 'AC' + run.toUpperCase();
