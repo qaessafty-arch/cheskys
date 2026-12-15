@@ -86,6 +86,17 @@ export function createApiRouter(opts: { pool: Pool; resolveSession: SessionResol
     res.json({ ok: true });
   }));
 
+  router.put('/me/presence', requireCaller, wrap(async (req, res) => {
+    await users.setOwnPresence(pool, caller(res), body(req).status);
+    res.json({ ok: true });
+  }));
+
+  // sendBeacon posts with no JSON body when the page closes.
+  router.post('/me/presence-offline', requireCaller, wrap(async (_req, res) => {
+    await users.setOwnPresence(pool, caller(res), 'offline');
+    res.status(204).end();
+  }));
+
   // ---------- Live games: matches, matchmaking tickets, rooms (public reads; guests may write) ----------
   router.get('/live/doc', wrap(async (req, res) => {
     const d = await live.getLiveDoc(pool, String(req.query.path ?? ''));

@@ -158,3 +158,16 @@ export async function ensureOwnUser(
     [caller.uid, name, photo],
   );
 }
+
+/**
+ * The player's own "online" check-in (every few minutes while the app is open). The time is the
+ * server's, so a client cannot pretend to be online later than it checked in.
+ */
+export async function setOwnPresence(pool: Pool, caller: Caller, status: unknown): Promise<void> {
+  if (status !== 'online' && status !== 'offline' && status !== 'in-game') throw new InvalidInput('status must be online, offline or in-game');
+  await pool.query(
+    `UPDATE users SET presence = jsonb_build_object('status', $2::text, 'lastSeen', to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), 'currentMatchId', NULL)
+      WHERE uid = $1`,
+    [caller.uid, status],
+  );
+}

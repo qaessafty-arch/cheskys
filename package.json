@@ -24,6 +24,7 @@
     "test:e2e:command-center": "node tests/command-center.e2e.cjs",
     "test:e2e:academy": "node tests/academy.e2e.cjs",
     "test:e2e:locks": "node tests/chain-locks.e2e.cjs",
+    "test:e2e:social-pg": "node tests/social-pg.e2e.cjs",
     "test:coach": "tsx src/services/pgMapping.test.ts && tsx src/services/coachMemory.test.ts && tsx src/data/coachExercises.test.ts && tsx src/data/verifiedPuzzles.test.ts && tsx src/coach/mistakes.test.ts && tsx src/coach/review.test.ts && tsx src/coach/hints.test.ts && tsx src/coach/coachMerge.test.ts",
     "test:academy": "tsx src/academy/curriculum.test.ts && tsx src/academy/quizBank.test.ts && tsx src/academy/academy.test.ts",
     "test:phase1": "tsx src/services/phase1Harden.test.ts",
