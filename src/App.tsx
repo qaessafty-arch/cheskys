@@ -1591,7 +1591,7 @@ export default function App() {
             </motion.div>
           ) : activeMode === 'shop' ? (
             <motion.div key="shop-view" className="w-full h-full">
-              <ShopView settings={settings} onUpdateSettings={updates => setSettings(s => ({ ...s, ...updates }))} onOpenPro={() => setIsProModalOpen(true)} />
+              <ShopView settings={settings} onUpdateSettings={updates => setSettings(s => ({ ...s, ...updates }))} onOpenPro={() => setIsProModalOpen(true)} onNavigate={where => goToMode(where)} />
             </motion.div>
           ) : (
             <motion.div key="local-game-view" className="w-full max-w-[1400px] mx-auto px-3 sm:px-6 lg:px-8 py-3 sm:py-5 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(320px,380px)] short-land:grid-cols-[auto_minmax(0,1fr)] short-land:py-2 gap-4 lg:gap-8 items-start justify-center relative z-10">

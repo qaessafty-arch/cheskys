@@ -8,7 +8,7 @@ import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } fr
 import { createPortal } from 'react-dom';
 import { Chess } from 'chess.js';
 import {
-  Check, Coins, Crown, History, Lock, Package, Search, ShoppingBag, X,
+  Check, Coins, Crown, GraduationCap, History, Lock, Package, Search, ShoppingBag, Swords, X,
 } from 'lucide-react';
 import type { AppSettings } from '../../types/chess';
 import { ChessBoard } from '../ChessBoard';
@@ -20,7 +20,7 @@ import { commitTheme, previewTheme, restoreTheme, themeById, themePatch } from '
 import { getActiveThemeId, PRESET_THEMES } from '../../utils/themePresets';
 import { IDENTITIES } from '../../themes/registry';
 import { ENTITLEMENTS_CHANGED } from '../../themes/useThemeEntitlements';
-import { CURRENCY, KURO_PACKS, formatPrice, isEquipCategory, type ShopCategory } from '../../academy/economy';
+import { CURRENCY, DAILY_PLAY_CAP, DAILY_QUIZ_CAP, KURO_PACKS, PLAY_REWARD, formatPrice, isEquipCategory, lessonReward, levelReward, type ShopCategory } from '../../academy/economy';
 import { academyApi, type LedgerEntry } from '../../academy/client';
 import { lessonById } from '../../academy/curriculum';
 import { useDialogRef } from '../../system/useDialogRef';
@@ -42,9 +42,11 @@ interface ShopViewProps {
   settings: AppSettings;
   onUpdateSettings: (patch: Partial<AppSettings>) => void;
   onOpenPro?: () => void;
+  /** Opens another part of the app (the Academy, online play, sign-in). */
+  onNavigate?: (where: 'academy' | 'multiplayer' | 'login') => void;
 }
 
-export const ShopView: React.FC<ShopViewProps> = ({ settings, onUpdateSettings, onOpenPro }) => {
+export const ShopView: React.FC<ShopViewProps> = ({ settings, onUpdateSettings, onOpenPro, onNavigate }) => {
   const [mode, setMode] = useState<Mode>('loading');
   const [summary, setSummary] = useState<ShopSummary | null>(null);
   const [catalog, setCatalog] = useState<ShopCatalog | null>(null);
@@ -207,7 +209,7 @@ export const ShopView: React.FC<ShopViewProps> = ({ settings, onUpdateSettings, 
           ) : mode === 'loading' ? <span className="academy-muted text-sm">Loading…</span>
             : mode === 'guest' ? <span className="text-sm">Sign in to buy</span>
             : <span className="text-sm academy-muted">{CURRENCY} unavailable</span>}
-          {earns && <button type="button" className="academy-btn academy-btn--gold !min-h-[36px] ms-auto md:ms-0" onClick={() => setPacksOpen(true)} data-testid="shop-get-kuro">Get {CURRENCY}</button>}
+          {(earns || mode === 'guest') && <button type="button" className="academy-btn academy-btn--gold !min-h-[36px] ms-auto md:ms-0" onClick={() => setPacksOpen(true)} data-testid="shop-get-kuro">{earns ? `Get ${CURRENCY}` : `Earn ${CURRENCY}`}</button>}
         </div>
       </header>
 
@@ -323,7 +325,7 @@ export const ShopView: React.FC<ShopViewProps> = ({ settings, onUpdateSettings, 
           onConfirm={expected => buy(confirm, expected)}
         />
       )}
-      {packsOpen && <PacksDialog busy={busy} onClose={() => setPacksOpen(false)} onPick={checkout} />}
+      {packsOpen && <PacksDialog busy={busy} signedIn={mode === 'server'} onClose={() => setPacksOpen(false)} onPick={checkout} onGo={onNavigate} />}
     </div>
   );
 };
@@ -511,7 +513,11 @@ function ConfirmPurchase({ p, price, balance, busy, error, onCancel, onConfirm }
   , document.body);
 }
 
-function PacksDialog({ busy, onClose, onPick }: { busy: string | null; onClose: () => void; onPick: (id: string) => void }) {
+/** How to get KÛRO: the free ways first (with a button to each), money packs only when switched on. */
+function PacksDialog({ busy, signedIn, onClose, onPick, onGo }: {
+  busy: string | null; signedIn: boolean; onClose: () => void; onPick: (id: string) => void;
+  onGo?: (where: 'academy' | 'multiplayer' | 'login') => void;
+}) {
   const ref = useDialogRef<HTMLDivElement>(onClose);
   const [on, setOn] = useState<boolean | null>(null);
   useEffect(() => {
@@ -519,22 +525,55 @@ function PacksDialog({ busy, onClose, onPick }: { busy: string | null; onClose: 
     academyApi.topupStatus().then(r => { if (alive) setOn(!!r.enabled); }).catch(() => { if (alive) setOn(false); });
     return () => { alive = false; };
   }, []);
+  const go = (where: 'academy' | 'multiplayer' | 'login') => { onClose(); onGo?.(where); };
+  const ways: { icon: React.ReactNode; title: string; detail: string; action: string; where: 'academy' | 'multiplayer' }[] = [
+    { icon: <GraduationCap className="w-5 h-5" />, title: 'Learn in the Academy', where: 'academy', action: 'Open Academy',
+      detail: `${lessonReward(0)}–${lessonReward(10)} per lesson, ${levelReward(0)}–${levelReward(10)} per level, and 1–4 per new correct quiz answer (up to ${DAILY_QUIZ_CAP} a day).` },
+    { icon: <Swords className="w-5 h-5" />, title: 'Play rated online games', where: 'multiplayer', action: 'Play online',
+      detail: `+${PLAY_REWARD.win} for a win and +${PLAY_REWARD.draw} for a draw (up to ${DAILY_PLAY_CAP} a day).` },
+  ];
   return createPortal(
     <div className="fixed inset-0 z-[60] grid place-items-center bg-black/60 p-4" onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}>
-      <div ref={ref} role="dialog" aria-modal="true" aria-labelledby="shop-packs-title" className="academy shop academy-surface w-full max-w-sm p-5 flex flex-col gap-3" data-testid="shop-packs">
+      <div ref={ref} role="dialog" aria-modal="true" aria-labelledby="shop-packs-title" className="academy shop academy-surface w-full max-w-md p-5 flex flex-col gap-4 max-h-[90vh] overflow-y-auto" data-testid="shop-packs">
         <div className="flex items-center">
           <h2 id="shop-packs-title" className="academy-display text-2xl flex-1">Get {CURRENCY}</h2>
           <button type="button" className="academy-btn !min-h-[36px] !px-2" onClick={onClose} aria-label="Close"><X className="w-4 h-4" /></button>
         </div>
-        {KURO_PACKS.map(p => (
-          <div key={p.id} className="flex items-center gap-2">
-            <Coins className="w-4 h-4 text-[var(--ac-gold)]" aria-hidden />
-            <span className="font-semibold">{p.kuro.toLocaleString()}</span>
-            <span className="academy-muted text-xs">{p.label}</span>
-            <button type="button" className="academy-btn academy-btn--ivory ml-auto !min-h-[40px]" disabled={!on || busy === `pack-${p.id}`} onClick={() => onPick(p.id)}>{formatPrice(p.priceCents, p.currency)}</button>
+        <div>
+          <div className="academy-kicker mb-2">Earn for free</div>
+          <ul className="flex flex-col gap-2">
+            {ways.map(w => (
+              <li key={w.where} className="academy-surface academy-surface--deep p-3 flex items-start gap-3" data-testid={`shop-earn-${w.where}`}>
+                <span className="text-[var(--ac-gold)] mt-0.5" aria-hidden>{w.icon}</span>
+                <div className="flex-1 min-w-0">
+                  <div className="font-semibold text-sm">{w.title}</div>
+                  <p className="academy-muted text-xs mt-0.5">{w.detail}</p>
+                </div>
+                {signedIn && onGo && <button type="button" className="academy-btn academy-btn--gold !min-h-[36px] shrink-0 text-sm" onClick={() => go(w.where)}>{w.action}</button>}
+              </li>
+            ))}
+          </ul>
+          {!signedIn && (
+            <div className="flex items-center gap-3 mt-3">
+              <p className="academy-muted text-xs flex-1">Sign in to start earning. Your {CURRENCY} is saved to your account.</p>
+              {onGo && <button type="button" className="academy-btn academy-btn--ivory !min-h-[36px] shrink-0 text-sm" onClick={() => go('login')} data-testid="shop-earn-signin">Sign in</button>}
+            </div>
+          )}
+        </div>
+        {on && signedIn && (
+          <div>
+            <div className="academy-kicker mb-2">Or buy a pack</div>
+            {KURO_PACKS.map(p => (
+              <div key={p.id} className="flex items-center gap-2 py-1">
+                <Coins className="w-4 h-4 text-[var(--ac-gold)]" aria-hidden />
+                <span className="font-semibold">{p.kuro.toLocaleString()}</span>
+                <span className="academy-muted text-xs">{p.label}</span>
+                <button type="button" className="academy-btn academy-btn--ivory ml-auto !min-h-[40px]" disabled={busy === `pack-${p.id}`} onClick={() => onPick(p.id)}>{formatPrice(p.priceCents, p.currency)}</button>
+              </div>
+            ))}
+            <p className="academy-muted text-xs mt-1">Paid securely on Stripe. The {CURRENCY} is added when Stripe confirms the payment.</p>
           </div>
-        ))}
-        <p className="academy-muted text-xs">{on === null ? 'Checking…' : on ? 'Paid securely on Stripe. The KÛRO is added when Stripe confirms the payment.' : 'Buying with money is not switched on yet. You can earn KÛRO in the Academy and by playing rated online games.'}</p>
+        )}
       </div>
     </div>
   , document.body);

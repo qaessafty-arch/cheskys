@@ -109,6 +109,18 @@ const balance = async page => Number((await page.locator('[data-testid=shop-bala
   await page.waitForSelector('[data-testid=header-kuro]', { timeout: 10000 }).catch(() => {});
   check('header: the top bar shows the balance', /500/.test(await page.locator('[data-testid=header-kuro]').innerText().catch(() => '')));
 
+  // Get KÛRO: the free ways to earn, each with a button that takes the player there
+  await page.locator('[data-testid=shop-get-kuro]').click();
+  await page.waitForSelector('[data-testid=shop-packs]');
+  check('get kuro: shows the Academy way to earn', await page.locator('[data-testid=shop-earn-academy]').isVisible());
+  check('get kuro: shows the online games way to earn', await page.locator('[data-testid=shop-earn-multiplayer]').isVisible());
+  check('get kuro: no sign-in prompt when signed in', await page.locator('[data-testid=shop-earn-signin]').count() === 0);
+  await page.locator('[data-testid=shop-earn-academy] button').click();
+  await page.waitForTimeout(1500);
+  check('get kuro: Open Academy goes to the Academy', await page.locator('[data-testid=academy]').isVisible().catch(() => false));
+  await page.goto(APP + '/shop', { waitUntil: 'load' });
+  await page.waitForSelector('[data-testid=shop-balance]', { timeout: 30000 });
+
   // The server never trusts the page
   const spoof = await api(page, 'buy', { productId: 'theme-aot', expectedPrice: 1, price: 1 });
   check('server: a price the player did not see is refused', spoof.status === 409, JSON.stringify(spoof));
