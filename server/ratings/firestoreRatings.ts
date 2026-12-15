@@ -12,7 +12,13 @@ import { onlineResult, isAccountUid, type PlayerUpdate, type Winner } from './on
 import { readAcademy, playCredit, postEntry, writeAcademy, type AcademyDoc } from '../academy/ledger';
 
 export interface SavedSide { uid: string; ratingDelta: number; newRating: number; respectDelta: number; saved: boolean; kuro?: number }
-export interface SavedResult { matchId: string; white: SavedSide; black: SavedSide; alreadySaved: boolean }
+export interface SavedResult {
+  matchId: string; white: SavedSide; black: SavedSide; alreadySaved: boolean;
+  /** The full numbers written for each saved side (not stored in rated_games), for copies elsewhere. */
+  written?: { white?: WrittenStats; black?: WrittenStats };
+}
+/** What a saved side's profile now holds, plus the profile fields a new copy needs. */
+export type WrittenStats = PlayerUpdate['fields'] & { displayName?: string; photoURL?: string };
 
 export interface SaveInput {
   matchId: string;
@@ -73,7 +79,11 @@ export function firestoreRatings(db: Firestore, keepsOwnStats: (uid: string) => 
         if (!fixedW) tx.update(wRef, { ...r.white.fields, updatedAt: FieldValue.serverTimestamp() });
         if (!fixedB) tx.update(bRef, { ...r.black.fields, updatedAt: FieldValue.serverTimestamp() });
         tx.create(gameRef, { white, black, winner, ending, savedAt: FieldValue.serverTimestamp() });
-        return { matchId, white, black, alreadySaved: false };
+        const str = (v: unknown) => (typeof v === 'string' ? v : undefined);
+        const written: NonNullable<SavedResult['written']> = {};
+        if (!fixedW) written.white = { ...r.white.fields, displayName: str(w.get('displayName')), photoURL: str(w.get('photoURL')) };
+        if (!fixedB) written.black = { ...r.black.fields, displayName: str(b.get('displayName')), photoURL: str(b.get('photoURL')) };
+        return { matchId, white, black, alreadySaved: false, written };
       });
     },
   };

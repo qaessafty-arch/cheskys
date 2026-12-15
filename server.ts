@@ -29,6 +29,7 @@ import { initializeApp as initAdminApp, getApps as getAdminApps, cert as adminCe
 import { getFirestore as getAdminFirestore, FieldValue, Timestamp, type Firestore as AdminFirestore } from 'firebase-admin/firestore';
 import { getAuth as getAdminAuth } from 'firebase-admin/auth';
 import { firestoreRatings, type RatingWriter } from './server/ratings/firestoreRatings';
+import { withPostgresMirror } from './server/ratings/postgresMirror';
 import { academyLedger, AcademyError, type AcademyLedger } from './server/academy/ledger';
 import { createCheckout, verifySignature, decide, paymentsEnabled, PaymentError, type StripeConfig } from './server/payments/stripe';
 import { privilegedAccountForEmail, DEVELOPER_EMAILS, SKY_EMAILS } from './src/config/privilegedAccounts';
@@ -91,6 +92,20 @@ function onlineRatings(): RatingWriter | null {
     return fixed.get(uid)!;
   };
   return firestoreRatings(leaderboardDb(), keepsOwnStats);
+}
+
+/**
+ * Step 1 of leaving Firestore: with RATINGS_TO_POSTGRES=1 (and a database), each online result
+ * is copied to Postgres after it is saved to Firestore. Off by default; removing the setting undoes it.
+ */
+function ratingsWithCopy(writer: RatingWriter | null): RatingWriter | null {
+  if (!writer || process.env.RATINGS_TO_POSTGRES !== '1') return writer;
+  if (!pgLive) {
+    console.warn('[ratings] RATINGS_TO_POSTGRES is set but there is no database; results stay in Firestore only.');
+    return writer;
+  }
+  console.log('[ratings] online results are copied to Postgres');
+  return withPostgresMirror(writer, pgLive.pool as any);
 }
 
 // Every profile read counts against the Firestore daily quota, so the player list is read
@@ -1252,7 +1267,7 @@ async function startServer() {
   }
   const tournaments = tournamentsFor();
   const matchmaking = new MatchmakingEngine(io, {
-    ratings: onlineRatings(),
+    ratings: ratingsWithCopy(onlineRatings()),
     store: matchStore,
     requireDurable: isProduction,
     // A won bracket game moves the tournament on, from the server's own result.

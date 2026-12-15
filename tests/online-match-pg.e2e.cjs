@@ -43,7 +43,7 @@ async function startServer() {
     env: {
       ...process.env, PORT: String(PORT), FIRESTORE_EMULATOR_HOST: '127.0.0.1:8085', FIREBASE_AUTH_EMULATOR_HOST: '127.0.0.1:9099',
       VITE_USE_FIREBASE_EMULATORS: 'true', SESSION_CHECK_TTL_MS: '200', SESSION_SECRET: 'e2e-only-session-secret-' + RUN_SECRET,
-      DATABASE_URL: DB_URL, PGSSL: 'disable', MATCH_STORE: 'postgres', COPY_FROM_FIRESTORE: '',
+      DATABASE_URL: DB_URL, PGSSL: 'disable', MATCH_STORE: 'postgres', COPY_FROM_FIRESTORE: '', RATINGS_TO_POSTGRES: '1',
     },
     stdio: ['ignore', 'pipe', 'pipe'], detached: true,
   });
@@ -174,6 +174,22 @@ const liveWrite = (page, ops) => page.evaluate(async (o) => {
     doc = await waitFor(async () => { const d = await readDoc(`online_matches/${id}`); return d?.status === 'resigned' ? d : null; });
     check('a resignation is saved in Postgres', doc?.status === 'resigned' && doc?.winner === 'b', JSON.stringify(doc && { s: doc.status, w: doc.winner }));
     check('Bob sees the game end', !!await waitFor(async () => (await bob.page.locator('text=/resigned/i').count()) > 0, 8000));
+
+    // Step 1 of leaving Firestore: the rated result is copied to Postgres with the same numbers.
+    const fsUser = async (u) => {
+      const r = await fetch(`${FS}/users/${u}`, { headers: { Authorization: 'Bearer owner' } });
+      if (!r.ok) return null;
+      const f = (await r.json()).fields || {};
+      const n = (k) => Number(f[k]?.integerValue ?? f[k]?.doubleValue ?? 0);
+      return { elo: n('elo'), games: n('gamesPlayed'), wins: n('wins'), losses: n('losses') };
+    };
+    const pgUser = async (u) => (await pool.query('SELECT elo_rapid AS elo, games_played AS games, wins, losses FROM users WHERE uid = $1', [u])).rows[0] ?? null;
+    check('the server says it copies results to Postgres', /\[ratings\] online results are copied to Postgres/.test(server.log));
+    for (const [who, u] of [['Alice', A], ['Bob', B]]) {
+      const pair = await waitFor(async () => { const f = await fsUser(u); const g = await pgUser(u); return f && g && f.games === 1 && g.games === 1 ? { f, g } : null; }, 15000);
+      check(`${who}'s rated result is in Postgres with the same numbers as Firestore`, !!pair && JSON.stringify(pair.f) === JSON.stringify(pair.g),
+        JSON.stringify(pair ?? { f: await fsUser(u), g: await pgUser(u) }));
+    }
 
     // 5. The admin Command Center sees the games in Postgres.
     const ACT = 'AC' + run.toUpperCase();
