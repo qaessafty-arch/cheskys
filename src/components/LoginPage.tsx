@@ -7,7 +7,6 @@ import {
   Lock, Mail, Eye, EyeOff, UserPlus, ArrowRight, User, X,
   ShieldCheck, Zap, ChevronLeft, CheckCircle2, AlertCircle, Smartphone, MessageSquareText
 } from 'lucide-react';
-import { useGlassFloat } from '../hooks/useGlassFloat';
 import { useTranslation } from 'react-i18next';
 import { UsernamePicker } from './social/UsernamePicker';
 
@@ -25,7 +24,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onCancel, onNav
   } = useAuth();
   
   const { t } = useTranslation();
-  const floatVariants = useGlassFloat(1.1);
   
   const [screen, setScreen] = useState<'landing' | 'auth'>('landing');
   const [authMode, setAuthMode] = useState<'login' | 'signup' | 'forgot'>('login');
@@ -158,44 +156,38 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onCancel, onNav
   };
 
   return (
-    <div className="min-h-[100dvh] w-full flex items-center justify-center p-4 bg-slate-950 text-slate-100 overflow-hidden relative">
-      {/* Background Orbs */}
-      <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-emerald-500/10 rounded-full blur-[100px] pointer-events-none" />
-      <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-sky-500/10 rounded-full blur-[100px] pointer-events-none" />
-
-      <motion.div 
-        initial={{ opacity: 0, scale: 0.95 }}
-        animate={["visible", "float"]}
-        variants={{
-          visible: { opacity: 1, scale: 1 },
-          ...floatVariants
-        }}
-        className="w-full max-w-md bg-slate-900/80 backdrop-blur-2xl border border-white/10 rounded-3xl p-6 md:p-8 shadow-2xl relative z-10"
+    <div className="w-full flex justify-center px-4 pt-4 pb-28 lg:pb-10 lg:pt-10 text-[var(--ds-text)]" data-testid="login-page">
+      <motion.div
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.2 }}
+        className="w-full max-w-md bg-[var(--ds-surface)] border border-[var(--ds-border-strong)] rounded-3xl p-5 md:p-7 shadow-[var(--ds-shadow-lg)]"
       >
-        <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-violet-500 via-violet-300 to-violet-600" />
-        
-        {onCancel && (
-          <button onClick={onCancel} className="absolute top-4 right-4 text-slate-500 hover:text-white transition-colors">
-            <X className="w-5 h-5" />
-          </button>
-        )}
+        <div className="flex items-center justify-between gap-3 mb-4">
+          <span className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--ds-text-3)]">Sign in</span>
+          {onCancel && (
+            <button type="button" onClick={onCancel} aria-label="Close" className="w-9 h-9 -me-1 grid place-items-center rounded-full text-[var(--ds-text-2)] hover:text-[var(--ds-text)] hover:bg-[var(--ds-fill-hover)] transition-colors">
+              <X className="w-5 h-5" />
+            </button>
+          )}
+        </div>
 
         <div className="flex flex-col items-center mb-6">
-          <BrandBanner className="rounded-2xl border border-white/10 shadow-xl mb-4 mt-2" />
-          <h1 className="text-2xl font-black text-white tracking-tight flex items-center gap-2">
-            <Wordmark /> <span className="text-transparent bg-clip-text bg-gradient-to-r from-violet-300 to-violet-500">PRO</span>
+          <BrandBanner eager className="rounded-2xl border border-[var(--ds-border)] mb-4" />
+          <h1 className="text-2xl font-black text-[var(--ds-text)] tracking-tight flex items-center gap-2">
+            <Wordmark /> <span className="text-[var(--ds-accent-text)]">PRO</span>
           </h1>
-          <p className="text-xs text-slate-400 mt-1 tracking-[0.18em] uppercase">Play · Compete · Strategize</p>
+          <p className="text-xs text-[var(--ds-text-3)] mt-1 tracking-[0.18em] uppercase">Play · Compete · Strategize</p>
         </div>
 
         
         {profile && (
-          <div className="mb-6 p-4 rounded-2xl bg-slate-800/50 border border-white/10 flex items-center justify-between gap-3">
+          <div className="mb-6 p-4 rounded-2xl bg-[var(--ds-fill)] border border-[var(--ds-border)] flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
-              <img src={avatarSrc(profile.photoURL, profile.displayName)} alt="Profile" className="w-10 h-10 rounded-xl object-cover border border-emerald-500/30" referrerPolicy="no-referrer" />
+              <img src={avatarSrc(profile.photoURL, profile.displayName)} alt="Profile" className="w-10 h-10 rounded-xl object-cover border border-[var(--ds-border-strong)]" referrerPolicy="no-referrer" />
               <div className="truncate">
-                <div className="text-sm font-bold text-white truncate">{profile.displayName} {profile.flag}</div>
-                <div className="text-[10px] text-emerald-400 font-mono">{profile.username ? `@${profile.username} · ` : ''}Rating: {profile.elo}</div>
+                <div className="text-sm font-bold text-[var(--ds-text)] truncate">{profile.displayName} {profile.flag}</div>
+                <div className="text-[10px] text-[var(--ds-accent-text)] font-mono">{profile.username ? `@${profile.username} · ` : ''}Rating: {profile.elo}</div>
               </div>
             </div>
             <button onClick={async () => { await signOut(); if (onNavigateHome) onNavigateHome(); }} className="px-3 py-1.5 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 rounded-lg text-xs font-bold transition-colors whitespace-nowrap">
@@ -210,7 +202,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onCancel, onNav
         )}
         
         {success && (
-          <div className="mb-6 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-bold flex items-center gap-2">
+          <div className="mb-6 p-3 rounded-xl bg-[var(--ds-accent-soft)] border border-[var(--ds-border)] text-[var(--ds-success-text)] text-xs font-bold flex items-center gap-2">
             <CheckCircle2 className="w-4 h-4 shrink-0" /> {success}
           </div>
         )}
@@ -219,8 +211,8 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onCancel, onNav
           {choosingUsername ? (
             <motion.div key="username" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="flex flex-col gap-3">
               <div>
-                <h2 className="text-lg font-black text-white">Choose your username</h2>
-                <p className="text-xs text-slate-400 mt-1">This is how friends find you and add you. Only one player can have each name.</p>
+                <h2 className="text-lg font-black text-[var(--ds-text)]">Choose your username</h2>
+                <p className="text-xs text-[var(--ds-text-2)] mt-1">This is how friends find you and add you. Only one player can have each name.</p>
               </div>
               <UsernamePicker autoFocus saveLabel="Continue" onDone={name => { setSuccess(`Welcome, @${name}!`); setTimeout(finish, 800); }} />
             </motion.div>
@@ -229,31 +221,31 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onCancel, onNav
               <button
                 onClick={() => handleOAuth('google')}
                 disabled={loading}
-                className="w-full py-3.5 bg-white hover:bg-slate-100 rounded-xl text-slate-900 font-black shadow-lg transition-all flex items-center justify-center gap-3 disabled:opacity-50"
+                className="w-full py-3.5 bg-white hover:bg-slate-100 border border-[var(--ds-border-strong)] rounded-xl text-slate-900 font-black transition-all flex items-center justify-center gap-3 disabled:opacity-50"
               >
                 <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" className="w-5 h-5" alt="" /> Continue with Google
               </button>
-              <p className="text-[11px] text-slate-400 text-center -mt-1">New accounts are created with Google. Your Google account keeps your rating, friends and chats safe.</p>
+              <p className="text-[11px] text-[var(--ds-text-2)] text-center -mt-1">New accounts are created with Google. Your Google account keeps your rating, friends and chats safe.</p>
 
               <div className="flex items-center gap-4 py-1">
-                <div className="h-px bg-white/10 flex-1" />
-                <span className="text-xs font-bold text-slate-500 uppercase tracking-widest">Or</span>
-                <div className="h-px bg-white/10 flex-1" />
+                <div className="h-px bg-[var(--ds-border-strong)] flex-1" />
+                <span className="text-xs font-bold text-[var(--ds-text-3)] uppercase tracking-widest">Or</span>
+                <div className="h-px bg-[var(--ds-border-strong)] flex-1" />
               </div>
 
               <button
                 onClick={handleGuest}
                 disabled={loading}
-                className="w-full py-3.5 bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl text-white font-bold transition-all flex items-center justify-center gap-3 disabled:opacity-50"
+                className="w-full py-3.5 bg-[var(--ds-fill)] hover:bg-[var(--ds-fill-hover)] border border-[var(--ds-border-strong)] rounded-xl text-[var(--ds-text)] font-bold transition-all flex items-center justify-center gap-3 disabled:opacity-50"
               >
-                <Zap className="w-5 h-5 text-emerald-400" /> Play as Guest
+                <Zap className="w-5 h-5 text-[var(--ds-accent)]" /> Play as Guest
               </button>
-              <p className="text-[11px] text-slate-500 text-center -mt-1">Guests can play the bots. Friends, chat and the leaderboard need a Google account.</p>
+              <p className="text-[11px] text-[var(--ds-text-3)] text-center -mt-1">Guests can play the bots. Friends, chat and the leaderboard need a Google account.</p>
 
               <button
                 onClick={() => { setAuthMode('login'); setScreen('auth'); setError(null); }}
                 disabled={loading}
-                className="text-xs font-bold text-slate-400 hover:text-white transition-colors disabled:opacity-50"
+                className="text-xs font-bold text-[var(--ds-accent-text)] hover:text-[var(--ds-text)] transition-colors disabled:opacity-50 py-1"
               >
                 Already have an email or phone account? Sign in
               </button>
@@ -261,21 +253,21 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onCancel, onNav
           ) : (
             <motion.div key="auth" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}>
               <div className="flex items-center mb-6">
-                <button onClick={() => setScreen('landing')} className="text-slate-400 hover:text-white mr-3">
+                <button onClick={() => setScreen('landing')} className="text-[var(--ds-text-2)] hover:text-[var(--ds-text)] me-3">
                   <ChevronLeft className="w-5 h-5" />
                 </button>
                 {method === 'phone' ? (
-                  <span className="flex-1 text-sm font-bold text-white">Sign in with phone</span>
+                  <span className="flex-1 text-sm font-bold text-[var(--ds-text)]">Sign in with phone</span>
                 ) : (
-                <span className="flex-1 text-sm font-bold text-white">{authMode === 'forgot' ? 'Reset your password' : 'Sign in to your existing account'}</span>
+                <span className="flex-1 text-sm font-bold text-[var(--ds-text)]">{authMode === 'forgot' ? 'Reset your password' : 'Sign in to your existing account'}</span>
                 )}
               </div>
 
-              <div className="flex bg-black/40 rounded-lg p-1 mb-4" role="tablist" aria-label="Sign-in method">
-                <button type="button" role="tab" aria-selected={method === 'email'} onClick={() => { setMethod('email'); setError(null); setSuccess(null); }} className={`flex-1 py-1.5 text-xs font-bold rounded-md transition-colors flex items-center justify-center gap-1.5 ${method === 'email' ? 'bg-slate-700 text-white' : 'text-slate-400'}`}>
+              <div className="flex bg-[var(--ds-fill)] border border-[var(--ds-border)] rounded-lg p-1 mb-4" role="tablist" aria-label="Sign-in method">
+                <button type="button" role="tab" aria-selected={method === 'email'} onClick={() => { setMethod('email'); setError(null); setSuccess(null); }} className={`flex-1 py-1.5 text-xs font-bold rounded-md transition-colors flex items-center justify-center gap-1.5 ${method === 'email' ? 'bg-[var(--ds-elevated)] text-[var(--ds-text)]' : 'text-[var(--ds-text-2)]'}`}>
                   <Mail className="w-3.5 h-3.5" /> Email
                 </button>
-                <button type="button" role="tab" aria-selected={method === 'phone'} onClick={() => { setMethod('phone'); setError(null); setSuccess(null); }} className={`flex-1 py-1.5 text-xs font-bold rounded-md transition-colors flex items-center justify-center gap-1.5 ${method === 'phone' ? 'bg-slate-700 text-white' : 'text-slate-400'}`}>
+                <button type="button" role="tab" aria-selected={method === 'phone'} onClick={() => { setMethod('phone'); setError(null); setSuccess(null); }} className={`flex-1 py-1.5 text-xs font-bold rounded-md transition-colors flex items-center justify-center gap-1.5 ${method === 'phone' ? 'bg-[var(--ds-elevated)] text-[var(--ds-text)]' : 'text-[var(--ds-text-2)]'}`}>
                   <Smartphone className="w-3.5 h-3.5" /> Phone
                 </button>
               </div>
@@ -283,22 +275,22 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onCancel, onNav
               {method === 'phone' ? (
               <form onSubmit={handlePhoneAuth} className="space-y-4">
                 <div className="relative">
-                  <Smartphone className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
-                  <input type="tel" inputMode="tel" autoComplete="tel" value={phoneNumber} onChange={e => { setPhoneNumber(e.target.value); setCodeSent(false); }} disabled={codeSent && loading} className="w-full bg-black/40 border border-white/10 rounded-xl py-3 pl-10 pr-4 text-white text-sm placeholder:text-slate-600 focus:outline-none focus:border-emerald-500/50" placeholder="+964 750 123 4567" aria-label="Phone number" required />
+                  <Smartphone className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--ds-text-3)]" />
+                  <input type="tel" inputMode="tel" autoComplete="tel" value={phoneNumber} onChange={e => { setPhoneNumber(e.target.value); setCodeSent(false); }} disabled={codeSent && loading} className="w-full bg-[var(--ds-bg)] border border-[var(--ds-control-border)] rounded-xl py-3 pl-10 pr-4 text-[var(--ds-text)] text-sm placeholder:text-[var(--ds-text-3)] focus:outline-none focus:border-[var(--ds-focus)]" placeholder="+964 750 123 4567" aria-label="Phone number" required />
                 </div>
                 {codeSent && (
                   <div className="relative">
-                    <MessageSquareText className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
-                    <input type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={phoneCode} onChange={e => setPhoneCode(e.target.value.replace(/\D/g, ''))} className="w-full bg-black/40 border border-white/10 rounded-xl py-3 pl-10 pr-4 text-white text-sm tracking-[0.4em] font-mono placeholder:tracking-normal placeholder:font-sans placeholder:text-slate-600 focus:outline-none focus:border-emerald-500/50" placeholder="6-digit code" aria-label="Verification code" required />
+                    <MessageSquareText className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--ds-text-3)]" />
+                    <input type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={phoneCode} onChange={e => setPhoneCode(e.target.value.replace(/\D/g, ''))} className="w-full bg-[var(--ds-bg)] border border-[var(--ds-control-border)] rounded-xl py-3 pl-10 pr-4 text-[var(--ds-text)] text-sm tracking-[0.4em] font-mono placeholder:tracking-normal placeholder:font-sans placeholder:text-[var(--ds-text-3)] focus:outline-none focus:border-[var(--ds-focus)]" placeholder="6-digit code" aria-label="Verification code" required />
                   </div>
                 )}
-                <p className="text-[11px] text-slate-500 px-1">Include your country code. Only for phone accounts that already exist; new players sign up with Google.</p>
-                <button type="submit" disabled={loading || (codeSent && phoneCode.length < 6)} className="w-full py-3.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl shadow-lg transition-colors flex items-center justify-center gap-2 disabled:opacity-50">
+                <p className="text-[11px] text-[var(--ds-text-3)] px-1">Include your country code. Only for phone accounts that already exist; new players sign up with Google.</p>
+                <button type="submit" disabled={loading || (codeSent && phoneCode.length < 6)} className="w-full py-3.5 bg-[var(--ds-accent)] hover:bg-[var(--ds-accent-hover)] text-[var(--ds-on-accent)] font-bold rounded-xl transition-colors flex items-center justify-center gap-2 disabled:opacity-50">
                   {loading ? 'Processing...' : codeSent ? 'Verify & Sign In' : 'Send Code'}
                   {!loading && <ArrowRight className="w-4 h-4" />}
                 </button>
                 {codeSent && (
-                  <button type="button" disabled={loading} onClick={() => { setCodeSent(false); setPhoneCode(''); setSuccess(null); }} className="w-full text-xs font-bold text-emerald-400 hover:text-emerald-300 disabled:opacity-50">
+                  <button type="button" disabled={loading} onClick={() => { setCodeSent(false); setPhoneCode(''); setSuccess(null); }} className="w-full text-xs font-bold text-[var(--ds-accent-text)] hover:text-[var(--ds-text)] disabled:opacity-50">
                     Change number or resend code
                   </button>
                 )}
@@ -307,21 +299,21 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onCancel, onNav
               <form onSubmit={handleEmailAuth} className="space-y-4">
                 {authMode === 'signup' && (
                   <div className="relative">
-                    <User className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
-                    <input type="text" value={displayName} onChange={e => setDisplayName(e.target.value)} className="w-full bg-black/40 border border-white/10 rounded-xl py-3 pl-10 pr-4 text-white text-sm placeholder:text-slate-600 focus:outline-none focus:border-emerald-500/50" placeholder="Display Name" required />
+                    <User className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--ds-text-3)]" />
+                    <input type="text" value={displayName} onChange={e => setDisplayName(e.target.value)} className="w-full bg-[var(--ds-bg)] border border-[var(--ds-control-border)] rounded-xl py-3 pl-10 pr-4 text-[var(--ds-text)] text-sm placeholder:text-[var(--ds-text-3)] focus:outline-none focus:border-[var(--ds-focus)]" placeholder="Display Name" required />
                   </div>
                 )}
                 
                 <div className="relative">
-                  <Mail className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
-                  <input type="email" value={email} onChange={e => setEmail(e.target.value)} className="w-full bg-black/40 border border-white/10 rounded-xl py-3 pl-10 pr-4 text-white text-sm placeholder:text-slate-600 focus:outline-none focus:border-emerald-500/50" placeholder="Email Address" required />
+                  <Mail className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--ds-text-3)]" />
+                  <input type="email" value={email} onChange={e => setEmail(e.target.value)} className="w-full bg-[var(--ds-bg)] border border-[var(--ds-control-border)] rounded-xl py-3 pl-10 pr-4 text-[var(--ds-text)] text-sm placeholder:text-[var(--ds-text-3)] focus:outline-none focus:border-[var(--ds-focus)]" placeholder="Email Address" required />
                 </div>
 
                 {authMode !== 'forgot' && (
                   <div className="relative">
-                    <Lock className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
-                    <input type={showPassword ? 'text' : 'password'} value={password} onChange={e => setPassword(e.target.value)} className="w-full bg-black/40 border border-white/10 rounded-xl py-3 pl-10 pr-10 text-white text-sm placeholder:text-slate-600 focus:outline-none focus:border-emerald-500/50" placeholder="Password" required />
-                    <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-white">
+                    <Lock className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--ds-text-3)]" />
+                    <input type={showPassword ? 'text' : 'password'} value={password} onChange={e => setPassword(e.target.value)} className="w-full bg-[var(--ds-bg)] border border-[var(--ds-control-border)] rounded-xl py-3 pl-10 pr-10 text-[var(--ds-text)] text-sm placeholder:text-[var(--ds-text-3)] focus:outline-none focus:border-[var(--ds-focus)]" placeholder="Password" required />
+                    <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--ds-text-3)] hover:text-[var(--ds-text)]">
                       {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
                   </div>
@@ -329,24 +321,24 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onCancel, onNav
 
                 {authMode === 'signup' && (
                   <div className="relative">
-                    <Lock className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
-                    <input type={showPassword ? 'text' : 'password'} value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} className="w-full bg-black/40 border border-white/10 rounded-xl py-3 pl-10 pr-4 text-white text-sm placeholder:text-slate-600 focus:outline-none focus:border-emerald-500/50" placeholder="Confirm Password" required />
+                    <Lock className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--ds-text-3)]" />
+                    <input type={showPassword ? 'text' : 'password'} value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} className="w-full bg-[var(--ds-bg)] border border-[var(--ds-control-border)] rounded-xl py-3 pl-10 pr-4 text-[var(--ds-text)] text-sm placeholder:text-[var(--ds-text-3)] focus:outline-none focus:border-[var(--ds-focus)]" placeholder="Confirm Password" required />
                   </div>
                 )}
 
                 {authMode === 'login' && (
                   <div className="flex justify-between items-center px-1">
-                    <label className="flex items-center gap-2 text-xs text-slate-400 cursor-pointer">
-                      <input type="checkbox" checked={rememberMe} onChange={e => setRememberMe(e.target.checked)} className="rounded bg-slate-900 border-slate-700 text-emerald-500 focus:ring-emerald-500/50" />
+                    <label className="flex items-center gap-2 text-xs text-[var(--ds-text-2)] cursor-pointer">
+                      <input type="checkbox" checked={rememberMe} onChange={e => setRememberMe(e.target.checked)} className="rounded accent-[var(--ds-accent)]" />
                       Remember me
                     </label>
-                    <button type="button" onClick={() => setAuthMode('forgot')} className="text-xs font-bold text-emerald-400 hover:text-emerald-300">
+                    <button type="button" onClick={() => setAuthMode('forgot')} className="text-xs font-bold text-[var(--ds-accent-text)] hover:text-[var(--ds-text)]">
                       Forgot Password?
                     </button>
                   </div>
                 )}
 
-                <button type="submit" disabled={loading} className="w-full py-3.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl shadow-lg transition-colors flex items-center justify-center gap-2 disabled:opacity-50">
+                <button type="submit" disabled={loading} className="w-full py-3.5 bg-[var(--ds-accent)] hover:bg-[var(--ds-accent-hover)] text-[var(--ds-on-accent)] font-bold rounded-xl transition-colors flex items-center justify-center gap-2 disabled:opacity-50">
                   {loading ? 'Processing...' : authMode === 'login' ? 'Sign In' : authMode === 'signup' ? 'Create Account' : 'Reset Password'}
                   {!loading && <ArrowRight className="w-4 h-4" />}
                 </button>
@@ -358,11 +350,11 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onCancel, onNav
         {/* Invisible reCAPTCHA required by Firebase phone sign-in. */}
         <div id="phone-recaptcha" />
 
-        <p className="mt-6 text-[11px] leading-relaxed text-slate-500 text-center" data-testid="login-legal">
+        <p className="mt-6 text-[11px] leading-relaxed text-[var(--ds-text-3)] text-center" data-testid="login-legal">
           For players 13 and over. By signing in you agree to the{' '}
-          <a href="/terms/" target="_blank" rel="noopener" className="underline text-slate-400 hover:text-white">Terms of Service</a>
+          <a href="/terms/" target="_blank" rel="noopener" className="underline text-[var(--ds-text-2)] hover:text-[var(--ds-text)]">Terms of Service</a>
           {' '}and the{' '}
-          <a href="/privacy/" target="_blank" rel="noopener" className="underline text-slate-400 hover:text-white">Privacy Policy</a>.
+          <a href="/privacy/" target="_blank" rel="noopener" className="underline text-[var(--ds-text-2)] hover:text-[var(--ds-text)]">Privacy Policy</a>.
         </p>
       </motion.div>
     </div>

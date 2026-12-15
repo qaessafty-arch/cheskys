@@ -1490,7 +1490,7 @@ export default function App() {
               />
             </motion.div>
           ) : activeMode === 'login' ? (
-            <motion.div key="login" className="w-full h-full flex flex-col items-center justify-center">
+            <motion.div key="login" className="w-full">
               <LoginPage onSuccess={() => goHomeReplacing()} onCancel={() => setActiveMode('home')} onNavigateHome={() => setActiveMode('home')} />
             </motion.div>
           ) : activeMode === 'profile_page' ? (

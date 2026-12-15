@@ -152,10 +152,10 @@ export const Header: React.FC<HeaderProps> = ({
         </button>
 
         {/* 2. Brand Logo */}
-        <div className="flex items-center gap-3 group cursor-pointer">
+        <div className="flex items-center gap-3 group cursor-pointer min-w-0">
           <BrandLogo size={40} decorative className="group-hover:scale-105 transition-transform duration-300" />
-          <div className="flex items-center gap-2">
-            <Wordmark className={`max-[359px]:hidden ${showKuro && kuro !== null ? 'max-sm:hidden' : ''} ${nav ? 'lg:max-xl:hidden' : ''} text-[16px] sm:text-[21px] !tracking-[0.04em] sm:!tracking-[0.06em] truncate`} />
+          <div className="flex items-center gap-2 min-w-0">
+            <Wordmark className={`max-[389px]:hidden ${showKuro && kuro !== null ? 'max-sm:hidden' : ''} ${nav ? 'lg:max-xl:hidden' : ''} text-[16px] sm:text-[21px] !tracking-[0.04em] sm:!tracking-[0.06em] truncate`} />
             <button
               type="button"
               onClick={onOpenPro}
