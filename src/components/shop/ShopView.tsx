@@ -8,12 +8,12 @@ import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } fr
 import { createPortal } from 'react-dom';
 import { Chess } from 'chess.js';
 import {
-  Box, Check, Coins, Crown, Flame, History, Lock, Mountain, Package, ScrollText, Search, ShoppingBag, Sparkles, Sun, X,
+  Check, Coins, Crown, History, Lock, Package, Search, ShoppingBag, X,
 } from 'lucide-react';
 import type { AppSettings } from '../../types/chess';
 import { ChessBoard } from '../ChessBoard';
 import { ChessPiece } from '../ChessPiece';
-import { boardLook } from '../../utils/boardPalette';
+import { Thumb } from './ShopThumb';
 import { PreviewSettingsProvider } from '../../context/SettingsContext';
 import { preloadSpatialBoard } from '../BoardViewToggle';
 import { commitTheme, previewTheme, restoreTheme, themeById, themePatch } from '../../themes/resolver';
@@ -30,7 +30,6 @@ import { shopApi, ShopApiError, type PriceInfo, type ShopCatalog, type ShopSumma
 
 const SpatialBoard = React.lazy(() => preloadSpatialBoard().then(m => ({ default: m.SpatialBoard })));
 
-const EMBLEMS: Record<string, React.ComponentType<{ className?: string }>> = { sun: Sun, mountain: Mountain, scroll: ScrollText, flame: Flame, crown: Crown };
 const PREVIEW_FEN = 'r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/3P1N2/PPP2PPP/RNBQK2R w KQkq - 1 5';
 const RARITY_LABEL = { standard: 'Standard', rare: 'Rare', epic: 'Epic', legendary: 'Legendary' } as const;
 const COMPAT_LABEL = { '2d': '2D board', '3d': '3D board', app: 'Whole app', academy: 'Academy card' } as const;
@@ -357,43 +356,6 @@ function PriceTag({ price, fallback }: { price: PriceInfo | null; fallback: numb
       <Coins className="w-3 h-3" aria-hidden /> {shown.toLocaleString()}
       {price?.onSale && <s className="academy-muted ml-1">{price.regular}</s>}
       <span className="sr-only"> {CURRENCY}{price?.onSale ? `, on sale from ${price.regular}` : ''}</span>
-    </span>
-  );
-}
-
-/** A small picture of a product, drawn from its real colours and pieces. */
-function Thumb({ p, small }: { p: Product; small?: boolean }) {
-  const size = small ? 'w-10 h-10' : 'w-full aspect-[4/3]';
-  const frame = `${size} rounded-[4px] overflow-hidden border border-[var(--ac-steel)] shrink-0`;
-  if (p.kind === 'board') {
-    const look = boardLook(p.value as AppSettings['boardTheme']);
-    return (
-      <span className={`${frame} grid grid-cols-4`} style={{ background: look.frame, padding: small ? 2 : 6 }} aria-hidden>
-        {Array.from({ length: 16 }, (_, i) => <span key={i} style={{ background: (Math.floor(i / 4) + i) % 2 ? look.dark : look.light }} />)}
-      </span>
-    );
-  }
-  if (p.kind === 'pieces') {
-    return (
-      <span className={`${frame} flex items-end justify-center gap-0 bg-[var(--ac-night)]`} aria-hidden>
-        <span className={small ? 'w-5 h-5' : 'w-1/3 h-4/5'}><ChessPiece type="k" color="w" theme={p.value as AppSettings['pieceTheme']} /></span>
-        <span className={small ? 'w-5 h-5' : 'w-1/3 h-4/5'}><ChessPiece type="q" color="b" theme={p.value as AppSettings['pieceTheme']} /></span>
-      </span>
-    );
-  }
-  if (p.kind === 'theme' || p.kind === 'identity') {
-    const preset = PRESET_THEMES.find(t => t.id === p.value);
-    const identity = IDENTITIES.find(i => i.id === p.value);
-    const a = preset?.colors.appBg ?? identity?.swatches[0] ?? '#222';
-    const b = preset?.colors.primary ?? identity?.swatches[4] ?? '#888';
-    const c = preset?.colors.secondary ?? identity?.swatches[2] ?? '#555';
-    return <span className={frame} style={{ background: `linear-gradient(135deg, ${a} 55%, ${b} 55% 78%, ${c} 78%)` }} aria-hidden />;
-  }
-  if (p.kind === 'ink') return <span className={frame} style={{ background: p.value }} aria-hidden />;
-  const Icon = p.kind === 'emblem' ? EMBLEMS[p.value] ?? Crown : p.kind === 'room' ? Box : p.kind === 'title' ? null : Sparkles;
-  return (
-    <span className={`${frame} grid place-items-center bg-[var(--ac-night)] text-[var(--ac-gold)]`} aria-hidden>
-      {Icon ? <Icon className={small ? 'w-4 h-4' : 'w-10 h-10'} /> : <span className={`academy-display ${small ? 'text-[9px]' : 'text-lg'} px-2 text-center`}>{p.value}</span>}
     </span>
   );
 }
