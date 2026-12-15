@@ -1,3 +1,4 @@
+import { refreshConfig } from '../system/configFeed';
 import React, { useState } from 'react';
 import { doc, getDoc, serverTimestamp } from 'firebase/firestore';
 import { useStickerUrls } from '../hooks/useStickerUrls';
@@ -25,6 +26,7 @@ export const StickerManager: React.FC = () => {
         urls: updated,
         updatedAt: serverTimestamp()
       }, { merge: true });
+      refreshConfig('stickers');
       setNewUrl('');
     } catch (err: any) {
       setError(err.message || 'Failed to add sticker');
@@ -43,6 +45,7 @@ export const StickerManager: React.FC = () => {
         urls: updated,
         updatedAt: serverTimestamp()
       }, { merge: true });
+      refreshConfig('stickers');
     } catch (err: any) {
       setError(err.message || 'Failed to remove sticker');
     } finally {

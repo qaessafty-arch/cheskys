@@ -273,7 +273,9 @@ suites.maintenance = async browser => {
   const guest = await newPage(browser);
   await guest.page.goto(APP + '/', { waitUntil: 'load' }); await guest.page.waitForSelector('#header-user-avatar-btn', { timeout: 20000 });
   await setMaint(true, 'Upgrading the game servers.');
-  await guest.page.waitForSelector('.sys-root[data-state="maintenance"]', { timeout: 10000 }).catch(() => {});
+  // A signed-out visitor has no socket, so the server's settings feed reaches them on its next
+  // check, at most 30 seconds later (signed-in players hear at once: tests/config-relay.e2e.cjs).
+  await guest.page.waitForSelector('.sys-root[data-state="maintenance"]', { timeout: 40000 }).catch(() => {});
   check('maintenance appears live for guests', !!(await guest.page.$('.sys-root[data-state="maintenance"]')));
   const gt = await text(guest.page);
   check('maintenance shows the real message', /Upgrading the game servers/.test(gt));
@@ -286,7 +288,7 @@ suites.maintenance = async browser => {
   check('staff sees banner instead of screen', !!(await staff.page.$('#sys-maint-staff')) && !(await staff.page.$('.sys-root[data-state="maintenance"]')));
   await shot(staff.page, 'maintenance-staff');
   await setMaint(false);
-  await guest.page.waitForSelector('.sys-root[data-state="maintenance"]', { state: 'detached', timeout: 10000 }).catch(() => {});
+  await guest.page.waitForSelector('.sys-root[data-state="maintenance"]', { state: 'detached', timeout: 40000 }).catch(() => {});
   check('maintenance clears live', !(await guest.page.$('.sys-root[data-state="maintenance"]')));
   await guest.ctx.close(); await staff.ctx.close();
 };

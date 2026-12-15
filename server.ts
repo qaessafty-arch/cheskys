@@ -14,6 +14,7 @@ import { SessionValidator, parseSessionCookie, newSessionId, SESSION_COOKIE, typ
 import { requireFreshAuth } from './server/security/freshAuth';
 import { deleteAccountData, deleteAccountRows } from './server/account/deleteAccount';
 import { RevocationWatch, type Subscribe } from './server/security/revocationWatch';
+import { ConfigRelay, isRelayedConfig, type RelayedConfig } from './server/system/configRelay';
 import crypto from 'node:crypto';
 import { securityHeaders, cspModeFrom, hstsMaxAgeFrom, CspReportLog, cspReportRouter, CSP_REPORT_PATH } from './server/security/securityHeaders';
 import { createRateLimiter, sweepRateLimits, trustProxySetting, clientKey, addressChainShape, DEFAULT_TRUST_PROXY } from './server/security/httpRateLimit';
@@ -475,6 +476,33 @@ function sanitizeString(input: string): string {
     .replace(/data:text\/html/gi, '')
     .trim();
 }
+
+// ----------------------------------------------------
+// Shared settings documents, watched once here and served to every browser
+// (server/system/configRelay.ts). 503 tells the app to read Firestore itself.
+// ----------------------------------------------------
+let configNudge: ((name: RelayedConfig) => void) | null = null;
+const configRelay: ConfigRelay | null = adminAvailable() && process.env.CONFIG_RELAY !== '0' ? (() => {
+  try {
+    return new ConfigRelay(
+      (name, next, error) => leaderboardDb().doc(`system_configs/${name}`).onSnapshot(
+        snap => next(snap.exists ? (snap.data() as Record<string, unknown>) : null), error),
+      name => configNudge?.(name),
+      msg => console.log(msg),
+    );
+  } catch (e: any) {
+    console.warn('[config] could not watch the settings documents; browsers read them directly:', e?.message);
+    return null;
+  }
+})() : null;
+app.get('/api/system-config/:name', (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  const name = req.params.name;
+  if (!isRelayedConfig(name)) return res.status(404).json({ error: 'not found' });
+  const entry = configRelay?.get(name);
+  if (!entry) return res.status(503).json({ error: 'not available' });
+  res.json({ exists: entry.data !== null, data: entry.data });
+});
 
 // ----------------------------------------------------
 // 1. HEALTH & SECURITY STATUS API
@@ -1252,6 +1280,7 @@ async function startServer() {
     },
     transports: ['websocket', 'polling']
   });
+  configNudge = name => io.emit('system:config', { name });
 
   // Socket.IO handshake: decide who this connection belongs to (the uid the client
   // claims is not trusted). Same-site pages send the signed session cookie the REST

@@ -1,3 +1,4 @@
+import { refreshConfig, subscribeConfig } from './configFeed';
 import { doc, onSnapshot, serverTimestamp } from 'firebase/firestore';
 import { db } from '../utils/firebase';
 
@@ -26,11 +27,11 @@ export function parseMaintenance(data: unknown, now = Date.now()): MaintenanceIn
 
 /** Live maintenance status; reports "off" if it cannot be read (never locks players out by mistake). */
 export function subscribeMaintenance(callback: (info: MaintenanceInfo) => void): () => void {
-  return onSnapshot(
+  return subscribeConfig('maintenance', data => callback(parseMaintenance(data)), () => onSnapshot(
     doc(db, 'system_configs', 'maintenance'),
     snap => callback(parseMaintenance(snap.exists() ? snap.data() : null)),
     () => callback(MAINTENANCE_OFF),
-  );
+  ));
 }
 
 /**
@@ -57,4 +58,5 @@ export async function setMaintenance(
       auditId,
     });
   });
+  refreshConfig('maintenance');
 }

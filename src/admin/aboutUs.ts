@@ -7,6 +7,7 @@
  * Who may save, and the limits below, are enforced by firestore.rules (isValidAboutUs).
  */
 import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { fetchConfig } from '../system/configFeed';
 import { db } from '../utils/firebase';
 import { sanitizeChatText } from '../utils/security';
 import { AboutUsConfig } from '../types/chess';
@@ -26,6 +27,9 @@ export const SOCIAL_KEYS = ['discord', 'github', 'twitter', 'telegram', 'youtube
 const ref = () => doc(db, 'system_configs', 'aboutUs');
 
 export async function loadAboutUs(): Promise<AboutUsConfig | null> {
+  // From the game server when it can answer (no read of our own); otherwise from Firestore.
+  const relayed = await fetchConfig('aboutUs');
+  if (relayed !== undefined) return relayed as unknown as AboutUsConfig | null;
   const snap = await getDoc(ref());
   return snap.exists() ? (snap.data() as AboutUsConfig) : null;
 }

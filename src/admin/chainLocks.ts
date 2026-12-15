@@ -4,17 +4,18 @@
  */
 import { doc, onSnapshot } from 'firebase/firestore';
 import { db } from '../utils/firebase';
+import { subscribeConfig } from '../system/configFeed';
 import { EMPTY_LOCKS, parseLocks, type LockConfig } from './chainLocksCore';
 
 export * from './chainLocksCore';
 
 /** Live lock config; on a read error everything is drawn open (the server still enforces). */
 export function subscribeLocks(callback: (c: LockConfig) => void): () => void {
-  return onSnapshot(
+  return subscribeConfig('locks', data => callback(data ? parseLocks(data) : EMPTY_LOCKS), () => onSnapshot(
     doc(db, 'system_configs', 'locks'),
     snap => callback(snap.exists() ? parseLocks(snap.data()) : EMPTY_LOCKS),
     () => callback(EMPTY_LOCKS),
-  );
+  ));
 }
 
 /** The targets granted to one person; empty when none or unreadable. */

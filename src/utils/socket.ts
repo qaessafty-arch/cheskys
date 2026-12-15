@@ -5,6 +5,14 @@ import { currentGameServerOrigin } from '../config/gameServer';
 class SocketService {
   private socket: Socket | null = null;
   private uid: string | null = null;
+  private readonly createdListeners = new Set<(socket: Socket) => void>();
+
+  /** Calls `cb` with the socket now if it exists, and each time a new one is opened. */
+  public onSocket(cb: (socket: Socket) => void): () => void {
+    this.createdListeners.add(cb);
+    if (this.socket) cb(this.socket);
+    return () => { this.createdListeners.delete(cb); };
+  }
 
   public connect(uid?: string) {
     if (uid) this.uid = uid;
@@ -30,6 +38,8 @@ class SocketService {
         reconnectionDelay: 1000,
         transports: ['polling', 'websocket'],
       });
+      const created = this.socket;
+      this.createdListeners.forEach(cb => cb(created));
     }
     return this.socket;
   }

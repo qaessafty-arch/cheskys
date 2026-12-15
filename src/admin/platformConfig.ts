@@ -1,3 +1,4 @@
+import { subscribeConfig } from '../system/configFeed';
 import { doc, onSnapshot } from 'firebase/firestore';
 import { db } from '../utils/firebase';
 
@@ -214,11 +215,11 @@ export function diffConfig(a: ConfigBody, b: ConfigBody): string[] {
 
 /** Live platform config; on a read error the app behaves as if everything is on. */
 export function subscribePlatform(callback: (c: PlatformConfig) => void, onError?: (e: unknown) => void): () => void {
-  return onSnapshot(
+  return subscribeConfig('platform', data => callback(data ? parsePlatformConfig(data) : DEFAULT_PLATFORM), () => onSnapshot(
     doc(db, 'system_configs', 'platform'),
     snap => callback(snap.exists() ? parsePlatformConfig(snap.data()) : DEFAULT_PLATFORM),
     err => { callback(DEFAULT_PLATFORM); onError?.(err); },
-  );
+  ));
 }
 
 /** Services turned off by an emergency lockdown. Bot games, puzzles and analysis keep working. */

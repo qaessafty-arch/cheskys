@@ -1,3 +1,4 @@
+import { refreshConfig } from '../system/configFeed';
 import { collection, doc, getDocs, limit, orderBy, query, serverTimestamp } from 'firebase/firestore';
 import { db } from '../utils/firebase';
 import { auditedBatch, type Actor } from './audit';
@@ -42,6 +43,7 @@ export async function savePlatformConfig(
       savedBy: actor.uid, savedByEmail: actor.email, savedAt: serverTimestamp(), reason: opts.reason.slice(0, 500), auditId,
     });
   });
+  refreshConfig('platform');
   return version;
 }
 
