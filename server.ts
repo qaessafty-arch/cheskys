@@ -32,7 +32,8 @@ import { getFirestore as getAdminFirestore, FieldValue, Timestamp, type Firestor
 import { getAuth as getAdminAuth } from 'firebase-admin/auth';
 import { firestoreRatings, type RatingWriter } from './server/ratings/firestoreRatings';
 import { withPostgresMirror } from './server/ratings/postgresMirror';
-import { academyLedger, AcademyError, type AcademyLedger } from './server/academy/ledger';
+import { academyLedger, AcademyError } from './server/academy/ledger';
+import { cachedLedger, type CachedLedger } from './server/academy/ledgerCache';
 import { createCheckout, verifySignature, decide, paymentsEnabled, PaymentError, type StripeConfig } from './server/payments/stripe';
 import { privilegedAccountForEmail, DEVELOPER_EMAILS, SKY_EMAILS } from './src/config/privilegedAccounts';
 import { resetDemoData, resetDemoWithoutReads } from './server/account/resetDemo';
@@ -100,7 +101,13 @@ function onlineRatings(): RatingWriter | null {
  * Step 1 of leaving Firestore: with RATINGS_TO_POSTGRES=1 (and a database), each online result
  * is copied to Postgres after it is saved to Firestore. Off by default; removing the setting undoes it.
  */
-function ratingsWithCopy(writer: RatingWriter | null): RatingWriter | null {
+function ratingsWithCopy(base: RatingWriter | null): RatingWriter | null {
+  // An online result can pay KÛRO to both players: their remembered wallet views are dropped.
+  const writer: RatingWriter | null = base && {
+    async save(input: Parameters<RatingWriter['save']>[0]) {
+      try { return await base.save(input); } finally { academy?.forget(input.whiteUid); academy?.forget(input.blackUid); }
+    },
+  };
   if (!writer || process.env.RATINGS_TO_POSTGRES !== '1') return writer;
   if (!pgLive) {
     console.warn('[ratings] RATINGS_TO_POSTGRES is set but there is no database; results stay in Firestore only.');
@@ -841,9 +848,10 @@ function requireAiSession(req: express.Request, res: express.Response, next: exp
 // server grades it against the shared curriculum and quiz bank and changes the balance in a
 // Firestore transaction. Amounts and prices never come from the request.
 const academyRateLimit = createRateLimiter('academy', 120, 60 * 1000, Date.now, req => `uid:${(req as any).learnerUid}`);
-let academy: AcademyLedger | null = null;
-function academyStore(): AcademyLedger {
-  if (!academy) academy = academyLedger(leaderboardDb());
+// Wallet views are remembered for a few minutes and forgotten on every change (ledgerCache.ts).
+let academy: CachedLedger | null = null;
+function academyStore(): CachedLedger {
+  if (!academy) academy = cachedLedger(academyLedger(leaderboardDb()));
   return academy;
 }
 function requireLearner(req: express.Request, res: express.Response, next: express.NextFunction) {
@@ -1059,6 +1067,7 @@ app.post('/api/account/delete', authRateLimit, freshAuth, async (req, res) => {
   if (!adminAvailable()) return res.status(503).json({ error: 'Account deletion is not available right now. Please try again later.' });
   try {
     const summary = await deleteAccountData(leaderboardDb(), uid);
+    academy?.forget(uid);
     if (pgHealthPool) {
       try { await deleteAccountRows(pgHealthPool as any, uid); }
       catch (e: any) { console.error('[account] Postgres copy not cleaned', e?.code || e?.name || 'error'); }
