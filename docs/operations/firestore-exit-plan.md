@@ -4,20 +4,32 @@ Why: the Firestore database is on the free tier and its daily read limit cannot 
 even with billing. Render Postgres has no per-read limit and is already paid for.
 Firebase Auth (sign-in) stays; only data moves.
 
-## Where things stand (15 Dec 2026)
+## Where things stand (15 Dec 2026, evening)
 
-- Already on Postgres: online games, matchmaking queue, rooms, in-game chat (`MATCH_STORE=postgres`).
-- Built but switched off (`VITE_PG_SOCIAL`, `VITE_PG_GAMES`): friends, blocks, notifications,
-  direct messages, game logs, respect/executions stats, Postgres leaderboard, tournaments,
-  puzzles, feedback, announcements (`/api/v2`, `server/db/api/router.ts`).
-- Still Firestore only:
-  - Online rating results: the server writes them with `firestoreRatings` (server.ts `onlineRatings`).
-  - Profile load at sign-in (`AuthContext`: `getDoc(users/{uid})`), profile edits, usernames.
-  - KÛRO ledger, Academy top-ups, shop catalog and stats (`server/academy`, `server/shop`).
-  - Presence check-ins, maintenance flag, sign-out list (`revoked_sessions`), staff and Command Center.
-- Data: Postgres holds the same 2 accounts as Firestore after the demo reset.
-- Backup: run 49512099139 (15 Dec) passed export, Firestore restore drill, Postgres dump and
-  restore drill, encryption and upload.
+Live on www.cheskys.online:
+- Online games, queue, rooms, in-game chat in Postgres (`MATCH_STORE=postgres`).
+- Step 1: online rating results copied to Postgres (`RATINGS_TO_POSTGRES=1`).
+- Step 2: leaderboard, stats and game history from Postgres (`VITE_PG_GAMES=1`).
+- Step 4: friends, requests, notifications, direct messages and online status in Postgres
+  (`VITE_PG_SOCIAL=1`; check-ins go to `PUT /api/v2/me/presence`).
+- Step 6 (the parts that cost reads):
+  - Session checks: the server watches ended sessions and signed-out session ids live instead of
+    reading each signed-in player's profile every minute (`server/security/revocationWatch.ts`,
+    `REVOCATION_WATCH=0` turns it off).
+  - Settings documents (maintenance, platform switches, locks, stickers, About Us): the server
+    watches them once and serves `GET /api/system-config/:name`; browsers no longer read them
+    (`server/system/configRelay.ts`, `CONFIG_RELAY=0` turns it off; browsers then read Firestore).
+- KÛRO wallet views remembered on the server for 5 minutes, forgotten on every change
+  (`server/academy/ledgerCache.ts`). The ledger itself stays in Firestore.
+- Fewer profile reads per browser (tab-return recheck at most every 2 minutes).
+
+Still in Firestore, on purpose for now:
+- Profiles (load at sign-in, edits, usernames, restrictions, roles). About 5 reads per signed-in
+  page load. Moving them touches sign-in, moderation and the security rules: a larger change.
+- KÛRO ledger, purchases, top-ups (money; reads are now cached).
+- Command Center (staff only, small volume).
+- Step 7 (Firestore read-only, then retired) needs the steps above first and a few weeks of
+  watching.
 
 ## Steps (each tested, each its own deploy, rollback = switch off)
 
