@@ -60,6 +60,16 @@ const build = (over: Partial<Parameters<typeof buildPublicProfile>[0]> = {}) => 
     assert.equal(r[1].opponent.name, null);
   });
 
+  await t('a private opponent is not named', () => {
+    const r = build({ privateOpponents: new Set(['opp_uid_1']) }).competitive!.recent;
+    assert.equal(r[0].opponent.name, 'Private player');
+    assert.equal(r[0].opponent.uid, '');
+    assert.equal(r[1].opponent.uid, 'opp_uid_2', 'public opponents unchanged');
+    const json = JSON.stringify(build({ privateOpponents: new Set(['opp_uid_1']) }));
+    assert.ok(!json.includes('Opp One') && !json.includes('opp_uid_1'));
+    assert.equal(build({ privateOpponents: new Set(['opp_uid_1']), viewer: { uid: 'opp_uid_1', staff: false } }).competitive!.recent[0].opponent.uid, 'opp_uid_1', 'the opponent sees their own name');
+  });
+
   await t('a game that does not involve the player is dropped', () => {
     assert.equal(gameFor('player_uid_1', rated[2], null), null);
   });
@@ -155,11 +165,11 @@ const build = (over: Partial<Parameters<typeof buildPublicProfile>[0]> = {}) => 
     assert.ok(orderedRefused > 0, 'ordered query tried first');
   });
 
-  await t('loader: cached for a minute', async () => {
+  await t('loader: cached for two minutes', async () => {
     const before = reads;
     await loader.load('player_uid_1', viewer);
     assert.equal(reads, before, 'no reads while cached');
-    clock += 61_000;
+    clock += 121_000;
     await loader.load('player_uid_1', viewer);
     assert.ok(reads > before, 'reads again after the cache expires');
   });

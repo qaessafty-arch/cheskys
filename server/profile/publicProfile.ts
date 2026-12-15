@@ -166,8 +166,9 @@ const plyCount = (pgn: string): number => {
   return body.split(/\s+/).filter(t => t && !/^(1-0|0-1|1\/2-1\/2|\*)$/.test(t)).length;
 };
 
-/** One rated game from this player's side. Null when the record does not involve them. */
-export function gameFor(uid: string, g: RatedDoc, m: MatchDoc | null): PublicGame | null {
+/** One rated game from this player's side. Null when the record does not involve them.
+ *  A private opponent is shown as "Private player", without their name, picture or id. */
+export function gameFor(uid: string, g: RatedDoc, m: MatchDoc | null, opponentPrivate = false): PublicGame | null {
   const wUid = typeof g.white?.uid === 'string' ? g.white.uid : '';
   const bUid = typeof g.black?.uid === 'string' ? g.black.uid : '';
   const color: 'w' | 'b' | null = wUid === uid ? 'w' : bUid === uid ? 'b' : null;
@@ -180,7 +181,9 @@ export function gameFor(uid: string, g: RatedDoc, m: MatchDoc | null): PublicGam
   const pgn = m ? str(m.pgn, 20000) : null;
   return {
     id: g.id,
-    opponent: { uid: oppUid, name: str(oppSeat?.displayName, 60) ?? str(oppSeat?.name, 60), avatar: safeImage(oppSeat?.photoURL), isBot: false },
+    opponent: opponentPrivate
+      ? { uid: '', name: 'Private player', avatar: null, isBot: false }
+      : { uid: oppUid, name: str(oppSeat?.displayName, 60) ?? str(oppSeat?.name, 60), avatar: safeImage(oppSeat?.photoURL), isBot: false },
     color,
     result,
     ending: str(g.ending, 40),
@@ -200,6 +203,8 @@ export interface ProfileInputs {
   staffRole: StaffRole;
   rated: RatedDoc[];
   matches: Map<string, MatchDoc>;
+  /** Opponents whose own profile is private (their names are not shown). */
+  privateOpponents?: Set<string>;
   /** The viewer: the player themself and staff see a private profile in full. */
   viewer: { uid: string | null; staff: boolean };
   now: number;
@@ -219,10 +224,15 @@ export function buildPublicProfile(p: ProfileInputs): PublicProfileView {
   if (hidden) return { ...base, private: true };
 
   const recent = p.rated
-    .map(g => gameFor(p.uid, g, p.matches.get(g.id) ?? null))
+    .map(g => {
+      const opp = g.white?.uid === p.uid ? g.black?.uid : g.white?.uid;
+      // The viewer's own games always show their own name.
+      const hide = typeof opp === 'string' && opp !== p.viewer.uid && !!p.privateOpponents?.has(opp) && !p.viewer.staff;
+      return gameFor(p.uid, g, p.matches.get(g.id) ?? null, hide);
+    })
     .filter((g): g is PublicGame => !!g)
     .sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''))
-    .slice(0, p.recentLimit ?? 20);
+    .slice(0, p.recentLimit ?? RECENT);
   const afters = recent.map(g => g.ratingAfter).filter((n): n is number => n !== null);
   const wins = count(d.wins), losses = count(d.losses), draws = count(d.draws);
   const exempt = identity.staff;
@@ -279,13 +289,14 @@ export interface ProfileLoaderDeps {
 
 const UID = /^[A-Za-z0-9_-]{6,128}$/;
 const USERNAME = /^[a-z0-9_]{3,20}$/;
-const PER_SIDE = 25;
+const PER_SIDE = 12;
+const RECENT = 12;
 
 export type LoadResult = { status: 200; body: PublicProfileView } | { status: 400 | 404; body: { error: string } };
 
 export function publicProfileLoader(deps: ProfileLoaderDeps) {
   const now = deps.now ?? Date.now;
-  const cacheMs = deps.cacheMs ?? 60_000;
+  const cacheMs = deps.cacheMs ?? 120_000;
   // Cached per player: the raw reads, not the view, since the view depends on who is looking.
   const cache = new Map<string, { at: number; raw: Omit<ProfileInputs, 'viewer' | 'now'> | null }>();
 
@@ -315,13 +326,19 @@ export function publicProfileLoader(deps: ProfileLoaderDeps) {
     ]);
     const rated = [...white, ...black]
       .sort((a, b) => (isoOf(b.savedAt) ?? '').localeCompare(isoOf(a.savedAt) ?? ''))
-      .slice(0, 20);
-    const matchSnaps = await Promise.all(rated.map(g => deps.db.doc(`online_matches/${g.id}`).get().catch(() => null)));
+      .slice(0, RECENT);
+    const oppUids = [...new Set(rated.map(g => (g.white?.uid === uid ? g.black?.uid : g.white?.uid)).filter((u): u is string => typeof u === 'string' && UID.test(u)))];
+    const [matchSnaps, oppSnaps] = await Promise.all([
+      Promise.all(rated.map(g => deps.db.doc(`online_matches/${g.id}`).get().catch(() => null))),
+      Promise.all(oppUids.map(u => deps.db.doc(`users/${u}`).get().catch(() => null))),
+    ]);
     const matches = new Map<string, MatchDoc>();
     matchSnaps.forEach((s, i) => { if (s?.exists) matches.set(rated[i].id, (s.data() ?? {}) as MatchDoc); });
+    const privateOpponents = new Set<string>();
+    oppSnaps.forEach((s, i) => { if (s?.exists && s.data()?.isPublic === false) privateOpponents.add(oppUids[i]); });
     const role = staff?.exists ? staff.data()?.role : null;
     const staffRole: StaffRole = role === 'developer' || role === 'admin' || role === 'moderator' ? role : null;
-    const raw = { uid, doc: user.data() ?? {}, privileged, staffRole, rated, matches };
+    const raw = { uid, doc: user.data() ?? {}, privileged, staffRole, rated, matches, privateOpponents };
     cache.set(uid, { at: now(), raw });
     if (cache.size > 500) cache.delete(cache.keys().next().value as string);
     return raw;
