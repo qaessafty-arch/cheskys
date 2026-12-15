@@ -74,6 +74,14 @@ const requestedPath = (window as Window & { __chesskysRequestedPath?: string }).
 const route = resolveRoute(requestedPath || window.location.pathname, APP_BASE);
 
 const root = createRoot(document.getElementById('root')!);
+
+// Offline page for the installed app (Android / Google Play). The worker caches
+// nothing but that page, so the app itself always loads fresh from the network.
+if (import.meta.env.PROD && APP_BASE === '/' && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => { /* the site works without it */ });
+  });
+}
 if (import.meta.env.DEV && window.location.pathname.endsWith('/__states')) {
   // Development-only gallery of every system state (removed from production builds).
   const StatesGallery = lazy(() => import('./system/StatesGallery'));

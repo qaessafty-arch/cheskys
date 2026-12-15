@@ -511,6 +511,12 @@ app.get('/api/system-config/:name', (req, res) => {
   res.json({ exists: entry.data !== null, data: entry.data });
 });
 
+// Google Play app (Trusted Web Activity): Android checks this file to trust the app.
+app.get('/.well-known/assetlinks.json', (_req, res) => {
+  res.set('Cache-Control', 'public, max-age=300');
+  res.json(assetLinks());
+});
+
 // ----------------------------------------------------
 // 1. HEALTH & SECURITY STATUS API
 // ----------------------------------------------------
@@ -1168,6 +1174,7 @@ import { firestoreMatchStore, memoryMatchStore, postgresMatchStore } from './ser
 import { copyMatchesToPostgres, firestoreMatchesSource } from './server/db/copy/matchesCopy';
 import { tournamentStore, TournamentError, type TournamentStore } from './server/tournaments/bracket';
 import { mountMcp } from './mcp/chesskys-server';
+import { assetLinks } from './server/android/assetLinks';
 import { fairPlay, isFairPlayReviewer } from './server/security/fairPlayService';
 
 // ----------------------------------------------------
