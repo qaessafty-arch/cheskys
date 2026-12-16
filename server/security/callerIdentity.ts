@@ -3,10 +3,10 @@
  *
  * The browser proves who it is with the signed session cookie that /api/auth/session-login sets
  * after a verified Firebase sign-in. Anything the request body says about the caller's identity
- * is only trusted with that cookie. Without it, a caller may only use a guest identity
- * ("guest_…"), and a guest ID the server cannot check is replaced with a fresh one.
+ * is only trusted with that cookie. Without it, a caller may only play as the guest its
+ * server-signed guest token proves (see guestToken.ts); a guest id claimed in the body is
+ * never trusted on its own, since guest ids are visible in game records.
  */
-import { randomUUID } from 'node:crypto';
 
 export interface Caller {
   uid: string;
@@ -33,11 +33,17 @@ export function sessionFromCookie(raw: unknown, now = Date.now()): { uid: string
   }
 }
 
-/** Decides the caller for a request that may create or join a game. */
+export const GUEST_TOKEN_REQUIRED = 'Reload the page to play as a guest.';
+
+/**
+ * Decides the caller for a request that may create or join a game.
+ * `verifiedGuest` is the guest id the request's guest token proves (null without a valid one).
+ */
 export function resolveCaller(
   rawCookie: unknown,
   claimed: { uid?: unknown; name?: unknown } | undefined,
   now = Date.now(),
+  verifiedGuest: string | null = null,
 ): CallerResult {
   const claimedName = typeof claimed?.name === 'string' && claimed.name.trim() ? claimed.name.trim().slice(0, MAX_NAME) : 'Player';
   const session = sessionFromCookie(rawCookie, now);
@@ -45,13 +51,12 @@ export function resolveCaller(
     return { ok: true, caller: { uid: session.uid, name: session.displayName?.slice(0, MAX_NAME) || claimedName, verified: true } };
   }
   const claimedUid = typeof claimed?.uid === 'string' ? claimed.uid : '';
-  if (!claimedUid) {
-    return { ok: true, caller: { uid: 'guest_' + randomUUID(), name: claimedName, verified: false } };
+  // An account uid with no session: the sign-in lapsed.
+  if (claimedUid && !GUEST_ID.test(claimedUid)) return { ok: false, status: 401, error: 'Sign in again to play online.' };
+  if (verifiedGuest && GUEST_ID.test(verifiedGuest)) {
+    return { ok: true, caller: { uid: verifiedGuest, name: claimedName, verified: false } };
   }
-  if (GUEST_ID.test(claimedUid)) {
-    return { ok: true, caller: { uid: claimedUid, name: claimedName, verified: false } };
-  }
-  return { ok: false, status: 401, error: 'Sign in again to play online.' };
+  return { ok: false, status: 401, error: GUEST_TOKEN_REQUIRED };
 }
 
 /** Whether a verified caller is one of the two players of a game (used to allow cancelling). */

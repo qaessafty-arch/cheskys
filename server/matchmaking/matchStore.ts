@@ -91,7 +91,7 @@ export function postgresMatchStore(
       const data = JSON.parse(JSON.stringify(fields));
       const r = await serverMergeLiveDoc(pool, `${MATCH_COLLECTION}/${matchId}`, { ...data, serverUpdatedAt: { __op: 'serverTimestamp' } });
       opts.publish?.(`livedoc:${r.path}`, 'live:doc', { path: r.path, data: r.data, version: r.version });
-      opts.publish?.(`live:${r.parent}`, 'live:col', { parent: r.parent, path: r.path });
+      opts.publish?.(`live:${r.parent}`, 'live:col', { parent: r.parent }); // no path: room codes stay private
     },
     async listLive() {
       await ready();

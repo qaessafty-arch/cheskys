@@ -80,6 +80,8 @@ export const createOnlineMatch = async (
   const initialSession: OnlineMatchSession = {
     id: gameId,
     code: gameId,
+    // A game started from a private room (invite by code) stays private.
+    visibility: 'private',
     hostId: hostPlayer.uid,
     ...(opponentPlayer?.uid ? { guestId: opponentPlayer.uid } : {}),
     whiteId,

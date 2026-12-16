@@ -13,6 +13,10 @@ const resolveSession = (req: express.Request) => {
   return uid ? { uid, authTimeMs: Date.now(), superAdminFromToken: req.header('x-test-super') === '1' } : null;
 };
 
+// Test guest tokens: the x-test-guest header stands in for a valid signed guest token.
+const resolveGuest = (req: express.Request) => req.header('x-test-guest') || null;
+const published: { room: string; event: string; payload: any }[] = [];
+
 async function call(base: string, method: string, url: string, uid?: string, json?: unknown, extra: Record<string, string> = {}) {
   const headers: Record<string, string> = { ...extra };
   if (uid) headers['x-test-uid'] = uid;
@@ -114,6 +118,35 @@ async function run(pool: Pool, base: string) {
   assert.equal((await call(base, 'POST', '/announcements', 'mod', { title: 'Hi', body: 'x' })).status, 403);
   assert.equal((await call(base, 'POST', '/announcements', 'adm', { title: 'Welcome', body: 'Hello' })).status, 201);
   assert.equal((await call(base, 'GET', '/announcements')).body[0].title, 'Welcome');
+
+  // Live games: a guest writes only as the guest its token proves.
+  const lobby = (id: string, host: string, visibility: string) => ({ ops: [{ op: 'set', path: `online_matches/${id}`, data: {
+    id, code: id, hostId: host, whitePlayer: { uid: host }, blackPlayer: null, visibility,
+    fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', pgn: '', turn: 'w', status: 'waiting' } }] });
+  assert.equal((await call(base, 'POST', '/live/write', undefined, lobby('GST1', 'guest_a', 'private'))).status, 403, 'no token');
+  assert.equal((await call(base, 'POST', '/live/write', undefined, lobby('GST1', 'guest_a', 'private'), { 'x-test-guest': 'guest_b' })).status, 403, 'another guest');
+  assert.equal((await call(base, 'POST', '/live/write', undefined, lobby('GST1', 'guest_a', 'private'), { 'x-test-guest': 'guest_a' })).status, 200);
+  assert.equal((await call(base, 'POST', '/live/write', 'alice', lobby('PUBA', 'alice', 'public'))).status, 200);
+  // A signed-in caller's guest header is ignored: they act as themselves.
+  assert.equal((await call(base, 'POST', '/live/write', 'bob', lobby('GST2', 'guest_a', 'private'), { 'x-test-guest': 'guest_a' })).status, 403);
+
+  // Collection change events carry no room code.
+  const colEvents = published.filter((p) => p.event === 'live:col');
+  assert.ok(colEvents.length > 0 && colEvents.every((p) => !('path' in p.payload)), 'live:col has no path');
+
+  // Lists: private rooms only for their players; the code still finds one.
+  const open = { collection: 'online_matches', where: [['status', '==', 'waiting']] };
+  const listed = async (uid?: string, extra: Record<string, string> = {}) =>
+    (await call(base, 'POST', '/live/query', uid, open, extra)).body.map((d: { id: string }) => d.id);
+  assert.deepEqual(await listed('carol'), ['PUBA']);
+  assert.deepEqual(await listed(), ['PUBA']);
+  assert.deepEqual((await listed(undefined, { 'x-test-guest': 'guest_a' })).sort(), ['GST1', 'PUBA']);
+  assert.deepEqual((await listed('adm')).sort(), ['GST1', 'PUBA']);
+  // Staff only in the main staff list (not the Postgres staff table) also see private rooms.
+  assert.deepEqual((await listed('founder')).sort(), ['GST1', 'PUBA'], 'main staff list');
+  const byCode = await call(base, 'POST', '/live/query', 'carol', { collection: 'online_matches', where: [['code', '==', 'GST1']] });
+  assert.deepEqual(byCode.body.map((d: { id: string }) => d.id), ['GST1']);
+  assert.equal((await call(base, 'GET', '/live/doc?path=online_matches/GST1', 'carol')).body.exists, true);
 }
 
 function unitErrorMapping() {
@@ -132,7 +165,7 @@ async function main() {
   if (!url) { console.log('api router tests: unit checks passed; set TEST_DATABASE_URL for HTTP checks'); return; }
   const pool = new Pool({ connectionString: url, ssl: false, max: 5 });
   const app = express();
-  app.use('/api/v2', createApiRouter({ pool, resolveSession }));
+  app.use('/api/v2', createApiRouter({ pool, resolveSession, resolveGuest, isStaff: async (uid) => uid === 'founder', publish: (room, event, payload) => published.push({ room, event, payload }) }));
   const server = http.createServer(app);
   await new Promise<void>((r) => server.listen(0, '127.0.0.1', () => r()));
   const { port } = server.address() as { port: number };

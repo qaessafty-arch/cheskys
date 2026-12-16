@@ -3,6 +3,7 @@ import express from 'express';
 import path from 'path';
 import cookieParser from 'cookie-parser';
 import { resolveCaller, sessionFromCookie, playsIn } from './server/security/callerIdentity';
+import { GUEST_TOKEN_HEADER, guestTokenFor, newGuestId, verifyGuestToken } from './server/security/guestToken';
 import { claimedRating } from './server/matchmaking/queueClaims';
 import { createPool } from './server/db/pool';
 import { createApiRouter } from './server/db/api/router';
@@ -297,6 +298,10 @@ const SESSION_SECRET = process.env.SESSION_SECRET || (() => {
   return crypto.randomBytes(32).toString('hex');
 })();
 app.use(cookieParser(SESSION_SECRET));
+// Guest tokens are signed with their own key, derived from the session secret.
+const GUEST_TOKEN_SECRET = `${SESSION_SECRET}|guest-token`;
+/** The guest id the request's guest token proves, or null. */
+const verifiedGuestOf = (req: express.Request): string | null => verifyGuestToken(GUEST_TOKEN_SECRET, req.get(GUEST_TOKEN_HEADER));
 
 // ----------------------------------------------------
 // SESSION VALIDITY (Stage D1, H3)
@@ -781,6 +786,8 @@ if (process.env.DATABASE_URL) {
     app.use('/api/v2', createApiRouter({
       pool,
       resolveSession: (req) => apiSessionFromCookie(req.signedCookies?.chesskys_auth_session),
+      resolveGuest: (req) => verifiedGuestOf(req),
+      isStaff: (uid) => liveStaffCheck(uid),
       ready: dbReady,
       publish: (room, event, payload) => dbRealtime.publish(room, event, payload),
     }));
@@ -956,6 +963,19 @@ function shopStoreFor(): ShopStore {
   if (!shop) shop = shopStore(leaderboardDb());
   return shop;
 }
+// Staff and the founder (from the main staff list) see private rooms in the Command Center lists.
+// Cached for a minute, since a signed-in player's list queries would otherwise read it each time.
+const liveStaffCache = new Map<string, { at: number; value: Promise<boolean> }>();
+function liveStaffCheck(uid: string): Promise<boolean> {
+  if (!adminAvailable()) return Promise.resolve(false);
+  const hit = liveStaffCache.get(uid);
+  if (hit && Date.now() - hit.at < 60_000) return hit.value;
+  const value = staffRoleResolver(leaderboardDb(), founderCheck)(uid).then(w => w.role !== null).catch(() => false);
+  liveStaffCache.set(uid, { at: Date.now(), value });
+  if (liveStaffCache.size > 5000) liveStaffCache.delete(liveStaffCache.keys().next().value as string);
+  return value;
+}
+
 const founderCheck = (uid: string) => getAdminAuth(adminApp()).getUser(uid)
   .then(u => u.emailVerified === true && privilegedAccountForEmail(u.email) === 'founder')
   .catch(() => false);
@@ -1319,6 +1339,16 @@ app.post('/api/profile/:uid/report', reportRateLimit, async (req, res) => {
   }
 });
 
+// Guest identity: the server picks a guest id and signs it (server/security/guestToken.ts).
+// A browser that already holds a valid token gets it back unchanged, so a guest keeps their id.
+const guestTokenRateLimit = createRateLimiter('guest', 30, 60 * 60 * 1000, Date.now, req => `ip:${clientKey(req)}`);
+app.post('/api/guest/token', guestTokenRateLimit, (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  const held = verifyGuestToken(GUEST_TOKEN_SECRET, req.body?.token);
+  const uid = held ?? newGuestId();
+  res.json({ uid, token: guestTokenFor(GUEST_TOKEN_SECRET, uid) });
+});
+
 // Profile pictures uploaded in the app: stored in avatar_images/{uid} (server-only, no client access)
 // and served from /api/avatar/{uid}. The user's profile then keeps that short address.
 const avatarRateLimit = createRateLimiter('avatar', 10, 60 * 60 * 1000, Date.now, req => { const uid = sessionUid(req); return uid ? `uid:${uid}` : `ip:${clientKey(req)}`; });
@@ -1439,6 +1469,8 @@ async function startServer() {
         }
       }
       (socket.data as any).verifiedUid = verifiedUid;
+      // A guest proves its guest id with the token /api/guest/token signed.
+      (socket.data as any).verifiedGuest = verifiedUid ? null : verifyGuestToken(GUEST_TOKEN_SECRET, socket.handshake.auth?.guestToken);
       next();
     });
   });
@@ -1557,9 +1589,12 @@ async function startServer() {
   app.post('/api/games', (req, res) => {
     try {
       const { timeControl, side, playerInfo, customCode } = req.body || {};
-      const who = resolveCaller(req.signedCookies?.chesskys_auth_session, playerInfo);
+      // Rooms are private unless the host chose to list them in Open Games.
+      const isPrivate = req.body?.visibility !== 'public';
+      const who = resolveCaller(req.signedCookies?.chesskys_auth_session, playerInfo, Date.now(), verifiedGuestOf(req));
       if (!who.ok) return res.status(who.status).json({ error: who.error });
       const game = matchmaking.createCustomRoom({
+        isPrivate,
         hostUid: who.caller.uid,
         hostName: who.caller.name,
         hostRating: claimedRating(playerInfo?.elo ?? playerInfo?.rating),
@@ -1567,9 +1602,8 @@ async function startServer() {
         side,
         customCode
       });
-      console.log(`[Socket.IO] Emitting roomListUpdate (create) for room ${game.gameCode}`);
-      // Emit roomListUpdate to all connected users to update active waiting rooms
-      io.emit('roomListUpdate', {
+      // Everyone hears about a public room; a private room's code is only for the people it is sent to.
+      if (!isPrivate) io.emit('roomListUpdate', {
         action: 'create',
         room: {
           code: game.gameCode,
@@ -1627,7 +1661,7 @@ async function startServer() {
     try {
       const { id } = req.params;
       const { playerInfo } = req.body || {};
-      const who = resolveCaller(req.signedCookies?.chesskys_auth_session, playerInfo);
+      const who = resolveCaller(req.signedCookies?.chesskys_auth_session, playerInfo, Date.now(), verifiedGuestOf(req));
       if (!who.ok) return res.status(who.status).json({ error: who.error });
       const result = matchmaking.joinCustomRoom(id, {
         uid: who.caller.uid,
@@ -1672,7 +1706,7 @@ async function startServer() {
     try {
       const code = (req.params.code || '').trim().toUpperCase();
       const { playerInfo } = req.body || {};
-      const who = resolveCaller(req.signedCookies?.chesskys_auth_session, playerInfo);
+      const who = resolveCaller(req.signedCookies?.chesskys_auth_session, playerInfo, Date.now(), verifiedGuestOf(req));
       if (!who.ok) return res.status(who.status).json({ error: who.error });
       const result = matchmaking.joinCustomRoom(code, {
         uid: who.caller.uid,

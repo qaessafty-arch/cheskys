@@ -59,6 +59,7 @@ import { LeaveGameDialog } from './components/LeaveGameDialog';
 import { ReturnToGamePill } from './components/ReturnToGamePill';
 import { isDialogOpen } from './system/useDialogRef';
 import { appBase } from './system/routes';
+import { storedGuestUid } from './services/guestSession';
 import { screenFromLocation, pathForScreen, sameScreen, PLAYER_KEY, type ScreenLocation } from './system/screenRoutes';
 import { OPEN_PROFILE_EVENT } from './services/profileNav';
 import { loadSavedLocalGame, storeLocalGame, clearLocalGame, replayMoves, isMatchParticipant, type SavedLocalGame } from './system/gameResume';
@@ -293,7 +294,8 @@ export default function App() {
     const { id, spectate } = matchToRestore;
     void verifyOnlineMatchExists(id).then(session => {
       if (cancelled) return;
-      const ok = !!session && (spectate || isMatchParticipant(session, user?.uid));
+      // A guest is matched by the guest id the server signed for this browser.
+      const ok = !!session && (spectate || isMatchParticipant(session, user?.uid ?? storedGuestUid() ?? undefined));
       if (ok) {
         setActiveOnlineMatchId(id);
         setIsSpectatingOnlineMatch(spectate);

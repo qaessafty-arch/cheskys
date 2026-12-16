@@ -39,6 +39,8 @@ check('an expired ticket is refused', verifyReconnectTicket(Buffer.from(`${expir
 // ---- Resuming a match: only the player the ticket was issued to ------------------------
 const httpServer = http.createServer();
 const io = new Server(httpServer);
+// Stands in for server.ts: `guestVerified` is a checked guest token.
+io.use((socket, next) => { const g = socket.handshake.auth?.guestVerified; if (typeof g === 'string') (socket.data as any).verifiedGuest = g; next(); });
 const engine = new MatchmakingEngine(io);
 await new Promise<void>(r => httpServer.listen(0, '127.0.0.1', r));
 const port = (httpServer.address() as AddressInfo).port;
@@ -49,7 +51,7 @@ const port = (httpServer.address() as AddressInfo).port;
 });
 
 async function resumeAs(uid: string, t: string): Promise<any> {
-  const client: ClientSocket = connect(`http://127.0.0.1:${port}`, { auth: { uid }, transports: ['websocket'], forceNew: true });
+  const client: ClientSocket = connect(`http://127.0.0.1:${port}`, { auth: { uid, guestVerified: uid }, transports: ['websocket'], forceNew: true });
   await new Promise<void>((resolve, reject) => { client.on('connect', () => resolve()); client.on('connect_error', reject); });
   const res = await new Promise(resolve => client.emit('resume_match', { ticket: t, lastKnownSeq: 0 }, resolve));
   client.close();

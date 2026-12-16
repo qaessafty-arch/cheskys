@@ -10,7 +10,7 @@
  * transforms: {"__op":"serverTimestamp"}, {"__op":"delete"} and {"__op":"increment","by":n}.
  */
 import type { Pool, PoolClient } from 'pg';
-import { AccessDenied, InvalidInput, type Caller, isAdminOrAbove, blockedFrom } from './access';
+import { AccessDenied, InvalidInput, type Caller, isAdminOrAbove, isAnyStaff, blockedFrom } from './access';
 import { switchOn } from './content';
 
 export const LIVE_ROOTS = ['online_matches', 'matchmaking_queue', 'rooms'] as const;
@@ -147,6 +147,8 @@ export function applyWrite(before: Doc | null, w: WriteOp, nowMs: number): Doc |
 
 export interface RuleContext {
   caller: Caller | null; // null: a signed-out guest
+  /** The guest id a signed-out caller's guest token proves (server/security/guestToken.ts), else null. */
+  guestUid?: string | null;
   nowMs: number;
   switchOn(name: string): Promise<boolean>;
   profileElo(uid: string): Promise<number>;
@@ -167,7 +169,10 @@ function guards(ctx: RuleContext) {
   const featureOpen = async (name: string) =>
     (!!c && (c.role === 'developer' || c.role === 'admin' || c.role === 'moderator')) || (await ctx.switchOn(name));
   const blocked = (scope: string) => !!c && blockedFrom(c, scope);
-  return { c, signedIn, isDeveloper, isRestricted, isOwnerOf, guestOk, featureOpen, blocked };
+  // A signed-out caller acts only as the guest its token proves; a guest id alone proves nothing.
+  const guest = !c && isGuestId(ctx.guestUid ?? undefined) ? (ctx.guestUid as string) : null;
+  const isMyGuestId = (id: Json | undefined) => !!guest && id === guest;
+  return { c, signedIn, isDeveloper, isRestricted, isOwnerOf, guestOk, featureOpen, blocked, guest, isMyGuestId };
 }
 
 const MATCH_STATUSES = ['waiting', 'ready', 'active', 'in_progress', 'completed', 'aborted', 'checkmate', 'resigned', 'draw', 'timeout', 'abandoned', 'awaiting_fate'];
@@ -182,7 +187,6 @@ const seatIds = (d: Doc) => [
   str(getPath(d, ['whitePlayer', 'uid'])), str(getPath(d, ['blackPlayer', 'uid'])),
   str(d.guestId), str(d.hostId), str(d.whiteId), str(d.blackId),
 ];
-const hasGuestSeat = (d: Doc) => seatIds(d).some(isGuestId);
 const isOpenMatch = (d: Doc) => d.status === 'waiting' || d.status === 'ready';
 
 function changedKeys(before: Doc, after: Doc): string[] {
@@ -224,8 +228,11 @@ async function checkOnlineMatch(ctx: RuleContext, before: Doc | null, after: Doc
     return g.isDeveloper || (g.signedIn && g.isOwnerOf(before.hostId) && (before.status === 'waiting' || before.status === 'aborted'));
   }
   if (!before) {
-    return (await g.guestOk()) && !g.blocked('matchmaking') && (await g.featureOpen('onlinePlay')) && isValidOnlineMatch(after)
-      && isNewLobbyRecord(after);
+    // The creator takes one of the seats: nobody opens a room in another player's name.
+    const me = g.signedIn ? g.c!.uid : g.guest;
+    const seated = !!me && seatIds(after).includes(me);
+    return (g.signedIn || !!g.guest) && (seated || g.isDeveloper) && (await g.guestOk()) && !g.blocked('matchmaking')
+      && (await g.featureOpen('onlinePlay')) && isValidOnlineMatch(after) && isNewLobbyRecord(after);
   }
   if (g.isRestricted || !isValidOnlineMatch(after)) return false;
   if (g.isDeveloper) return true;
@@ -233,16 +240,18 @@ async function checkOnlineMatch(ctx: RuleContext, before: Doc | null, after: Doc
   const isMatchPlayer = g.signedIn && seatIds(before).includes(g.c!.uid);
   const seatsKept = str(getPath(after, ['whitePlayer', 'uid'])) === str(getPath(before, ['whitePlayer', 'uid']))
     && str(getPath(after, ['blackPlayer', 'uid'])) === str(getPath(before, ['blackPlayer', 'uid']));
-  if ((isMatchPlayer || (!g.signedIn && hasGuestSeat(before))) && (isOpenMatch(before) || seatsKept)) return true;
+  const isGuestPlayer = !g.signedIn && seatIds(before).some(g.isMyGuestId);
+  if ((isMatchPlayer || isGuestPlayer) && (isOpenMatch(before) || seatsKept)) return true;
   const joining = isOpenMatch(before) && g.signedIn
     && [str(after.guestId), str(getPath(after, ['blackPlayer', 'uid'])), str(getPath(after, ['whitePlayer', 'uid']))].includes(g.c!.uid);
   if (joining) return true;
-  if (!g.signedIn && isOpenMatch(before) && hasGuestSeat(after)) return true;
+  if (!g.signedIn && isOpenMatch(before)
+    && [after.guestId, getPath(after, ['blackPlayer', 'uid']), getPath(after, ['whitePlayer', 'uid'])].some(g.isMyGuestId)) return true;
   return g.signedIn && isOpenMatch(before) && onlyChanged(before, after, ['tournamentId', 'tournamentMatchId']);
 }
 
 function speaksAs(ctx: RuleContext, senderUid: Json | undefined): boolean {
-  return ctx.caller ? senderUid === ctx.caller.uid : isGuestId(senderUid);
+  return ctx.caller ? senderUid === ctx.caller.uid : guards(ctx).isMyGuestId(senderUid);
 }
 
 async function checkMatchChat(ctx: RuleContext, before: Doc | null, after: Doc | null): Promise<boolean> {
@@ -261,7 +270,7 @@ async function checkMatchChat(ctx: RuleContext, before: Doc | null, after: Doc |
 }
 
 async function isOwnTypingId(ctx: RuleContext, id: string): Promise<boolean> {
-  return ctx.caller ? id === ctx.caller.uid : isGuestId(id) && (await ctx.switchOn('guestAccess'));
+  return ctx.caller ? id === ctx.caller.uid : guards(ctx).isMyGuestId(id) && (await ctx.switchOn('guestAccess'));
 }
 
 async function checkTyping(ctx: RuleContext, id: string, after: Doc | null): Promise<boolean> {
@@ -280,7 +289,7 @@ async function checkQueueTicket(ctx: RuleContext, before: Doc | null, after: Doc
     const lastPing = before.lastPing;
     const stale = typeof lastPing === 'number' && lastPing < ctx.nowMs - 120_000;
     return (g.signedIn && g.isOwnerOf(ownerUid(before)))
-      || (!g.signedIn && isGuestId(ownerUid(before)))
+      || (!g.signedIn && g.isMyGuestId(ownerUid(before)))
       || before.status === 'matched' || stale;
   }
   if (!before) {
@@ -288,7 +297,7 @@ async function checkQueueTicket(ctx: RuleContext, before: Doc | null, after: Doc
     if (!isMap(p) || typeof p.elo !== 'number') return false;
     const honest = g.signedIn
       ? p.uid === g.c!.uid && Math.abs(p.elo - (await ctx.profileElo(g.c!.uid))) <= 50
-      : isGuestId(p.uid) && p.elo >= 100 && p.elo <= 3000;
+      : g.isMyGuestId(p.uid) && p.elo >= 100 && p.elo <= 3000;
     return (await g.guestOk()) && !g.blocked('matchmaking') && (await g.featureOpen('matchmaking'))
       && (await g.featureOpen('onlinePlay')) && after.status === 'waiting' && honest;
   }
@@ -296,16 +305,16 @@ async function checkQueueTicket(ctx: RuleContext, before: Doc | null, after: Doc
   if (g.signedIn && g.isOwnerOf(ownerUid(before))) return true;
   const handOff = before.status === 'waiting' && after.status === 'matched'
     && onlyChanged(before, after, ['status', 'matchId', 'matchedOpponent']);
-  const guestHeartbeat = !g.signedIn && isGuestId(ownerUid(before)) && onlyChanged(before, after, ['lastPing']);
+  const guestHeartbeat = !g.signedIn && g.isMyGuestId(ownerUid(before)) && onlyChanged(before, after, ['lastPing']);
   return handOff || guestHeartbeat;
 }
 
 async function checkRoom(ctx: RuleContext, before: Doc | null, after: Doc | null): Promise<boolean> {
   const g = guards(ctx);
-  const isMeAsPlayer = (id: Json | undefined) => (g.signedIn ? id === g.c!.uid : isGuestId(id));
+  const isMeAsPlayer = (id: Json | undefined) => (g.signedIn ? id === g.c!.uid : g.isMyGuestId(id));
   if (!after) {
     if (!before) return true;
-    return g.isDeveloper || (g.signedIn && before.creatorId === g.c!.uid) || (!g.signedIn && isGuestId(before.creatorId));
+    return g.isDeveloper || (g.signedIn && before.creatorId === g.c!.uid) || (!g.signedIn && g.isMyGuestId(before.creatorId));
   }
   if (!before) {
     return (await g.guestOk()) && !g.blocked('matchmaking') && (await g.featureOpen('onlinePlay'))
@@ -316,7 +325,7 @@ async function checkRoom(ctx: RuleContext, before: Doc | null, after: Doc | null
   const creator = str(before.creatorId);
   const opponent = str(before.opponentId);
   const isRoomMember = (g.signedIn && (creator === g.c!.uid || opponent === g.c!.uid))
-    || (!g.signedIn && (isGuestId(creator) || isGuestId(opponent)));
+    || (!g.signedIn && (g.isMyGuestId(creator) || g.isMyGuestId(opponent)));
   const takesFreeSeat = !opponent && isMeAsPlayer(after.opponentId ?? '');
   return str(after.creatorId) === creator && (isRoomMember || takesFreeSeat);
 }
@@ -408,9 +417,42 @@ export async function countLiveDocs(pool: Pool, q: LiveQuery): Promise<number> {
   return Number(rows[0].n);
 }
 
+/** Who runs a list query (for private rooms). Server code that passes none sees everything. */
+/** Who is reading. `staff` is staff known outside Postgres (the Firestore staff list or the founder). */
+export interface LiveViewer { caller: Caller | null; guestUid: string | null; staff?: boolean }
+
+// The fields that name a seat in a game record and in a private-room record.
+const MATCH_SEAT_FIELDS = [['hostId'], ['guestId'], ['whiteId'], ['blackId'], ['whitePlayer', 'uid'], ['blackPlayer', 'uid']];
+const ROOM_SEAT_FIELDS = [['creatorId'], ['opponentId']];
+// A query that names the room code already holds the invitation.
+const CODE_FIELDS: Record<string, string[]> = { online_matches: ['code', 'id'], rooms: ['roomCode', 'code'] };
+
+/**
+ * Private rooms stay out of list queries. A game created as a private room (visibility
+ * "private") and every private-room record (rooms/…) are listed only for their own players and
+ * staff, or for a query that already names the room code (the code is the invitation). Reading
+ * one room by its path stays open, as joining and watching by code need it.
+ */
+function privateRoomFilter(q: LiveQuery, viewer: LiveViewer | undefined, arg: (v: unknown) => string): string | null {
+  if (!viewer) return null;
+  const parent = q.collection;
+  if (parent !== 'online_matches' && parent !== 'rooms') return null;
+  if (viewer.staff || (viewer.caller && isAnyStaff(viewer.caller))) return null;
+  const namesCode = (q.where ?? []).some((w) => Array.isArray(w) && w[1] === '==' && typeof w[0] === 'string'
+    && CODE_FIELDS[parent].includes(w[0]) && typeof w[2] === 'string' && w[2].length > 0);
+  if (namesCode) return null;
+  const me = viewer.caller?.uid ?? viewer.guestUid ?? null;
+  const fields = parent === 'rooms' ? ROOM_SEAT_FIELDS : MATCH_SEAT_FIELDS;
+  const mine = me ? fields.map((f) => `(data #>> ${arg(f)}::text[]) = ${arg(me)}`).join(' OR ') : 'false';
+  const isPrivate = parent === 'rooms' ? 'true' : `(data ->> 'visibility') = 'private'`;
+  return `(NOT ${isPrivate} OR ${mine})`;
+}
+
 /** Runs a Firestore-style query over one collection. */
-export async function queryLiveDocs(pool: Pool, q: LiveQuery): Promise<LiveDoc[]> {
+export async function queryLiveDocs(pool: Pool, q: LiveQuery, viewer?: LiveViewer): Promise<LiveDoc[]> {
   const { conds, params, arg } = whereSql(q);
+  const hidePrivate = privateRoomFilter(q, viewer, arg);
+  if (hidePrivate) conds.push(hidePrivate);
   if (q.afterPath !== undefined) {
     if (q.orderBy?.length) throw new InvalidInput('afterPath pages in document order only');
     conds.push(`path > ${arg(String(q.afterPath))}`);
@@ -446,7 +488,7 @@ async function profileElo(c: PoolClient, uid: string): Promise<number> {
  * how the app's transactions retry. Every write is checked against the rules.
  */
 export async function writeLiveDocs(
-  pool: Pool, caller: Caller | null, input: { ops?: unknown; expect?: unknown },
+  pool: Pool, caller: Caller | null, input: { ops?: unknown; expect?: unknown }, guestUid: string | null = null,
 ): Promise<WriteResult[]> {
   const ops = input.ops;
   if (!Array.isArray(ops) || ops.length === 0 || ops.length > MAX_OPS) throw new InvalidInput(`1 to ${MAX_OPS} writes`);
@@ -473,7 +515,7 @@ export async function writeLiveDocs(
       if (Number(v) !== (current.get(path)?.version ?? 0)) throw new Conflict();
     }
     const ctx: RuleContext = {
-      caller, nowMs,
+      caller, nowMs, guestUid: caller ? null : guestUid,
       switchOn: (name) => {
         let p = switchCache.get(name);
         if (!p) { p = switchOn(pool, name); switchCache.set(name, p); }

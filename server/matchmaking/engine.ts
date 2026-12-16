@@ -116,18 +116,22 @@ export class MatchmakingEngine {
     // Middleware to extract and validate auth token from handshake
     this.io.use((socket, next) => {
       // A verified sign-in (signed session cookie, read in server.ts) decides the identity.
-      // Without one, only a guest identity may be claimed; an account uid in the handshake
-      // is refused, so nobody can act as another player.
+      // Without one, a guest plays as the guest id its signed guest token proves (server.ts).
+      // A claimed id is never enough: an account uid is refused, and a claimed guest id without
+      // a matching token too, so nobody can act as another player or guest.
       const verified = (socket.data as any).verifiedUid as string | null | undefined;
+      const verifiedGuest = (socket.data as any).verifiedGuest as string | null | undefined;
       const claimed = socket.handshake.auth?.uid || socket.handshake.auth?.username;
       let uid: string;
       if (verified) {
         uid = verified;
+      } else if (verifiedGuest) {
+        uid = verifiedGuest;
       } else if (typeof claimed === 'string' && claimed) {
         if (!/^guest_[A-Za-z0-9_-]{1,80}$/.test(claimed)) {
           return next(new Error('Sign in again to play online.'));
         }
-        uid = claimed;
+        return next(new Error('Reload the page to play as a guest.'));
       } else {
         uid = `guest_${socket.id || Math.random().toString(36).substring(2, 9)}`;
       }
@@ -632,6 +636,7 @@ export class MatchmakingEngine {
       return undefined;
     }
     const match = restored.match;
+    if (data?.visibility === 'private') match.isPrivate = true;
     this.activeMatches.set(match.matchId, match);
     if (match.gameCode && match.gameCode !== match.matchId && !this.activeMatches.has(match.gameCode)) {
       this.activeMatches.set(match.gameCode, match);
@@ -1876,6 +1881,7 @@ export class MatchmakingEngine {
     timeControl?: TimeControl;
     side?: 'w' | 'b' | 'random';
     customCode?: string;
+    isPrivate?: boolean;
   }): { gameId: string; gameCode: string; session: MatchSession } {
     const blocker = this.newGameBlocker();
     if (blocker) throw new Error(blocker);
@@ -1922,6 +1928,7 @@ export class MatchmakingEngine {
     const session: MatchSession = {
       matchId,
       gameCode,
+      ...(params.isPrivate ? { isPrivate: true } : {}),
       whiteUid: hostColor === 'w' ? params.hostUid : '',
       blackUid: hostColor === 'b' ? params.hostUid : '',
       whiteName:
@@ -2189,7 +2196,7 @@ export class MatchmakingEngine {
     const list: any[] = [];
     const seen = new Set<string>();
     for (const match of this.activeMatches.values()) {
-      if ((match.status === 'active' || match.status === 'starting') && !seen.has(match.matchId)) {
+      if ((match.status === 'active' || match.status === 'starting') && !match.isPrivate && !seen.has(match.matchId)) {
         seen.add(match.matchId);
         list.push({
           id: match.matchId,

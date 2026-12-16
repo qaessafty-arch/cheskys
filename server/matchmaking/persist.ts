@@ -99,6 +99,7 @@ export function snapshotOf(match: MatchSession): StoredMatch {
     rematchOfferFrom: match.rematchOfferedBy ?? null,
     fateDeadline: match.pendingFate?.deadline ?? null,
     serverVersion: match.version ?? 0,
+    ...(match.isPrivate ? { visibility: 'private' } : {}),
     serverMeta: {
       fromOpening: !!match.fromOpening,
       movedVerified: [...(match.movedVerified ?? [])],

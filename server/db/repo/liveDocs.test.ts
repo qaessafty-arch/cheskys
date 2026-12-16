@@ -67,14 +67,24 @@ async function run(pool: Pool) {
   await writeLiveDocs(pool, adm, update('online_matches/m1', { reason: 'admin note' }));
   // Delete: the host, only while waiting or aborted.
   await denied(writeLiveDocs(pool, alice, del('online_matches/m1')));
-  // Guests: a match with a guest seat may be written signed out; others not.
-  await writeLiveDocs(pool, null, set('online_matches/g1', match({ id: 'g1', hostId: 'guest_x', whitePlayer: { uid: 'guest_x' } })));
-  await denied(writeLiveDocs(pool, null, update('online_matches/g1', { fen: 'guest move' })));
-  await writeLiveDocs(pool, null, update('online_matches/g1', { updatedAt: 'guest touch' }));
-  await denied(writeLiveDocs(pool, null, update('online_matches/m1', { fen: 'guest hijack' })));
+  // Nobody opens a room in another player's name.
+  await denied(writeLiveDocs(pool, carol, set('online_matches/m6', match({ id: 'm6', hostId: 'alice', whitePlayer: { uid: 'alice' } }))));
+  await writeLiveDocs(pool, carol, set('online_matches/m7', match({ id: 'm7', hostId: 'alice', guestId: 'carol', whitePlayer: { uid: 'alice' } })));
+  // Guests: only as the guest their token proves (the last argument), in their own seat.
+  await denied(writeLiveDocs(pool, null, set('online_matches/g0', match({ id: 'g0', hostId: 'guest_x', whitePlayer: { uid: 'guest_x' } }))));
+  await writeLiveDocs(pool, null, set('online_matches/g1', match({ id: 'g1', hostId: 'guest_x', whitePlayer: { uid: 'guest_x' } })), 'guest_x');
+  await denied(writeLiveDocs(pool, null, update('online_matches/g1', { fen: 'guest move' }), 'guest_x'));
+  await writeLiveDocs(pool, null, update('online_matches/g1', { updatedAt: 'guest touch' }), 'guest_x');
+  await denied(writeLiveDocs(pool, null, update('online_matches/g1', { updatedAt: 'no token' })));
+  await denied(writeLiveDocs(pool, null, update('online_matches/g1', { updatedAt: 'other guest' }), 'guest_other'));
+  await denied(writeLiveDocs(pool, null, update('online_matches/m1', { fen: 'guest hijack' }), 'guest_x'));
+  // A guest joins an open room only into a seat in their own name.
+  await writeLiveDocs(pool, null, set('online_matches/g3', match({ id: 'g3', hostId: 'guest_z', whitePlayer: { uid: 'guest_z' } })), 'guest_z');
+  await denied(writeLiveDocs(pool, null, update('online_matches/g3', { blackPlayer: { uid: 'guest_victim' } }), 'guest_y'));
+  await writeLiveDocs(pool, null, update('online_matches/g3', { blackPlayer: { uid: 'guest_y' }, guestId: 'guest_y' }), 'guest_y');
   // Switches: guests are refused while guest access is off; online play off closes new games to players.
   await pool.query(`INSERT INTO system_configs (key, value, updated_by) VALUES ('platform', '{"switches":{"guestAccess":false,"onlinePlay":false}}', 'adm')`);
-  await denied(writeLiveDocs(pool, null, set('online_matches/g2', match({ id: 'g2', hostId: 'guest_y' }))));
+  await denied(writeLiveDocs(pool, null, set('online_matches/g2', match({ id: 'g2', hostId: 'guest_y' })), 'guest_y'));
   await denied(writeLiveDocs(pool, alice, set('online_matches/m4', match({ id: 'm4' }))));
   await writeLiveDocs(pool, adm, set('online_matches/m5', match({ id: 'm5', hostId: 'adm' })));
   await pool.query("DELETE FROM system_configs WHERE key = 'platform'");
@@ -85,7 +95,11 @@ async function run(pool: Pool) {
   await denied(writeLiveDocs(pool, alice, set('online_matches/m1/chat/c3', { senderUid: 'alice', text: 'old', timestamp: { __ts: 5 } })));
   await denied(writeLiveDocs(pool, alice, set('online_matches/m1/chat/c4', { senderUid: 'alice', text: 'x'.repeat(501) })));
   await denied(writeLiveDocs(pool, alice, update('online_matches/m1/chat/c1', { text: 'edited' })));
-  await writeLiveDocs(pool, null, set('online_matches/g1/chat/c5', { senderUid: 'guest_x', text: 'hi' }));
+  await writeLiveDocs(pool, null, set('online_matches/g1/chat/c5', { senderUid: 'guest_x', text: 'hi' }), 'guest_x');
+  await denied(writeLiveDocs(pool, null, set('online_matches/g1/chat/c6', { senderUid: 'guest_x', text: 'as someone' }), 'guest_y'));
+  await denied(writeLiveDocs(pool, null, set('online_matches/g1/chat/c7', { senderUid: 'guest_x', text: 'no token' })));
+  await writeLiveDocs(pool, null, set('online_matches/g1/typing/guest_x', { isTyping: true, updatedAt: TS }), 'guest_x');
+  await denied(writeLiveDocs(pool, null, set('online_matches/g1/typing/guest_x', { isTyping: false, updatedAt: TS }), 'guest_y'));
   // Typing: only your own entry.
   await writeLiveDocs(pool, bob, set('online_matches/m1/typing/bob', { isTyping: true, updatedAt: TS }));
   await denied(writeLiveDocs(pool, bob, set('online_matches/m1/typing/alice', { isTyping: true })));
@@ -95,11 +109,13 @@ async function run(pool: Pool) {
   await writeLiveDocs(pool, alice, set('matchmaking_queue/t_alice', ticket('alice', 1230)));
   await denied(writeLiveDocs(pool, bob, set('matchmaking_queue/t_bob', ticket('bob', 1000)))); // rating not honest
   await denied(writeLiveDocs(pool, bob, set('matchmaking_queue/t_x', ticket('alice', 1200)))); // not their uid
-  await writeLiveDocs(pool, null, set('matchmaking_queue/t_g', ticket('guest_g', 900)));
+  await denied(writeLiveDocs(pool, null, set('matchmaking_queue/t_g', ticket('guest_g', 900)), 'guest_h'));
+  await writeLiveDocs(pool, null, set('matchmaking_queue/t_g', ticket('guest_g', 900)), 'guest_g');
   // A stranger may only hand a waiting ticket over as matched.
   await denied(writeLiveDocs(pool, bob, update('matchmaking_queue/t_alice', { lastPing: 2 })));
   await writeLiveDocs(pool, bob, update('matchmaking_queue/t_alice', { status: 'matched', matchId: 'm9', matchedOpponent: { uid: 'bob' } }));
-  await writeLiveDocs(pool, null, update('matchmaking_queue/t_g', { lastPing: 5 })); // guest heartbeat
+  await denied(writeLiveDocs(pool, null, update('matchmaking_queue/t_g', { lastPing: 4 }), 'guest_h'));
+  await writeLiveDocs(pool, null, update('matchmaking_queue/t_g', { lastPing: 5 }), 'guest_g'); // guest heartbeat
   // Deletes: matched or stale tickets by anyone; a gone ticket again.
   await writeLiveDocs(pool, carol, del('matchmaking_queue/t_alice'));
   await writeLiveDocs(pool, carol, del('matchmaking_queue/t_alice'));
@@ -142,6 +158,33 @@ async function run(pool: Pool) {
   assert.deepEqual(ids(await queryLiveDocs(pool, { collection: 'online_matches', where: [['tags', 'array-contains', 'x']] })), ['q1']);
   assert.deepEqual(ids(await queryLiveDocs(pool, { collection: 'online_matches/m1/chat' })), ['c1']);
   await assert.rejects(queryLiveDocs(pool, { collection: 'users' }), InvalidInput);
+
+  // ---- Private rooms: listed only for their players and staff, or by their code ----
+  await writeLiveDocs(pool, alice, set('online_matches/PRIV1', match({ id: 'PRIV1', code: 'PRIV1', visibility: 'private' })));
+  await writeLiveDocs(pool, alice, set('online_matches/PUB1', match({ id: 'PUB1', code: 'PUB1', visibility: 'public' })));
+  await writeLiveDocs(pool, null, set('online_matches/PRIVG', match({ id: 'PRIVG', code: 'PRIVG', hostId: 'guest_p', whitePlayer: { uid: 'guest_p' }, visibility: 'private' })), 'guest_p');
+  const waiting = { collection: 'online_matches', where: [['status', '==', 'waiting']] as [string, '==', string][] };
+  const seen = async (viewer: { caller: Caller | null; guestUid: string | null }) => ids(await queryLiveDocs(pool, waiting, viewer));
+  const carolSees = await seen({ caller: carol, guestUid: null });
+  assert.ok(!carolSees.includes('PRIV1') && !carolSees.includes('PRIVG'), 'a stranger does not see private rooms');
+  assert.ok(carolSees.includes('PUB1'), 'a stranger sees public rooms');
+  const anonSees = await seen({ caller: null, guestUid: null });
+  assert.ok(!anonSees.includes('PRIV1') && anonSees.includes('PUB1'), 'signed out: no private rooms');
+  assert.ok((await seen({ caller: alice, guestUid: null })).includes('PRIV1'), 'the host sees their private room');
+  const guestSees = await seen({ caller: null, guestUid: 'guest_p' });
+  assert.ok(guestSees.includes('PRIVG') && !guestSees.includes('PRIV1'), 'a guest sees only their own private room');
+  assert.ok((await seen({ caller: null, guestUid: 'guest_q' })).every((id) => id !== 'PRIVG'), 'another guest does not');
+  assert.ok((await seen({ caller: adm, guestUid: null })).includes('PRIV1'), 'staff see private rooms');
+  assert.deepEqual(ids(await queryLiveDocs(pool, { collection: 'online_matches', where: [['code', '==', 'PRIV1']] }, { caller: carol, guestUid: null })),
+    ['PRIV1'], 'the code finds the room (the code is the invitation)');
+  assert.equal((await getLiveDoc(pool, 'online_matches/PRIV1'))?.id, 'PRIV1', 'reading by code stays open');
+  assert.deepEqual(ids(await queryLiveDocs(pool, waiting)).includes('PRIV1'), true, 'server code (no viewer) sees all');
+  // Private-room records (rooms/…) are private: listed for their members, or by their code.
+  await writeLiveDocs(pool, alice, set('rooms/RP1', { roomCode: 'RP1', creatorId: 'alice', opponentId: null, status: 'waiting' }));
+  assert.deepEqual(ids(await queryLiveDocs(pool, { collection: 'rooms', where: [['status', '==', 'waiting']] }, { caller: carol, guestUid: null })), []);
+  assert.deepEqual(ids(await queryLiveDocs(pool, { collection: 'rooms', where: [['creatorId', '==', 'alice']] }, { caller: alice, guestUid: null })), ['RP1']);
+  assert.deepEqual(ids(await queryLiveDocs(pool, { collection: 'rooms', where: [['roomCode', '==', 'RP1']] }, { caller: carol, guestUid: null })), ['RP1']);
+  await writeLiveDocs(pool, alice, del('rooms/RP1'));
 
   // ---- Counts and id-order pages (admin Command Center) ----
   const all = ids(await queryLiveDocs(pool, { collection: 'online_matches' }));

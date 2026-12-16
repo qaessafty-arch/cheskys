@@ -7,7 +7,7 @@
  */
 import express, { Router, type Request, type Response, type NextFunction } from 'express';
 import type { Pool } from 'pg';
-import { AccessDenied, InvalidInput, type Caller } from '../repo/access';
+import { AccessDenied, InvalidInput, type Caller, isAnyStaff } from '../repo/access';
 import { loadCaller, type SessionFacts } from '../repo/ops';
 import * as social from '../repo/social';
 import * as gameLogs from '../repo/gameLogs';
@@ -51,7 +51,15 @@ export function apiErrorStatus(err: unknown): { status: number; error: string } 
 /** Tells subscribers a room changed. Payloads carry ids only; clients read the data through the API. */
 export type Publisher = (room: string, event: string, payload: unknown) => void;
 
-export function createApiRouter(opts: { pool: Pool; resolveSession: SessionResolver; ready?: Promise<boolean>; publish?: Publisher }): Router {
+/** Returns the guest id a signed-out visitor's guest token proves, or null. */
+export type GuestResolver = (req: Request) => string | null;
+
+/** Whether a signed-in player is staff in the main staff list (Postgres staff table aside). */
+export type StaffCheck = (uid: string) => Promise<boolean>;
+
+export function createApiRouter(opts: {
+  pool: Pool; resolveSession: SessionResolver; resolveGuest?: GuestResolver; isStaff?: StaffCheck; ready?: Promise<boolean>; publish?: Publisher;
+}): Router {
   const { pool, resolveSession, ready } = opts;
   const publish: Publisher = opts.publish ?? (() => undefined);
   const router = Router();
@@ -68,6 +76,7 @@ export function createApiRouter(opts: { pool: Pool; resolveSession: SessionResol
     try {
       const session = resolveSession(req);
       res.locals.caller = session ? await loadCaller(pool, session.uid, session) : null;
+      res.locals.guestUid = session ? null : (opts.resolveGuest?.(req) ?? null);
       next();
     } catch (err) {
       next(err);
@@ -103,16 +112,23 @@ export function createApiRouter(opts: { pool: Pool; resolveSession: SessionResol
     res.json(d ? { exists: true, ...d } : { exists: false, version: 0 });
   }));
   router.post('/live/query', wrap(async (req, res) => {
-    res.json(await live.queryLiveDocs(pool, body(req) as unknown as live.LiveQuery));
+    const q = body(req) as unknown as live.LiveQuery;
+    const caller = res.locals.caller ?? null;
+    // Private rooms are hidden from lists unless the reader is staff; ask the staff list only then.
+    const mayHide = (q?.collection === 'online_matches' || q?.collection === 'rooms') && caller && !isAnyStaff(caller);
+    const staff = mayHide && opts.isStaff ? await opts.isStaff(caller.uid).catch(() => false) : false;
+    res.json(await live.queryLiveDocs(pool, q, { caller, guestUid: res.locals.guestUid ?? null, staff }));
   }));
   router.post('/live/count', wrap(async (req, res) => {
     res.json({ count: await live.countLiveDocs(pool, body(req) as unknown as live.LiveQuery) });
   }));
   router.post('/live/write', wrap(async (req, res) => {
-    const results = await live.writeLiveDocs(pool, res.locals.caller ?? null, body(req));
+    const results = await live.writeLiveDocs(pool, res.locals.caller ?? null, body(req), res.locals.guestUid ?? null);
     for (const r of results) {
       publish(`livedoc:${r.path}`, 'live:doc', { path: r.path, data: r.data, version: r.version });
-      publish(`live:${r.parent}`, 'live:col', { parent: r.parent, path: r.path });
+      // Collection listeners only need to know that something changed: the path (a room code)
+      // is left out so watching a collection does not reveal private room codes.
+      publish(`live:${r.parent}`, 'live:col', { parent: r.parent });
     }
     res.json({ results: results.map((r) => ({ path: r.path, version: r.version })) });
   }));

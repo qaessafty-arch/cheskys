@@ -85,9 +85,9 @@ function tokenWithAuthTime(realToken: string, authTimeSec: number): string {
   return `${h}.${Buffer.from(JSON.stringify(payload)).toString('base64url')}.`;
 }
 
-function socketIdentity(cookie: string | null, claimedUid: string): Promise<'connected' | string> {
+function socketIdentity(cookie: string | null, claimedUid: string, guestToken?: string): Promise<'connected' | string> {
   return new Promise(resolve => {
-    const s = connectSocket(APP, { transports: ['websocket'], auth: { uid: claimedUid }, extraHeaders: cookie ? { Cookie: cookie } : {}, reconnection: false, timeout: 8000 });
+    const s = connectSocket(APP, { transports: ['websocket'], auth: guestToken ? { uid: claimedUid, guestToken } : { uid: claimedUid }, extraHeaders: cookie ? { Cookie: cookie } : {}, reconnection: false, timeout: 8000 });
     const done = (v: string) => { s.close(); resolve(v); };
     s.on('connect', () => done('connected'));
     s.on('connect_error', (e: any) => done(e?.message || 'error'));
@@ -262,7 +262,10 @@ async function main() {
 
   // ---------- guests ----------
   check('guests: the catalog is open without a session', (await call('/api/shop/catalog', null, { headers: { 'X-Forwarded-For': nextVisitor() } })).status === 200);
-  check('guests: a guest socket connects', (await socketIdentity(null, `guest_${run}`)) === 'connected');
+  const guest = await (await fetch(`${APP}/api/guest/token`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })).json() as { uid: string; token: string };
+  check('guests: the server issues a signed guest id', /^guest_/.test(guest.uid) && typeof guest.token === 'string');
+  check('guests: a guest socket with its token connects', (await socketIdentity(null, guest.uid, guest.token)) === 'connected');
+  check('guests: claiming a guest id without its token is refused', (await socketIdentity(null, guest.uid)) !== 'connected');
   check('guests: claiming an account uid without a session is refused', (await socketIdentity(null, alice.uid)) !== 'connected');
 
   console.log(`\nResults: ${passed} passed, ${failed} failed.`);

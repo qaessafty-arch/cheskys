@@ -132,6 +132,8 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
   // Create Room state
   const [selectedTimeControl, setSelectedTimeControl] = useState<TimeControl>(TIME_CONTROLS[5]);
   const [selectedSide, setSelectedSide] = useState<'w' | 'b' | 'random'>('random');
+  // Private rooms are joined by code only; public ones are also listed in Open Games.
+  const [roomVisibility, setRoomVisibility] = useState<'private' | 'public'>('private');
   const [isCreating, setIsCreating] = useState(false);
   const [createdMatchId, setCreatedMatchId] = useState<string | null>(null);
   const [opponentJoined, setOpponentJoined] = useState(false);
@@ -413,7 +415,7 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
     setIsCreating(true);
     try {
       const code = (pregeneratedCode || generateGameRoomCode()).trim().toUpperCase();
-      const matchId = await createOnlineMatch(buildLocalPlayer(), selectedTimeControl, selectedSide, code);
+      const matchId = await createOnlineMatch(buildLocalPlayer(), selectedTimeControl, selectedSide, code, roomVisibility);
       setCreatedMatchId(matchId);
       setIsCreating(false);
       soundManager.playCapture();
@@ -433,7 +435,8 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
       buildLocalPlayer(),
       config.timeControl,
       config.colorPreference,
-      config.roomCode
+      config.roomCode,
+      roomVisibility
     );
     setCreatedMatchId(matchId);
     setSelectedTimeControl(config.timeControl);
@@ -853,7 +856,7 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
           <div className="flex items-center gap-3 border-b border-white/10 pb-3">
             <Plus className="w-6 h-6 text-[#F5C453]" />
             <div>
-              <h3 className="text-base font-black text-white">Create a Private Room</h3>
+              <h3 className="text-base font-black text-white">Create a Room</h3>
               <p className="text-xs text-[#DFD0B0]/70">
                 Pick the time and your color, then send the room code to your friend.
               </p>
@@ -951,6 +954,36 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
                     }`}
                   >
                     🎲 Random
+                  </button>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <label className="text-xs font-bold text-[#DFD0B0]">Who Can Join</label>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setRoomVisibility('private')}
+                    aria-pressed={roomVisibility === 'private'}
+                    className={`py-2.5 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
+                      roomVisibility === 'private'
+                        ? 'bg-[#52673A] text-white border-[#F5C453]'
+                        : 'bg-black/40 text-white/70 border-white/10'
+                    }`}
+                  >
+                    Only with the code
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setRoomVisibility('public')}
+                    aria-pressed={roomVisibility === 'public'}
+                    className={`py-2.5 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
+                      roomVisibility === 'public'
+                        ? 'bg-[#52673A] text-white border-[#F5C453]'
+                        : 'bg-black/40 text-white/70 border-white/10'
+                    }`}
+                  >
+                    Anyone (Open Games)
                   </button>
                 </div>
               </div>

@@ -1,6 +1,7 @@
 import { io, Socket } from 'socket.io-client';
 import { auth } from './firebase';
 import { currentGameServerOrigin } from '../config/gameServer';
+import { ensureGuestSession } from '../services/guestSession';
 
 class SocketService {
   private socket: Socket | null = null;
@@ -27,7 +28,13 @@ class SocketService {
         auth: (cb) => {
           const user = auth.currentUser;
           const uidNow = this.uid;
-          if (!user) { cb({ uid: uidNow }); return; }
+          // A guest proves its guest id with the token the server signed.
+          if (!user) {
+            ensureGuestSession()
+              .then(g => cb(g ? { uid: g.uid, guestToken: g.token } : { uid: uidNow }))
+              .catch(() => cb({ uid: uidNow }));
+            return;
+          }
           user.getIdToken()
             .then(idToken => cb({ uid: uidNow, idToken }))
             .catch(() => cb({ uid: uidNow }));

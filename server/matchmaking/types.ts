@@ -36,6 +36,8 @@ export interface TimeControl {
 export interface MatchSession {
   matchId: string;
   gameCode: string;
+  /** A private room: kept out of the public lists (open games, Watch Live). */
+  isPrivate?: boolean;
   whiteUid: string;
   blackUid: string;
   whiteName?: string;

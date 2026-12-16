@@ -27,14 +27,20 @@ async function main() {
   };
   const server = http.createServer();
   const io = new Server(server);
-  // Stands in for server.ts: a verified sign-in sets verifiedUid before the engine sees the socket.
-  io.use((socket, next) => { const v = socket.handshake.auth?.verified; if (typeof v === 'string') (socket.data as any).verifiedUid = v; next(); });
+  // Stands in for server.ts: a verified sign-in sets verifiedUid, a checked guest token verifiedGuest.
+  io.use((socket, next) => {
+    const v = socket.handshake.auth?.verified;
+    if (typeof v === 'string') (socket.data as any).verifiedUid = v;
+    const g = socket.handshake.auth?.guestVerified;
+    if (typeof g === 'string') (socket.data as any).verifiedGuest = g;
+    next();
+  });
   const engine: any = new MatchmakingEngine(io, { ratings: writer as any });
   await new Promise<void>(r => server.listen(0, '127.0.0.1', () => r()));
   const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   const sockets: Socket[] = [];
   const player = (uid: string, verified = true): Socket => {
-    const s = connect(url, { transports: ['websocket'], reconnection: false, auth: verified ? { verified: uid } : { uid } });
+    const s = connect(url, { transports: ['websocket'], reconnection: false, auth: verified ? { verified: uid } : { uid, guestVerified: uid } });
     sockets.push(s); return s;
   };
   const join = (s: Socket, matchId: string, session: object) => new Promise(r => s.emit('join_match', { matchId, session }, r));

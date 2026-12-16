@@ -163,6 +163,8 @@ export interface OnlineMatchClock {
 }
 
 export interface OnlineMatchSession {
+  /** "private" rooms are joined by code only and kept out of Open Games and Watch Live. */
+  visibility?: 'public' | 'private';
   id: string;
   code?: string;
   hostId: string;

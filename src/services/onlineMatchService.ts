@@ -18,6 +18,8 @@ import {
   isFirestoreQuotaExhausted
 } from '../utils/firebase';
 import { safeSetDoc, safeUpdateDoc, safeDeleteDoc } from './liveDb';
+import { ensureGuestSession, guestHeaders } from './guestSession';
+import { auth as firebaseAuth } from '../utils/firebase';
 import { OnlineMatchSession, OnlineMatchPlayer, TimeControl } from '../types/chess';
 import { Chess } from 'chess.js';
 import { logCompletedGame } from './loggingService';
@@ -567,11 +569,19 @@ export const generateGameRoomCode = (): string => {
 /**
  * Creates an open multiplayer match room in Firestore with a 6-character code
  */
+/** Headers for the game REST API: JSON, plus the guest token when not signed in. */
+const gameServerHeaders = async (): Promise<Record<string, string>> => {
+  if (!firebaseAuth.currentUser) await ensureGuestSession();
+  return { 'Content-Type': 'application/json', ...(firebaseAuth.currentUser ? {} : guestHeaders()) };
+};
+
 export const createOnlineMatch = async (
   hostPlayer: OnlineMatchPlayer,
   timeControl: TimeControl,
   side: 'w' | 'b' | 'random' = 'random',
-  customCode?: string
+  customCode?: string,
+  // Private rooms are joined by code only; public ones are also listed in Open Games.
+  visibility: 'public' | 'private' = 'private'
 ): Promise<string> => {
   const cleanCode = (customCode?.trim().toUpperCase() || generateGameRoomCode());
   const matchId = cleanCode;
@@ -598,6 +608,7 @@ export const createOnlineMatch = async (
   const initialSession: OnlineMatchSession = {
     id: matchId,
     code: matchId,
+    visibility,
     hostId: hostPlayer.uid,
     // Only the host's own seat id: Firestore refuses a field set to undefined, and
     // safeSetDoc hides that error, so the room was silently never saved.
@@ -637,16 +648,17 @@ export const createOnlineMatch = async (
 
   // Also register with server REST endpoint in background
   try {
-    fetch('/api/games', {
+    gameServerHeaders().then(headers => fetch('/api/games', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers,
       body: JSON.stringify({
         customCode: matchId,
         timeControl,
         side,
+        visibility,
         playerInfo: hostPlayer
       })
-    }).catch(() => {});
+    })).catch(() => {});
   } catch {}
 
   return matchId;
@@ -718,6 +730,7 @@ export const joinOnlineMatch = async (
       const newSession: OnlineMatchSession = {
         id: cleanCode,
         code: cleanCode,
+        visibility: 'private', // started from a private room
         hostId: roomData.creatorId,
         guestId: guestPlayer.uid,
         whitePlayer,
@@ -754,7 +767,7 @@ export const joinOnlineMatch = async (
       try {
         fetch(`/api/games/${encodeURIComponent(cleanCode)}/join`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: await gameServerHeaders(),
           body: JSON.stringify({ playerInfo: guestPlayer })
         }).catch(() => {});
       } catch {}
@@ -800,6 +813,7 @@ export const joinOnlineMatch = async (
       const newSession: OnlineMatchSession = {
         id: cleanCode,
         code: cleanCode,
+        visibility: 'private', // started from a private room
         hostId: roomData.creatorId,
         guestId: guestPlayer.uid,
         whitePlayer,
@@ -837,7 +851,7 @@ export const joinOnlineMatch = async (
     try {
       const serverRes = await fetch(`/api/games/${encodeURIComponent(cleanCode)}/join`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: await gameServerHeaders(),
         body: JSON.stringify({ playerInfo: guestPlayer })
       });
       if (serverRes.ok) {
@@ -930,7 +944,7 @@ export const joinOnlineMatch = async (
   try {
     fetch(`/api/games/${encodeURIComponent(cleanCode)}/join`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: await gameServerHeaders(),
       body: JSON.stringify({ playerInfo: guestPlayer })
     }).catch(() => {});
   } catch {}
@@ -945,9 +959,11 @@ export const listenToPublicOpenMatches = (
   callback: (matches: OnlineMatchSession[]) => void
 ) => {
   try {
+    // Only rooms their host chose to list: private rooms are joined by code.
     const q = query(
       collection(db, 'online_matches'),
       where('status', '==', 'waiting'),
+      where('visibility', '==', 'public'),
       limit(20)
     );
 

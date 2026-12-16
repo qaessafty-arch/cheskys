@@ -8,6 +8,7 @@ import { onAuthStateChanged } from 'firebase/auth';
 import { auth } from '../utils/firebase';
 import { establishSecureSession } from '../utils/security';
 import { socketService } from '../utils/socket';
+import { ensureGuestSession, guestHeaders } from './guestSession';
 
 const SOCIAL_KEY = 'cheskys.pg.social';
 
@@ -82,11 +83,13 @@ export function refreshSession(): Promise<boolean> {
 /** Calls /api/v2 and returns the parsed JSON. Retries once with a fresh session after a 401. */
 export async function apiV2<T = any>(method: string, path: string, body?: unknown, retried = false): Promise<T> {
   let res: Response;
+  // Signed out: lobby writes and chat need the guest token (services/guestSession.ts).
+  if (!auth.currentUser) await ensureGuestSession();
   try {
     res = await fetch(`/api/v2${path}`, {
       method,
       credentials: 'same-origin',
-      headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
+      headers: { ...(body === undefined ? {} : { 'Content-Type': 'application/json' }), ...guestHeaders() },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {

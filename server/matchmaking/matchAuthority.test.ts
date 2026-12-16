@@ -42,7 +42,14 @@ async function startServer(store: ReturnType<typeof memoryMatchStore>, opts: Rec
   };
   const server = http.createServer();
   const io = new Server(server);
-  io.use((socket, next) => { const v = socket.handshake.auth?.verified; if (typeof v === 'string') (socket.data as any).verifiedUid = v; next(); });
+  // Stand-ins for server.ts: `verified` is a checked sign-in, `guestVerified` a checked guest token.
+  io.use((socket, next) => {
+    const v = socket.handshake.auth?.verified;
+    if (typeof v === 'string') (socket.data as any).verifiedUid = v;
+    const g = socket.handshake.auth?.guestVerified;
+    if (typeof g === 'string') (socket.data as any).verifiedGuest = g;
+    next();
+  });
   const engine: any = new MatchmakingEngine(io, { ratings: writer as any, store, botDelayMs: () => 20, resumeGraceMs: 2000, ...opts });
   await new Promise<void>(r => server.listen(0, '127.0.0.1', () => r()));
   const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
@@ -330,6 +337,40 @@ async function main() {
     check('once saving works again, new games are allowed and the latest state is saved',
       F.engine.newGameBlocker() === null && inner.docs.get('FLAKY1')?.moveCount === 5, JSON.stringify({ n: inner.docs.get('FLAKY1')?.moveCount }));
     await F.stop();
+  }
+
+  // Guests: a guest plays only as the guest its token proves.
+  {
+    const store = memoryMatchStore();
+    await store.save('GUEST1', lobby(seats('guest_a', 'guest_b')));
+    await store.save('PRIV9', lobby({ ...seats('guest_a', 'guest_c'), visibility: 'private' }));
+    const G = await startServer(store);
+    const url = `http://127.0.0.1:${(G.io as any).httpServer.address().port}`;
+    const refused = await new Promise<string>((r) => {
+      const s = connect(url, { transports: ['websocket'], reconnection: false, auth: { uid: 'guest_a' } });
+      s.on('connect', () => { s.disconnect(); r('connected'); });
+      s.on('connect_error', (e) => r(e.message));
+    });
+    check('a claimed guest id without a token is refused', /reload the page/i.test(refused), refused);
+    const imposter = connect(url, { transports: ['websocket'], reconnection: false, auth: { uid: 'guest_a', guestVerified: 'guest_b' } });
+    await new Promise<void>((r) => imposter.on('connect', () => r()));
+    await join(imposter, 'GUEST1');
+    const forged = await move(imposter, 'GUEST1', 'e2', 'e4');
+    check("a guest cannot move for another guest by claiming their id", !forged?.success, JSON.stringify(forged));
+    const real = connect(url, { transports: ['websocket'], reconnection: false, auth: { guestVerified: 'guest_a' } });
+    await new Promise<void>((r) => real.on('connect', () => r()));
+    await join(real, 'GUEST1');
+    const ok = await move(real, 'GUEST1', 'e2', 'e4');
+    check('the guest with the token plays its own seat', ok?.success === true, JSON.stringify(ok));
+    // Private rooms stay out of the live list, and the saved record stays private.
+    await join(real, 'PRIV9');
+    await move(real, 'PRIV9', 'd2', 'd4');
+    await G.engine.flushSaves();
+    const live = G.engine.getLiveMatches().map((m: any) => m.gameCode || m.id);
+    check('a private game is not in the live list', !live.includes('PRIV9') && live.includes('GUEST1'), JSON.stringify(live));
+    check('the saved private game stays private', (store as any).docs.get('PRIV9')?.visibility === 'private');
+    imposter.disconnect(); real.disconnect();
+    await G.stop();
   }
 
   console.log(`\nResults: ${passed} passed, ${failed} failed.`);

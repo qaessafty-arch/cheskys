@@ -22,10 +22,12 @@ async function main() {
 
   const server = http.createServer();
   const io = new Server(server);
+  // Stands in for server.ts: `guestVerified` is a checked guest token.
+  io.use((socket, next) => { const g = socket.handshake.auth?.guestVerified; if (typeof g === 'string') (socket.data as any).verifiedGuest = g; next(); });
   const engine: any = new MatchmakingEngine(io);
   await new Promise<void>(r => server.listen(0, '127.0.0.1', () => r()));
   const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
-  const client = (uid: string): Socket => connect(url, { transports: ['websocket'], reconnection: false, auth: { uid } });
+  const client = (uid: string): Socket => connect(url, { transports: ['websocket'], reconnection: false, auth: { uid, guestVerified: uid } });
 
   const id = 'BOOT01';
   const session = { id, whiteId: 'guest_white1', blackId: 'guest_black1', fen: START, status: 'in_progress', moves: [] };

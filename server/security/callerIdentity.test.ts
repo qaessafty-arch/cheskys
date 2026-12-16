@@ -25,19 +25,25 @@ check('claimed account uid without a session is refused (401)', noCookieAccount.
 const expired = resolveCaller(session({ expiresAt: NOW - 1 }), { uid: 'real-user' }, NOW);
 check('expired session is treated as signed out', expired.ok === false && expired.status === 401);
 
-// Guests keep a stable identity from the client, so online play still works for them.
-const guest = resolveCaller(undefined, { uid: 'guest_1700000000000', name: 'Guest' }, NOW);
-check('guest uid is accepted unchanged', guest.ok && guest.caller.uid === 'guest_1700000000000' && guest.caller.verified === false);
-
-// A caller that sends no uid gets a fresh guest identity, never an account uid.
-const anon = resolveCaller(undefined, undefined, NOW);
-check('no uid gives a fresh guest identity', anon.ok && anon.caller.uid.startsWith('guest_') && anon.caller.verified === false);
-const anon2 = resolveCaller(undefined, undefined, NOW);
-check('fresh guest identities differ', anon.ok && anon2.ok && anon.caller.uid !== anon2.caller.uid);
+// Guests: only the guest id their signed token proves.
+const guest = resolveCaller(undefined, { uid: 'guest_abc', name: 'Guest' }, NOW, 'guest_abc');
+check('guest with a token plays as that guest', guest.ok && guest.caller.uid === 'guest_abc' && guest.caller.verified === false);
+const claimedOther = resolveCaller(undefined, { uid: 'guest_victim', name: 'Guest' }, NOW, 'guest_abc');
+check('a guest cannot claim another guest id', claimedOther.ok && claimedOther.caller.uid === 'guest_abc');
+const noToken = resolveCaller(undefined, { uid: 'guest_victim', name: 'Guest' }, NOW, null);
+check('a claimed guest id without a token is refused (401)', noToken.ok === false && noToken.status === 401);
+const anon = resolveCaller(undefined, undefined, NOW, null);
+check('no session and no token is refused', anon.ok === false);
+const tokenNoClaim = resolveCaller(undefined, undefined, NOW, 'guest_abc');
+check('token alone is enough', tokenNoClaim.ok && tokenNoClaim.caller.uid === 'guest_abc');
+const accountWithToken = resolveCaller(undefined, { uid: 'real-user' }, NOW, 'guest_abc');
+check('an account uid without a session is refused even with a guest token', accountWithToken.ok === false);
 
 // Malicious shapes are not guests.
-const sneaky = resolveCaller(undefined, { uid: 'guest_../../admin' }, NOW);
+const sneaky = resolveCaller(undefined, { uid: 'guest_../../admin' }, NOW, null);
 check('guest-looking uid with path characters is refused', !sneaky.ok);
+const sneakyToken = resolveCaller(undefined, undefined, NOW, 'guest_../x');
+check('a malformed verified guest id is refused', !sneakyToken.ok);
 
 // Cookie parsing.
 check('malformed cookie is no session', sessionFromCookie('{not json', NOW) === null);

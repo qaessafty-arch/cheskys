@@ -103,6 +103,7 @@ const POPUP_FALLBACK_CODES = new Set([
 import { loadContactEmails, syncPrivateContact, withoutEmail } from '../services/privateContact';
 import { DEVELOPER_EMAILS, SKY_EMAILS, INFINITE_STAT, emailIn, privilegedAccountForEmail, privilegedAccountOf, founderSeat, skyProfileFields, type PrivilegedAccount } from '../config/privilegedAccounts';
 import { ApiError, apiV2, ensureMe, pgGamesEnabled } from '../services/pgApi';
+import { ensureGuestSession, storedGuestUid, GUEST_ID_EVENT } from '../services/guestSession';
 export { DEVELOPER_EMAILS, SKY_EMAILS, INFINITE_STAT, privilegedAccountForEmail, privilegedAccountOf, type PrivilegedAccount };
 
 // Admin accounts: admin role without owner powers. None at the moment; staff roles are
@@ -446,6 +447,26 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     seedDefaultDocs();
   }, []);
 
+  // A guest plays under the id the server signed (services/guestSession.ts): fetch it, and move
+  // the guest profile onto it, so the game server accepts this guest as the player it says.
+  useEffect(() => {
+    if (!isGuest) return;
+    const adopt = (id: string | null | undefined) => {
+      if (!id) return;
+      setProfile(prev => {
+        if (!prev?.isGuest || prev.uid === id) return prev;
+        const next = { ...prev, uid: id };
+        try { localStorage.setItem('chess_guest_profile', JSON.stringify(next)); } catch { /* private mode */ }
+        return next;
+      });
+    };
+    adopt(storedGuestUid());
+    ensureGuestSession().then(g => adopt(g?.uid)).catch(() => {});
+    const onId = (e: Event) => adopt((e as CustomEvent<string>).detail);
+    window.addEventListener(GUEST_ID_EVENT, onId);
+    return () => window.removeEventListener(GUEST_ID_EVENT, onId);
+  }, [isGuest]);
+
   const activateGuestProfile = (customName?: string, customCountry?: string) => {
     setIsSkyAccount(false);
     setIsGuest(true);
@@ -465,7 +486,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const guestBadge = 10 + Math.floor(Math.random() * 50);
 
     const guestProf: UserProfileData = {
-      uid: `guest_${Date.now()}_${randId}`,
+      // The server-signed guest id when known; the effect below adopts it once it arrives.
+      uid: storedGuestUid() || `guest_${Date.now()}_${randId}`,
       displayName: guestName,
       email: null,
       photoURL: existingPhoto || '',
