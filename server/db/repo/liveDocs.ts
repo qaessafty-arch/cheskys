@@ -178,7 +178,7 @@ export function isValidOnlineMatch(d: Doc): boolean {
     && (d.turn === 'w' || d.turn === 'b');
 }
 
-const seatIds = (d: Doc) => [
+export const seatIds = (d: Doc) => [
   str(getPath(d, ['whitePlayer', 'uid'])), str(getPath(d, ['blackPlayer', 'uid'])),
   str(d.guestId), str(d.hostId), str(d.whiteId), str(d.blackId),
 ];

@@ -688,9 +688,22 @@ service cloud.firestore {
       // A message is posted once, as its sender: a signed-in player as their own uid, a
       // signed-out guest only as a guest id. Nobody edits or deletes another's message.
       match /chat/{messageId} {
+        // Only a seated player of this match can post (a guest as their guest id).
+        function matchSeats(parent) {
+          return [
+            parent.get(['whitePlayer', 'uid'], ''), parent.get(['blackPlayer', 'uid'], ''),
+            parent.get('guestId', ''), parent.get('hostId', ''), parent.get('whiteId', ''), parent.get('blackId', '')
+          ];
+        }
+
+        function isChatSeat() {
+          return exists(/databases/$(database)/documents/online_matches/$(matchId))
+            && incoming().get('senderUid', '') in matchSeats(get(/databases/$(database)/documents/online_matches/$(matchId)).data);
+        }
+
         allow read: if true;
         allow create: if guestOk() && !blockedFrom('chat') && featureOpen('chat')
-          && isValidMatchChat(incoming());
+          && isValidMatchChat(incoming()) && isChatSeat();
         allow update: if false;
         allow delete: if isDeveloper();
       }

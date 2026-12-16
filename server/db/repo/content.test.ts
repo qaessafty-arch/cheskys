@@ -22,20 +22,25 @@ async function run(pool: Pool) {
   await pool.query('DROP SCHEMA public CASCADE; CREATE SCHEMA public;');
   await migrate(pool, loadMigrations(path.join(import.meta.dirname, '..', 'migrations')));
   await pool.query("INSERT INTO users (uid) VALUES ('alice'),('bob'),('carol'),('dave'),('mod'),('adm'),('dev')");
-  await pool.query("INSERT INTO matches (id, status, fen) VALUES ('m1', 'active', 'startpos')");
+  await pool.query("UPDATE users SET display_name = 'Alice' WHERE uid = 'alice'");
+  await pool.query("INSERT INTO matches (id, status, fen, host_uid, guest_uid) VALUES ('m1', 'active', 'startpos', 'alice', 'bob')");
 
-  // Match chat: limits, chat-limited players, the switch, staff past the switch, admin-only delete.
-  await postMatchChat(pool, alice, 'm1', { text: 'gl hf', senderName: 'Alice' });
+  // Match chat: only the match's players can post; the name comes from the profile; limits and the switch apply.
+  await postMatchChat(pool, alice, 'm1', { text: 'gl hf' });
   await assert.rejects(postMatchChat(pool, alice, 'm1', { text: '' }), /1 to 500/);
   await assert.rejects(postMatchChat(pool, alice, 'm1', { text: 'x'.repeat(501) }), /1 to 500/);
+  await assert.rejects(postMatchChat(pool, alice, 'm/1', { text: 'hi' }), /invalid match id/);
+  await denied(postMatchChat(pool, carol, 'm1', { text: 'not in this match' }));
+  await denied(postMatchChat(pool, mod, 'm1', { text: 'staff are not seated' }));
   await denied(postMatchChat(pool, { ...bob, limits: ['chat'] }, 'm1', { text: 'hi' }));
   await denied(postMatchChat(pool, { ...bob, isRestricted: true }, 'm1', { text: 'hi' }));
   await pool.query(`INSERT INTO system_configs (key, value, updated_by) VALUES ('platform', '{"switches":{"chat":false}}', 'dev')`);
   await denied(postMatchChat(pool, bob, 'm1', { text: 'hi' }));
-  await postMatchChat(pool, mod, 'm1', { text: 'staff still can' });
   await pool.query("UPDATE system_configs SET value = '{\"switches\":{\"chat\":true}}' WHERE key = 'platform'");
+  await postMatchChat(pool, bob, 'm1', { text: 'hi from bob' });
   const chat = await listMatchChat(pool, 'm1');
-  assert.deepEqual(chat.map((r) => r.text), ['gl hf', 'staff still can']);
+  assert.deepEqual(chat.map((r) => r.text), ['gl hf', 'hi from bob']);
+  assert.deepEqual(chat.map((r) => r.sender_name), ['Alice', null]);
   await denied(deleteMatchChat(pool, mod, Number(chat[0].id)));
   await deleteMatchChat(pool, adm, Number(chat[0].id));
   assert.equal((await listMatchChat(pool, 'm1')).length, 1);

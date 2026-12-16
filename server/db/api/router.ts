@@ -15,6 +15,7 @@ import * as content from '../repo/content';
 import * as users from '../repo/users';
 import * as stats from '../repo/stats';
 import * as live from '../repo/liveDocs';
+import { createRateLimiter } from '../../security/httpRateLimit';
 
 /** Returns the verified session for a request, or null when the visitor is signed out. */
 export type SessionResolver = (req: Request) => (SessionFacts & { uid: string }) | null;
@@ -50,6 +51,8 @@ export function apiErrorStatus(err: unknown): { status: number; error: string } 
 
 /** Tells subscribers a room changed. Payloads carry ids only; clients read the data through the API. */
 export type Publisher = (room: string, event: string, payload: unknown) => void;
+
+const feedbackRateLimit = createRateLimiter('feedback', 10, 60 * 60 * 1000);
 
 export function createApiRouter(opts: { pool: Pool; resolveSession: SessionResolver; ready?: Promise<boolean>; publish?: Publisher }): Router {
   const { pool, resolveSession, ready } = opts;
@@ -238,7 +241,6 @@ export function createApiRouter(opts: { pool: Pool; resolveSession: SessionResol
     const matchId = param(req, 'id');
     await content.postMatchChat(pool, caller(res), matchId, {
       text: String(b.text ?? ''),
-      senderName: typeof b.senderName === 'string' ? b.senderName : undefined,
       kind: b.kind as 'text' | 'canned' | 'emote' | undefined,
     });
     publish(`match:${matchId}`, 'chat:message', { matchId });
@@ -334,7 +336,8 @@ export function createApiRouter(opts: { pool: Pool; resolveSession: SessionResol
   }));
 
   // ---------- Feedback (signed in or guest) ----------
-  router.post('/feedback', wrap(async (req, res) => {
+  // Guests can send feedback, so it is limited per address (10 an hour).
+  router.post('/feedback', feedbackRateLimit, wrap(async (req, res) => {
     const b = body(req);
     const f = {
       category: b.category as content.FeedbackInput['category'],

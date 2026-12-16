@@ -28,6 +28,14 @@ async function main() {
   const limited = await get('/limited');
   check('429 carries Retry-After', limited.status === 429 && limited.headers.get('retry-after') === '60');
 
+  // Feedback is open to guests, so it is limited per address: 10 an hour, and the limit is its own category.
+  app.post('/feedback', createRateLimiter('feedback', 10, 3_600_000, () => clock), (_req, res) => res.status(201).json({ ok: true }));
+  const fb: number[] = [];
+  for (let i = 0; i < 11; i++) fb.push((await fetch(base + '/feedback', { method: 'POST' })).status);
+  check('feedback allows 10 an hour then answers 429', fb.join(',') === '201,201,201,201,201,201,201,201,201,201,429', fb.join(','));
+  clock += 3_600_001;
+  check('feedback window resets after an hour', (await fetch(base + '/feedback', { method: 'POST' })).status === 201);
+
   // From a loopback peer (a local reverse proxy), X-Forwarded-For names the client.
   const viaProxy = await (await get('/ip', { 'X-Forwarded-For': '203.0.113.7' })).json();
   check('trusted proxy: client address comes from X-Forwarded-For', viaProxy.ip === '203.0.113.7', viaProxy.ip);

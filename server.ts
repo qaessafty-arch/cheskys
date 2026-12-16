@@ -170,6 +170,9 @@ const PORT = Number(process.env.PORT) || 3000;
 // Client addresses: X-Forwarded-For is honoured only from loopback/private peers
 // (the nginx container) unless TRUST_PROXY says otherwise.
 app.set('trust proxy', trustProxySetting(process.env.TRUST_PROXY));
+// Feedback is a short form. This cap runs before the general 1 MB parser below, so an oversized
+// body is refused before it is read in full.
+app.use('/api/v2/feedback', express.json({ limit: '16kb' }));
 app.use(express.json({ limit: '1mb' }));
 // Signs the session cookie. A secret written in the source would let anyone forge a
 // session (it authorises the fair-play reviewer endpoints), so without SESSION_SECRET

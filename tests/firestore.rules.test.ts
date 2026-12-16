@@ -188,6 +188,12 @@ async function main() {
   await check('accepted appeal lifts the ban', () => assertSucceeds(setDoc(doc(as('lifted1'), 'friend_requests/lifted1_bob'), fr('lifted1'))));
   await check('banned: cannot join matchmaking', () => assertFails(setDoc(doc(as('banned1'), 'matchmaking_queue/t1'), { id: 't', player: { uid: 'banned1', displayName: 'banned1', elo: 1200 }, timeControl: { initialSeconds: 300, incrementSeconds: 3 }, status: 'waiting', createdAt: 1, lastPing: 1 })));
   await check('player: can join matchmaking', () => assertSucceeds(setDoc(doc(as('warned1'), 'matchmaking_queue/t2'), { id: 't', player: { uid: 'warned1', displayName: 'warned1', elo: 800 }, timeControl: { initialSeconds: 300, incrementSeconds: 3 }, status: 'waiting', createdAt: 1, lastPing: 1 })));
+  // Seat the warned player in a match, so chat in it is a player's chat.
+  await env.withSecurityRulesDisabled(async ctx => {
+    await setDoc(doc(ctx.firestore(), 'online_matches/m1'), { status: 'active', fen: 'startpos', turn: 'w', whitePlayer: { uid: 'warned1' }, blackPlayer: { uid: 'bob' } });
+  });
+  await check('non-player: cannot chat in a match they are not seated in', () => assertFails(setDoc(doc(as('stranger1'), 'online_matches/m1/chat/np1'), { senderUid: 'stranger1', senderName: 'S', text: 'hi', type: 'text', timestamp: serverTimestamp() })));
+  await check('sender must be the signed-in uid', () => assertFails(setDoc(doc(as('warned1'), 'online_matches/m1/chat/np2'), { senderUid: 'bob', senderName: 'B', text: 'hi', type: 'text', timestamp: serverTimestamp() })));
   await check('suspended: cannot chat in a match', () => assertFails(setDoc(doc(as('susp1'), 'online_matches/m1/chat/c1'), { senderId: 'susp1', text: 'gg' })));
   await check('player: can chat in a match', () => assertSucceeds(setDoc(doc(as('warned1'), 'online_matches/m1/chat/c2'), { senderUid: 'warned1', senderName: 'Warned', text: 'gg', type: 'text', timestamp: serverTimestamp() })));
   await check('banned: cannot chat in a room', () => assertFails(setDoc(doc(as('banned1'), 'rooms/r1/chat/c1'), { senderId: 'banned1', text: 'hi' })));
@@ -555,6 +561,10 @@ async function main() {
 
   // Match chat: posted once, as its sender, with bounded text.
   const chatMsg = (senderUid: string, text = 'gg') => ({ senderUid, senderName: 'x', text, type: 'text', timestamp: serverTimestamp() });
+  await env.withSecurityRulesDisabled(async ctx => {
+    await setDoc(doc(ctx.firestore(), 'online_matches/vm1'), { status: 'active', fen: 'startpos', turn: 'w', whitePlayer: { uid: 'alice' }, blackPlayer: { uid: 'bob' } });
+  });
+  await check('no chat in a match that does not exist', () => assertFails(setDoc(doc(alice, 'online_matches/nomatch/chat/a0'), chatMsg('alice'))));
   await check('player chats as themselves', () => assertSucceeds(setDoc(doc(alice, 'online_matches/vm1/chat/a1'), chatMsg('alice'))));
   await check('player cannot chat as another player', () => assertFails(setDoc(doc(alice, 'online_matches/vm1/chat/a2'), chatMsg('bob', 'I resign'))));
   await check('signed-out caller cannot chat as a real account', () => assertFails(setDoc(doc(signedOut, 'online_matches/vm1/chat/a3'), chatMsg('alice'))));

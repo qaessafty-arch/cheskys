@@ -1,5 +1,6 @@
 import type { Pool } from 'pg';
 import { AccessDenied, InvalidInput, type Caller, blockedFrom, isAdminOrAbove, isAnyStaff, isSuperAdmin } from './access';
+import { getLiveDoc, seatIds } from './liveDocs';
 
 // ---------- Feature switches ----------
 
@@ -21,14 +22,34 @@ async function requireFeature(pool: Pool, caller: Caller, name: string, scope = 
 
 // ---------- Match chat (public read; signed-in senders) ----------
 
+/** Players of a match: the Postgres match row, or the live online match's seats. Staff are not seated. */
+async function isMatchPlayer(pool: Pool, uid: string, matchId: string): Promise<boolean> {
+  const { rowCount } = await pool.query(
+    'SELECT 1 FROM matches WHERE id = $1 AND $2 IN (host_uid, guest_uid, white_uid, black_uid)',
+    [matchId, uid],
+  );
+  if ((rowCount ?? 0) > 0) return true;
+  const live = await getLiveDoc(pool, `online_matches/${matchId}`);
+  return !!live && seatIds(live.data).includes(uid);
+}
+
+/** Sender name comes from the stored profile, never from the request. */
+async function verifiedDisplayName(pool: Pool, uid: string): Promise<string | null> {
+  const { rows } = await pool.query('SELECT display_name FROM users WHERE uid = $1', [uid]);
+  const name = String(rows[0]?.display_name ?? '').trim().slice(0, 60);
+  return name || null;
+}
+
 export async function postMatchChat(
-  pool: Pool, caller: Caller, matchId: string, m: { text: string; senderName?: string; kind?: 'text' | 'canned' | 'emote' },
+  pool: Pool, caller: Caller, matchId: string, m: { text: string; kind?: 'text' | 'canned' | 'emote' },
 ): Promise<void> {
+  if (!/^[A-Za-z0-9_-]{1,128}$/.test(matchId)) throw new InvalidInput('invalid match id');
   await requireFeature(pool, caller, 'chat');
   if (m.text.length < 1 || m.text.length > 500) throw new InvalidInput('message must be 1 to 500 characters');
-  if ((m.senderName ?? '').length > 60) throw new InvalidInput('name too long');
+  if (!(await isMatchPlayer(pool, caller.uid, matchId))) throw new AccessDenied('only players in this match can chat');
+  const senderName = await verifiedDisplayName(pool, caller.uid);
   await pool.query('INSERT INTO match_chat (match_id, sender_uid, sender_name, text, kind) VALUES ($1,$2,$3,$4,$5)', [
-    matchId, caller.uid, m.senderName ?? null, m.text, m.kind ?? 'text',
+    matchId, caller.uid, senderName, m.text, m.kind ?? 'text',
   ]);
 }
 
