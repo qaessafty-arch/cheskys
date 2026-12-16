@@ -80,8 +80,8 @@ async function session(browser) {
     await page.goto(APP + '/profile', { waitUntil: 'load' });
     await page.locator('[data-testid=profile-edit]').click({ timeout: 20000 });
     await page.locator('[data-testid=delete-account-open]').waitFor({ timeout: 15000 });
-    check('profile: a normal player sees no Developer Settings', await page.locator('[data-testid=dev-settings-open]').count() === 0
-      && await page.getByText('Developer Settings').count() === 0);
+    check('profile: a normal player sees no Command Center entry', await page.locator('[data-testid=command-center-open]').count() === 0
+      && await page.getByText('Command Center').count() === 0);
     await page.locator('[data-testid=delete-account-open]').click({ timeout: 15000 });
     const confirm = page.locator('[data-testid=delete-account-confirm]');
     check('delete: the button waits for DELETE to be typed', await confirm.isDisabled());

@@ -40,7 +40,8 @@ import {
 } from 'lucide-react';
 import { HONOR_RANKS, getHonorRank } from '../utils/respectSystem';
 import { FeedbackModal } from './FeedbackModal';
-import { DeveloperSettingsModal } from './DeveloperSettingsModal';
+import { useStaffActor } from '../admin/useStaffActor';
+import { DEVELOPER_PATH, appBase, homeHref } from '../system/routes';
 import { ChessAvatarModal } from './ChessAvatarModal';
 import { AVATAR_PRESETS, compressAndResizeImage } from '../utils/imageUtils';
 import { listenToBlockedUsers, unblockUser } from '../services/friendService';
@@ -207,7 +208,10 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, onO
 
   // Modals
   const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
-  const [isDevSettingsOpen, setIsDevSettingsOpen] = useState(false);
+  // Staff tools live in the Command Center; anyone with a staff role (or an owner) sees the way in.
+  const { role: staffRole } = useStaffActor();
+  const isStaff = isDeveloper || !!staffRole;
+  const openCommandCenter = () => window.location.assign(`${homeHref(appBase())}${DEVELOPER_PATH}`);
   const [isAvatarStudioOpen, setIsAvatarStudioOpen] = useState(false);
 
   if (!isOpen) return null;
@@ -739,23 +743,23 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, onO
               </div>
             </div>
 
-            {/* Developer Control Center Entry (developers and admins) */}
-            {(isDeveloper || isAdmin) && (
+            {/* Command Center entry (owners and staff) */}
+            {isStaff && (
               <div className="p-4 rounded-2xl bg-gradient-to-r from-amber-500/10 to-red-500/10 border border-amber-500/30 flex items-center justify-between shadow-xl animate-in zoom-in-95 duration-200">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-xl bg-[#0B0F19] border border-amber-500 flex items-center justify-center text-amber-500 shadow-inner">
                     <Shield className="w-5 h-5" />
                   </div>
                   <div>
-                    <h4 className="text-sm font-black text-white uppercase tracking-tight">Dev Control Center</h4>
-                    <p className="text-[10px] text-amber-400/70 font-mono uppercase tracking-widest">Admin tools</p>
+                    <h4 className="text-sm font-black text-white uppercase tracking-tight">Command Center</h4>
+                    <p className="text-[10px] text-amber-400/70 font-mono uppercase tracking-widest">Staff tools</p>
                   </div>
                 </div>
                 <button
-                  onClick={() => setIsDevSettingsOpen(true)}
+                  onClick={openCommandCenter}
                   className="px-4 py-2 bg-gradient-to-r from-amber-500 to-[#F59E0B] rounded-xl text-black font-black text-[10px] uppercase tracking-widest hover:scale-105 active:scale-95 transition-transform shadow-lg shadow-amber-500/20 cursor-pointer"
                 >
-                  Open Console
+                  Open
                 </button>
               </div>
             )}
@@ -1214,11 +1218,11 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, onO
 
               {/* Staff only. The database rules are what actually protect roles and data;
                   this only keeps the console out of sight for everyone else. */}
-              {(isDeveloper || isOwner) && (
+              {isStaff && (
               <button
                 type="button"
-                onClick={() => setIsDevSettingsOpen(true)}
-                data-testid="dev-settings-open"
+                onClick={openCommandCenter}
+                data-testid="command-center-open"
                 className="p-3 rounded-2xl border text-left transition-all flex items-center justify-between group cursor-pointer bg-gradient-to-r from-amber-950/40 to-slate-900/60 border-[#F5C453] shadow-md shadow-[#F5C453]/10"
               >
                 <div className="flex items-center gap-2.5">
@@ -1227,13 +1231,10 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, onO
                   </div>
                   <div>
                     <div className="text-xs font-black text-white group-hover:text-amber-300 transition-colors flex items-center gap-1.5">
-                      <span>Developer Settings</span>
-                      <span className="text-[10px] px-1 rounded bg-amber-500/20 text-amber-300 font-mono border border-amber-400/40">
-                        [Dev Set]
-                      </span>
+                      <span>Command Center</span>
                     </div>
                     <div className="text-[10px] text-[#DFD0B0]/60">
-                      Manage roles, badges & permissions
+                      Players, staff roles, content and moderation
                     </div>
                   </div>
                 </div>
@@ -1312,11 +1313,6 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, onO
         onClose={() => setIsFeedbackOpen(false)}
       />
 
-      {/* Developer Command Center Modal [Dev Set] */}
-      <DeveloperSettingsModal
-        isOpen={isDevSettingsOpen && (isDeveloper || isOwner)}
-        onClose={() => setIsDevSettingsOpen(false)}
-      />
 
       {/* Imagen Chess Avatar Studio Modal */}
       <ChessAvatarModal

@@ -1009,11 +1009,12 @@ service cloud.firestore {
           && auditLinked('system_configs/platform') && isValidPlatformConfig(incoming()))
         || (configId == 'maintenance' && isSuperAdmin() && auditLinked('system_configs/maintenance'))
         || (configId == 'locks' && isSuperAdmin() && auditLinked('system_configs/locks') && isValidLocks(incoming()))
-        // The About Us page: admins and developers, including admins named on their profile
-        // (only a super admin can set that role, audited), with the page's fields checked.
+        // The About Us page: admins and developers (Command Center → Content), fields checked.
         || (configId == 'aboutUs' && isDeveloper() && isValidAboutUs(incoming()))
-        // Other page content (stickers): staff.
-        || (!(configId in ['platform', 'maintenance', 'aboutUs', 'locks']) && isDeveloper());
+        // Chat stickers: admins and developers, a bounded list of image addresses.
+        || (configId == 'stickers' && isDeveloper()
+          && incoming().keys().hasOnly(['id', 'urls', 'updatedAt'])
+          && incoming().get('urls', []) is list && incoming().get('urls', []).size() <= 200);
     }
 
     /* ---------------------------------------------------------------- *

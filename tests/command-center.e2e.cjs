@@ -140,7 +140,7 @@ async function tryWrite(page, kind) {
   await shot(dev.page, 'cc-overview');
 
   // Every section renders without errors, at desktop and phone width.
-  const labels = ['Overview', 'Global Controls', 'Users', 'Moderation', 'Security Center', 'Threat Detection', 'Emergency Response', 'Data & Exports', 'Backups', 'Infrastructure', 'API Monitor', 'Database', 'Configuration', 'Audit Logs', 'Chain Security'];
+  const labels = ['Overview', 'Global Controls', 'Users', 'Moderation', 'Security Center', 'Threat Detection', 'Emergency Response', 'Data & Exports', 'Backups', 'Infrastructure', 'API Monitor', 'Database', 'Configuration', 'Content', 'Audit Logs', 'Chain Security'];
   for (const l of labels) {
     await openSection(dev.page, l);
     await dev.page.waitForTimeout(600);
@@ -273,6 +273,45 @@ async function tryWrite(page, kind) {
   await deleteREST('system_configs/locks');
   await deleteREST('lock_grants/' + playerUid);
 
+  /* ---------- one command center: player profile and content ---------- */
+  await patchREST('users/' + playerUid, { role: 'admin', badgeNumber: 1 }); // an old fake title from the removed console
+  await dev.page.goto(CC + '#users?uid=' + playerUid, { waitUntil: 'load' });
+  await dev.page.waitForSelector('#prof-' + playerUid, { timeout: 20000 }).catch(() => {});
+  const prof = dev.page.locator('[data-card=profile]');
+  check('profile card shows for the founder', await prof.count() === 1);
+  check('old admin title is flagged as giving no powers', /old “admin” title/.test(await prof.innerText().catch(() => '')));
+  check('owner title is not offered', !(await prof.locator('select option[value=owner]').count()) && !(await prof.locator('select option[value=admin]').count()));
+  await prof.locator('select').first().selectOption('grandmaster');
+  await prof.getByLabel(/Badge number/).fill('0');
+  check('badge #0 is refused in the form', await prof.getByRole('button', { name: /Review and save/ }).isDisabled());
+  await prof.getByLabel(/Badge number/).fill('7');
+  await prof.getByLabel(/^Rating/).fill('1650');
+  await shot(dev.page, 'cc-profile-card');
+  await prof.getByRole('button', { name: /Review and save/ }).click();
+  const profErr = await confirmDialog(dev.page, { reason: 'e2e title for the tournament winner' });
+  await dev.page.waitForTimeout(800);
+  const pAfter = await getDocREST('users/' + playerUid);
+  check('profile saved: title, badge and rating', pAfter?.role === 'grandmaster' && pAfter?.badgeNumber === 7 && pAfter?.elo === 1650, profErr || JSON.stringify({ role: pAfter?.role, badge: pAfter?.badgeNumber, elo: pAfter?.elo }));
+  check('profile save is audited', (await listREST('admin_audit')).some(a => a.action === 'user.edit_profile' && a.target === 'users/' + playerUid && /tournament winner/.test(a.reason || '')));
+
+  await openSection(dev.page, 'Content');
+  await dev.page.waitForSelector('#about-h', { timeout: 15000 }).catch(() => {});
+  check('content section opens', !!(await dev.page.$('#about-h')) && !!(await dev.page.$('#stickers-h')));
+  const tagline = 'More than a game ' + Date.now() % 1000;
+  await dev.page.getByLabel(/^Tagline/).fill(tagline);
+  await dev.page.getByRole('button', { name: /Review and publish/ }).click();
+  const aboutErr = await confirmDialog(dev.page, {});
+  await dev.page.waitForTimeout(800);
+  check('About Us published from the command center', (await getDocREST('system_configs/aboutUs'))?.tagline === tagline, aboutErr);
+  await dev.page.getByLabel('Sticker image address').fill('http://insecure.example.com/a.png');
+  await dev.page.getByRole('button', { name: 'Add sticker' }).click();
+  check('http sticker is refused', /https/.test(await dev.page.locator('#stickers-h ~ [role=alert], .cc-panel:has(#stickers-h) [role=alert]').first().innerText().catch(() => '')));
+  await dev.page.getByLabel('Sticker image address').fill('https://example.com/e2e-sticker.png');
+  await dev.page.getByRole('button', { name: 'Add sticker' }).click();
+  await dev.page.waitForTimeout(800);
+  check('https sticker saved', ((await getDocREST('system_configs/stickers'))?.urls || []).includes('https://example.com/e2e-sticker.png'));
+  await shot(dev.page, 'cc-content');
+
   /* ---------- admin cannot do developer actions ---------- */
   const adm = await session(browser);
   await adm.page.goto(CC, { waitUntil: 'load' });
@@ -288,6 +327,8 @@ async function tryWrite(page, kind) {
   check('admin cannot write platform config directly', /permission-denied/.test(await tryWrite(adm.page, 'platform')));
   check('admin cannot write chain locks directly', /permission-denied/.test(await tryWrite(adm.page, 'locks')));
   await adm.page.goto(CC + '#users?uid=' + playerUid, { waitUntil: 'load' });
+  await adm.page.waitForSelector('#pd-name', { timeout: 20000 }).catch(() => {});
+  check('admin does not get the profile card', !(await adm.page.$('#prof-' + playerUid)));
   await adm.page.waitForSelector('#pd-name', { timeout: 20000 }).catch(() => {});
   check('admin has no force-logout button', !(await adm.page.getByRole('button', { name: /Force logout/ }).count()));
   const aenf = adm.page.locator('.cc-panel', { hasText: 'Enforcement' }).last();
@@ -367,7 +408,7 @@ async function tryWrite(page, kind) {
   await signIn(phone.page, 'ccfounder', 'CC Founder', FOUNDER);
   await phone.page.waitForSelector('.cc-nav', { timeout: 20000 }).catch(() => {});
   await phone.page.waitForTimeout(1500);
-  for (const l of ['Overview', 'Global Controls', 'Users', 'Moderation', 'Security Center', 'Threat Detection', 'Emergency Response', 'Data & Exports', 'Backups', 'Infrastructure', 'API Monitor', 'Database', 'Configuration', 'Audit Logs', 'Chain Security']) {
+  for (const l of ['Overview', 'Global Controls', 'Users', 'Moderation', 'Security Center', 'Threat Detection', 'Emergency Response', 'Data & Exports', 'Backups', 'Infrastructure', 'API Monitor', 'Database', 'Configuration', 'Content', 'Audit Logs', 'Chain Security']) {
     await openSection(phone.page, l);
     const overflow = await phone.page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
     check(`phone: "${l}" has no horizontal page scroll`, !overflow);
