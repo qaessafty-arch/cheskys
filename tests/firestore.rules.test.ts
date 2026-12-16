@@ -220,7 +220,7 @@ async function main() {
   });
   await check('anyone reads the About Us page', () => assertSucceeds(getDoc(doc(env.unauthenticatedContext().firestore(), 'system_configs/aboutUs'))));
   await check('admin account edits About Us', () => assertSucceeds(setDoc(doc(admin, 'system_configs/aboutUs'), page({ updatedBy: 'helin' }))));
-  await check('profile admin (role set by a super admin) edits About Us', () => assertSucceeds(setDoc(doc(as('promoted'), 'system_configs/aboutUs'), page())));
+  await check('an old profile "admin" title gives no About Us access', () => assertFails(setDoc(doc(as('promoted'), 'system_configs/aboutUs'), page())));
   await check('player cannot edit About Us', () => assertFails(setDoc(doc(as('member1'), 'system_configs/aboutUs'), page())));
   await check('unverified admin email cannot edit About Us', () => assertFails(setDoc(doc(unverifiedAdmin, 'system_configs/aboutUs'), page())));
   await check('About Us rejects unknown fields', () => assertFails(setDoc(doc(admin, 'system_configs/aboutUs'), page({ isDeveloper: true }))));
@@ -569,6 +569,28 @@ async function main() {
   const dev2 = env.authenticatedContext('dev2', tok('dev2@example.com')).firestore();
   await check('staff developer has super admin powers', () => assertSucceeds(audited(dev2, { uid: 'dev2', email: 'dev2@example.com', role: 'super_admin' }, 'system_configs/maintenance', 'config', (b, id) =>
     b.set(doc(dev2, 'system_configs/maintenance'), { enabled: false, message: '', endsAt: null, auditId: id })).commit()));
+  const D2 = { uid: 'dev2', email: 'dev2@example.com', role: 'super_admin' };
+  await check('staff developer grants moderator', () => assertSucceeds(grant(dev2, D2, 'bob', 'moderator').commit()));
+  await check('staff developer cannot make another developer', () => assertFails(grant(dev2, D2, 'bob', 'developer').commit()));
+  await env.withSecurityRulesDisabled(async ctx => { await setDoc(doc(ctx.firestore(), 'staff/dev3'), { uid: 'dev3', role: 'developer' }); });
+  await check('staff developer cannot remove another developer', () => assertFails(grant(dev2, D2, 'dev3', 'none').commit()));
+  await check('staff developer cannot demote a developer to admin', () => assertFails(grant(dev2, D2, 'dev3', 'admin').commit()));
+  await check('founder grants developer', () => assertSucceeds(grant(founder, F, 'bob', 'developer').commit()));
+  await check('founder removes developer', () => assertSucceeds(grant(founder, F, 'bob', 'none').commit()));
+
+  // Profile titles: only the founders are owners; nobody hands out owner/admin titles.
+  await env.withSecurityRulesDisabled(async ctx => { await setDoc(doc(ctx.firestore(), 'users/titled'), { ...profile('titled'), role: 'member', badgeNumber: 10 }); });
+  const title = (db: Firestore, actor: Actor, patch: Record<string, unknown>) => audited(db, actor, 'users/titled', 'staff', (b, id) =>
+    b.update(doc(db, 'users/titled'), { ...patch, updatedAt: serverTimestamp(), auditId: id }));
+  await check('founder cannot make a player owner', () => assertFails(title(founder, F, { role: 'owner' }).commit()));
+  await check('founder cannot give a player an admin title', () => assertFails(title(founder, F, { role: 'admin' }).commit()));
+  await check('staff developer cannot make a player owner', () => assertFails(title(dev2, D2, { role: 'owner' }).commit()));
+  await check('nobody gives a player badge #0', () => assertFails(title(founder, F, { badgeNumber: 0 }).commit()));
+  await check('nobody gives a player a throne seat', () => assertFails(title(founder, F, { throneSeat: 1 }).commit()));
+  await check('founder gives a grandmaster title and badge', () => assertSucceeds(title(founder, F, { role: 'grandmaster', badgeNumber: 7 }).commit()));
+  await check('staff developer cannot crown their own profile', () => assertFails(setDoc(doc(dev2, 'users/dev2'), { ...profile('dev2'), role: 'owner', throneSeat: 1 })));
+  await check('founder cannot turn their own profile into admin', () => assertFails(updateDoc(doc(founder, 'users/founder'), { role: 'admin', updatedAt: serverTimestamp() })));
+  await check('staff developer cannot create an owner profile for someone', () => assertFails(setDoc(doc(dev2, 'users/fakeowner'), { ...profile('fakeowner'), role: 'owner' })));
 
   // Exports, incidents, security reviews.
   const job = (db: Firestore, actor: Actor, jid: string) => audited(db, actor, `export_jobs/${jid}`, 'export', (b, id) =>

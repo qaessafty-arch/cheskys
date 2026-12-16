@@ -6,6 +6,7 @@ import {
   type LimitScope, type PlayerSummary, type SanctionType,
 } from '../../moderation';
 import { listStaff, setStaffRole, getStaffDocRole, type GrantRole } from '../../staff';
+import { DEVELOPER_EMAILS, SKY_EMAILS, emailIn } from '../../../config/privilegedAccounts';
 import { listAudit } from '../../audit';
 import { ensureRecentSignIn } from '../../reauth';
 import { can } from '../../roles';
@@ -270,8 +271,16 @@ const StaffRoles: React.FC = () => {
   const [grant, setGrant] = useState<GrantRole>('moderator');
   const [lookupError, setLookupError] = useState('');
 
+  // Developer is full authority, so only the founders grant or remove it (the rules
+  // enforce the same). Founders are fixed and never get a staff document.
+  const actorIsFounder = emailIn([...DEVELOPER_EMAILS, ...SKY_EMAILS], actor?.email);
+
   const change = async (target: { uid: string; displayName: string }, role: GrantRole) => {
     const previous = (await getStaffDocRole(target.uid)) as GrantRole | null;
+    if ((role === 'developer' || previous === 'developer') && !actorIsFounder) {
+      setLookupError('Only the owners can grant or remove the Developer role.');
+      return;
+    }
     confirm({
       title: role === 'none' ? `Remove ${target.displayName}'s staff role?` : `Make ${target.displayName} ${ROLE_TEXT[role].toLowerCase()}?`,
       danger: role === 'developer', typeToConfirm: role === 'developer' ? 'GRANT' : undefined, confirmLabel: 'Save role', requireReason: true,
@@ -291,7 +300,7 @@ const StaffRoles: React.FC = () => {
       {staff.error ? <ErrorNote error={staff.error} retry={staff.reload} /> : staff.loading && !staff.data ? <SkeletonRows rows={3} /> : !staff.data?.length ? <Empty>No staff roles granted yet.</Empty> : (
         <div className="cc-table-wrap"><table className="cc-table"><thead><tr><th>Member</th><th>Role</th><th>Since</th><th /></tr></thead><tbody>
           {staff.data.map(m => <tr key={m.uid}><td>{m.displayName}<div className="faint mono">{m.uid}</div></td><td>{ROLE_TEXT[m.role]}</td><td>{fmtTime(m.grantedAt)}</td>
-            <td><button type="button" className="cc-btn" data-size="sm" onClick={() => change({ uid: m.uid, displayName: m.displayName }, 'none')}>Remove</button></td></tr>)}
+            <td>{m.role === 'developer' && !actorIsFounder ? <span className="faint">Owners only</span> : <button type="button" className="cc-btn" data-size="sm" onClick={() => change({ uid: m.uid, displayName: m.displayName }, 'none')}>Remove</button>}</td></tr>)}
         </tbody></table></div>
       )}
       <form className="cc-row" style={{ marginTop: 12 }} onSubmit={async e => {
@@ -299,12 +308,13 @@ const StaffRoles: React.FC = () => {
         try {
           const p = await getPlayer(uid.trim());
           if (!p) { setLookupError('No player with that id. Copy the id from the Users search.'); return; }
+          if (p.role === 'owner') { setLookupError('That is an owner account. Owners always have full access and cannot be given a staff role.'); return; }
           await change({ uid: p.uid, displayName: p.displayName }, grant);
         } catch (err) { setLookupError(describeError(err)); }
       }}>
         <input className="cc-input" style={{ flex: 1, minWidth: 200 }} value={uid} onChange={e => setUid(e.target.value)} placeholder="User id" aria-label="User id for staff role" />
         <select className="cc-select" style={{ width: 220 }} value={grant} onChange={e => setGrant(e.target.value as GrantRole)} aria-label="Role">
-          <option value="moderator">Moderator</option><option value="admin">Administrator</option><option value="developer">Developer (super admin)</option>
+          <option value="moderator">Moderator</option><option value="admin">Administrator</option>{actorIsFounder && <option value="developer">Developer (super admin)</option>}
         </select>
         <button type="submit" className="cc-btn" data-v="primary" disabled={!uid.trim()}>Grant…</button>
       </form>
