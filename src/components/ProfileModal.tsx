@@ -257,8 +257,9 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, onO
     const file = e.target.files?.[0];
     if (!file) return;
 
-    if (file.size > 2 * 1024 * 1024) {
-      alert('File must be smaller than 2MB');
+    // Phone photos are often 3-8 MB; the picture is shrunk to 256px before upload.
+    if (file.size > 15 * 1024 * 1024) {
+      alert('File must be smaller than 15MB');
       return;
     }
     const validTypes = ['image/jpeg', 'image/png', 'image/webp'];
