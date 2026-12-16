@@ -238,6 +238,52 @@ const PACK_GAIN: Record<SoundPackId, number> = { standard: 1, obsidian: 1, peshm
 
 export interface PlayOptions { delayMs?: number; piece?: string; color?: string }
 
+/**
+ * Recorded sound effects (ElevenLabs-generated, in public/sounds/elevenlabs). They replace the
+ * synthesized recipe for the standard pack only; the other packs keep their own sounds.
+ */
+const SAMPLE_URLS: Partial<Record<FxSoundId, string>> = {
+  check: '/sounds/elevenlabs/check.mp3',
+  checkmate: '/sounds/elevenlabs/checkmate.mp3',
+  victory: '/sounds/elevenlabs/victory.mp3',
+  defeat: '/sounds/elevenlabs/defeat.mp3',
+  promotion: '/sounds/elevenlabs/promotion.mp3',
+};
+
+interface SampleCache { buffers: Map<FxSoundId, AudioBuffer>; pending: Set<FxSoundId>; failed: Set<FxSoundId> }
+const sampleCaches = new WeakMap<AudioContext, SampleCache>();
+
+function sampleCacheOf(ctx: AudioContext): SampleCache {
+  let cache = sampleCaches.get(ctx);
+  if (!cache) {
+    cache = { buffers: new Map(), pending: new Set(), failed: new Set() };
+    sampleCaches.set(ctx, cache);
+  }
+  return cache;
+}
+
+/** Starts loading a sample in the background. Returns the decoded buffer once it is ready, else null. */
+function sampleFor(ctx: AudioContext, id: FxSoundId): AudioBuffer | null {
+  const url = SAMPLE_URLS[id];
+  if (!url || typeof fetch !== 'function') return null;
+  const cache = sampleCacheOf(ctx);
+  const ready = cache.buffers.get(id);
+  if (ready) return ready;
+  if (cache.pending.has(id) || cache.failed.has(id)) return null;
+  cache.pending.add(id);
+  fetch(url)
+    .then(res => { if (!res.ok) throw new Error(`HTTP ${res.status}`); return res.arrayBuffer(); })
+    .then(data => ctx.decodeAudioData(data))
+    .then(buffer => { cache.buffers.set(id, buffer); })
+    .catch(() => { cache.failed.add(id); }) // keep the synthesized sound for this session
+    .finally(() => { cache.pending.delete(id); });
+  return null;
+}
+
+function preloadSamples(ctx: AudioContext) {
+  (Object.keys(SAMPLE_URLS) as FxSoundId[]).forEach(id => sampleFor(ctx, id));
+}
+
 export class ChessSoundManager {
   private pack: SoundPackId = 'standard';
   private eventVolume: Partial<Record<FxSoundId, number>> = {};
@@ -309,11 +355,25 @@ export class ChessSoundManager {
       const input = ctx.createGain();
       input.connect(comp);
       this.bus = { ctx, input };
+      preloadSamples(ctx);
     }
     this.fadeOutCurrent();
     const gain = ctx.createGain();
     gain.gain.value = audio.volume * this.master * this.levelOf(id) * PACK_GAIN[this.pack];
     gain.connect(this.bus.input);
+
+    const sample = this.pack === 'standard' ? sampleFor(ctx, id) : null;
+    if (sample) {
+      const src = ctx.createBufferSource();
+      src.buffer = sample;
+      src.connect(gain);
+      src.start(ctx.currentTime + 0.005);
+      this.current = { gain, id, priority, endsAt: ctx.currentTime + sample.duration };
+      this.log.push({ id, at: now, pack: this.pack });
+      if (this.log.length > 200) this.log.splice(0, this.log.length - 200);
+      return true;
+    }
+
     const recipe = PACKS[this.pack][id as Exclude<FxSoundId, 'move'>] ?? STANDARD[id as Exclude<FxSoundId, 'move'>];
     let length = 0.5;
     try {
