@@ -348,11 +348,9 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, onO
 
   const handleApplyOwnerPresetBadge = async (preset: typeof PRESET_BADGES[0]) => {
     try {
-      await setOwnerBadgeAndStatus({
-        customBadge: preset.label,
-        badgeNumber: preset.badgeNumber,
-        role: preset.role
-      });
+      // Only the badge text changes. Applying the preset's role and number here used
+      // to turn the owner's own account into an 'admin' (and drop its throne).
+      await setOwnerBadgeAndStatus({ customBadge: preset.label });
       setOwnerBadgeSuccess(`Equipped ${preset.label}!`);
       setTimeout(() => setOwnerBadgeSuccess(''), 2500);
     } catch (e) {

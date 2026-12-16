@@ -2,7 +2,13 @@ import React, { useState, useEffect, Suspense, lazy } from 'react';
 import { useDialogRef } from '../system/useDialogRef';
 import { appBase, homeHref } from '../system/routes';
 import { avatarSrc } from '../utils/avatar';
-import { useAuth, UserProfileData, DEVELOPER_PROFILE_DEFAULT, SKY_PROFILE_DEFAULT } from '../context/AuthContext';
+import { useAuth, UserProfileData, DEVELOPER_PROFILE_DEFAULT, SKY_PROFILE_DEFAULT, displayRoleOf } from '../context/AuthContext';
+
+/** A founder's profile: role 'owner' plus the throne seat only a founder's own account writes. */
+function isFounderProfile(u: UserProfileData): boolean {
+  const seat = Number((u as { throneSeat?: number }).throneSeat ?? 0);
+  return u.role === 'owner' && seat >= 1;
+}
 import { 
   Shield, 
   Crown, 
@@ -90,6 +96,7 @@ export const DeveloperSettingsModal: React.FC<DeveloperSettingsModalProps> = ({ 
   const [editRespect, setEditRespect] = useState<number>(100);
   const [editStatus, setEditStatus] = useState('');
   const [actionSuccessMsg, setActionSuccessMsg] = useState('');
+  const [actionError, setActionError] = useState('');
 
   // Feedback note state
   const [replyNote, setReplyNote] = useState<Record<string, string>>({});
@@ -170,8 +177,8 @@ export const DeveloperSettingsModal: React.FC<DeveloperSettingsModalProps> = ({ 
   const handleSelectUserForEdit = (u: UserProfileData) => {
     setSelectedUser(u);
     setTargetUid(u.uid);
-    setEditRole(u.role || 'member');
-    setEditBadgeNumber(u.badgeNumber !== undefined ? u.badgeNumber : 10);
+    setEditRole(displayRoleOf(u.role));
+    setEditBadgeNumber(typeof u.badgeNumber === 'number' && u.badgeNumber > 0 ? u.badgeNumber : 10);
     setEditCustomBadge(u.customBadge || '');
     setEditElo(typeof u.elo === 'number' ? u.elo : 1500);
     setEditRespect(typeof u.respectPoints === 'number' ? u.respectPoints : 100);
@@ -179,35 +186,30 @@ export const DeveloperSettingsModal: React.FC<DeveloperSettingsModalProps> = ({ 
   };
 
   const handleSaveUserModifications = async () => {
-    if (!targetUid) return;
+    if (!targetUid || (selectedUser && isFounderProfile(selectedUser))) return;
+    const badge = Math.floor(Number(editBadgeNumber));
+    if (!Number.isFinite(badge) || badge < 1) {
+      setActionError('Badge #0 belongs to the owners. Use 1 or higher.');
+      return;
+    }
+    setActionError('');
     try {
       await updateUserRoleAndBadge(targetUid, {
-        role: editRole,
-        badgeNumber: Number(editBadgeNumber),
+        role: displayRoleOf(editRole),
+        badgeNumber: badge,
         customBadge: editCustomBadge.trim() || null,
         customStatus: editStatus.trim() || null,
         elo: Number(editElo),
         respectPoints: Number(editRespect)
       });
-      showSuccess(`Profile [${selectedUser?.displayName || targetUid}] updated with Role: ${editRole.toUpperCase()} & Badge #${editBadgeNumber}!`);
+      showSuccess(`Saved ${selectedUser?.displayName || targetUid}: title ${displayRoleOf(editRole)}, badge #${badge}.`);
       loadAllData();
       setSelectedUser(null);
-    } catch (e) {
-      console.error('Failed to update user:', e);
-    }
-  };
-
-  const handleQuickGrantAdmin = async (u: UserProfileData, badgeNum: number = 1) => {
-    try {
-      await updateUserRoleAndBadge(u.uid, {
-        role: 'admin',
-        badgeNumber: badgeNum,
-        customBadge: `🛡️ ADMIN #${badgeNum}`
-      });
-      showSuccess(`Promoted ${u.displayName} to Admin with Badge #${badgeNum}!`);
-      loadAllData();
-    } catch (e) {
-      console.error('Quick admin failed:', e);
+    } catch (e: any) {
+      // Shown instead of only logged: a refused save used to look like success.
+      setActionError(e?.code === 'permission-denied'
+        ? 'Not saved: only the owners can edit other players here.'
+        : (e?.message || 'Not saved. Try again.'));
     }
   };
 
@@ -268,7 +270,7 @@ export const DeveloperSettingsModal: React.FC<DeveloperSettingsModalProps> = ({ 
                 </span>
               </div>
               <p className="text-xs text-[#DFD0B0]/70">
-                Owner Account: <span className="text-[#F5C453] font-mono font-bold">qayssafty@gmail.com</span> • Roles and badge numbers (#0 Owner, #1-#9 VIP/Admin, #10+ Players)
+                Titles and badge numbers (#0 Owners, #1-#9 VIP, #10+ Players). Staff powers are granted in the Command Center.
               </p>
             </div>
           </div>
@@ -290,6 +292,11 @@ export const DeveloperSettingsModal: React.FC<DeveloperSettingsModalProps> = ({ 
           <div className="mt-3 p-3 rounded-2xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-xs font-bold flex items-center gap-2 animate-in slide-in-from-top-2 shrink-0">
             <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
             <span>{actionSuccessMsg}</span>
+          </div>
+        )}
+        {actionError && (
+          <div role="alert" className="mt-3 p-3 rounded-2xl bg-red-500/15 border border-red-500/40 text-red-300 text-xs font-bold shrink-0">
+            {actionError}
           </div>
         )}
 
@@ -414,21 +421,22 @@ export const DeveloperSettingsModal: React.FC<DeveloperSettingsModalProps> = ({ 
                         onChange={(e) => setEditRole(e.target.value as UserRole)}
                         className="w-full px-3 py-2 rounded-xl bg-white/10 border border-white/20 text-white text-xs font-bold outline-none focus:border-[#F5C453]"
                       >
-                        <option value="owner" className="bg-[#161c12]">👑 Owner</option>
-                        <option value="admin" className="bg-[#161c12]">🛡️ Admin</option>
-                        <option value="grandmaster" className="bg-[#161c12]">⚡ Grandmaster</option>
-                        <option value="moderator" className="bg-[#161c12]">⚔️ Moderator</option>
                         <option value="member" className="bg-[#161c12]">☀️ Member</option>
+                        <option value="grandmaster" className="bg-[#161c12]">⚡ Grandmaster</option>
+                        <option value="vip" className="bg-[#161c12]">💎 VIP</option>
                       </select>
+                      <p className="text-[10px] text-[#DFD0B0]/60 mt-1">
+                        A title only. Staff powers (moderator, admin, developer) are granted in the Command Center under Users → Staff roles.
+                      </p>
                     </div>
 
                     <div>
                       <label className="text-[11px] text-[#DFD0B0]/80 font-bold block mb-1">
-                        Badge Number (0=Owner, 1-9=VIP, 10+=User)
+                        Badge Number (1-9 = VIP, 10+ = players)
                       </label>
                       <input
                         type="number"
-                        min="0"
+                        min="1"
                         max="999999"
                         value={editBadgeNumber}
                         onChange={(e) => setEditBadgeNumber(Number(e.target.value))}
@@ -530,8 +538,12 @@ export const DeveloperSettingsModal: React.FC<DeveloperSettingsModalProps> = ({ 
                         </tr>
                       ) : (
                         filteredUsers.map((u) => {
-                          const isDevAccount = u.email?.toLowerCase() === 'qayssafty@gmail.com' || u.badgeNumber === 0;
-                          const isAdminAccount = u.role === 'admin' || (u.badgeNumber !== undefined && u.badgeNumber >= 1 && u.badgeNumber <= 9);
+                          // Emails are no longer on public profiles, so founders are found by the
+                          // throne their own account writes (role 'owner' with a seat).
+                          const isDevAccount = isFounderProfile(u);
+                          // A power title stored on someone who is not a founder: it grants nothing
+                          // (powers come from the Command Center), so flag it for clean-up.
+                          const hasStaleTitle = !isDevAccount && !!u.role && displayRoleOf(u.role) !== u.role;
 
                           return (
                             <tr key={u.uid} className="hover:bg-white/[0.03] transition-colors">
@@ -550,9 +562,10 @@ export const DeveloperSettingsModal: React.FC<DeveloperSettingsModalProps> = ({ 
                                           👑 OWNER #0
                                         </span>
                                       )}
-                                      {isAdminAccount && !isDevAccount && (
-                                        <span className="px-1.5 py-0.2 rounded bg-purple-500/20 text-purple-300 text-[10px] font-black border border-purple-400/40">
-                                          🛡️ ADMIN
+                                      {hasStaleTitle && (
+                                        <span title="An old title from this console. It gives no powers. Edit the player and save to reset it."
+                                          className="px-1.5 py-0.2 rounded bg-red-500/15 text-red-300 text-[10px] font-black border border-red-400/40">
+                                          Old “{u.role}” title, no powers
                                         </span>
                                       )}
                                     </div>
@@ -565,17 +578,16 @@ export const DeveloperSettingsModal: React.FC<DeveloperSettingsModalProps> = ({ 
 
                               <td className="p-3">
                                 <span className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase border ${
-                                  u.role === 'owner' ? 'bg-amber-500/20 text-amber-300 border-amber-400/40' :
-                                  u.role === 'admin' ? 'bg-purple-500/20 text-purple-300 border-purple-400/40' :
-                                  u.role === 'grandmaster' ? 'bg-sky-500/20 text-sky-300 border-sky-400/40' :
+                                  isDevAccount ? 'bg-amber-500/20 text-amber-300 border-amber-400/40' :
+                                  displayRoleOf(u.role) === 'grandmaster' ? 'bg-sky-500/20 text-sky-300 border-sky-400/40' :
                                   'bg-white/10 text-white/80 border-white/20'
                                 }`}>
-                                  {u.role || 'member'}
+                                  {isDevAccount ? 'owner' : displayRoleOf(u.role)}
                                 </span>
                               </td>
 
                               <td className="p-3 font-mono font-bold">
-                                {u.badgeNumber === 0 ? (
+                                {isDevAccount ? (
                                   <span className="text-amber-400 font-black">👑 #0 (Founder)</span>
                                 ) : u.badgeNumber !== undefined && u.badgeNumber >= 1 && u.badgeNumber <= 9 ? (
                                   <span className="text-purple-300 font-black">🛡️ #{u.badgeNumber} (VIP)</span>
@@ -591,21 +603,17 @@ export const DeveloperSettingsModal: React.FC<DeveloperSettingsModalProps> = ({ 
 
                               <td className="p-3 text-right">
                                 <div className="flex items-center justify-end gap-1.5">
-                                  {!isDevAccount && (
+                                  {isDevAccount ? (
+                                    <span className="text-[11px] text-[#DFD0B0]/60">Owner: not editable</span>
+                                  ) : (
                                     <button
-                                      onClick={() => handleQuickGrantAdmin(u, 1)}
-                                      className="px-2.5 py-1 rounded-lg bg-purple-600/30 hover:bg-purple-600/50 text-purple-200 border border-purple-500/40 text-[11px] font-bold transition-all"
+                                      onClick={() => handleSelectUserForEdit(u)}
+                                      className="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white text-[11px] font-bold transition-all flex items-center gap-1"
                                     >
-                                      🛡️ Grant Admin
+                                      <Edit3 className="w-3 h-3 text-[#F5C453]" />
+                                      <span>Edit</span>
                                     </button>
                                   )}
-                                  <button
-                                    onClick={() => handleSelectUserForEdit(u)}
-                                    className="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white text-[11px] font-bold transition-all flex items-center gap-1"
-                                  >
-                                    <Edit3 className="w-3 h-3 text-[#F5C453]" />
-                                    <span>Edit</span>
-                                  </button>
                                 </div>
                               </td>
                             </tr>

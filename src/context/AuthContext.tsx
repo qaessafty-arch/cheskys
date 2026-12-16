@@ -241,15 +241,16 @@ export interface UserProfileData {
   restrictionAppeal?: { submittedAt: string; message: string } | null;
 }
 
-export function isSuperAdmin(profile: UserProfileData | null): boolean {
-  if (!profile) return false;
-  // Designated Developer/Owner UID or explicitly set role
-  const SUPER_ADMIN_UIDS = ['developer_qayssafty_uid', 'U0X0X0X0X0X0X0X0X0X0X0X0X0X0']; 
-  return (
-    profile.role === 'super_admin' || 
-    profile.role === 'owner' ||
-    SUPER_ADMIN_UIDS.includes(profile.uid)
-  );
+/**
+ * Titles a super admin may put on another player's profile. They are badges only:
+ * firestore.rules (DISPLAY_ROLES) refuses anything else, and staff powers come from
+ * staff/{uid}, granted in the Command Center.
+ */
+export const DISPLAY_ROLES = ['member', 'grandmaster', 'vip', 'player'] as const;
+
+/** The title to show for a stored profile role: power-sounding roles become 'member'. */
+export function displayRoleOf(role: unknown): UserRole {
+  return (DISPLAY_ROLES as readonly string[]).includes(role as string) ? role as UserRole : 'member';
 }
 
 interface AuthContextType {
@@ -281,8 +282,7 @@ interface AuthContextType {
   signInAsDeveloper: () => Promise<void>;
   signInWithDeveloperPasskey: (key: string) => boolean;
   toggleDevModeUnlocked: (key?: string) => boolean;
-  setOwnerBadgeAndStatus: (updates: { customBadge?: string; customStatus?: string; badgeNumber?: number;
-  isPublic?: boolean; role?: UserRole }) => Promise<void>;
+  setOwnerBadgeAndStatus: (updates: { customBadge?: string; customStatus?: string; isPublic?: boolean }) => Promise<void>;
   signOut: () => Promise<void>;
   updateRespectMetrics: (delta: {
     respectPoints?: number;
@@ -390,14 +390,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // Owner and Sky powers come from a verified founder or Sky email (see privilegedAccountOf).
   const privilegedAccount = privilegedAccountOf(user);
-  const isDeveloper = privilegedAccount !== null ||
-                      profile?.role === 'owner' || 
-                      profile?.role === 'developer' || 
-                      devModeUnlocked;
-
-  const isOwner = isDeveloper || profile?.role === 'owner' || profile?.badgeNumber === 0;
-  const isAdmin = isOwner || profile?.role === 'admin';
-  const isSuperAdminValue = privilegedAccount !== null || isSuperAdmin(profile);
+  // The profile's role field is never trusted here: anyone a super admin edits could
+  // otherwise be turned into an "owner" on the client. Staff roles live in staff/{uid}.
+  const isDeveloper = privilegedAccount !== null || devModeUnlocked;
+  const isOwner = isDeveloper;
+  const isAdmin = isOwner;
+  const isSuperAdminValue = privilegedAccount !== null;
 
   // Seed Sky and Dev profiles
   useEffect(() => {
@@ -555,8 +553,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
               ? { title: 'DEVELOPER 👑', badge: '👑' }
               : getHonorRank(typeof data.respectPoints === 'number' ? data.respectPoints : 100);
 
-            const effectiveRole = isDev ? 'owner' : (data.role || 'member');
-            const effectiveBadgeNumber = isDev ? 0 : (data.badgeNumber !== undefined ? data.badgeNumber : 10);
+            // A profile role is a display title only. Staff powers come from staff/{uid}
+            // (the Command Center), so a stored owner/admin title on anyone but a
+            // founder is shown as a plain member.
+            const effectiveRole = isDev ? 'owner' : displayRoleOf(data.role);
+            const effectiveBadgeNumber = isDev ? 0 : (typeof data.badgeNumber === 'number' && data.badgeNumber > 0 ? data.badgeNumber : 10);
             const effectivePhoto = data.photoURL || cachedUserAvatar || currentUser.photoURL || (isDev ? DEVELOPER_PROFILE_DEFAULT.photoURL : '');
 
             // The email stays on this device and in the private contact document only.
@@ -578,8 +579,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
               rankBadge: rank.badge,
               role: effectiveRole,
               badgeNumber: effectiveBadgeNumber,
-              isOwner: isDev || effectiveRole === 'owner',
-              isAdmin: isDev || effectiveRole === 'owner' || effectiveRole === 'admin',
+              isOwner: isDev,
+              isAdmin: isDev,
               isDeveloper: isDev
             };
 
@@ -846,12 +847,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const signInWithDeveloperPasskey = (_key: string): boolean => false;
   const toggleDevModeUnlocked = (_key?: string): boolean => false;
 
+  // Badge text, status and visibility only: the role and badge number are not
+  // changed from here (the rules keep 'owner' and #0 for the founders).
   const setOwnerBadgeAndStatus = async (updates: {
     customBadge?: string;
     customStatus?: string;
-    badgeNumber?: number;
-  isPublic?: boolean;
-    role?: UserRole;
+    isPublic?: boolean;
   }) => {
     if (!profile) return;
     const targetUid = profile.uid;

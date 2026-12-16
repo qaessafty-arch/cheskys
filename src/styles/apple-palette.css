@@ -2,7 +2,7 @@
  * Remaps the hard-coded colour utilities used in src/ onto the theme's semantic
  * tokens (--ds-*, derived and contrast-checked by src/utils/themeTokens.ts),
  * so any theme renders through the same rules.
- * 777 utilities scanned, 4 skipped (unsupported variants).
+ * 776 utilities scanned, 4 skipped (unsupported variants).
  */
 
 /* ---- dark ---- */
@@ -306,7 +306,6 @@
   background-color: color-mix(in srgb, var(--ds-c-purple) 20%, transparent);
 }
 
-[data-ui-style='apple'][data-color-mode='dark'] .bg-purple-600\/30:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='dark'] .bg-purple-950\/50:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
   background-color: color-mix(in srgb, var(--ds-c-purple) 30%, transparent);
 }
@@ -1055,6 +1054,7 @@
   border-color: color-mix(in srgb, var(--ds-c-red) 30%, transparent);
 }
 
+[data-ui-style='apple'][data-color-mode='dark'] .border-red-400\/40:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='dark'] .border-red-500\/40:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='dark'] .border-rose-400\/40:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='dark'] .border-rose-500\/40:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
@@ -1257,10 +1257,6 @@
 
 [data-ui-style='apple'][data-color-mode='dark'] .hover\:bg-purple-950\/20:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)):hover {
   background-color: color-mix(in srgb, var(--ds-c-purple) 20%, transparent);
-}
-
-[data-ui-style='apple'][data-color-mode='dark'] .hover\:bg-purple-600\/50:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)):hover {
-  background-color: color-mix(in srgb, var(--ds-c-purple) 30%, transparent);
 }
 
 [data-ui-style='apple'][data-color-mode='dark'] .hover\:bg-\[\#ef4444\]\/10:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)):hover {
@@ -1858,7 +1854,6 @@
   background-color: color-mix(in srgb, var(--ds-c-purple) 20%, transparent);
 }
 
-[data-ui-style='apple'][data-color-mode='light'] .bg-purple-600\/30:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='light'] .bg-purple-950\/50:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
   background-color: color-mix(in srgb, var(--ds-c-purple) 30%, transparent);
 }
@@ -2502,6 +2497,7 @@
   border-color: color-mix(in srgb, var(--ds-c-red) 30%, transparent);
 }
 
+[data-ui-style='apple'][data-color-mode='light'] .border-red-400\/40:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='light'] .border-red-500\/40:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='light'] .border-rose-400\/40:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='light'] .border-rose-500\/40:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
@@ -2707,10 +2703,6 @@
 
 [data-ui-style='apple'][data-color-mode='light'] .hover\:bg-purple-950\/20:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)):hover {
   background-color: color-mix(in srgb, var(--ds-c-purple) 20%, transparent);
-}
-
-[data-ui-style='apple'][data-color-mode='light'] .hover\:bg-purple-600\/50:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)):hover {
-  background-color: color-mix(in srgb, var(--ds-c-purple) 30%, transparent);
 }
 
 [data-ui-style='apple'][data-color-mode='light'] .hover\:bg-\[\#ef4444\]\/10:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)):hover {
