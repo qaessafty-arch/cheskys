@@ -10,6 +10,7 @@ import {
 } from './detectors';
 import { DEFAULT_THRESHOLDS } from './platformConfig';
 import { restrictionStatus } from '../system/restrictions';
+import { displayRoleOf, profileChanges, profileProblem, stickerUrlProblem, type PlayerProfileFields } from './profileRules';
 
 let passed = 0;
 let failed = 0;
@@ -122,6 +123,22 @@ const ev = (kind: string) => ({ reporterUid: 'probe', kind, detail: 'x', page: '
 check('admin route probing flagged', detectDeniedBursts([ev('admin_route_denied'), ev('admin_route_denied'), ev('admin_route_denied')], DEFAULT_THRESHOLDS, now).length === 1);
 check('a single denial is not flagged', detectDeniedBursts([ev('permission_denied')], DEFAULT_THRESHOLDS, now).length === 0);
 check('severity bands', severityFor(0.95) === 'critical' && severityFor(0.8) === 'high' && severityFor(0.6) === 'medium' && severityFor(0.3) === 'low');
+
+// Profile titles and edits (Command Center → Users → Profile).
+check('owner and admin titles show as member', displayRoleOf('owner') === 'member' && displayRoleOf('admin') === 'member' && displayRoleOf('developer') === 'member' && displayRoleOf(undefined) === 'member');
+check('display titles are kept', displayRoleOf('grandmaster') === 'grandmaster' && displayRoleOf('vip') === 'vip');
+const pf: PlayerProfileFields = { role: 'member', badgeNumber: 10, customBadge: '', customStatus: '', elo: 800, respectPoints: 100 };
+check('a normal profile is valid', profileProblem(pf) === null);
+check('owner title refused', profileProblem({ ...pf, role: 'owner' as any }) !== null);
+check('badge #0 refused', profileProblem({ ...pf, badgeNumber: 0 }) !== null);
+check('fractional or huge rating refused', profileProblem({ ...pf, elo: 1500.5 }) !== null && profileProblem({ ...pf, elo: 99999 }) !== null);
+check('negative respect refused', profileProblem({ ...pf, respectPoints: -1 }) !== null);
+check('long status refused', profileProblem({ ...pf, customStatus: 'x'.repeat(121) }) !== null);
+check('changes list only what moved', JSON.stringify(profileChanges(pf, { ...pf, elo: 900 })) === '{"elo":900}');
+check('no changes when equal', Object.keys(profileChanges(pf, { ...pf })).length === 0);
+check('https sticker accepted', stickerUrlProblem('https://cdn.example.com/a.png') === null);
+check('http, data and javascript stickers refused', stickerUrlProblem('http://x.com/a.png') !== null && stickerUrlProblem('data:image/png;base64,AA') !== null && stickerUrlProblem('javascript:alert(1)') !== null);
+check('not-an-address sticker refused', stickerUrlProblem('sticker') !== null);
 
 (async () => {
   check('sha256 matches a known vector', (await sha256Hex('abc')) === 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');

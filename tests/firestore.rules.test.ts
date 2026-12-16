@@ -226,6 +226,11 @@ async function main() {
   await check('About Us rejects unknown fields', () => assertFails(setDoc(doc(admin, 'system_configs/aboutUs'), page({ isDeveloper: true }))));
   await check('About Us rejects over-long text', () => assertFails(setDoc(doc(admin, 'system_configs/aboutUs'), page({ tagline: 'x'.repeat(121) }))));
   await check('About Us rejects a forged editor', () => assertFails(setDoc(doc(admin, 'system_configs/aboutUs'), page({ updatedBy: 'someone-else' }))));
+  await check('admin saves chat stickers', () => assertSucceeds(setDoc(doc(admin, 'system_configs/stickers'), { id: 'stickers', urls: ['https://example.com/a.png'], updatedAt: serverTimestamp() })));
+  await check('player cannot save chat stickers', () => assertFails(setDoc(doc(as('member1'), 'system_configs/stickers'), { id: 'stickers', urls: [] })));
+  await check('stickers reject unknown fields', () => assertFails(setDoc(doc(admin, 'system_configs/stickers'), { id: 'stickers', urls: [], isDeveloper: true })));
+  await check('stickers reject a huge list', () => assertFails(setDoc(doc(admin, 'system_configs/stickers'), { id: 'stickers', urls: Array.from({ length: 201 }, (_, i) => `https://e.com/${i}.png`) })));
+  await check('staff cannot invent new config documents', () => assertFails(setDoc(doc(admin, 'system_configs/anything'), { x: 1 })));
   await check('profile admin still cannot set maintenance', () => assertFails(setDoc(doc(as('promoted'), 'system_configs/maintenance'), { enabled: true })));
 
   /* ---------------- Feedback ---------------- */
