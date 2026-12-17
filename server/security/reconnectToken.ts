@@ -1,11 +1,18 @@
 import crypto from 'crypto';
 
-// Signs reconnect tickets. Set RECONNECT_SECRET when several server processes must accept each
-// other's tickets; without it each process picks a random secret at start, so a ticket only
-// works on the process that issued it (and stops working after a restart, which only means the
-// player rejoins from the lobby). There is no built-in fallback: a secret in the source code
-// would let anyone sign tickets.
-const SECRET = process.env.RECONNECT_SECRET || crypto.randomBytes(32).toString('hex');
+// Signs reconnect tickets. RECONNECT_SECRET wins when set. Without it the key is derived from
+// SESSION_SECRET (a separate key for this purpose, never the session key itself), so tickets keep
+// working after a restart and across processes that share SESSION_SECRET. Only when neither is
+// set does each process pick a random key at start; a ticket then works only on the process that
+// issued it, and a player rejoins from the lobby after a restart. There is no built-in fallback:
+// a secret in the source code would let anyone sign tickets.
+export function reconnectSecretFrom(env: { RECONNECT_SECRET?: string; SESSION_SECRET?: string }): string {
+  if (env.RECONNECT_SECRET) return env.RECONNECT_SECRET;
+  if (env.SESSION_SECRET) return crypto.createHash('sha256').update(`${env.SESSION_SECRET}|reconnect-ticket`).digest('hex');
+  return crypto.randomBytes(32).toString('hex');
+}
+
+const SECRET = reconnectSecretFrom(process.env);
 
 export interface ReconnectTicket {
   matchId: string;

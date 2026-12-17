@@ -93,6 +93,18 @@ export class PrecisionMatchClock {
     return this.getSnapshot();
   }
 
+  /**
+   * Whether the side to move has already run out of time, with the same lag allowance as
+   * switchTurn. Checked before a move is played, so a move sent after the flag is never played.
+   */
+  public isOutOfTime(clientReportedRttMs: number = 0): boolean {
+    const active = this.getActivePlayer();
+    if (!this.isRunning) return active.remainingMs <= 0;
+    const lagCompensationMs = Math.min(Math.max(0, clientReportedRttMs / 2), 400);
+    const elapsedMs = Number((process.hrtime.bigint() - active.lastTurnStartHr) / 1_000_000n);
+    return active.remainingMs - Math.max(0, elapsedMs - lagCompensationMs) <= 0;
+  }
+
   private deductActiveElapsed(lagCompensationMs: number): void {
     const now = process.hrtime.bigint();
     const active = this.getActivePlayer();

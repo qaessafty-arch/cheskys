@@ -531,13 +531,6 @@ app.get('/.well-known/assetlinks.json', (_req, res) => {
 app.get('/api/health', (req, res) => {
   res.json({
     status: 'ok',
-    edition: 'Cheskys PRO - Peshmerga Edition',
-    security: {
-      serverValidation: true,
-      httpOnlyAuth: true,
-      xssSanitization: true,
-      rateLimiting: true,
-    },
     timestamp: new Date().toISOString(),
   });
 });
@@ -670,7 +663,7 @@ app.post('/api/chess/validate-move', moveRateLimit, (req, res) => {
     });
   } catch (error: any) {
     console.error('Server move validation error:', error);
-    res.status(500).json({ valid: false, error: error.message || 'Engine validation internal error' });
+    res.status(500).json({ valid: false, error: 'Engine validation internal error' });
   }
 });
 
@@ -1179,7 +1172,8 @@ app.post('/api/chat/sanitize', chatRateLimit, (req, res) => {
       timestamp: Date.now(),
     });
   } catch (e: any) {
-    res.status(500).json({ error: e.message || 'Sanitization error' });
+    console.error('[chat] sanitize failed:', e);
+    res.status(500).json({ error: 'Sanitization error' });
   }
 });
 
@@ -1625,7 +1619,8 @@ async function startServer() {
         pgn: game.session.chess.pgn()
       });
     } catch (e: any) {
-      res.status(500).json({ error: e.message || 'Failed to create game' });
+      console.error('[games] create failed:', e);
+      res.status(500).json({ error: 'Failed to create game' });
     }
   });
 
@@ -1652,7 +1647,8 @@ async function startServer() {
       });
       res.json({ success: true, message: 'Game cancelled successfully' });
     } catch (e: any) {
-      res.status(500).json({ error: e.message || 'Failed to cancel game' });
+      console.error('[games] cancel failed:', e);
+      res.status(500).json({ error: 'Failed to cancel game' });
     }
   });
 
@@ -1698,7 +1694,8 @@ async function startServer() {
       }
       return res.status(404).json({ error: 'No in-memory room found for code ' + code });
     } catch (e: any) {
-      res.status(500).json({ error: e.message || 'Failed to query room' });
+      console.error('[rooms] lookup failed:', e);
+      res.status(500).json({ error: 'Failed to query room' });
     }
   });
 
@@ -1782,7 +1779,8 @@ async function startServer() {
       const analysis = await AiAnalysisService.analyzePosition(fen, pgn || "");
       res.json({ success: true, analysis });
     } catch (error: any) {
-      res.status(500).json({ error: error.message });
+      console.error('[ai] coach failed:', error);
+      res.status(500).json({ error: 'The coach could not analyse this position. Please try again.' });
     }
   });
 

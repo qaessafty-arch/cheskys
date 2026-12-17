@@ -1392,6 +1392,22 @@ export class MatchmakingEngine {
     // chess.js throws on an illegal move; that is reported below as an illegal move.
     if (match.resumePending && playerColor) this.resumeClocks(match);
 
+    // A move that arrives after the mover's clock has run out loses on time; it is never played.
+    // Without this the move was applied and broadcast first, and the game then ended on time with
+    // that extra move in its record. The same lag allowance as the clock's (at most 400 ms) applies.
+    if (match.precisionClock && match.status === 'active' && playerColor) {
+      const nowMs = Date.now();
+      const rtt = clientTimestamp && clientTimestamp <= nowMs ? Math.max(0, (nowMs - clientTimestamp) * 2) : 0;
+      if (match.precisionClock.isOutOfTime(rtt)) {
+        this.onFlag(match, activeTurn);
+        const err = 'Time is up.';
+        socket.emit('move_rejected', { error: err });
+        socket.emit('moveRejected', { error: err });
+        if (typeof cb === 'function') cb({ error: err });
+        return;
+      }
+    }
+
     const promo = promotionPiece ?? promotion ?? 'q';
     let moveResult: ReturnType<Chess['move']> | null = null;
     try {
