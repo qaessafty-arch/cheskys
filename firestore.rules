@@ -73,13 +73,6 @@ service cloud.firestore {
       return isSuperAdmin() || isAdmin();
     }
 
-    // An admin or owner named on the player's own profile. Players cannot set this role
-    // themselves (keepsPrivilegedFields, isValidNewProfileStats): only a super admin, audited.
-    function isProfileAdmin() {
-      let path = /databases/$(database)/documents/users/$(request.auth.uid);
-      return isSignedIn() && exists(path) && get(path).data.get('role', '') in ['admin', 'owner'];
-    }
-
     // The About Us page: known fields only, plain text of bounded length.
     function isValidAboutUs(d) {
       let links = d.get('socialLinks', {});
@@ -408,11 +401,22 @@ service cloud.firestore {
         ));
     }
 
+    // A profile role is a display title. Only the founders hold 'owner' (and the
+    // throne seat and badge #0 that go with it), on their own profile; anyone else
+    // gets a display title or keeps what they have. Staff powers live in staff/{uid}.
+    function keepsTitleRules(userId) {
+      let role = incoming().get('role', 'member');
+      let ownerOk = isFounder() && uid() == userId;
+      return (fieldUnchanged('role') || role in ['member', 'grandmaster', 'vip', 'player'] || (role == 'owner' && ownerOk))
+        && (fieldUnchanged('throneSeat') || ownerOk)
+        && (fieldUnchanged('badgeNumber') || incoming().get('badgeNumber', 10) != 0 || ownerOk);
+    }
+
     function keepsPrivilegedFields() {
       return fieldUnchanged('role') && fieldUnchanged('isDeveloper')
         && fieldUnchanged('badgeNumber') && fieldUnchanged('isSample')
         && fieldUnchanged('restriction') && fieldUnchanged('sessionsRevokedAt')
-        && fieldUnchanged('auditId');
+        && fieldUnchanged('auditId') && fieldUnchanged('throneSeat');
     }
 
     function isValidNewProfileStats(data) {
@@ -581,6 +585,9 @@ service cloud.firestore {
       allow read: if isSignedIn();
       allow create: if isOwnerOf(userId) && !incoming().keys().hasAny(['email'])
         && isValidUserProfile(incoming()) && usernameCreateOk(userId)
+        && (isFounder() && uid() == userId
+          || !incoming().keys().hasAny(['throneSeat']) && incoming().get('badgeNumber', 10) != 0
+            && incoming().get('role', 'member') in ['member', 'grandmaster', 'vip', 'player'])
         && (isPrivileged() || (isRegisteredAccount() && isValidNewProfileStats(incoming())
           && switchOn('registration')));
       allow update: if isSignedIn() && isValidUserProfile(incoming()) && usernameUpdateOk(userId)
@@ -588,6 +595,7 @@ service cloud.firestore {
         // Super admins: anything on their own profile; on another's, with an audit entry,
         // and ending someone's sessions needs a recent sign-in.
         (isSuperAdmin() && isValidRestriction(incoming().get('restriction', null))
+          && keepsTitleRules(userId)
           && (uid() == userId || (auditLinked('users/' + userId)
             && (fieldUnchanged('sessionsRevokedAt') || recentSignIn()))))
         // The player: own stats within limits, never privileged fields.
@@ -1001,11 +1009,12 @@ service cloud.firestore {
           && auditLinked('system_configs/platform') && isValidPlatformConfig(incoming()))
         || (configId == 'maintenance' && isSuperAdmin() && auditLinked('system_configs/maintenance'))
         || (configId == 'locks' && isSuperAdmin() && auditLinked('system_configs/locks') && isValidLocks(incoming()))
-        // The About Us page: admins and developers, including admins named on their profile
-        // (only a super admin can set that role, audited), with the page's fields checked.
-        || (configId == 'aboutUs' && (isDeveloper() || isProfileAdmin()) && isValidAboutUs(incoming()))
-        // Other page content (stickers): staff.
-        || (!(configId in ['platform', 'maintenance', 'aboutUs', 'locks']) && isDeveloper());
+        // The About Us page: admins and developers (Command Center → Content), fields checked.
+        || (configId == 'aboutUs' && isDeveloper() && isValidAboutUs(incoming()))
+        // Chat stickers: admins and developers, a bounded list of image addresses.
+        || (configId == 'stickers' && isDeveloper()
+          && incoming().keys().hasOnly(['id', 'urls', 'updatedAt'])
+          && incoming().get('urls', []) is list && incoming().get('urls', []).size() <= 200);
     }
 
     /* ---------------------------------------------------------------- *
@@ -1037,6 +1046,11 @@ service cloud.firestore {
         && incoming().keys().hasOnly(['uid', 'role', 'displayName', 'grantedBy', 'grantedAt', 'auditId'])
         && incoming().uid == staffUid
         && incoming().role in ['developer', 'admin', 'moderator', 'none']
+        // Granting or taking away developer (full authority) is for the founders only,
+        // so a granted developer cannot make more developers or remove another one.
+        && ((incoming().role != 'developer' && !(exists(/databases/$(database)/documents/staff/$(staffUid))
+              && get(/databases/$(database)/documents/staff/$(staffUid)).data.get('role', '') == 'developer'))
+            || isFounder())
         && incoming().grantedBy == request.auth.uid && incoming().grantedAt == request.time
         && auditLinked('staff/' + staffUid);
       allow delete: if false;

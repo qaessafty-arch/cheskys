@@ -49,7 +49,7 @@ import { BOARD_THEMES, PIECE_THEMES } from '../themes/chessLooks';
 import { CustomThemeModal } from './CustomThemeModal';
 import { ThemeStudio } from './ThemeStudio';
 import { FeedbackModal } from './FeedbackModal';
-import { DeveloperSettingsModal } from './DeveloperSettingsModal';
+import { useStaffActor } from '../admin/useStaffActor';
 import { appBase, homeHref } from '../system/routes';
 import { DatabaseView } from './DatabaseView';
 import { LoggingView } from './LoggingView';
@@ -98,7 +98,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const [isCustomModalOpen, setIsCustomModalOpen] = useState(false);
   const [editingTheme, setEditingTheme] = useState<UITheme | null>(null);
   const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
-  const [isDevSettingsOpen, setIsDevSettingsOpen] = useState(false);
+  const { role: staffRole } = useStaffActor();
 
   useEffect(() => {
     if (isOpen) {
@@ -747,7 +747,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <HelpCircle className="w-4 h-4" />
                 {t('settingsModal.feedback')}
               </button>
-              {(isDeveloper || isAdmin) && (
+              {(isDeveloper || !!staffRole) && (
                 <a
                   href={`${homeHref(appBase())}developer/command-center`}
                   className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-[#9cc0ff] hover:text-white transition-colors"
@@ -785,11 +785,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         onClose={() => setIsFeedbackOpen(false)}
       />
 
-      {/* Developer Command Center Modal [Dev Set] */}
-      <DeveloperSettingsModal
-        isOpen={isDevSettingsOpen}
-        onClose={() => setIsDevSettingsOpen(false)}
-      />
     </>
   );
 };

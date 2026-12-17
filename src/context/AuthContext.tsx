@@ -242,16 +242,8 @@ export interface UserProfileData {
   restrictionAppeal?: { submittedAt: string; message: string } | null;
 }
 
-export function isSuperAdmin(profile: UserProfileData | null): boolean {
-  if (!profile) return false;
-  // Designated Developer/Owner UID or explicitly set role
-  const SUPER_ADMIN_UIDS = ['developer_qayssafty_uid', 'U0X0X0X0X0X0X0X0X0X0X0X0X0X0']; 
-  return (
-    profile.role === 'super_admin' || 
-    profile.role === 'owner' ||
-    SUPER_ADMIN_UIDS.includes(profile.uid)
-  );
-}
+export { DISPLAY_ROLES, displayRoleOf } from '../admin/profileRules';
+import { displayRoleOf } from '../admin/profileRules';
 
 interface AuthContextType {
   user: User | null;
@@ -282,8 +274,7 @@ interface AuthContextType {
   signInAsDeveloper: () => Promise<void>;
   signInWithDeveloperPasskey: (key: string) => boolean;
   toggleDevModeUnlocked: (key?: string) => boolean;
-  setOwnerBadgeAndStatus: (updates: { customBadge?: string; customStatus?: string; badgeNumber?: number;
-  isPublic?: boolean; role?: UserRole }) => Promise<void>;
+  setOwnerBadgeAndStatus: (updates: { customBadge?: string; customStatus?: string; isPublic?: boolean }) => Promise<void>;
   signOut: () => Promise<void>;
   updateRespectMetrics: (delta: {
     respectPoints?: number;
@@ -310,13 +301,6 @@ interface AuthContextType {
   syncWithCloudLeaderboard: (sortBy?: 'respect' | 'elo') => Promise<RespectLeaderboardEntry[]>;
   // Feedback Operations
   submitFeedback: (feedback: Omit<UserFeedback, 'id' | 'createdAt'>) => Promise<string>;
-  getFeedbacksList: () => Promise<UserFeedback[]>;
-  updateFeedbackStatus: (feedbackId: string, status: 'pending' | 'reviewed' | 'resolved', note?: string) => Promise<void>;
-  deleteFeedbackItem: (feedbackId: string) => Promise<void>;
-  // Dev & Admin Operations
-  getAllUserProfiles: () => Promise<UserProfileData[]>;
-  updateUserRoleAndBadge: (targetUid: string, updates: { role?: UserRole; badgeNumber?: number;
-  isPublic?: boolean; customBadge?: string; customStatus?: string; elo?: number; respectPoints?: number }) => Promise<void>;
 }
 
 export const SKY_PROFILE_DEFAULT: UserProfileData = {
@@ -391,14 +375,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // Owner and Sky powers come from a verified founder or Sky email (see privilegedAccountOf).
   const privilegedAccount = privilegedAccountOf(user);
-  const isDeveloper = privilegedAccount !== null ||
-                      profile?.role === 'owner' || 
-                      profile?.role === 'developer' || 
-                      devModeUnlocked;
-
-  const isOwner = isDeveloper || profile?.role === 'owner' || profile?.badgeNumber === 0;
-  const isAdmin = isOwner || profile?.role === 'admin';
-  const isSuperAdminValue = privilegedAccount !== null || isSuperAdmin(profile);
+  // The profile's role field is never trusted here: anyone a super admin edits could
+  // otherwise be turned into an "owner" on the client. Staff roles live in staff/{uid}.
+  const isDeveloper = privilegedAccount !== null || devModeUnlocked;
+  const isOwner = isDeveloper;
+  const isAdmin = isOwner;
+  const isSuperAdminValue = privilegedAccount !== null;
 
   // Seed Sky and Dev profiles
   useEffect(() => {
@@ -577,8 +559,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
               ? { title: 'DEVELOPER 👑', badge: '👑' }
               : getHonorRank(typeof data.respectPoints === 'number' ? data.respectPoints : 100);
 
-            const effectiveRole = isDev ? 'owner' : (data.role || 'member');
-            const effectiveBadgeNumber = isDev ? 0 : (data.badgeNumber !== undefined ? data.badgeNumber : 10);
+            // A profile role is a display title only. Staff powers come from staff/{uid}
+            // (the Command Center), so a stored owner/admin title on anyone but a
+            // founder is shown as a plain member.
+            const effectiveRole = isDev ? 'owner' : displayRoleOf(data.role);
+            const effectiveBadgeNumber = isDev ? 0 : (typeof data.badgeNumber === 'number' && data.badgeNumber > 0 ? data.badgeNumber : 10);
             const effectivePhoto = data.photoURL || cachedUserAvatar || currentUser.photoURL || (isDev ? DEVELOPER_PROFILE_DEFAULT.photoURL : '');
 
             // The email stays on this device and in the private contact document only.
@@ -600,8 +585,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
               rankBadge: rank.badge,
               role: effectiveRole,
               badgeNumber: effectiveBadgeNumber,
-              isOwner: isDev || effectiveRole === 'owner',
-              isAdmin: isDev || effectiveRole === 'owner' || effectiveRole === 'admin',
+              isOwner: isDev,
+              isAdmin: isDev,
               isDeveloper: isDev
             };
 
@@ -868,12 +853,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const signInWithDeveloperPasskey = (_key: string): boolean => false;
   const toggleDevModeUnlocked = (_key?: string): boolean => false;
 
+  // Badge text, status and visibility only: the role and badge number are not
+  // changed from here (the rules keep 'owner' and #0 for the founders).
   const setOwnerBadgeAndStatus = async (updates: {
     customBadge?: string;
     customStatus?: string;
-    badgeNumber?: number;
-  isPublic?: boolean;
-    role?: UserRole;
+    isPublic?: boolean;
   }) => {
     if (!profile) return;
     const targetUid = profile.uid;
@@ -1265,115 +1250,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  const getFeedbacksList = async (): Promise<UserFeedback[]> => {
-    try {
-      const q = query(collection(db, 'feedbacks'), orderBy('createdAt', 'desc'), limit(100));
-      const querySnap = await getDocs(q);
-      const list: UserFeedback[] = [];
-      querySnap.forEach(docSnap => {
-        list.push({
-          id: docSnap.id,
-          ...(docSnap.data() as Omit<UserFeedback, 'id'>)
-        });
-      });
-      if (list.length > 0) return list;
-    } catch (e) {
-      console.warn('Cloud feedback retrieval notice:', e);
-    }
-    // Fallback to local storage
-    return JSON.parse(localStorage.getItem('chess_user_feedbacks') || '[]');
-  };
-
-  const updateFeedbackStatus = async (feedbackId: string, status: 'pending' | 'reviewed' | 'resolved', note?: string) => {
-    try {
-      const fbRef = doc(db, 'feedbacks', feedbackId);
-      await safeUpdateDoc(fbRef, {
-        status,
-        ...(note ? { developerNote: note } : {}),
-        updatedAt: serverTimestamp()
-      });
-    } catch (e) {
-      console.warn('Cloud feedback status update:', e);
-    }
-    // Also update local list
-    const localFeedbacks: UserFeedback[] = JSON.parse(localStorage.getItem('chess_user_feedbacks') || '[]');
-    const updated = localFeedbacks.map(f => f.id === feedbackId ? { ...f, status, developerNote: note || f.developerNote } : f);
-    localStorage.setItem('chess_user_feedbacks', JSON.stringify(updated));
-  };
-
-  const deleteFeedbackItem = async (feedbackId: string) => {
-    try {
-      const fbRef = doc(db, 'feedbacks', feedbackId);
-      await safeDeleteDoc(fbRef);
-    } catch (e) {
-      console.warn('Cloud feedback delete:', e);
-    }
-    const localFeedbacks: UserFeedback[] = JSON.parse(localStorage.getItem('chess_user_feedbacks') || '[]');
-    const filtered = localFeedbacks.filter(f => f.id !== feedbackId);
-    localStorage.setItem('chess_user_feedbacks', JSON.stringify(filtered));
-  };
-
-  // Developer & Admin Operations
-  const getAllUserProfiles = async (): Promise<UserProfileData[]> => {
-    try {
-      const q = query(collection(db, 'users'), limit(100));
-      const querySnap = await getDocs(q);
-      // Staff can read the private contact documents; for anyone else the map stays empty.
-      const emails = await loadContactEmails().catch(() => new Map<string, string>());
-      const list: UserProfileData[] = [];
-      querySnap.forEach(docSnap => {
-        const data = docSnap.data() as UserProfileData;
-        list.push({ ...data, email: emails.get(docSnap.id) ?? data.email ?? null });
-      });
-      return list;
-    } catch (e) {
-      console.warn('Get all users cloud fallback:', e);
-      return [
-        DEVELOPER_PROFILE_DEFAULT,
-        SKY_PROFILE_DEFAULT,
-        ...(profile ? [profile] : [])
-      ];
-    }
-  };
-
-  const updateUserRoleAndBadge = async (
-    targetUid: string, 
-    updates: { 
-      role?: UserRole; 
-      badgeNumber?: number;
-  isPublic?: boolean; 
-      customBadge?: string; 
-      customStatus?: string; 
-      elo?: number; 
-      respectPoints?: number;
-    }
-  ) => {
-    const userRef = doc(db, 'users', targetUid);
-    if (user && targetUid !== user.uid) {
-      // Changing another player's profile is a privileged action: the rules require an
-      // audit entry in the same batch (see firestore.rules, auditLinked).
-      const [{ auditedBatch }, { currentActor }] = await Promise.all([import('../admin/audit'), import('../admin/useStaffActor')]);
-      const actor = await currentActor(user);
-      if (!actor) throw Object.assign(new Error('Only staff can change other players.'), { code: 'permission-denied' });
-      await auditedBatch(actor, {
-        action: 'user.edit_profile', category: 'staff', target: `users/${targetUid}`,
-        reason: 'Edited in the developer console', after: updates,
-      }, (batch, auditId) => batch.update(userRef, { ...updates, updatedAt: serverTimestamp(), auditId }));
-    } else {
-      try {
-        await safeUpdateDoc(userRef, {
-          ...updates,
-          updatedAt: serverTimestamp()
-        });
-      } catch (e) {
-        console.warn('Update user role/badge cloud fallback:', e);
-      }
-    }
-
-    if (profile && profile.uid === targetUid) {
-      setProfile(prev => prev ? { ...prev, ...updates } : null);
-    }
-  };
 
   return (
     <AuthContext.Provider
@@ -1417,12 +1293,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         unlinkProvider,
         updatePrivacy,
         syncWithCloudLeaderboard,
-        submitFeedback,
-        getFeedbacksList,
-        updateFeedbackStatus,
-        deleteFeedbackItem,
-        getAllUserProfiles,
-        updateUserRoleAndBadge
+        submitFeedback
       }}
     >
       {children}

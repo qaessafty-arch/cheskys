@@ -6,7 +6,10 @@ import {
   type LimitScope, type PlayerSummary, type SanctionType,
 } from '../../moderation';
 import { listStaff, setStaffRole, getStaffDocRole, type GrantRole } from '../../staff';
+import { DEVELOPER_EMAILS, SKY_EMAILS, emailIn } from '../../../config/privilegedAccounts';
 import { listAudit } from '../../audit';
+import { displayRoleOf } from '../../profileRules';
+import { loadPlayerProfile, savePlayerProfile, profileChanges, profileProblem, PROFILE_LIMITS, TITLE_OPTIONS, type PlayerProfileFields } from '../../playerProfile';
 import { ensureRecentSignIn } from '../../reauth';
 import { can } from '../../roles';
 import { CATEGORY_LABELS, restrictionStatus, formatRemaining, type RestrictionCategory } from '../../../system/restrictions';
@@ -144,7 +147,7 @@ const PlayerDetail: React.FC<{ uid: string }> = ({ uid }) => {
         <div className="cc-stat"><span>Rating</span><b style={{ fontSize: 20 }}>{fmtNum(p.elo)}</b></div>
         <div className="cc-stat"><span>Games</span><b style={{ fontSize: 20 }}>{fmtNum(p.gamesPlayed)}</b></div>
         <div className="cc-stat"><span>Wins / losses</span><b style={{ fontSize: 20 }}>{fmtNum(p.wins)} / {fmtNum(p.losses)}</b></div>
-        <div className="cc-stat"><span>Role</span><b style={{ fontSize: 16 }}>{p.role || 'member'}</b></div>
+        <div className="cc-stat"><span>Title</span><b style={{ fontSize: 16 }}>{p.role === 'owner' ? 'owner' : displayRoleOf(p.role)}</b></div>
       </div>
 
       {p.restriction && st.kind !== 'none' && (
@@ -229,6 +232,8 @@ const PlayerDetail: React.FC<{ uid: string }> = ({ uid }) => {
         )}
       </div>
 
+      {can(role, 'platform') && <ProfileCard uid={p.uid} displayName={p.displayName} onSaved={refresh} />}
+
       <div>
         <div className="cc-row" role="tablist" aria-label="Player records" style={{ borderBottom: '1px solid var(--cc-line)', paddingBottom: 6 }}>
           {(['history', 'matches', 'reports', ...(can(role, 'audit_all') ? ['audit'] : [])] as const).map(t => (
@@ -260,6 +265,67 @@ const PlayerDetail: React.FC<{ uid: string }> = ({ uid }) => {
   );
 };
 
+
+/** Title, badge, status, rating and respect: developers and owners only, audited with a reason. */
+const ProfileCard: React.FC<{ uid: string; displayName: string; onSaved: () => void }> = ({ uid, displayName, onSaved }) => {
+  const { actor } = useCC();
+  const confirm = useConfirm();
+  const loaded = useAsync(() => loadPlayerProfile(uid), [uid]);
+  const [form, setForm] = useState<PlayerProfileFields | null>(null);
+  const base = loaded.data;
+  const f = form ?? base;
+  if (loaded.error) return <ErrorNote error={loaded.error} retry={loaded.reload} />;
+  if (!base || !f) return loaded.loading ? <SkeletonRows rows={3} /> : null;
+  if (base.isOwner) return <div className="cc-note" data-tone="info">Owner account: its title, badge and stats are fixed and cannot be edited here.</div>;
+
+  const set = <K extends keyof PlayerProfileFields>(k: K, v: PlayerProfileFields[K]) => setForm({ ...f, [k]: v });
+  const changes = profileChanges(base, f);
+  const problem = profileProblem(f);
+  const changed = Object.keys(changes).length > 0;
+  const L = PROFILE_LIMITS;
+
+  return (
+    <div data-card="profile" role="group" aria-labelledby={`prof-${uid}`} style={{ borderTop: '1px solid var(--cc-line)', paddingTop: 14 }}>
+      <h3 id={`prof-${uid}`} style={{ marginTop: 0 }}>Profile</h3>
+      <p className="muted" style={{ marginTop: 0 }}>What other players see. A title is a badge only: staff powers are granted under Staff roles below.</p>
+      {base.staleTitle && <div className="cc-note" data-tone="warning" style={{ marginBottom: 10 }}>This profile still stores an old “{base.staleTitle}” title. It gives no powers and shows as {base.role}. Saving this form resets it.</div>}
+      <div className="cc-grid cc-grid-2">
+        <label className="cc-label">Title
+          <select className="cc-select" value={f.role} onChange={e => set('role', e.target.value as PlayerProfileFields['role'])}>
+            {TITLE_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+          </select>
+        </label>
+        <label className="cc-label">Badge number (1–9 VIP, 10+ players)
+          <input className="cc-input" type="number" inputMode="numeric" min={L.badgeMin} max={L.badgeMax} value={f.badgeNumber} onChange={e => set('badgeNumber', Number(e.target.value))} />
+        </label>
+        <label className="cc-label">Badge text
+          <input className="cc-input" value={f.customBadge} maxLength={L.customBadge} onChange={e => set('customBadge', e.target.value)} placeholder="Optional" />
+        </label>
+        <label className="cc-label">Status
+          <input className="cc-input" value={f.customStatus} maxLength={L.customStatus} onChange={e => set('customStatus', e.target.value)} placeholder="Optional" />
+        </label>
+        <label className="cc-label">Rating
+          <input className="cc-input" type="number" inputMode="numeric" min={L.eloMin} max={L.eloMax} value={f.elo} onChange={e => set('elo', Number(e.target.value))} />
+        </label>
+        <label className="cc-label">Respect
+          <input className="cc-input" type="number" inputMode="numeric" min={L.respectMin} max={L.respectMax} value={f.respectPoints} onChange={e => set('respectPoints', Number(e.target.value))} />
+        </label>
+      </div>
+      {problem && changed && <div className="cc-note" data-tone="danger" role="alert" style={{ marginTop: 8 }}>{problem}</div>}
+      <div className="cc-row" style={{ marginTop: 10 }}>
+        <button type="button" className="cc-btn" data-v="primary" disabled={!changed || !!problem} onClick={() => confirm({
+          title: `Save ${displayName}'s profile?`, confirmLabel: 'Save profile', requireReason: true,
+          impact: ('elo' in changes || 'respectPoints' in changes) ? 'Changing rating or respect affects the leaderboard and matchmaking. Every change is in the audit log.' : 'Other players see the new title and badge right away.',
+          changes: Object.entries(changes).map(([k, v]) => `${k}: ${String((base as any)[k] ?? '—')} → ${String(v === '' ? '—' : v)}`),
+          run: async r => { await savePlayerProfile(actor, { uid, displayName }, base, f, r); setForm(null); loaded.reload(); onSaved(); },
+          done: 'Profile saved.',
+        })}>Review and save…</button>
+        {changed && <button type="button" className="cc-btn" data-v="ghost" onClick={() => setForm(null)}>Undo changes</button>}
+      </div>
+    </div>
+  );
+};
+
 const ROLE_TEXT: Record<GrantRole, string> = { developer: 'Developer (super admin)', admin: 'Administrator', moderator: 'Moderator', none: 'No role' };
 
 const StaffRoles: React.FC = () => {
@@ -270,8 +336,16 @@ const StaffRoles: React.FC = () => {
   const [grant, setGrant] = useState<GrantRole>('moderator');
   const [lookupError, setLookupError] = useState('');
 
+  // Developer is full authority, so only the founders grant or remove it (the rules
+  // enforce the same). Founders are fixed and never get a staff document.
+  const actorIsFounder = emailIn([...DEVELOPER_EMAILS, ...SKY_EMAILS], actor?.email);
+
   const change = async (target: { uid: string; displayName: string }, role: GrantRole) => {
     const previous = (await getStaffDocRole(target.uid)) as GrantRole | null;
+    if ((role === 'developer' || previous === 'developer') && !actorIsFounder) {
+      setLookupError('Only the owners can grant or remove the Developer role.');
+      return;
+    }
     confirm({
       title: role === 'none' ? `Remove ${target.displayName}'s staff role?` : `Make ${target.displayName} ${ROLE_TEXT[role].toLowerCase()}?`,
       danger: role === 'developer', typeToConfirm: role === 'developer' ? 'GRANT' : undefined, confirmLabel: 'Save role', requireReason: true,
@@ -291,7 +365,7 @@ const StaffRoles: React.FC = () => {
       {staff.error ? <ErrorNote error={staff.error} retry={staff.reload} /> : staff.loading && !staff.data ? <SkeletonRows rows={3} /> : !staff.data?.length ? <Empty>No staff roles granted yet.</Empty> : (
         <div className="cc-table-wrap"><table className="cc-table"><thead><tr><th>Member</th><th>Role</th><th>Since</th><th /></tr></thead><tbody>
           {staff.data.map(m => <tr key={m.uid}><td>{m.displayName}<div className="faint mono">{m.uid}</div></td><td>{ROLE_TEXT[m.role]}</td><td>{fmtTime(m.grantedAt)}</td>
-            <td><button type="button" className="cc-btn" data-size="sm" onClick={() => change({ uid: m.uid, displayName: m.displayName }, 'none')}>Remove</button></td></tr>)}
+            <td>{m.role === 'developer' && !actorIsFounder ? <span className="faint">Owners only</span> : <button type="button" className="cc-btn" data-size="sm" onClick={() => change({ uid: m.uid, displayName: m.displayName }, 'none')}>Remove</button>}</td></tr>)}
         </tbody></table></div>
       )}
       <form className="cc-row" style={{ marginTop: 12 }} onSubmit={async e => {
@@ -299,12 +373,13 @@ const StaffRoles: React.FC = () => {
         try {
           const p = await getPlayer(uid.trim());
           if (!p) { setLookupError('No player with that id. Copy the id from the Users search.'); return; }
+          if (p.role === 'owner') { setLookupError('That is an owner account. Owners always have full access and cannot be given a staff role.'); return; }
           await change({ uid: p.uid, displayName: p.displayName }, grant);
         } catch (err) { setLookupError(describeError(err)); }
       }}>
         <input className="cc-input" style={{ flex: 1, minWidth: 200 }} value={uid} onChange={e => setUid(e.target.value)} placeholder="User id" aria-label="User id for staff role" />
         <select className="cc-select" style={{ width: 220 }} value={grant} onChange={e => setGrant(e.target.value as GrantRole)} aria-label="Role">
-          <option value="moderator">Moderator</option><option value="admin">Administrator</option><option value="developer">Developer (super admin)</option>
+          <option value="moderator">Moderator</option><option value="admin">Administrator</option>{actorIsFounder && <option value="developer">Developer (super admin)</option>}
         </select>
         <button type="submit" className="cc-btn" data-v="primary" disabled={!uid.trim()}>Grant…</button>
       </form>
