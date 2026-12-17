@@ -14,6 +14,12 @@ const check = (name: string, ok: boolean, detail = '') => {
 };
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
+/** Polls until `get` returns something (a save landed), instead of guessing how long a slow CI
+ * machine takes. Gives up after `ms` and returns the last value so the check reports it. */
+async function until<T>(get: () => T | undefined, ms = 10000): Promise<T | undefined> {
+  const end = Date.now() + ms;
+  for (let v = get(); ; v = get()) { if (v) return v; if (Date.now() > end) return v; await wait(50); }
+}
 
 async function main() {
   const saves: any[] = [];
@@ -65,7 +71,7 @@ async function main() {
     const loserTry: any = await new Promise(r => sw.emit('resolve_fate', { matchId: 'RATE01', choice: 'spare' }, r));
     check('the loser cannot choose', !!loserTry?.error && saves.length === 0, JSON.stringify(loserTry));
     const ok: any = await new Promise(r => sb.emit('resolve_fate', { matchId: 'RATE01', choice: 'spare' }, r));
-    await wait(200);
+    await until(() => saves[0] && seen[0]);
     check('the winner\'s Spare is saved', ok?.success && saves.length === 1 && saves[0].ending === 'spare' && saves[0].winner === 'b', JSON.stringify(saves[0]));
     check('both players hear the saved change', seen.length >= 1 && seen[0].white.uid === 'alice', JSON.stringify(seen[0] ?? null));
     const again: any = await new Promise(r => sb.emit('resolve_fate', { matchId: 'RATE01', choice: 'execute' }, r));
@@ -76,8 +82,8 @@ async function main() {
   {
     const { sw, sb } = await game('RATE02', 'carol', 'dan');
     await move(sw, 'RATE02', 'e2', 'e4'); await move(sb, 'RATE02', 'e7', 'e5');
-    sb.emit('resign', { matchId: 'RATE02' }); await wait(300);
-    const s = saves.find(x => x.matchId === 'RATE02');
+    sb.emit('resign', { matchId: 'RATE02' });
+    const s = await until(() => saves.find(x => x.matchId === 'RATE02'));
     check('a resignation is saved for the other player', s?.winner === 'w' && s?.ending === 'resign', JSON.stringify(s ?? null));
   }
 
@@ -134,8 +140,8 @@ async function main() {
   {
     const { sw, sb } = await game('RATE08', 'lea', 'max', { tc: { name: 'Test', initialSeconds: 1, incrementSeconds: 0 } });
     await move(sw, 'RATE08', 'e2', 'e4'); await move(sb, 'RATE08', 'e7', 'e5');
-    await wait(2600);
-    const s = saves.find(x => x.matchId === 'RATE08');
+    // 1s on the clock: the flag falls after about a second; wait for the save, not a guess.
+    const s = await until(() => saves.find(x => x.matchId === 'RATE08'), 15000);
     check('a flag on the server clock is saved as a win on time', s?.ending === 'timeout' && s?.winner === 'b', JSON.stringify(s ?? null));
   }
 
