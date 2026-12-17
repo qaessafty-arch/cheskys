@@ -199,9 +199,9 @@ async function run(pool: Pool) {
     if (page.length < 2) break;
     after = page[page.length - 1].path;
   }
-  // Pages follow the database's own path order (its collation, e.g. 'g1' before 'PRIV1'
-  // under en_US), which is the order of the unpaged query; a JS sort would be byte order.
+  // Ids are in byte order ('PRIV1' before 'g1'), like Firestore, whatever the server's locale.
   assert.equal(new Set(paged).size, paged.length, 'no game appears on two pages');
+  assert.deepEqual(all, [...all].sort(), 'one query lists ids in byte order');
   assert.deepEqual(paged, all, 'pages cover every game once, in the same order as one query');
   await assert.rejects(queryLiveDocs(pool, { collection: 'online_matches', afterPath: 'online_matches/a', orderBy: [['createdAt', 'asc']] }), InvalidInput);
 

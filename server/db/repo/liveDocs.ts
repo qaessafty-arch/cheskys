@@ -455,7 +455,7 @@ export async function queryLiveDocs(pool: Pool, q: LiveQuery, viewer?: LiveViewe
   if (hidePrivate) conds.push(hidePrivate);
   if (q.afterPath !== undefined) {
     if (q.orderBy?.length) throw new InvalidInput('afterPath pages in document order only');
-    conds.push(`path > ${arg(String(q.afterPath))}`);
+    conds.push(`(path COLLATE "C") > ${arg(String(q.afterPath))}`); // byte order, like Firestore ids
   }
   const order: string[] = [];
   for (const o of q.orderBy ?? []) {
@@ -464,7 +464,7 @@ export async function queryLiveDocs(pool: Pool, q: LiveQuery, viewer?: LiveViewe
     conds.push(`${f} IS NOT NULL`); // Firestore leaves out documents without the field
     order.push(`${f} ${o[1] === 'desc' ? 'DESC' : 'ASC'}`);
   }
-  order.push('path');
+  order.push('(path COLLATE "C")'); // ties and id pages in byte order, like Firestore
   const lim = Math.min(Math.max(Math.trunc(Number(q.limit ?? 100)) || 100, 1), 500);
   const { rows } = await pool.query(
     `SELECT path, id, data, version FROM live_docs WHERE ${conds.join(' AND ')} ORDER BY ${order.join(', ')} LIMIT ${lim}`,
