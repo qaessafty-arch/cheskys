@@ -171,11 +171,11 @@ const squareLabel = (page, sq) => page.locator(`[aria-label^="${sq},"]`).first()
     for (const g of [ana, ben]) await g.page.goto(`${APP}/match?id=${PRIV}`, { waitUntil: 'load' });
     await sleep(6000);
     await playMove(ana.page, 'e2', 'e4');
-    let doc = await waitFor(async () => { const d = await readDoc(`online_matches/${PRIV}`); return d?.moveCount >= 1 ? d : null; }, 20000);
+    let doc = await waitFor(async () => { const d = await readDoc(`online_matches/${PRIV}`); return d?.serverVersion >= 1 ? d : null; }, 20000);
     check('Ana\'s move is saved by the server', doc?.moves?.[0] === 'e4', JSON.stringify(doc && { m: doc.moves, s: doc.status }));
     check('Ben\'s board shows it', !!await waitFor(async () => /white pawn/.test(await squareLabel(ben.page, 'e4'))));
     await playMove(ben.page, 'e7', 'e5');
-    doc = await waitFor(async () => { const d = await readDoc(`online_matches/${PRIV}`); return d?.moveCount >= 2 ? d : null; }, 20000);
+    doc = await waitFor(async () => { const d = await readDoc(`online_matches/${PRIV}`); return d?.serverVersion >= 2 ? d : null; }, 20000);
     check('Ben\'s reply is saved', doc?.moves?.join(',') === 'e4,e5', JSON.stringify(doc && doc.moves));
     check('the game record stays private', doc?.visibility === 'private');
     const liveList = await eve.page.evaluate(async () => (await (await fetch('/api/games/live')).json()).map((g) => g.gameCode));
