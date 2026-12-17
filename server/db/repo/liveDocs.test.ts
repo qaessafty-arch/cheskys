@@ -199,7 +199,10 @@ async function run(pool: Pool) {
     if (page.length < 2) break;
     after = page[page.length - 1].path;
   }
-  assert.deepEqual(paged, [...all].sort(), 'pages cover every game once, in id order');
+  // Pages follow the database's own path order (its collation, e.g. 'g1' before 'PRIV1'
+  // under en_US), which is the order of the unpaged query; a JS sort would be byte order.
+  assert.equal(new Set(paged).size, paged.length, 'no game appears on two pages');
+  assert.deepEqual(paged, all, 'pages cover every game once, in the same order as one query');
   await assert.rejects(queryLiveDocs(pool, { collection: 'online_matches', afterPath: 'online_matches/a', orderBy: [['createdAt', 'asc']] }), InvalidInput);
 
   // ---- Cleanup: old tickets and rooms go; games stay ----
