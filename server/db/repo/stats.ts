@@ -130,7 +130,7 @@ export async function listLeaderboard(pool: Pool, sort: BoardSort, limit: number
        FROM users
       WHERE NOT is_guest AND is_public AND uid NOT LIKE 'gm\\_%'
         ${sort === 'elo' ? 'AND games_played > 0' : ''}
-      ORDER BY ${order} DESC, uid
+      ORDER BY ${order} DESC, (uid COLLATE "C")  -- ties in byte order, like Firestore
       LIMIT $1`,
     [cap],
   );

@@ -64,6 +64,11 @@ async function run(pool: Pool) {
   const byRespect = await listLeaderboard(pool, 'respect', 50);
   assert.deepEqual(byRespect.map((p) => p.uid), ['alice', 'bob', 'low']);
   assert.equal((await listLeaderboard(pool, 'respect', 1)).length, 1);
+  // Equal scores: uids in byte order ('Zed' before 'abe'), like Firestore, on any server locale.
+  await pool.query(`INSERT INTO users (uid, display_name, respect_points, games_played) VALUES ('abe','A',7,1), ('Zed','Z',7,1)`);
+  const tied = (await listLeaderboard(pool, 'respect', 50)).map((p) => p.uid).filter((u) => u === 'abe' || u === 'Zed');
+  assert.deepEqual(tied, ['Zed', 'abe']);
+  await pool.query(`DELETE FROM users WHERE uid IN ('abe','Zed')`);
   assert.equal(await rankForScore(pool, 'elo', 1212), 1);
   assert.equal(await rankForScore(pool, 'elo', 500), 2);
   assert.equal(await rankForScore(pool, 'respect', 50), 2);
