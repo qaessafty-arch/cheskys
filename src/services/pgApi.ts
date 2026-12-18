@@ -114,10 +114,14 @@ export async function apiV2<T = any>(method: string, path: string, body?: unknow
 }
 
 const ensured = new Map<string, Promise<void>>();
-/** Makes sure the signed-in player has a Postgres row before other calls (once per uid per page load). */
-export function ensureMe(): Promise<void> {
+/**
+ * Makes sure the signed-in player has a Postgres row before other calls (once per uid per page load).
+ * `again` repeats the call when the server says the row is gone, for a page that stayed open.
+ */
+export function ensureMe(again = false): Promise<void> {
   const user = auth.currentUser;
   if (!user) return Promise.resolve();
+  if (again) ensured.delete(user.uid);
   let p = ensured.get(user.uid);
   if (!p) {
     p = apiV2('PUT', '/me', { displayName: user.displayName || '', photoURL: user.photoURL || '' }).then(() => undefined);

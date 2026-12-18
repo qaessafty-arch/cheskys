@@ -161,13 +161,27 @@ export const sendFriendRequest = async (
   if (!auth.currentUser) return { success: false, message: 'Sign in with Google to add friends.' };
   if (currentUser.uid === targetUser.uid) return { success: false, message: 'You cannot add yourself as a friend.' };
   if (pgSocialEnabled()) {
+    const send = () => apiV2<{ result: FriendshipResult }>('POST', '/friend-requests', { toUid: targetUser.uid });
     try {
       await ensureMe();
-      const { result } = await apiV2<{ result: FriendshipResult }>('POST', '/friend-requests', { toUid: targetUser.uid });
-      return friendshipMessage(result, targetUser.displayName);
+      let answer: { result: FriendshipResult };
+      try {
+        answer = await send();
+      } catch (e: any) {
+        // 404 means the server has no row for *you* (it was removed while this page stayed open):
+        // make it again and try once more. It never means the other player is missing.
+        if (e?.status !== 404) throw e;
+        await ensureMe(true);
+        answer = await send();
+      }
+      return friendshipMessage(answer.result, targetUser.displayName);
     } catch (e: any) {
       console.error('Error sending friend request:', e);
-      return { success: false, message: e?.status === 404 ? 'That player has not joined the new server yet.' : friendlyError(e, 'Could not send the request.') };
+      if (e?.status === 400 && /player not found/i.test(e?.message || '')) {
+        return { success: false, message: `${targetUser.displayName} no longer has a Cheskys account.` };
+      }
+      if (e?.status === 404) return { success: false, message: 'Your account is still being set up. Close Friends and try again.' };
+      return { success: false, message: friendlyError(e, 'Could not send the request.') };
     }
   }
   try {
