@@ -40,6 +40,11 @@ export async function requestFriendship(pool: Pool, caller: Caller, toUid: strin
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
+    // The app creates the caller's own row once per page load (PUT /me). If that row was removed
+    // while the page stayed open, the request below would fail on the sender's foreign key and
+    // the player would be told the other person "has not joined". The caller is a verified
+    // signed-in player, so their row is made here when it is missing, as PUT /me would.
+    await client.query('INSERT INTO users (uid) VALUES ($1) ON CONFLICT (uid) DO NOTHING', [caller.uid]);
     if (!(await userExists(client, toUid))) throw new InvalidInput('player not found');
     if (await isBlockedBy(client, toUid, caller.uid)) throw new AccessDenied();
     const friends = await client.query('SELECT 1 FROM friendships WHERE user_id = $1 AND friend_id = $2', [caller.uid, toUid]);

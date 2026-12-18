@@ -110,6 +110,10 @@ async function run(pool: Pool) {
   assert.equal(daveFriends[0].display_name, 'Erin');
   await assert.rejects(requestFriendship(pool, dave, 'dave'), /yourself/);
   await assert.rejects(requestFriendship(pool, dave, 'ghost'), /not found/);
+  // A signed-in caller whose own row is gone (removed while their page was open) can still add:
+  // the row is made again instead of failing on the sender's foreign key.
+  await pool.query("DELETE FROM users WHERE uid = 'nora'");
+  assert.equal(await requestFriendship(pool, { uid: 'nora' } as Caller, 'erin'), 'sent');
 
   // A declined request can be sent again; your own block stops you.
   await removeFriend(pool, dave, 'erin');
