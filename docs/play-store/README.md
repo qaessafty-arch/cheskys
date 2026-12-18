@@ -27,7 +27,8 @@ https://www.cheskys.online full screen. Site updates reach the app straight away
    Without this, the app shows a browser address bar.
 6. Fill in the store listing and policies:
    - Privacy policy: https://www.cheskys.online/privacy/
-   - Account deletion: in-app (Settings), plus the web page.
+   - Account deletion: in-app (Profile, then Delete account), plus the web page
+     https://www.cheskys.online/delete-account/ (Play asks for a web link that works without the app).
    - Target audience: 13+.
    - Contains ads: no.
    - In-app purchases: none for now (paid KÛRO is off).
