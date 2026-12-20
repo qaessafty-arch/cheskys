@@ -86,7 +86,8 @@ export const searchUsersInDirectory = async (searchQuery: string, currentUid?: s
   if (!clean || !auth.currentUser) return [];
   if (pgSocialEnabled()) {
     try {
-      await ensureMe();
+      // Searching does not need the caller's own row, so a failed profile sync must not block it.
+      await ensureMe().catch(e => console.warn('Profile sync before search failed:', e));
       const rows = await apiV2<Record<string, unknown>[]>('GET', `/users/directory?q=${encodeURIComponent(clean)}&limit=40`);
       return rows
         .map(r => rowToFriendUser(r))
