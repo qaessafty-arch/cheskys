@@ -8,6 +8,10 @@ import { blockUser, fetchSuggestedPlayers, removeFriendRelationship, searchUsers
 import { PlayerAvatar, PlayerRow } from './PlayerRow';
 import { UsernamePicker } from './UsernamePicker';
 import { profileLinkFor } from '../../utils/username';
+import { doc, getDoc } from 'firebase/firestore';
+import { db, auth } from '../../utils/firebase';
+import { MAX_USERNAME_CLAIMS, usernameClaimsOf } from '../../services/usernames';
+import { privilegedAccountOf } from '../../config/privilegedAccounts';
 
 interface SocialPanelProps {
   isOpen: boolean;
@@ -32,6 +36,18 @@ export const SocialPanel: React.FC<SocialPanelProps> = ({ isOpen, onClose, onOpe
   const [search, setSearch] = useState(initialSearch || '');
   const [results, setResults] = useState<FriendUser[] | null>(null);
   const [searchFailed, setSearchFailed] = useState(false);
+  // One username and one change: once both are used, the name is final (admins are exempt).
+  const [usernameClaims, setUsernameClaims] = useState<number | null>(null);
+  useEffect(() => {
+    if (!profile?.uid || !profile.username) { setUsernameClaims(null); return; }
+    let cancelled = false;
+    getDoc(doc(db, 'users', profile.uid))
+      .then(snap => { if (!cancelled) setUsernameClaims(usernameClaimsOf(snap.data())); })
+      .catch(() => { if (!cancelled) setUsernameClaims(null); });
+    return () => { cancelled = true; };
+  }, [profile?.uid, profile?.username]);
+  const usernameFinal = !!profile?.username && !privilegedAccountOf(auth.currentUser)
+    && usernameClaims !== null && usernameClaims >= MAX_USERNAME_CLAIMS;
   const [searching, setSearching] = useState(false);
   const [suggested, setSuggested] = useState<FriendUser[]>([]);
 
@@ -153,9 +169,13 @@ export const SocialPanel: React.FC<SocialPanelProps> = ({ isOpen, onClose, onOpe
                   onDone={name => { setEditingName(false); notify(`Your username is now @${name}.`); }} />
               ) : (
                 <div className="flex items-center justify-between gap-2">
+                  {usernameFinal ? (
+                    <p className="text-[11px] text-white/60 text-left">Your username: <span className="font-black text-white">@{profile!.username}</span> (final: one change already used)</p>
+                  ) : (
                   <button type="button" onClick={() => setEditingName(true)} className="text-[11px] text-white/60 hover:text-white text-left">
-                    {profile!.username ? <>Your username: <span className="font-black text-white">@{profile!.username}</span> (change)</> : <span className="inline-flex items-center gap-1"><AtSign className="w-3 h-3" /> Choose a username so friends can find you</span>}
+                    {profile!.username ? <>Your username: <span className="font-black text-white">@{profile!.username}</span> (change once)</> : <span className="inline-flex items-center gap-1"><AtSign className="w-3 h-3" /> Choose a username so friends can find you</span>}
                   </button>
+                  )}
                   {profile!.username && (
                     <button type="button" onClick={copyInviteLink} className="inline-flex items-center gap-1 text-[11px] text-white/60 hover:text-white">
                       <Link2 className="w-3 h-3" /> Copy my link

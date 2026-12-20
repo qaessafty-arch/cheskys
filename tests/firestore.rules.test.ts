@@ -55,7 +55,7 @@ async function main() {
   const claim = (db: Firestore, uid: string, name: string, old?: string) => {
     const b = writeBatch(db);
     b.set(doc(db, `usernames/${name}`), { uid, createdAt: serverTimestamp() });
-    b.update(doc(db, `users/${uid}`), { username: name });
+    b.update(doc(db, `users/${uid}`), { username: name, usernameClaims: increment(1) });
     if (old) b.delete(doc(db, `usernames/${old}`));
     return b.commit();
   };
@@ -85,6 +85,16 @@ async function main() {
   await check('released name is free again', () => assertSucceeds(claim(carol, 'carol', 'alice')));
   await check('other profile edits still work with a username', () =>
     assertSucceeds(updateDoc(doc(alice, 'users/alice'), { customStatus: 'hi' })));
+  // One username and one change: alice has used both, so a third name is refused.
+  await check('a third username is refused (one name and one change only)', () => assertFails(claim(alice, 'alice', 'alice3', 'alice2')));
+  await check('the claim count cannot be left unchanged on a rename', () => assertFails((() => {
+    const b = writeBatch(alice);
+    b.set(doc(alice, 'usernames/alice3'), { uid: 'alice', createdAt: serverTimestamp() });
+    b.update(doc(alice, 'users/alice'), { username: 'alice3' });
+    b.delete(doc(alice, 'usernames/alice2'));
+    return b.commit();
+  })()));
+  await check('the count cannot be lowered to get a change back', () => assertFails(updateDoc(doc(alice, 'users/alice'), { usernameClaims: 1 })));
 
   // No friendship without an accepted request.
   await check('cannot add self to friends without request', () => assertFails(setDoc(doc(carol, 'users/alice/friends/carol'), { friendUid: 'carol' })));
