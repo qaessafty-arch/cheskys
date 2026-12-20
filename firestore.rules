@@ -158,18 +158,36 @@ service cloud.firestore {
         || getAfter(/databases/$(database)/documents/usernames/$(old)).data.uid != userId;
     }
 
-    // On a profile update: the username is unchanged, or this player claimed the new one
-    // (or removed it) and released the old one.
-    function usernameUpdateOk(userId) {
-      let name = incoming().get('username', null);
-      return fieldUnchanged('username') || isSuperAdmin()
-        || ((name == null || usernameClaimedBy(name, userId)) && releasesOldUsername(userId));
+    // Each player gets one username and one change: two claims in all. The count is
+    // usernameClaims on the profile. Players who set a name before the count existed
+    // already used their first claim.
+    function claimsSoFar() {
+      return existing().get('usernameClaims', existing().get('username', null) == null ? 0 : 1);
     }
 
-    // On a new profile: no username yet, or one this player claimed in the same batch.
+    function claimsLeft() {
+      return claimsSoFar() < 2;
+    }
+
+    // On a profile update: the username is unchanged (and the count with it), or this player
+    // claimed a new name while the count is below two and released the old one, or removed
+    // their name without a new claim.
+    function usernameUpdateOk(userId) {
+      let name = incoming().get('username', null);
+      let countKept = incoming().get('usernameClaims', claimsSoFar()) == claimsSoFar();
+      return isSuperAdmin()
+        || (fieldUnchanged('username') && countKept)
+        || (name == null && countKept && releasesOldUsername(userId))
+        || (usernameClaimedBy(name, userId) && releasesOldUsername(userId) && claimsLeft()
+            && incoming().get('usernameClaims', 0) == claimsSoFar() + 1);
+    }
+
+    // On a new profile: no username yet, or one this player claimed in the same batch (the first claim).
     function usernameCreateOk(userId) {
       let name = incoming().get('username', null);
-      return isSuperAdmin() || name == null || usernameClaimedBy(name, userId);
+      return isSuperAdmin()
+        || ((name == null || usernameClaimedBy(name, userId))
+            && incoming().get('usernameClaims', 0) == (name == null ? 0 : 1));
     }
 
     /* ---------------------------------------------------------------- *

@@ -39,6 +39,16 @@ export async function usernamesAvailable(): Promise<boolean> {
   }
 }
 
+/** One username and one change: a player may claim a name twice in all. */
+export const MAX_USERNAME_CLAIMS = 2;
+
+/** Claims made so far. A name set before the count existed used the first claim. */
+export function usernameClaimsOf(data: Record<string, unknown> | undefined): number {
+  if (!data) return 0;
+  if (typeof data.usernameClaims === 'number') return data.usernameClaims;
+  return data.username ? 1 : 0;
+}
+
 export class UsernameError extends Error {
   constructor(message: string, public code: 'invalid' | 'taken' | 'denied' | 'offline' | 'failed') {
     super(message);
@@ -68,11 +78,21 @@ export async function claimUsername(uid: string, input: string, previous?: strin
     throw new UsernameError(`@${name} is already taken.`, 'taken');
   }
 
+  const old = previous ? normalizeUsername(previous) : '';
+  const changing = old !== name;
+  const profileSnap = changing ? await getDoc(doc(db, 'users', uid)).catch(() => { throw new UsernameError('Could not save the username. Try again.', 'failed'); }) : null;
+  const claims = usernameClaimsOf(profileSnap?.data());
+  // Admin accounts are exempt, the same as in firestore.rules.
+  if (changing && !privileged && claims >= MAX_USERNAME_CLAIMS) {
+    throw new UsernameError('You have already chosen your username and used your one change. It cannot be changed again.', 'denied');
+  }
+
   const batch = writeBatch(db);
   if (!existing?.exists()) batch.set(claimRef(name), { uid, createdAt: serverTimestamp() });
-  batch.set(doc(db, 'users', uid), { username: name, updatedAt: serverTimestamp() }, { merge: true });
+  const profileUpdate: Record<string, unknown> = { username: name, updatedAt: serverTimestamp() };
+  if (changing) profileUpdate.usernameClaims = claims + 1;
+  batch.set(doc(db, 'users', uid), profileUpdate, { merge: true });
 
-  const old = previous ? normalizeUsername(previous) : '';
   if (old && old !== name) {
     const oldSnap = await getDoc(claimRef(old)).catch(() => null);
     if (oldSnap?.exists() && oldSnap.data()?.uid === uid) batch.delete(claimRef(old));
