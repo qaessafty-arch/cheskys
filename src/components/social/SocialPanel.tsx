@@ -31,6 +31,7 @@ export const SocialPanel: React.FC<SocialPanelProps> = ({ isOpen, onClose, onOpe
 
   const [search, setSearch] = useState(initialSearch || '');
   const [results, setResults] = useState<FriendUser[] | null>(null);
+  const [searchFailed, setSearchFailed] = useState(false);
   const [searching, setSearching] = useState(false);
   const [suggested, setSuggested] = useState<FriendUser[]>([]);
 
@@ -49,9 +50,17 @@ export const SocialPanel: React.FC<SocialPanelProps> = ({ isOpen, onClose, onOpe
       return;
     }
     setSearching(true);
+    setSearchFailed(false);
     const timer = setTimeout(async () => {
-      setResults(await searchUsersInDirectory(term, profile!.uid));
-      setSearching(false);
+      try {
+        setResults(await searchUsersInDirectory(term, profile!.uid));
+      } catch {
+        // Not "no players": the search itself failed, so say so and keep the last results out.
+        setResults(null);
+        setSearchFailed(true);
+      } finally {
+        setSearching(false);
+      }
     }, 350);
     return () => clearTimeout(timer);
   }, [search, signedIn, profile?.uid]);
@@ -269,7 +278,12 @@ export const SocialPanel: React.FC<SocialPanelProps> = ({ isOpen, onClose, onOpe
                       className="w-full pl-10 pr-3 py-2.5 rounded-xl bg-black/40 border border-white/10 text-sm text-white focus:outline-none focus:border-[#F5C453]/50"
                     />
                   </div>
-                  {results !== null ? (
+                  {searchFailed && !searching ? (
+                    <div className="py-3" role="alert">
+                      <p className="text-sm text-rose-300">Search failed. Check your connection and try again.</p>
+                      <button type="button" className="text-sm font-bold text-[#F5C453] underline mt-1" onClick={() => setSearch(s => s + ' ')}>Try again</button>
+                    </div>
+                  ) : results !== null ? (
                     searching ? (
                       <p className="text-sm text-white/60 py-3">Searching…</p>
                     ) : results.length === 0 ? (

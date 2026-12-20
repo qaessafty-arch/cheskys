@@ -77,7 +77,10 @@ async function loadDirectory(): Promise<FriendUser[]> {
   return players;
 }
 
-/** Search real players by @username or display name. */
+/**
+ * Search real players by @username or display name. A failed search throws, so the screen can say
+ * it failed; an empty list means nobody matched.
+ */
 export const searchUsersInDirectory = async (searchQuery: string, currentUid?: string): Promise<FriendUser[]> => {
   const clean = searchQuery.trim().toLowerCase().replace(/^@/, '');
   if (!clean || !auth.currentUser) return [];
@@ -92,7 +95,7 @@ export const searchUsersInDirectory = async (searchQuery: string, currentUid?: s
         .slice(0, 25);
     } catch (e) {
       console.error('Error searching users:', e);
-      return [];
+      throw e;
     }
   }
   try {
@@ -111,7 +114,7 @@ export const searchUsersInDirectory = async (searchQuery: string, currentUid?: s
   } catch (e: any) {
     if (e?.code === 'permission-denied') handleFirestoreError(e, OperationType.LIST, 'users');
     console.error('Error searching users:', e);
-    return [];
+    throw e;
   }
 };
 
