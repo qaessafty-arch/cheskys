@@ -3,6 +3,7 @@
  * or the law need, which is kept without their name.
  *
  * Deleted:  profile (users/{uid} and its sub-collections: private contact, friends, ...),
+ *           uploaded profile picture (avatar_images/{uid}),
  *           username claim, Academy progress and KÛRO wallet with its ledger, friend requests,
  *           friendships on the other side, direct-message conversations, game logs, feedback,
  *           puzzles they wrote, waiting matchmaking tickets, private rooms, their sign-in.
@@ -93,8 +94,9 @@ export async function deleteAccountData(db: Firestore, uid: string): Promise<Del
   deleted.friendLinks = friendSides;
   deleted.directMessageChats = chats;
 
-  // Profile (with private contact, friends, settings ...), Academy wallet and ledger.
-  for (const [name, ref] of [['profile', userRef], ['academy', db.doc(`academy/${uid}`)], ['guest', db.doc(`guests/${uid}`)]] as const) {
+  // Profile (with private contact, friends, settings ...), Academy wallet and ledger,
+  // and the profile picture uploaded in the app.
+  for (const [name, ref] of [['profile', userRef], ['academy', db.doc(`academy/${uid}`)], ['guest', db.doc(`guests/${uid}`)], ['avatar', db.doc(`avatar_images/${uid}`)]] as const) {
     const had = (await exists(ref)) || (await ref.listCollections()).length > 0;
     if (had) await deleteTree(db, ref);
     deleted[name] = had ? 1 : 0;
