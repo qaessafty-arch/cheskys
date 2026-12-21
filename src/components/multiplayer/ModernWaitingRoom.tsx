@@ -121,21 +121,15 @@ export const ModernWaitingRoom: React.FC<ModernWaitingRoomProps> = ({
         }}
       />
 
-      {/* Pulsing Chess Knight Animation */}
-      <div className="relative w-20 h-20 mx-auto mb-4 flex items-center justify-center">
-        <motion.div 
-          animate={{ scale: [1, 1.25, 1], opacity: [0.3, 0.7, 0.3] }}
-          transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut" }}
-          className="absolute inset-0 rounded-full bg-gradient-to-tr from-[var(--primary-accent)] to-[var(--secondary-accent)] blur-xl"
-        />
-        <motion.div 
-          animate={{ rotateY: [0, 180, 360], y: [0, -6, 0] }}
-          transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
-          className="relative w-16 h-16 rounded-2xl bg-white/10 border border-white/20 flex items-center justify-center text-4xl shadow-xl backdrop-blur-md"
-        >
-          ♞
-        </motion.div>
-      </div>
+      {/* The knight arrives once, then waits */}
+      <motion.div
+        initial={{ opacity: 0, y: -10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.24, ease: [0.2, 0, 0, 1] }}
+        className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-white/10 border border-white/20 flex items-center justify-center text-4xl"
+      >
+        ♞
+      </motion.div>
 
       {/* Header Info */}
       <div className="space-y-1.5 mb-6">

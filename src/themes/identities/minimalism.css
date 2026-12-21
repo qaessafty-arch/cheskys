@@ -1,5 +1,5 @@
 /* Minimalism: quiet, aligned, almost no decoration. The board is the one loud thing. */
-:root[data-identity='minimalism'] :is(.glass-premium, .glass-panel, .glass-card, .glass-interactive, .glass-frost, .glass-platform, .room-glass-card, .obsidian-panel, .pf-card) {
+:root[data-identity='minimalism'] :is(.glass-premium, .glass-panel, .glass-card, .glass-interactive, .glass-frost, .glass-platform, .room-glass-card, .obsidian-panel, .pf-card, .home-panel) {
   border: 1px solid var(--ds-border) !important;
   box-shadow: none !important;
 }

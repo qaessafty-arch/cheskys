@@ -114,14 +114,13 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ pieceTheme, resuma
         <div className="home-dash__main">
           {/* Hero: greeting, name, rating */}
           <section className={`home-hero${falcon ? ' home-hero--falcon' : ''}`} aria-labelledby="home-greeting">
+            <div className="home-hero__art" aria-hidden>
             {falcon ? (
               <img className="home-hero__falcon" src={`${FALCON}falcon-portrait-800.webp`} srcSet={`${FALCON}falcon-portrait-480.webp 480w, ${FALCON}falcon-portrait-800.webp 800w, ${FALCON}falcon-portrait-1200.webp 1200w`} sizes="(min-width: 1024px) 400px, 55vw" alt="" width={800} height={800} fetchPriority="high" decoding="async" onError={e => { e.currentTarget.hidden = true; }} />
             ) : (
-              <>
-                <img className="home-hero__backdrop" src={`${IMG}hero-mountains-900.webp`} srcSet={srcSet('hero-mountains', 900, 1600)} sizes="(min-width: 1024px) 760px, 100vw" alt="" width={900} height={477} fetchPriority="high" decoding="async" />
-                <img className="home-hero__king" src={`${IMG}hero-king-560.webp`} srcSet={srcSet('hero-king', 560, 960)} sizes="(min-width: 1024px) 320px, 45vw" alt="" width={560} height={763} fetchPriority="high" decoding="async" />
-              </>
+              <img className="home-hero__king" src={`${IMG}hero-king-560.webp`} srcSet={srcSet('hero-king', 560, 960)} sizes="(min-width: 1024px) 320px, 45vw" alt="" width={560} height={763} fetchPriority="high" decoding="async" />
             )}
+            </div>
             <div className="home-hero__text">
               {falcon && <p className="home-hero__eyebrow">{t('home.eyebrow', 'The art of precision')}</p>}
               <p className="home-hero__greeting" id="home-greeting">{t(`home.greeting.${greeting}`, greeting === 'morning' ? 'Good morning,' : greeting === 'afternoon' ? 'Good afternoon,' : 'Good evening,')}</p>
@@ -147,13 +146,13 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ pieceTheme, resuma
 
           {/* Play now: opens the lobby; it never starts a game by itself */}
           <button type="button" className={`home-play chain-locked${falcon ? ' home-play--falcon' : ''}`} onClick={() => onNavigate('multiplayer')} data-testid="home-play-now" data-locked={tileLock.online === 'open' ? undefined : tileLock.online}>
-            <img className="home-play__img" src={`${IMG}play-now-700.webp`} srcSet={srcSet('play-now', 700, 1200)} sizes="(min-width: 1024px) 760px, 100vw" alt="" width={700} height={197} decoding="async" />
             <span className="home-play__text">
               <span className="home-play__title">{t('home.playNow', 'Play Now')}</span>
               <span className="home-play__detail">{t('home.playNowDetail', 'Find an opponent online')}</span>
             </span>
             {falcon && <span className="home-play__wings" aria-hidden />}
             <span className="home-play__arrow" aria-hidden><ArrowRight /></span>
+            <span className="home-play__board" aria-hidden />
             <ChainOverlay view={tileLock.online} size="md" angle={-8} />
           </button>
 

@@ -57,8 +57,8 @@ html[data-ui-style='brutalist']:not([dir='rtl']) body {
 [data-ui-style='brutalist'] *::before,
 [data-ui-style='brutalist'] *::after {
   text-shadow: none !important;
-  backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
 }
 
 [data-ui-style='brutalist'] [class*='shadow'] {

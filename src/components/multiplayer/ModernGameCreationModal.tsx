@@ -207,8 +207,8 @@ export const ModernGameCreationModal: React.FC<ModernGameCreationModalProps> = (
                   }`}
                 >
                   <motion.div 
-                    animate={colorPref === 'w' ? { rotateY: [0, 360] } : {}}
-                    transition={{ duration: 1.5, repeat: Infinity, repeatDelay: 2 }}
+                    animate={colorPref === 'w' ? { rotateY: 360 } : { rotateY: 0 }}
+                    transition={{ duration: 0.3 }}
                     className="text-3xl mb-1"
                   >
                     ♔
@@ -226,8 +226,8 @@ export const ModernGameCreationModal: React.FC<ModernGameCreationModalProps> = (
                   }`}
                 >
                   <motion.div 
-                    animate={colorPref === 'random' ? { rotate: [0, 180, 360] } : {}}
-                    transition={{ duration: 2, repeat: Infinity, repeatDelay: 2 }}
+                    animate={colorPref === 'random' ? { rotate: 360 } : { rotate: 0 }}
+                    transition={{ duration: 0.3 }}
                     className="text-3xl mb-1"
                   >
                     🎲
@@ -245,8 +245,8 @@ export const ModernGameCreationModal: React.FC<ModernGameCreationModalProps> = (
                   }`}
                 >
                   <motion.div 
-                    animate={colorPref === 'b' ? { rotateY: [0, 360] } : {}}
-                    transition={{ duration: 1.5, repeat: Infinity, repeatDelay: 2 }}
+                    animate={colorPref === 'b' ? { rotateY: 360 } : { rotateY: 0 }}
+                    transition={{ duration: 0.3 }}
                     className="text-3xl mb-1"
                   >
                     ♚

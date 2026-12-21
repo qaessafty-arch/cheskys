@@ -18,14 +18,6 @@
   line-height: 1;
   color: var(--ds-text, #f5f8ff);
 }
-/* Chrome lettering on dark grounds, like the logo */
-:root:not([data-color-mode='light']) .brand-wordmark {
-  background: linear-gradient(180deg, #ffffff 0%, #dde5f0 46%, #8796aa 54%, #dde5f0 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  filter: drop-shadow(0 1px 0 rgba(8, 13, 23, 0.6)) drop-shadow(0 0 10px rgba(40, 120, 219, 0.28));
-}
 [data-color-mode='light'] .brand-wordmark { color: #0b1426; }
 
 /* Display lettering (titles on brand artwork) */
@@ -93,17 +85,16 @@ html[data-brand='obsidian-blue'] {
   --cks-edge: var(--cks-line);
   --cks-edge-strong: var(--cks-line-strong);
   --cks-sheen: inset 0 1px 0 rgba(221, 229, 240, 0.05);
-  --cks-drop: 0 1px 0 rgba(0, 0, 0, 0.55), 0 24px 48px -32px rgba(0, 0, 0, 0.95);
+  --cks-drop: 0 1px 0 rgba(0, 0, 0, 0.55);
   color-scheme: dark;
 }
 
 /* ------------------------------------------------ the page */
 
-/* Obsidian, lit once from above. No patterns, no second light. */
+/* Obsidian: one flat colour. */
 html[data-brand='obsidian-blue'][data-ui-style='apple'] body {
   background-color: var(--cks-page) !important;
-  background-image: radial-gradient(70% 42% at 50% -8%, rgba(40, 120, 219, 0.11), transparent 72%) !important;
-  background-attachment: fixed !important;
+  background-image: none !important;
 }
 
 /* The screen frame (PanelContainer) is not a box: the page is the table */
@@ -111,8 +102,8 @@ html[data-brand='obsidian-blue'][data-ui-style='apple'] .cks-view {
   background: none !important;
   border: 0 !important;
   box-shadow: none !important;
-  backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
   border-radius: 0 !important;
   padding-left: clamp(12px, 3vw, 32px) !important;
   padding-right: clamp(12px, 3vw, 32px) !important;
@@ -147,23 +138,11 @@ html[data-brand='obsidian-blue'][data-ui-style='apple'] .cks-view > .glass-panel
 /* ------------------------------------------------ bars */
 
 html[data-brand='obsidian-blue'][data-ui-style='apple'] #top-header-bar {
-  background: rgba(8, 13, 23, 0.86) !important;
+  background: var(--cks-page) !important;
   border-radius: 0 !important;
   border-bottom: 1px solid var(--cks-line) !important;
   box-shadow: none !important;
 }
-/* One line of blue light under the bar: the arena's only light fixture */
-html[data-brand='obsidian-blue'] #top-header-bar::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: -1px;
-  height: 1px;
-  background: linear-gradient(90deg, transparent 10%, rgba(40, 120, 219, 0.55) 50%, transparent 90%);
-  pointer-events: none;
-}
-
 /* Main navigation: text, with a machined slot under the current section */
 html[data-brand='obsidian-blue'][data-ui-style='apple'] .app-nav-bar {
   background: transparent !important;
@@ -296,8 +275,6 @@ html[data-brand='obsidian-blue'][data-ui-style='apple'] :is(button, a, input, se
 
 html[data-brand='obsidian-blue'][data-ui-style='apple'] .fixed.inset-0:is([class*='bg-black/'], [class*='bg-slate-9'], [class*='bg-[#0'], [class*='bg-[#1']) {
   background-color: rgba(2, 4, 9, 0.72) !important;
-  backdrop-filter: blur(6px) saturate(120%) !important;
-  -webkit-backdrop-filter: blur(6px) saturate(120%) !important;
 }
 html[data-brand='obsidian-blue'][data-ui-style='apple'] :is([role='dialog'], .fixed.inset-0 > :is(.glass-premium, .glass-panel, [class*='rounded-'])) {
   background-color: var(--cks-panel-raised);
@@ -314,8 +291,7 @@ html[data-brand='obsidian-blue'][data-ui-style='apple'] #chess-board-container {
   box-shadow:
     0 0 0 1px rgba(148, 178, 214, 0.18),
     0 0 0 7px #080d18,
-    0 0 0 8px rgba(221, 229, 240, 0.09),
-    0 30px 60px -28px rgba(0, 0, 0, 0.95) !important;
+    0 0 0 8px rgba(221, 229, 240, 0.09) !important;
 }
 @media (max-width: 639px) {
   html[data-brand='obsidian-blue'][data-ui-style='apple'] #chess-board-container {
@@ -368,8 +344,8 @@ html[data-brand='obsidian-blue'][data-ui-style='apple'] .watermark-glass-panel {
   background: transparent !important;
   border-color: transparent !important;
   box-shadow: none !important;
-  backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
   opacity: 0.55;
   transition: opacity var(--ds-duration) var(--ds-ease);
 }
@@ -401,34 +377,19 @@ html[data-brand='obsidian-blue'] [data-sonner-toast] [data-description] { color:
 
 /* ---------------------------------------------------------------- motion */
 
-/* Blue energy circling the crowned knight (loading, victory). Decorative: hidden from assistive
- * technology and still for people who ask for reduced motion. */
-.cks-energy {
-  position: relative;
-  isolation: isolate;
-}
+/* A ring closes once around the crowned knight when a game is won, then stays still. */
+.cks-energy { position: relative; isolation: isolate; }
 .cks-energy::before {
   content: '';
   position: absolute;
   inset: -10%;
   border-radius: 50%;
-  background: conic-gradient(from 0deg, transparent 0deg, rgba(73, 165, 255, 0) 200deg, rgba(73, 165, 255, 0.85) 300deg, rgba(40, 120, 219, 0) 360deg);
-  -webkit-mask: radial-gradient(closest-side, transparent 78%, #000 80%, #000 84%, transparent 86%);
-  mask: radial-gradient(closest-side, transparent 78%, #000 80%, #000 84%, transparent 86%);
-  animation: cks-orbit 2.6s linear infinite;
+  border: 2px solid var(--ds-accent, #49a5ff);
+  animation: cks-ring 380ms cubic-bezier(0.2, 0, 0, 1) backwards;
   z-index: -1;
   pointer-events: none;
 }
-@keyframes cks-orbit { to { transform: rotate(360deg); } }
-
-/* A piece arriving on its square settles with a short metallic glint */
-html[data-brand='obsidian-blue'] .chess-board-piece[data-piece-theme='obsidian'] svg {
-  transition: filter 0.25s ease;
-}
-html[data-brand='obsidian-blue'] .chess-board-piece[data-piece-theme='obsidian']:hover svg {
-  filter: drop-shadow(0 0 6px rgba(73, 165, 255, 0.45));
-}
-
+@keyframes cks-ring { from { opacity: 0; scale: 1.35; } }
 
 /* ------------------------------------------------ profile cards, board stages, move list */
 
@@ -469,14 +430,8 @@ html[data-brand='obsidian-blue'][data-ui-style='apple'] .move-cell[data-active] 
   transform: none !important;
 }
 
-/* Screens settle in: a short fade, no travel */
-@keyframes cks-settle { from { opacity: 0; } to { opacity: 1; } }
-html[data-brand='obsidian-blue'][data-ui-style='apple'] .cks-view { animation: cks-settle var(--ds-duration, 180ms) ease-out both; }
-
 @media (prefers-reduced-motion: reduce) {
   .cks-energy::before { animation: none; }
-  html[data-brand='obsidian-blue'] .cks-view { animation: none !important; }
-  html[data-brand='obsidian-blue'] .chess-board-piece[data-piece-theme='obsidian'] svg { transition: none; }
 }
 
 /* ------------------------------------------------ scenery (screens without a board) */
@@ -487,7 +442,7 @@ html[data-brand='obsidian-blue'][data-ui-style='apple'] .cks-view { animation: c
 html[data-scenery] .cks-scenery {
   display: block;
   position: fixed;
-  inset: -8px; /* room for the parallax shift, so no edge shows */
+  inset: 0;
   z-index: 0;
   pointer-events: none;
   opacity: 0;
@@ -500,13 +455,11 @@ html[data-scenery] .cks-scenery.is-ready {
   position: absolute;
   inset: 0;
   background-repeat: no-repeat;
-  will-change: transform;
 }
 .cks-scenery-base {
   background-image: url('/brand/bg/base.webp');
   background-size: cover;
   background-position: center top;
-  will-change: auto;
 }
 .cks-scenery-pattern {
   background-image: url('/brand/bg/pattern.webp');
@@ -535,14 +488,7 @@ html[data-scenery] .cks-scenery.is-ready {
   .cks-scenery--photo[data-kind='night'] .cks-scenery-photo { background-image: url('/brand/scenery/night-960.webp'); }
   .cks-scenery--photo[data-kind='village'] .cks-scenery-photo { background-image: url('/brand/scenery/village-900.webp'); }
 }
-.cks-scenery-veil {
-  background:
-    linear-gradient(180deg, color-mix(in srgb, var(--ds-bg, #0b1220) 58%, transparent) 0%, color-mix(in srgb, var(--ds-bg, #0b1220) 72%, transparent) 55%, color-mix(in srgb, var(--ds-bg, #0b1220) 90%, transparent) 100%);
-}
-.cks-scenery--photo[data-kind='village'] .cks-scenery-veil {
-  background:
-    linear-gradient(180deg, color-mix(in srgb, var(--ds-bg, #f5f3ee) 62%, transparent) 0%, color-mix(in srgb, var(--ds-bg, #f5f3ee) 78%, transparent) 60%, color-mix(in srgb, var(--ds-bg, #f5f3ee) 92%, transparent) 100%);
-}
+.cks-scenery-veil { background: color-mix(in srgb, var(--ds-bg, #0b1220) 82%, transparent); }
 @media (prefers-reduced-motion: reduce) {
   html[data-scenery] .cks-scenery {
     transition: none;
@@ -552,7 +498,7 @@ html[data-scenery] .cks-scenery.is-ready {
 /* Night Summit: colours only. The rail's current page is a filled blue pill, as in the reference;
    no materials, glows or backgrounds are added. */
 html[data-brand='night-summit'][data-ui-style='apple'] .app-rail button[aria-current='page'] {
-  background: linear-gradient(90deg, color-mix(in srgb, var(--ds-accent) 34%, transparent), color-mix(in srgb, var(--ds-accent) 18%, transparent));
+  background: color-mix(in srgb, var(--ds-accent) 26%, var(--ds-panel));
   color: var(--ds-text);
 }
 

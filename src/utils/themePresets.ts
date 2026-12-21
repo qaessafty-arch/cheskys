@@ -3,6 +3,7 @@ import { CustomBackgroundConfig } from '../types/chess';
 import { applyTokens, deriveTokens } from './themeTokens';
 import { ensureContrast, mix, parseColor, readableOn, toHex } from './colorMath';
 import { applyIdentityLayer } from '../themes/engine';
+import { applyCharacter } from '../themes/character';
 import { IDENTITIES } from '../themes/registry';
 
 export const PRESET_THEMES: UITheme[] = [
@@ -923,7 +924,9 @@ export function applyThemeToDOM(theme: UITheme, background: CustomBackgroundConf
     root.style.removeProperty('--app-bg-image');
   }
 
-  // Typography, shape, elevation and motion of the eight art-directed identities (no-op for other themes)
+  // Corners and the way the theme moves, for every theme
+  applyCharacter(theme.id);
+  // Typography, shape, elevation and motion of the art-directed identities (no-op for other themes)
   applyIdentityLayer(theme.id);
 }
 

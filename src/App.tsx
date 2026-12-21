@@ -1721,7 +1721,7 @@ export default function App() {
                 </div>
                 <div className="p-4 obsidian-panel flex items-center justify-between order-4">
                   <div className="flex items-center gap-3">
-                    <div className="w-2.5 h-2.5 rounded-full bg-[var(--secondary-accent)] gold-glow" />
+                    <div className="w-2.5 h-2.5 rounded-full bg-[var(--secondary-accent)]" />
                     <div className="flex flex-col">
                       <span className="text-[10px] font-black text-white uppercase tracking-widest leading-none">{activeMode === 'ai' ? `VS ${currentBot.name}` : 'Local Game'}</span>
                       <span className="text-[10px] font-mono text-[#94A3B8] mt-1">Game in progress</span>

@@ -7,7 +7,7 @@ import type { IdentityId, ThemeIdentity } from './types';
 
 export const IDENTITIES: ThemeIdentity[] = [
   {
-    id: 'minimalism', version: 1, name: 'Minimalism', tagline: 'Precise, quiet, functional',
+    id: 'minimalism', version: 2, name: 'Minimalism', tagline: 'Precise, quiet, functional',
     description: 'Warm paper page, white surfaces, one blue. The board is the only thing that asks for attention.',
     availability: 'free', mode: 'light',
     ui: {
@@ -27,7 +27,7 @@ export const IDENTITIES: ThemeIdentity[] = [
       fontsHref: 'https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&display=swap',
     },
     shape: { xs: 3, sm: 4, md: 6, lg: 8, xl: 10, control: 6, card: 8 },
-    elevation: { sm: '0 1px 0 rgba(23,23,23,0.04)', md: '0 1px 2px rgba(23,23,23,0.05)', lg: '0 8px 24px rgba(23,23,23,0.06)' },
+    elevation: { sm: 'none', md: 'none', lg: '0 0 0 1px rgba(23,23,23,0.10)' },
     motion: { fast: 120, normal: 160, slow: 200, ease: 'cubic-bezier(0.2, 0, 0, 1)' },
     chess: { boardTheme: 'custom', pieceTheme: 'alpha',
       markers: { last: 'rgba(36,93,206,0.20)', selected: 'rgba(36,93,206,0.38)', legal: 'rgba(23,23,23,0.30)', check: '#D24A4A' }
@@ -35,7 +35,7 @@ export const IDENTITIES: ThemeIdentity[] = [
     swatches: ['#F5F5F2', '#FFFFFF', '#171717', '#737373', '#245DCE', '#E6E6E3'],
   },
   {
-    id: 'collage', version: 1, name: 'Collage Art', tagline: 'Layered, editorial, expressive',
+    id: 'collage', version: 2, name: 'Collage Art', tagline: 'Layered, editorial, expressive',
     description: 'Dark studio table with cut-paper panels, ink type and torn-edge accents in vermilion and ochre.',
     availability: 'pro', mode: 'dark',
     ui: {
@@ -63,7 +63,7 @@ export const IDENTITIES: ThemeIdentity[] = [
     swatches: ['#171719', '#F0E9DC', '#222222', '#E65A3D', '#D3AD52', '#536C9E'],
   },
   {
-    id: 'clay', version: 1, name: 'Clay Style', tagline: 'Tactile, soft, dimensional',
+    id: 'clay', version: 2, name: 'Clay Style', tagline: 'Tactile, solid, hand-shaped',
     description: 'Sculpted warm-grey surfaces with real depth: pressable buttons, rounded forms, terracotta and sage.',
     availability: 'free', mode: 'light',
     ui: {
@@ -83,7 +83,7 @@ export const IDENTITIES: ThemeIdentity[] = [
       fontsHref: 'https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap',
     },
     shape: { xs: 8, sm: 12, md: 16, lg: 20, xl: 28, control: 16, card: 24 },
-    elevation: { sm: '0 2px 4px rgba(98,88,74,0.14), inset 0 1px 0 rgba(255,255,255,0.9)', md: '0 6px 14px rgba(98,88,74,0.16), 0 2px 4px rgba(98,88,74,0.10), inset 0 1px 0 rgba(255,255,255,0.9)', lg: '0 16px 32px rgba(98,88,74,0.20), 0 4px 8px rgba(98,88,74,0.10), inset 0 1px 0 rgba(255,255,255,0.9)' },
+    elevation: { sm: '0 2px 0 #CFC4B4', md: '0 3px 0 #CFC4B4', lg: '0 5px 0 #CFC4B4' },
     motion: { fast: 140, normal: 220, slow: 320, ease: 'cubic-bezier(0.34, 1.4, 0.5, 1)' },
     chess: { boardTheme: 'custom', pieceTheme: 'neo',
       markers: { last: 'rgba(150,70,40,0.34)', selected: 'rgba(120,52,30,0.50)', legal: 'rgba(41,39,35,0.40)', check: '#8C2A20' }
@@ -91,7 +91,7 @@ export const IDENTITIES: ThemeIdentity[] = [
     swatches: ['#E9E5DF', '#F8F5F0', '#292723', '#D77B57', '#849C89', '#C9C2B6'],
   },
   {
-    id: 'pixel', version: 1, name: 'Pixel Art', tagline: 'Retro, precise, hard-edged',
+    id: 'pixel', version: 2, name: 'Pixel Art', tagline: 'Retro, precise, hard-edged',
     description: 'A night-blue arcade: stepped borders, bitmap headings, a four-colour palette and pixel pieces.',
     availability: 'pro', mode: 'dark',
     ui: {
@@ -119,7 +119,7 @@ export const IDENTITIES: ThemeIdentity[] = [
     swatches: ['#10141D', '#1C2432', '#F4F1E8', '#64D7A4', '#E5B95C', '#E66A6A'],
   },
   {
-    id: 'editorial', version: 1, name: 'Editorial', tagline: 'Luxury magazine, mature',
+    id: 'editorial', version: 2, name: 'Editorial', tagline: 'Luxury magazine, mature',
     description: 'Newsprint warmth, large serif headlines, hairline rules and a single oxblood accent.',
     availability: 'free', mode: 'light',
     ui: {
@@ -139,7 +139,7 @@ export const IDENTITIES: ThemeIdentity[] = [
       fontsHref: 'https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,700;0,800;1,500&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap',
     },
     shape: { xs: 0, sm: 0, md: 2, lg: 2, xl: 2, control: 2, card: 2 },
-    elevation: { sm: 'none', md: '0 1px 0 rgba(25,25,25,0.10)', lg: '0 18px 30px -18px rgba(25,25,25,0.30)' },
+    elevation: { sm: 'none', md: 'none', lg: '0 0 0 1px rgba(25,25,25,0.25)' },
     motion: { fast: 140, normal: 200, slow: 280, ease: 'cubic-bezier(0.4, 0, 0.2, 1)' },
     chess: { boardTheme: 'custom', pieceTheme: 'classic',
       markers: { last: 'rgba(138,51,44,0.26)', selected: 'rgba(138,51,44,0.42)', legal: 'rgba(25,25,25,0.40)', check: '#6E1410' }
@@ -147,7 +147,7 @@ export const IDENTITIES: ThemeIdentity[] = [
     swatches: ['#F0EEE9', '#FAF9F6', '#191919', '#77736C', '#8A332C', '#202020'],
   },
   {
-    id: 'bohemian', version: 1, name: 'Bohemian', tagline: 'Organic, warm, human',
+    id: 'bohemian', version: 2, name: 'Bohemian', tagline: 'Organic, warm, human',
     description: 'Sun-baked linen, terracotta and sage, soft organic corners and a handmade, grounded feel.',
     availability: 'free', mode: 'light',
     ui: {
@@ -167,7 +167,7 @@ export const IDENTITIES: ThemeIdentity[] = [
       fontsHref: 'https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Nunito+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap',
     },
     shape: { xs: 6, sm: 10, md: 14, lg: 18, xl: 26, control: 12, card: 20 },
-    elevation: { sm: '0 1px 2px rgba(86,66,40,0.10)', md: '0 4px 12px rgba(86,66,40,0.12)', lg: '0 14px 30px rgba(86,66,40,0.16)' },
+    elevation: { sm: 'none', md: '0 2px 0 rgba(86,66,40,0.16)', lg: '0 3px 0 rgba(86,66,40,0.20)' },
     motion: { fast: 150, normal: 240, slow: 340, ease: 'cubic-bezier(0.22, 0.8, 0.3, 1)' },
     chess: { boardTheme: 'custom', pieceTheme: 'vintage',
       markers: { last: 'rgba(213,183,125,0.60)', selected: 'rgba(57,51,41,0.40)', legal: 'rgba(40,34,25,0.52)', check: '#7A2412' }
@@ -175,14 +175,14 @@ export const IDENTITIES: ThemeIdentity[] = [
     swatches: ['#F0E8DA', '#FAF4E9', '#393329', '#A65C3F', '#78836A', '#D5B77D'],
   },
   {
-    id: 'aurora-night', version: 1, name: 'Aurora', tagline: 'Atmospheric, luminous',
+    id: 'aurora-night', version: 2, name: 'Aurora', tagline: 'Deep, calm, northern',
     description: 'Deep night sky with restrained light: electric blue, cyan and violet used as signals, not decoration.',
     availability: 'pro', mode: 'dark',
     ui: {
-      id: 'aurora-night', name: 'Aurora', description: 'Atmospheric, futuristic, luminous and immersive.', category: 'dark',
+      id: 'aurora-night', name: 'Aurora', description: 'A deep night page crossed by flat bands of northern light.', category: 'dark',
       colors: {
-        primary: '#4BDCC5', primaryHover: '#6FE6D3', secondary: '#9177E8', accentGlow: 'rgba(75,220,197,0.22)',
-        appBg: '#080D17', mesh1: 'rgba(40,120,219,0.12)', mesh2: 'rgba(145,119,232,0.08)', mesh3: 'rgba(75,220,197,0.05)',
+        primary: '#4BDCC5', primaryHover: '#6FE6D3', secondary: '#9177E8', accentGlow: 'rgba(0,0,0,0)',
+        appBg: '#080D17', mesh1: 'rgba(0,0,0,0)', mesh2: 'rgba(0,0,0,0)', mesh3: 'rgba(0,0,0,0)',
         cardBg: '#111B2B', cardBorder: 'rgba(155,169,190,0.16)', cardHoverBg: '#16233A', cardHoverBorder: 'rgba(75,220,197,0.38)', panelBg: '#0D1524',
         textMain: '#F2F5FC', textMuted: '#9BA9BE',
         boardLight: '#8CA4C6', boardDark: '#2A4A76', boardBorder: '#2878DB',
@@ -195,7 +195,7 @@ export const IDENTITIES: ThemeIdentity[] = [
       fontsHref: 'https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&display=swap',
     },
     shape: { xs: 4, sm: 8, md: 12, lg: 16, xl: 22, control: 10, card: 16 },
-    elevation: { sm: '0 1px 0 rgba(255,255,255,0.04) inset', md: '0 8px 24px rgba(0,0,0,0.35)', lg: '0 18px 48px rgba(0,0,0,0.5), 0 0 0 1px rgba(75,220,197,0.10)' },
+    elevation: { sm: 'none', md: '0 2px 0 rgba(0,0,0,0.45)', lg: '0 3px 0 rgba(0,0,0,0.5)' },
     motion: { fast: 140, normal: 220, slow: 320, ease: 'cubic-bezier(0.16, 1, 0.3, 1)' },
     chess: { boardTheme: 'custom', pieceTheme: 'obsidian',
       markers: { last: 'rgba(75,220,197,0.55)', selected: 'rgba(145,119,232,0.55)', legal: 'rgba(242,245,252,0.88)', check: '#E0405F' }
@@ -203,7 +203,7 @@ export const IDENTITIES: ThemeIdentity[] = [
     swatches: ['#080D17', '#111B2B', '#F2F5FC', '#2878DB', '#4BDCC5', '#9177E8'],
   },
   {
-    id: 'handwritten', version: 1, name: 'Handwritten', tagline: 'Personal, notebook-inspired',
+    id: 'handwritten', version: 2, name: 'Handwritten', tagline: 'Personal, notebook-inspired',
     description: 'A study notebook: cream paper, ink text, pencil-ruled lines and a handwritten voice for headings only.',
     availability: 'pro', mode: 'light',
     ui: {
@@ -223,7 +223,7 @@ export const IDENTITIES: ThemeIdentity[] = [
       fontsHref: 'https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Nunito:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap',
     },
     shape: { xs: 3, sm: 5, md: 8, lg: 10, xl: 14, control: 8, card: 10 },
-    elevation: { sm: '0 1px 0 rgba(40,37,31,0.12)', md: '0 2px 0 rgba(40,37,31,0.14), 0 6px 14px rgba(40,37,31,0.08)', lg: '0 3px 0 rgba(40,37,31,0.16), 0 16px 30px rgba(40,37,31,0.12)' },
+    elevation: { sm: '0 1px 0 rgba(40,37,31,0.12)', md: '0 2px 0 rgba(40,37,31,0.16)', lg: '2px 3px 0 rgba(40,37,31,0.20)' },
     motion: { fast: 130, normal: 200, slow: 280, ease: 'cubic-bezier(0.3, 0.9, 0.4, 1)' },
     chess: { boardTheme: 'custom', pieceTheme: 'classic',
       markers: { last: 'rgba(166,79,60,0.28)', selected: 'rgba(100,120,94,0.50)', legal: 'rgba(40,37,31,0.38)', check: '#B3392A' }
@@ -234,7 +234,7 @@ export const IDENTITIES: ThemeIdentity[] = [
   // Dry brutalism: one family, three palettes. Square corners, thin hard borders, no shadow,
   // blur or gradient; a heavy grotesque for headings. Black & White is the signature look.
   {
-    id: 'brutal-bw', version: 1, name: 'Black & White', tagline: 'Dry brutalism, monochrome',
+    id: 'brutal-bw', version: 2, name: 'Black & White', tagline: 'Dry brutalism, monochrome',
     description: 'Near-black workspace, white ink, grey hierarchy and hard 1px borders. Nothing but structure and the board.',
     availability: 'free', mode: 'dark',
     ui: {
@@ -262,7 +262,7 @@ export const IDENTITIES: ThemeIdentity[] = [
     swatches: ['#0B0B0B', '#131313', '#F4F4F2', '#A8A8A4', '#F4F4F2', '#6F6F6B'],
   },
   {
-    id: 'brutal-grey', version: 1, name: 'White & Grey', tagline: 'Dry brutalism, editorial',
+    id: 'brutal-grey', version: 2, name: 'White & Grey', tagline: 'Dry brutalism, editorial',
     description: 'Paper white and structured greys with charcoal ink. Calm contrast, hard edges, editorial order.',
     availability: 'free', mode: 'light',
     ui: {
@@ -290,7 +290,7 @@ export const IDENTITIES: ThemeIdentity[] = [
     swatches: ['#EFEFEC', '#F8F8F6', '#111111', '#55554F', '#111111', '#8E8E89'],
   },
   {
-    id: 'brutal-orange', version: 1, name: 'White & Orange', tagline: 'Dry brutalism, one signal colour',
+    id: 'brutal-orange', version: 2, name: 'White & Orange', tagline: 'Dry brutalism, one signal colour',
     description: 'White and grey structure with orange kept for what matters: the selected item, the main action, a win.',
     availability: 'free', mode: 'light',
     ui: {

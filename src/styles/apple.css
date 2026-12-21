@@ -167,15 +167,6 @@ html[data-ui-style='apple'] body {
   background-image: none !important;
 }
 
-/* A faint wash of the theme's accent at the page corners. Its strength is the
- * effects setting (--fx-mesh): none at Subtle, which is the default. */
-html[data-ui-style='apple'] body {
-  background-image:
-    radial-gradient(70% 45% at 0% 0%, color-mix(in srgb, var(--ds-accent) calc(var(--fx-mesh) * 100%), transparent), transparent 70%),
-    radial-gradient(60% 40% at 100% 100%, color-mix(in srgb, var(--ds-accent-2, var(--ds-accent)) calc(var(--fx-mesh) * 60%), transparent), transparent 70%) !important;
-  background-attachment: fixed !important;
-}
-
 [data-ui-style='apple'] body {
   color: var(--ds-text);
   -webkit-font-smoothing: antialiased;
@@ -281,8 +272,8 @@ html[data-ui-style='apple']:not([dir='rtl']) body :is(button, input, select, tex
   border: 1px solid var(--ds-border) !important;
   border-radius: var(--ds-radius-lg) !important;
   box-shadow: var(--ds-shadow-sm) !important;
-  backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
   color: var(--ds-text);
 }
 
@@ -322,22 +313,22 @@ html[data-ui-style='apple']:not([dir='rtl']) body :is(button, input, select, tex
 
 /* Panels drawn with utilities keep one quiet line and no glow */
 [data-ui-style='apple'] :is(.backdrop-blur, [class*='backdrop-blur-']):not(header):not(nav):not([data-ds-material]) {
-  backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
 }
 
-/* Translucent material for bars and sheets that float over content */
+/* Bars and sheets that float over content are solid */
 [data-ui-style='apple'] :is(header, [data-ds-material]) {
-  background: var(--ds-material) !important;
-  backdrop-filter: saturate(180%) blur(20px) !important;
-  -webkit-backdrop-filter: saturate(180%) blur(20px) !important;
+  background: var(--ds-panel, var(--ds-surface)) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
 }
 
 /* Dialog backdrops */
 [data-ui-style='apple'] .fixed.inset-0:is([class*='bg-black/'], [class*='bg-slate-9'], [class*='bg-[#0'], [class*='bg-[#1']) {
   background-color: var(--ds-overlay) !important;
-  backdrop-filter: blur(8px) !important;
-  -webkit-backdrop-filter: blur(8px) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
 }
 
 [data-ui-style='apple'] [role='dialog'],
@@ -358,7 +349,7 @@ html[data-ui-style='apple']:not([dir='rtl']) body :is(button, input, select, tex
 }
 
 [data-ui-style='apple'] button:not(:disabled):not(:where(.board-3d-frame *)):active {
-  transform: scale(0.97);
+  transform: var(--mo-press, scale(0.97));
 }
 
 [data-ui-style='apple'] button:disabled {
@@ -489,11 +480,11 @@ html[data-ui-style='apple']:not([dir='rtl']) body :is(button, input, select, tex
  * ------------------------------------------------------------------ */
 
 [data-ui-style='apple'] .watermark-glass-panel {
-  background: var(--ds-material);
+  background: var(--ds-panel, var(--ds-surface));
   border: 1px solid var(--ds-border);
-  box-shadow: var(--ds-shadow-sm);
-  backdrop-filter: saturate(180%) blur(20px);
-  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 
 [data-ui-style='apple'] .watermark-glass-panel * {
@@ -582,44 +573,31 @@ html[data-ui-style='apple']:not([dir='rtl']) body :is(button, input, select, tex
 /* ------------------------------------------------------------------ *
  * Visual effects intensity: Subtle (default), Balanced, Expressive
  * ------------------------------------------------------------------ *
- * One setting scales every decorative layer: the page wash, blur behind
- * overlays and bars, board watermarks and textures, and the theme's
- * wallpaper inside panels. Text always sits on solid surfaces, so none of
+ * One setting scales what is printed on the board and panels: board
+ * watermarks, square textures and the theme's wallpaper. There is no blur,
+ * glow or colour wash at any level. Text always sits on solid surfaces, so none of
  * these can reduce the contrast the tokens guarantee. */
 
 :root {
-  --fx-mesh: 0;
-  --fx-blur: 0px;
-  --fx-overlay-blur: 2px;
   --fx-mark: 0.12;
   --fx-image: 0;
 }
 :root[data-fx='balanced'] {
-  --fx-mesh: 0.07;
-  --fx-blur: 10px;
-  --fx-overlay-blur: 5px;
   --fx-mark: 0.22;
   --fx-image: 0.08;
 }
 :root[data-fx='expressive'] {
-  --fx-mesh: 0.14;
-  --fx-blur: 16px;
-  --fx-overlay-blur: 10px;
   --fx-mark: 0.36;
   --fx-image: 0.2;
 }
 
-/* Dialog and menu backdrops: a plain scrim with a light blur, never a heavy frosted pane */
+/* Dialog and menu backdrops: a plain scrim, no blur */
 [data-ui-style='apple'] .fixed.inset-0[class*='backdrop-blur'] {
   background: var(--ds-overlay) !important;
-  -webkit-backdrop-filter: blur(var(--fx-overlay-blur)) !important;
-  backdrop-filter: blur(var(--fx-overlay-blur)) !important;
 }
-
-/* Other blurred bars and panels follow the setting too (none at Subtle) */
-[data-ui-style='apple'] [class*='backdrop-blur']:not(.fixed.inset-0) {
-  -webkit-backdrop-filter: blur(var(--fx-blur)) !important;
-  backdrop-filter: blur(var(--fx-blur)) !important;
+[data-ui-style='apple'] :is([class*='backdrop-blur'], .glass-button, .glass-action-btn, .glass-pill-tab) {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
 }
 
 /* Board textures are for the Expressive and Balanced looks; Subtle keeps flat squares */

@@ -33,7 +33,6 @@ html[data-sys-paused] .sys-skeleton * { animation-play-state: paused !important;
 .sys-banner[data-tone='danger'] .sys-dot { background: var(--ds-danger, #ef4444); }
 .sys-banner[data-tone='warning'] .sys-dot { background: var(--ds-warning, #f59e0b); }
 .sys-banner[data-tone='success'] .sys-dot { background: var(--ds-success, #22c55e); }
-.sys-banner[data-tone='info'] .sys-dot { animation: sys-pulse 1.6s ease-in-out infinite; }
 .sys-banner-top { bottom: auto; top: max(72px, env(safe-area-inset-top)); }
 
 /* ---------- skeletons ---------- */
