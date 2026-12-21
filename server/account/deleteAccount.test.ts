@@ -29,6 +29,7 @@ async function seed() {
   await db.doc(`users/${B}/friends/${C}`).set({ since: 1 });
   await db.doc(`usernames/zzdel${run}`).set({ uid: A, createdAt: 1 });
   await db.doc(`academy/${A}`).set({ kuro: 120 });
+  await db.doc(`avatar_images/${A}`).set({ type: 'image/webp', base64: 'AAAA', bytes: 3, version: 1 });
   await db.doc(`academy/${A}/ledger/e1`).set({ amount: 120 });
   await db.doc(`academy_topups/pay_${run}`).set({ uid: A, amount: 100, paymentIntent: 'pi_x' });
   await db.doc(`friend_requests/fr_${run}`).set({ fromUserId: A, toUserId: C });
@@ -52,6 +53,10 @@ await t('the profile and its private contact are gone', async () => {
   assert.equal(await has(`users/${A}`), false);
   assert.equal(await has(`users/${A}/private/contact`), false);
   assert.equal(await has(`users/${A}/friends/${B}`), false);
+});
+await t('the uploaded profile picture is gone', async () => {
+  assert.equal(await has(`avatar_images/${A}`), false);
+  assert.equal(summary.deleted.avatar, 1);
 });
 await t('the KÛRO wallet and its ledger are gone', async () => {
   assert.equal(await has(`academy/${A}`), false);
