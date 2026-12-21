@@ -35,6 +35,15 @@ src/components/ThemeStudio.tsx   the Settings UI
 * Board feedback colours are now tokens (`--ds-board-last/selected/legal/check`) consumed by `THEME_STYLES.custom`.
 * Obsidian Blue remains the default; Reset returns to it.
 
+### Still at rest, moving only when used
+
+* Nothing moves by itself, and nothing glows, blurs or fades from colour to colour. Allowed exceptions: real progress (`role="status"`, `aria-busy`), Aurora's flat bands, and photos.
+* `src/themes/character.ts` gives each of the 37 themes a corner shape and one of 17 movements (`data-motion`). A new theme must be added there; a test fails otherwise.
+* `src/styles/theme-motion.css` is the only place the movements are defined. A movement plays once, for at most 400 ms, when a page or dialog opens, a button is pressed, the current section changes, or a theme is applied or previewed.
+* With reduced motion on, none of them play.
+* `tests/themes-motion.e2e.cjs` checks this in a browser. `E2E_OUT=dir` also saves a four-frame strip per movement.
+* Home takes its colours from the active theme (`--hd-*` from `--ds-*` in `home.css`); do not hardcode a palette there.
+
 ## 3. Persistence and sync
 
 Every real theme change is stamped `uiThemeAt`. `resolveTheme()`:
