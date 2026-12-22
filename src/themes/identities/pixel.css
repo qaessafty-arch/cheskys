@@ -1,6 +1,6 @@
 /* Pixel Art: hard edges on a pixel grid, bitmap headings, stepped motion. Body text stays smooth. */
 :root[data-identity='pixel'] { --idn-px: 4px; }
-:root[data-identity='pixel'] :is(.glass-premium, .glass-panel, .glass-card, .glass-interactive, .glass-frost, .glass-platform, .room-glass-card, .obsidian-panel, .pf-card) {
+:root[data-identity='pixel'] :is(.glass-premium, .glass-panel, .glass-card, .glass-interactive, .glass-frost, .glass-platform, .room-glass-card, .obsidian-panel, .pf-card, .home-panel) {
   border: 2px solid var(--ds-border-strong, #4C5D7C) !important;
   border-radius: 0 !important;
   box-shadow: 0 var(--idn-px) 0 #070A10 !important;

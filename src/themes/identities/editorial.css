@@ -1,5 +1,5 @@
 /* Editorial: a luxury magazine. Hairline rules, a heavy top rule, serif headlines. */
-:root[data-identity='editorial'] :is(.glass-premium, .glass-panel, .glass-card, .glass-interactive, .glass-frost, .glass-platform, .room-glass-card, .obsidian-panel, .pf-card) {
+:root[data-identity='editorial'] :is(.glass-premium, .glass-panel, .glass-card, .glass-interactive, .glass-frost, .glass-platform, .room-glass-card, .obsidian-panel, .pf-card, .home-panel) {
   border: 0 !important;
   border-top: 2px solid var(--ds-text) !important;
   border-bottom: 1px solid var(--ds-border) !important;
@@ -26,3 +26,5 @@
   border-radius: 0 !important;
   box-shadow: 10px 10px 0 -6px var(--ds-border-strong, rgba(25, 25, 25, 0.25)) !important;
 }
+:root[data-identity='editorial'] .home-hero { border-width: 2px 0 1px; border-color: var(--ds-text); }
+:root[data-identity='editorial'] .home-tile { border-width: 0 0 1px; border-color: var(--ds-text); }

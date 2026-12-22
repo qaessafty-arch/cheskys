@@ -1,18 +1,27 @@
-/* Home dashboard. Tokens are scoped here so the rest of the app's themes are untouched.
-   Photos are graded in CSS (see public/home/CREDITS.md). */
+/* Home dashboard. Every colour, corner and duration comes from the active theme (--ds-*,
+   --board-*), so Home looks like the theme and not like one fixed design. Flat fills and hard
+   edges only: no gradients, no glows, nothing that moves by itself.
+   Photos are black and white (warmed by paper themes through --hd-photo, see public/home/CREDITS.md). */
+.home-dash,
+.home-panel {
+  --hd-bg: var(--ds-bg, #050b14);
+  --hd-surface: var(--ds-surface, #0c1929);
+  --hd-fill: var(--ds-fill, rgba(255, 255, 255, 0.07));
+  --hd-text: var(--ds-text, #f2f5fa);
+  --hd-text-2: var(--ds-text-2, #9baac0);
+  --hd-border: var(--ds-border-strong, #1b2d43);
+  --hd-link: var(--ds-accent-text, #36a4ff);
+  --hd-success: var(--ds-success-text, #20c77a);
+  --hd-danger: var(--ds-danger-text, #f05260);
+  --hd-gold: var(--ds-warning-text, #e5b34f);
+}
 .home-dash {
-  --hd-bg: #050b14;
-  --hd-bg-2: #091526;
-  --hd-surface: #0c1929;
-  --hd-blue: #2789e8;
-  --hd-electric: #36a4ff;
-  --hd-text: #f2f5fa;
-  --hd-text-2: #9baac0;
-  --hd-border: #1b2d43;
-  --hd-success: #20c77a;
-  --hd-danger: #f05260;
-  --hd-gold: #e5b34f;
-  --hd-radius: 8px;
+  --hd-accent: var(--ds-accent, #2789e8);
+  --hd-on-accent: var(--ds-on-accent, #ffffff);
+  --hd-radius: var(--ds-radius-card, var(--ds-radius-md, 8px));
+  --hd-radius-control: var(--ds-radius-control, var(--ds-radius-sm, 6px));
+  --hd-line: 1px;
+  --hd-photo: grayscale(1) contrast(1.08);
   width: 100%;
   max-width: 1240px;
   margin: 0 auto;
@@ -28,39 +37,30 @@
   .home-dash__main, .home-dash__side { gap: 16px; }
 }
 
-/* ---- Hero ---- */
+/* ---- Hero ----
+   Two halves with a hard edge between them: words on the theme's surface, a photo beside them. */
 .home-hero {
-  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
   overflow: hidden;
   border-radius: var(--hd-radius);
-  border: 1px solid var(--hd-border);
-  background: var(--hd-bg-2);
+  border: var(--hd-line) solid var(--hd-border);
+  background: var(--hd-surface);
   min-height: 196px;
-  isolation: isolate;
 }
 @media (min-width: 640px) { .home-hero { min-height: 240px; } }
 @media (min-width: 1024px) { .home-hero { min-height: 280px; } }
-.home-hero__backdrop {
-  position: absolute; inset: 0; width: 100%; height: 100%;
-  object-fit: cover; object-position: center 60%;
-  filter: saturate(0.55) brightness(0.55) hue-rotate(-8deg);
-  z-index: -2;
+.home-hero__art {
+  position: relative; order: 2; min-width: 0; overflow: hidden; isolation: isolate;
+  background: #07090c; border-inline-start: var(--hd-line) solid var(--hd-border);
+  filter: var(--hd-photo);
 }
 .home-hero__king {
-  position: absolute; right: 0; bottom: 0; height: 118%; width: auto; max-width: 52%;
-  object-fit: cover; object-position: left top;
-  mix-blend-mode: lighten;
-  filter: saturate(0.7) contrast(1.05);
-  z-index: -1;
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: cover; object-position: 50% 0;
 }
-/* Legibility scrim on the text side only. */
-.home-hero::after {
-  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
-  background: linear-gradient(90deg, rgba(5, 11, 20, 0.92) 0%, rgba(5, 11, 20, 0.7) 45%, rgba(5, 11, 20, 0) 75%);
-}
-[dir='rtl'] .home-hero__king { right: auto; left: 0; transform: scaleX(-1); }
-[dir='rtl'] .home-hero::after { background: linear-gradient(270deg, rgba(5, 11, 20, 0.92) 0%, rgba(5, 11, 20, 0.7) 45%, rgba(5, 11, 20, 0) 75%); }
-.home-hero__text { position: relative; padding: 20px 18px; max-width: 62%; display: grid; gap: 4px; }
+[dir='rtl'] .home-hero__king { transform: scaleX(-1); }
+.home-hero__text { padding: 20px 18px; display: grid; gap: 4px; align-content: center; min-width: 0; }
 @media (min-width: 1024px) { .home-hero__text { padding: 32px 32px; } }
 .home-hero__greeting { margin: 0; color: var(--hd-text-2); font-size: 14px; }
 .home-hero__name {
@@ -70,73 +70,71 @@
 .home-hero__tagline { margin: 2px 0 8px; color: var(--hd-text-2); font-size: 13px; }
 .home-hero__rating { margin: 0; display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px; }
 .home-hero__rating-value { font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; }
-.home-hero__rating-label { font-size: 12px; font-weight: 700; letter-spacing: 0.08em; color: var(--hd-electric); }
+.home-hero__rating-label { font-size: 12px; font-weight: 700; letter-spacing: 0.08em; color: var(--hd-link); }
 .home-hero__delta { display: inline-flex; align-items: center; gap: 2px; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .home-hero__delta svg { width: 14px; height: 14px; }
 .home-hero__delta.is-up { color: var(--hd-success); }
 .home-hero__delta.is-down { color: var(--hd-danger); }
 .home-hero__signin {
   justify-self: start; margin-top: 8px; min-height: 44px; padding: 0 18px; white-space: nowrap;
-  border-radius: 6px; border: 1px solid var(--hd-blue); background: transparent; color: var(--hd-text);
+  border-radius: var(--hd-radius-control); border: 1px solid var(--ds-control-border, var(--hd-border)); background: transparent; color: var(--hd-text);
   font-size: 13px; font-weight: 600;
 }
-.home-hero__signin:hover { background: rgba(39, 137, 232, 0.14); }
+.home-hero__signin:hover { background: var(--hd-fill); }
 
-/* ---- Play now ---- */
+/* ---- Play now ----
+   A flat block of the theme's accent, ending in four squares of the theme's own board. */
 .home-play {
   position: relative; overflow: hidden; display: flex; align-items: center; gap: 12px;
-  width: 100%; min-height: 76px; padding: 14px 16px; text-align: start;
-  border-radius: var(--hd-radius); border: 1px solid var(--hd-blue);
-  background: var(--hd-blue); color: #fff; isolation: isolate;
+  width: 100%; min-height: 76px; padding: 14px 16px; padding-inline-end: 96px; text-align: start;
+  border-radius: var(--hd-radius); border: 0;
+  background: var(--hd-accent); color: var(--hd-on-accent);
 }
-.home-play__img {
-  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2;
-  filter: grayscale(1) brightness(0.9) contrast(1.1); mix-blend-mode: multiply; opacity: 0.55;
-}
-.home-play::after {
-  content: ''; position: absolute; inset: 0; z-index: -1;
-  background: linear-gradient(90deg, rgba(23, 103, 191, 0.92) 0%, rgba(39, 137, 232, 0.55) 100%);
+.home-play__board {
+  position: absolute; inset-block: 0; inset-inline-end: 0; height: 100%; aspect-ratio: 1;
+  background: repeating-conic-gradient(var(--board-dark, #43617f) 0 25%, var(--board-light, #c8d2df) 0 50%) 0 0 / 100% 100%;
 }
 .home-play__text { display: grid; gap: 2px; flex: 1; min-width: 0; }
 .home-play__title { font-size: 20px; font-weight: 800; letter-spacing: 0.01em; }
-.home-play__detail { font-size: 13px; color: rgba(255, 255, 255, 0.85); }
-.home-play__arrow {
-  display: grid; place-items: center; width: 40px; height: 40px; border-radius: 6px;
-  background: rgba(5, 11, 20, 0.28); border: 1px solid rgba(255, 255, 255, 0.25);
-}
-.home-play__arrow svg { width: 20px; height: 20px; }
+.home-play__detail { font-size: 13px; }
+.home-play__arrow { display: grid; place-items: center; width: 32px; height: 40px; flex: none; }
+.home-play__arrow svg { width: 24px; height: 24px; transition: translate var(--ds-duration, 200ms) var(--ds-ease, ease); }
 [dir='rtl'] .home-play__arrow svg { transform: scaleX(-1); }
-.home-play:hover .home-play__arrow { background: rgba(5, 11, 20, 0.42); }
+.home-play:is(:hover, :focus-visible) .home-play__arrow svg { translate: calc(6px * var(--mo-dir, 1)) 0; }
 
 /* ---- Tiles ---- */
 .home-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 @media (min-width: 640px) { .home-tiles { gap: 12px; } }
 .home-tile {
-  position: relative; overflow: hidden; display: flex; align-items: flex-end;
-  aspect-ratio: 1 / 1; padding: 8px; text-align: start;
-  border-radius: var(--hd-radius); border: 1px solid var(--hd-border); background: var(--hd-surface);
-  color: var(--hd-text); isolation: isolate;
+  position: relative; overflow: hidden; display: grid; grid-template-rows: minmax(0, 1fr) auto;
+  aspect-ratio: 1 / 1.08; padding: 0; text-align: start;
+  border-radius: var(--hd-radius); border: var(--hd-line) solid var(--hd-border); background: var(--hd-surface);
+  color: var(--hd-text);
 }
-@media (min-width: 640px) { .home-tile { aspect-ratio: 4 / 3; padding: 12px; } }
+@media (min-width: 640px) { .home-tile { aspect-ratio: 4 / 3; } }
 .home-tile__img {
-  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2;
-  filter: saturate(0.6) brightness(0.7);
-  transition: transform 300ms ease, filter 300ms ease;
+  width: 100%; height: 100%; min-height: 0; object-fit: cover; background: #07090c;
+  filter: var(--hd-photo);
 }
-.home-tile::after {
-  content: ''; position: absolute; inset: 0; z-index: -1;
-  background: linear-gradient(180deg, rgba(5, 11, 20, 0) 30%, rgba(5, 11, 20, 0.9) 100%);
+/* The caption is a solid strip under the photo; pointing at a tile inks it in the accent. */
+.home-tile__text {
+  display: grid; gap: 1px; min-width: 0; padding: 7px 8px 8px;
+  border-top: var(--hd-line) solid var(--hd-border); background: var(--hd-surface);
+  transition: background-color var(--ds-duration-fast, 150ms) var(--ds-ease, ease), color var(--ds-duration-fast, 150ms) var(--ds-ease, ease);
 }
-.home-tile__text { display: grid; gap: 1px; min-width: 0; }
 .home-tile__title { font-size: 13px; font-weight: 700; line-height: 1.2; }
 .home-tile__detail { font-size: 11px; color: var(--hd-text-2); line-height: 1.25; }
-@media (min-width: 640px) { .home-tile__title { font-size: 15px; } .home-tile__detail { font-size: 12px; } }
-.home-tile:hover { border-color: var(--hd-blue); }
-.home-tile:hover .home-tile__img { transform: scale(1.04); filter: saturate(0.75) brightness(0.8); }
+@media (min-width: 640px) {
+  .home-tile__text { padding: 9px 12px 10px; }
+  .home-tile__title { font-size: 15px; } .home-tile__detail { font-size: 12px; }
+}
+.home-tile:is(:hover, :focus-visible) .home-tile__text { background: var(--hd-accent); color: var(--hd-on-accent); }
+.home-tile:is(:hover, :focus-visible) .home-tile__detail { color: inherit; }
 
 /* ---- Panels ---- */
 .home-panel {
-  border-radius: var(--hd-radius); border: 1px solid var(--hd-border); background: var(--hd-surface);
+  border-radius: var(--hd-radius); border: var(--hd-line) solid var(--hd-border); background: var(--hd-surface);
+  color: var(--hd-text);
   padding: 14px 14px 12px;
 }
 @media (min-width: 1024px) { .home-panel { padding: 18px; } }
@@ -144,7 +142,7 @@
 .home-panel__title { margin: 0; font-size: 15px; font-weight: 700; }
 .home-panel__meta { font-size: 12px; color: var(--hd-text-2); }
 .home-panel__link {
-  min-height: 32px; padding: 0 6px; border: 0; background: none; color: var(--hd-electric);
+  min-height: 32px; padding: 0 6px; border: 0; background: none; color: var(--hd-link);
   font-size: 13px; font-weight: 600;
 }
 .home-empty { margin: 0; font-size: 13px; color: var(--hd-text-2); }
@@ -153,10 +151,10 @@
 /* Daily puzzle */
 .home-daily {
   display: flex; align-items: center; gap: 12px; width: 100%; padding: 6px; margin: -6px;
-  border: 0; border-radius: 6px; background: none; color: inherit; text-align: start;
+  border: 0; border-radius: var(--hd-radius-control); background: none; color: inherit; text-align: start;
   width: calc(100% + 12px);
 }
-.home-daily:hover { background: rgba(39, 137, 232, 0.08); }
+.home-daily:hover { background: var(--hd-fill); }
 .home-daily__text { display: grid; gap: 4px; flex: 1; min-width: 0; }
 .home-daily__name { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .home-daily__row { display: flex; align-items: center; gap: 8px; }
@@ -164,19 +162,19 @@
 .home-daily__streak { font-size: 12px; color: var(--hd-gold); }
 .home-daily__chev { width: 18px; height: 18px; color: var(--hd-text-2); flex: none; }
 [dir='rtl'] .home-daily__chev { transform: scaleX(-1); }
-.home-chip { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 4px; border: 1px solid currentColor; }
+.home-chip { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: min(var(--hd-radius), 4px); border: 1px solid currentColor; }
 .home-chip--easy { color: var(--hd-success); }
 .home-chip--medium { color: var(--hd-gold); }
 .home-chip--hard, .home-chip--master { color: var(--hd-danger); }
 
 .home-mini {
   flex: none; display: grid; grid-template-columns: repeat(8, 1fr); width: 96px; height: 96px;
-  border-radius: 4px; overflow: hidden; border: 1px solid var(--hd-border);
+  border-radius: min(var(--hd-radius), 4px); overflow: hidden; border: 1px solid var(--hd-border);
 }
 .home-mini > span { display: block; aspect-ratio: 1 / 1; }
-.home-mini .is-light { background: #b9c7d8; }
-.home-mini .is-dark { background: #3d5a7c; }
-.home-mini--empty { background: var(--hd-bg-2); }
+.home-mini .is-light { background: var(--board-light, #b9c7d8); }
+.home-mini .is-dark { background: var(--board-dark, #3d5a7c); }
+.home-mini--empty { background: var(--hd-fill); }
 
 /* Recent games */
 .home-games { list-style: none; margin: 0; padding: 0; display: grid; }
@@ -185,7 +183,7 @@
   display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 8px 4px;
   border: 0; background: none; color: inherit; text-align: start;
 }
-.home-game:not(:disabled):hover { background: rgba(39, 137, 232, 0.08); }
+.home-game:not(:disabled):hover { background: var(--hd-fill); }
 .home-game:disabled { cursor: default; }
 .home-game__result { flex: none; width: 46px; font-size: 12px; font-weight: 700; }
 .home-game__result.is-win { color: var(--hd-success); }
@@ -209,140 +207,67 @@
 
 /* Resume prompt (shown over the game screen, so it carries its own tokens) */
 .home-resume {
-  --hd-surface: #0c1929; --hd-border: #1b2d43; --hd-text: #f2f5fa; --hd-text-2: #9baac0; --hd-blue: #2789e8; --hd-electric: #36a4ff;
+  --hd-surface: var(--ds-elevated, #0c1929); --hd-border: var(--ds-border-strong, #1b2d43); --hd-text: var(--ds-text, #f2f5fa); --hd-text-2: var(--ds-text-2, #9baac0); --hd-accent: var(--ds-accent, #2789e8);
   position: fixed; inset: 0; z-index: 60; display: flex; align-items: flex-end; justify-content: center;
   padding: 16px; background: rgba(0, 0, 0, 0.6);
 }
 @media (min-width: 640px) { .home-resume { align-items: center; } }
 .home-resume__box {
-  width: 100%; max-width: 384px; padding: 20px; border-radius: 8px;
+  width: 100%; max-width: 384px; padding: 20px; border-radius: var(--ds-radius-card, var(--ds-radius-md, 8px));
   border: 1px solid var(--hd-border); background: var(--hd-surface); color: var(--hd-text);
 }
 .home-resume__title { margin: 0 0 4px; font-size: 18px; font-weight: 700; }
 .home-resume__body { margin: 0 0 16px; font-size: 14px; line-height: 1.45; color: var(--hd-text-2); }
 .home-resume__actions { display: flex; gap: 8px; justify-content: flex-end; }
 .home-resume__btn {
-  min-height: 44px; padding: 0 16px; border-radius: 6px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+  min-height: 44px; padding: 0 16px; border-radius: var(--ds-radius-control, var(--ds-radius-sm, 6px)); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
   border: 1px solid var(--hd-border); background: transparent; color: var(--hd-text);
 }
-.home-resume__btn:hover { background: rgba(255, 255, 255, 0.05); }
-.home-resume__btn--primary { border-color: var(--hd-blue); background: var(--hd-blue); color: #fff; }
-.home-resume__btn--primary:hover { background: var(--hd-electric); }
-.home-resume__btn:focus-visible { outline: 2px solid var(--hd-electric); outline-offset: 2px; }
+.home-resume__btn:hover { background: var(--ds-fill, rgba(255, 255, 255, 0.05)); }
+.home-resume__btn--primary { border-color: var(--hd-accent); background: var(--hd-accent); color: var(--ds-on-accent, #fff); }
+.home-resume__btn--primary:hover { background: var(--ds-accent-hover, var(--hd-accent)); }
+.home-resume__btn:focus-visible { outline: 2px solid var(--ds-focus, #36a4ff); outline-offset: 2px; }
 
 /* Focus and motion */
 .home-dash button { cursor: pointer; font: inherit; }
-.home-dash button:focus-visible { outline: 2px solid var(--hd-electric); outline-offset: 2px; }
+.home-dash button:focus-visible { outline: 2px solid var(--ds-focus, #36a4ff); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) {
-  .home-tile__img { transition: none; }
-  .home-tile:hover .home-tile__img { transform: none; }
+  .home-play__arrow svg, .home-tile__text { transition: none; }
 }
+.home-dash :is(h1, h2, h3), .home-panel :is(h1, h2, h3) { color: var(--hd-text); }
 
-/* ---- Light themes ----
-   The theme engine colours every heading with the theme's text colour. In light themes
-   that is dark, so the panels follow the theme too (light surface, theme text and border).
-   The hero and the tiles sit on photographs and keep their dark tokens in every theme. */
-html[data-color-mode='light'] .home-dash,
-html[data-ui-style='brutalist'] .home-dash {
-  --hd-surface: var(--ds-elevated, #ffffff);
-  --hd-text: var(--ds-text, #0b1220);
-  --hd-text-2: var(--ds-text-2, #4a5568);
-  --hd-border: var(--ds-border, #d5dbe3);
-}
-.home-dash .home-hero,
-.home-dash .home-tile {
-  --hd-text: #f2f5fa;
-  --hd-text-2: #9baac0;
-  --hd-border: #1b2d43;
-  color: var(--hd-text);
-}
-html .home-dash :is(h1, h2, h3) { color: var(--hd-text); }
-
-/* ---- Midnight Industrial ----
-   The midnight slate surfaces, steel edges and antique gold of the default theme. Play now is a
-   flat steel-blue block: the photo stays, the blue gradient over it does not. */
-html[data-brand='midnight-industrial'] .home-dash {
-  --hd-bg: #111820;
-  --hd-bg-2: #18212B;
-  --hd-surface: #202B36;
-  --hd-blue: #426B91;
-  --hd-electric: #9BB7D1;
-  --hd-text: #F1F0EB;
-  --hd-text-2: #D8D9D5;
-  --hd-border: #344B60;
-  --hd-gold: #CFAF6F;
-}
-html[data-brand='midnight-industrial'] .home-dash .home-hero,
-html[data-brand='midnight-industrial'] .home-dash .home-tile {
-  --hd-text: #F1F0EB;
-  --hd-text-2: #D8D9D5;
-  --hd-border: #344B60;
-}
-html[data-brand='midnight-industrial'] .home-play { border-color: #4D7AA3; }
-html[data-brand='midnight-industrial'] .home-play::after { background: rgba(52, 75, 96, 0.86); }
-html[data-brand='midnight-industrial'] .home-play__arrow { background: #111820; border-color: #9BB7D1; border-radius: 4px; }
-html[data-brand='midnight-industrial'] .home-play:hover .home-play__arrow { background: #18212B; }
+/* ---- What tokens cannot say about a theme ---- */
+/* Midnight Industrial: the steel-blue block of the brand, not its lighter text step. */
+html[data-brand='midnight-industrial'] .home-dash { --hd-accent: #426B91; --hd-on-accent: #FFFFFF; }
+/* Obsidian Blue: the brand's fill blue. */
+html[data-brand='obsidian-blue'] .home-dash { --hd-accent: #2470D0; --hd-on-accent: #FFFFFF; }
+/* Brutalist: ink outlines and one hard offset shadow. */
+html[data-ui-style='brutalist'] .home-dash { --hd-line: 3px; --hd-border: #0B0B0B; --hd-radius: 0px; --hd-accent: #FFC21A; --hd-on-accent: #0B0B0B; }
+html[data-ui-style='brutalist'] .home-panel { --hd-border: #0B0B0B; box-shadow: 4px 4px 0 #0B0B0B; }
+html[data-ui-style='brutalist'] .home-play { border: 3px solid #0B0B0B; box-shadow: 4px 4px 0 #0B0B0B; }
+html[data-ui-style='brutalist'] .home-play__board { border-inline-start: 3px solid #0B0B0B; }
+/* Paper themes print their photos warm. */
+:root:is([data-identity='collage'], [data-identity='bohemian'], [data-identity='handwritten'], [data-identity='clay']) .home-dash { --hd-photo: grayscale(1) sepia(0.28) contrast(1.05); }
+:root[data-identity='collage'] .home-dash { --hd-line: 2px; }
+:root[data-identity='pixel'] .home-dash { --hd-line: 2px; }
 
 /* ---- Falcon theme ----
-   Only when the Falcon theme is applied (HomeDashboard adds the --falcon modifiers).
-   The falcon: a graded monochrome photo on the right, fading into the obsidian on the text
-   side, its gaze leading to the player's name. Art-directed per width: on phones the bird
-   takes a narrower column and the crop sits higher so the head stays clear of the text. */
-.home-hero--falcon { background: #05080d; }
+   Only when the Falcon theme is applied (HomeDashboard adds the --falcon modifiers): the bird on
+   the photo side of the hero, its wings printed on Play now. */
 .home-hero__falcon {
-  position: absolute; top: 0; bottom: 0; right: 0; width: 50%; height: 100%;
-  object-fit: cover; object-position: 30% 12%;
-  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 38%);
-  mask-image: linear-gradient(90deg, transparent 0%, #000 38%);
-  z-index: -2;
-  animation: home-falcon-reveal 1400ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: cover; object-position: 38% 16%;
 }
-@media (min-width: 640px) { .home-hero__falcon { width: 52%; object-position: 30% 22%; } }
-@media (min-width: 1024px) { .home-hero__falcon { width: 56%; object-position: 32% 24%; } }
-@keyframes home-falcon-reveal {
-  from { opacity: 0; scale: 1.06; translate: 2% 0; }
-  to { opacity: 1; scale: 1; translate: 0 0; }
-}
-/* A restrained electric-blue light along the base of the hero, the identity's one accent. */
-.home-hero--falcon::before {
-  content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; z-index: 1; pointer-events: none;
-  background: linear-gradient(90deg, transparent 0%, #36a4ff 30%, transparent 85%);
-  opacity: 0.7;
-}
-.home-hero--falcon::after {
-  background: linear-gradient(90deg, rgba(5, 8, 13, 0.9) 0%, rgba(5, 8, 13, 0.55) 45%, rgba(5, 8, 13, 0) 70%);
-}
-.home-hero--falcon .home-hero__text { max-width: 58%; }
-[dir='rtl'] .home-hero__falcon { right: auto; left: 0; transform: scaleX(-1); }
-[dir='rtl'] .home-hero--falcon::before { background: linear-gradient(270deg, transparent 0%, #36a4ff 30%, transparent 85%); }
-[dir='rtl'] .home-hero--falcon::after { background: linear-gradient(270deg, rgba(5, 8, 13, 0.9) 0%, rgba(5, 8, 13, 0.55) 45%, rgba(5, 8, 13, 0) 70%); }
+[dir='rtl'] .home-hero__falcon { transform: scaleX(-1); }
 .home-hero__eyebrow {
-  margin: 0 0 6px; font-size: 10px; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase;
-  color: #4ea8ff;
+  margin: 0 0 6px; font-size: 11px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase;
+  color: var(--hd-link);
 }
-@media (min-width: 1024px) { .home-hero__eyebrow { font-size: 11px; } }
-
-/* Play now: the wing silhouette behind the arrow, glides forward a few pixels on hover.
-   A mask, so it takes the banner's colours. Text and arrow sit above it. */
-.home-play--falcon { background: #10151c; border-color: #2a3644; }
-.home-play--falcon::after { background: linear-gradient(90deg, rgba(16, 21, 28, 0.94) 0%, rgba(26, 58, 97, 0.7) 100%); }
-.home-play--falcon .home-play__text, .home-play--falcon .home-play__arrow { position: relative; z-index: 1; }
-.home-play--falcon .home-play__arrow { border-color: rgba(78, 168, 255, 0.6); }
+.home-play--falcon { background: #161D26; color: #EEF2F6; box-shadow: inset 0 0 0 1px var(--hd-border); }
 .home-play__wings {
-  position: absolute; right: 56px; top: 50%; width: 180px; aspect-ratio: 640 / 255; z-index: 0;
-  translate: 0 -50%; background: rgba(201, 210, 221, 0.16); pointer-events: none;
+  width: 120px; aspect-ratio: 640 / 255; flex: none; background: currentColor; opacity: 0.5; pointer-events: none;
   -webkit-mask: url('/brand/falcon/falcon-wings-640.webp') center / contain no-repeat;
   mask: url('/brand/falcon/falcon-wings-640.webp') center / contain no-repeat;
-  transition: translate 500ms cubic-bezier(0.2, 0.7, 0.2, 1);
 }
-@media (min-width: 640px) { .home-play__wings { width: 240px; right: 72px; } }
-.home-play:hover .home-play__wings { translate: 8px -50%; }
-[dir='rtl'] .home-play__wings { right: auto; left: 56px; transform: scaleX(-1); }
-[dir='rtl'] .home-play:hover .home-play__wings { translate: -8px -50%; }
-@media (min-width: 640px) { [dir='rtl'] .home-play__wings { left: 72px; } }
-
-@media (prefers-reduced-motion: reduce) {
-  .home-hero__falcon { animation: none; }
-  .home-play__wings { transition: none; }
-  .home-play:hover .home-play__wings, [dir='rtl'] .home-play:hover .home-play__wings { translate: 0 -50%; }
-}
+@media (max-width: 479px) { .home-play__wings { display: none; } }
+[dir='rtl'] .home-play__wings { transform: scaleX(-1); }

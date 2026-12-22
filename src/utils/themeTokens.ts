@@ -255,8 +255,9 @@ export function deriveTokens(base: UITheme, options: DeriveOptions = {}): ThemeT
     '--ds-overlay': mode === 'dark' ? 'rgba(0, 0, 0, 0.62)' : 'rgba(10, 12, 20, 0.4)',
     '--ds-material': rgbaStr(panel, 0.96),
     '--ds-shadow-sm': mode === 'dark' ? '0 1px 2px rgba(0, 0, 0, 0.4)' : '0 1px 2px rgba(0, 0, 0, 0.08)',
-    '--ds-shadow': mode === 'dark' ? '0 8px 24px rgba(0, 0, 0, 0.35), 0 1px 2px rgba(0, 0, 0, 0.4)' : '0 8px 24px rgba(0, 0, 0, 0.1), 0 1px 2px rgba(0, 0, 0, 0.08)',
-    '--ds-shadow-lg': mode === 'dark' ? '0 24px 64px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.4)' : '0 24px 64px rgba(0, 0, 0, 0.16), 0 2px 6px rgba(0, 0, 0, 0.08)',
+    // Short, close shadows: panels lie on the page, only dialogs lift off it
+    '--ds-shadow': mode === 'dark' ? '0 2px 0 rgba(0, 0, 0, 0.4)' : '0 2px 0 rgba(0, 0, 0, 0.08)',
+    '--ds-shadow-lg': mode === 'dark' ? '0 3px 0 rgba(0, 0, 0, 0.45), 0 8px 16px rgba(0, 0, 0, 0.3)' : '0 3px 0 rgba(0, 0, 0, 0.1), 0 8px 16px rgba(0, 0, 0, 0.08)',
     '--ds-board-light': toHex(boardLight),
     '--ds-board-dark': toHex(boardDark),
     '--ds-board-last': mode === 'dark' ? 'rgba(255, 214, 10, 0.42)' : 'rgba(255, 190, 0, 0.5)',

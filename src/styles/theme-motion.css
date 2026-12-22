@@ -1,0 +1,108 @@
+/* How each theme moves. Themes are still at rest; everything here answers something the player
+ * did (opened a page or dialog, pressed a control, changed page or theme), plays once and lasts
+ * at most 400 ms. src/themes/character.ts maps a theme to its `data-motion`.
+ *
+ * One keyframe set reads the movement from custom properties, so a theme is a few values:
+ *   --mo-clip   what is uncovered first      --mo-move / --mo-scale / --mo-turn   where it comes from
+ *   --mo-fade   starting opacity             --mo-time / --mo-curve               how long, how it slows
+ *   --mo-press  a control held down          --mo-dir                             1, or -1 right to left
+ */
+:root {
+  --mo-dir: 1;
+  --mo-open: inset(-40px);
+  --mo-from-start: inset(-40px 100% -40px -40px);
+  --mo-clip: var(--mo-open);
+  --mo-move: 0 0;
+  --mo-scale: 1;
+  --mo-turn: 0deg;
+  --mo-fade: 0;
+  --mo-time: 200ms;
+  --mo-curve: cubic-bezier(0.2, 0, 0, 1);
+}
+:root[dir='rtl'] { --mo-dir: -1; --mo-from-start: inset(-40px -40px -40px 100%); }
+
+/* Fades, nothing travels */
+:root[data-motion='still'] { --mo-time: 120ms; --mo-press: none; }
+/* A piece set down on its square */
+:root[data-motion='settle'] { --mo-move: 0 8px; --mo-press: scale(0.98); }
+/* A steel shutter run across the page */
+:root[data-motion='shutter'] { --mo-clip: var(--mo-from-start); --mo-fade: 1; --mo-time: 240ms; --mo-curve: cubic-bezier(0.7, 0, 0.2, 1); --mo-press: translateY(1px); }
+/* Up the mountain */
+:root[data-motion='climb'] { --mo-move: 0 28px; --mo-time: 280ms; --mo-curve: cubic-bezier(0.1, 0.8, 0.2, 1); --mo-press: translateY(-1px); }
+/* The falcon's dive: fast, from above, dead stop */
+:root[data-motion='stoop'] { --mo-move: 0 -36px; --mo-time: 170ms; --mo-curve: cubic-bezier(0.6, 0, 0.9, 0.6); --mo-press: translateY(2px); }
+/* A film cut: two frames, no tween */
+:root[data-motion='cut'] { --mo-move: calc(14px * var(--mo-dir)) 0; --mo-fade: 1; --mo-time: 90ms; --mo-curve: steps(2, end); --mo-press: translate(2px, 2px); }
+/* Rubber stamp */
+:root[data-motion='stamp'] { --mo-scale: 1.035; --mo-turn: -0.4deg; --mo-fade: 0.4; --mo-time: 130ms; --mo-curve: cubic-bezier(0.5, 0, 1, 0.6); --mo-press: translate(3px, 3px); }
+/* Drawn column by column */
+:root[data-motion='steps'] { --mo-clip: var(--mo-from-start); --mo-fade: 1; --mo-time: 260ms; --mo-curve: steps(8, end); --mo-press: translateY(3px); }
+/* A cut-out dropped on the table */
+:root[data-motion='drop'] { --mo-move: 0 -18px; --mo-turn: -1.2deg; --mo-scale: 1.015; --mo-fade: 0.2; --mo-time: 240ms; --mo-curve: cubic-bezier(0.3, 1.3, 0.5, 1); --mo-press: rotate(-1deg) translateY(1px); }
+/* A thumb in clay */
+:root[data-motion='press'] { --mo-scale: 0.975; --mo-fade: 0.3; --mo-time: 260ms; --mo-curve: cubic-bezier(0.34, 1.4, 0.5, 1); --mo-press: translateY(3px) scale(0.985); }
+/* The page is ruled from the top down */
+:root[data-motion='rule'] { --mo-clip: inset(-40px -40px 100% -40px); --mo-fade: 1; --mo-time: 340ms; --mo-curve: cubic-bezier(0.4, 0, 0.2, 1); --mo-press: none; }
+/* A kilim unrolled from its middle */
+:root[data-motion='unroll'] { --mo-clip: inset(-40px 50%); --mo-fade: 1; --mo-time: 320ms; --mo-curve: cubic-bezier(0.3, 0.7, 0.2, 1); --mo-press: scaleX(0.98); }
+/* Written across the line */
+:root[data-motion='write'] { --mo-clip: var(--mo-from-start); --mo-fade: 1; --mo-time: 380ms; --mo-curve: cubic-bezier(0.45, 0.05, 0.4, 1); --mo-press: rotate(-0.6deg); }
+/* A slow sideways glide */
+:root[data-motion='drift'] { --mo-move: calc(28px * var(--mo-dir)) 0; --mo-time: 340ms; --mo-curve: cubic-bezier(0.16, 1, 0.3, 1); --mo-press: scale(0.99); }
+/* The tide comes in, then slides back a little */
+:root[data-motion='tide'] { --mo-move: calc(-32px * var(--mo-dir)) 0; --mo-fade: 0.2; --mo-time: 340ms; --mo-curve: cubic-bezier(0.3, 1.25, 0.5, 1); --mo-press: translateY(1px) scale(0.99); }
+/* A wall gate hauled up: heavy, a short stop at the end */
+:root[data-motion='gate'] { --mo-move: 0 44px; --mo-fade: 0.6; --mo-time: 260ms; --mo-curve: cubic-bezier(0.8, 0, 0.3, 1); --mo-press: translateY(2px); }
+/* The sun going down */
+:root[data-motion='sink'] { --mo-move: 0 -16px; --mo-time: 320ms; --mo-curve: cubic-bezier(0.2, 0.6, 0.2, 1); --mo-press: translateY(2px); }
+
+@keyframes theme-enter {
+  from { opacity: var(--mo-fade); clip-path: var(--mo-clip); translate: var(--mo-move); scale: var(--mo-scale); rotate: var(--mo-turn); }
+  to { opacity: 1; clip-path: var(--mo-open); translate: 0 0; scale: 1; rotate: 0deg; }
+}
+@keyframes theme-mark { from { scale: 1 0; } }
+
+/* Pages. `backwards`, not `both`: once it has arrived a page keeps no transform or clip, so
+ * fixed and sticky children behave as usual. */
+:root[data-motion] :is(.cks-view, .home-dash) {
+  animation: theme-enter var(--mo-time) var(--mo-curve) backwards;
+}
+/* Dialogs: the same movement, a little quicker */
+:root[data-motion] [role='dialog']:not(.fixed) {
+  animation: theme-enter calc(var(--mo-time) * 0.8) var(--mo-curve) backwards;
+}
+/* The rail's marker is drawn when a section becomes the current one */
+:root[data-motion] .app-rail [aria-current='page'] > span[aria-hidden]:first-child {
+  animation: theme-mark var(--mo-time) var(--mo-curve) backwards;
+}
+
+/* Held for one frame by replayEntrance() so a new theme can play its own entrance */
+:root[data-motion-hold] :is(.cks-view, .home-dash, [role='dialog']) { animation: none !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-motion] :is(.cks-view, .home-dash, [role='dialog'], .app-rail [aria-current='page'] > span) { animation: none; }
+  :root[data-motion] { --mo-press: none; }
+}
+
+/* ---------------------------------------------------------------- one surface, not a stack of boxes
+ * A panel inside a panel gives up its own box: one edge, one fill. Menus and popovers that float
+ * out of a panel keep theirs. */
+html[data-motion][data-ui-style='apple'] :is(.glass-premium, .glass-panel, .glass-card, .obsidian-panel, .room-glass-card, .room-card-primary) :is(.glass-premium, .glass-panel, .glass-card, .glass-frost, .obsidian-panel):not(.absolute, .fixed) {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+html[data-motion][data-ui-style='apple'] :is(.glass-premium, .glass-panel, .glass-card, .obsidian-panel, .room-glass-card, .room-card-primary) :is(.glass-premium, .glass-panel, .glass-card, .glass-frost, .obsidian-panel):not(.absolute, .fixed)::before,
+html[data-motion][data-ui-style='apple'] :is(.glass-premium, .glass-panel, .glass-card, .obsidian-panel, .room-glass-card, .room-card-primary) :is(.glass-premium, .glass-panel, .glass-card, .glass-frost, .obsidian-panel):not(.absolute, .fixed)::after {
+  content: none !important;
+}
+
+/* ---------------------------------------------------------------- still at rest, in every style
+ * No coloured glow under a control, and no dot that throbs by itself. Real progress
+ * (role="status", aria-busy) keeps its movement. */
+html[data-motion] :is([class*='shadow-[#'], [class*='shadow-[var('], [class*='shadow-amber-'], [class*='shadow-emerald-'], [class*='shadow-purple-'], [class*='shadow-indigo-'], [class*='shadow-blue-'], [class*='shadow-cyan-']):not(:where(.board-3d-frame *)) {
+  box-shadow: none !important;
+}
+html[data-motion] :is([class*='animate-pulse'], [class*='animate-ping'], [class*='animate-bounce']):not(:where(.board-3d-frame *, [role='status'], [role='status'] *, [aria-busy='true'], [aria-busy='true'] *)) {
+  animation: none !important;
+}

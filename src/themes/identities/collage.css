@@ -1,32 +1,91 @@
 /* Collage Art: dark studio table, cut-paper panels with ink type, hard offset shadows. */
-:root[data-identity='collage'] :is(.glass-premium, .glass-panel, .glass-card, .glass-interactive, .glass-frost, .glass-platform, .room-glass-card, .obsidian-panel, .pf-card) {
-  /* Panels are paper: the text tokens flip to ink inside them so every child stays readable */
+:root[data-identity='collage'] :is(.glass-premium, .glass-panel, .glass-card, .glass-interactive, .glass-frost, .glass-platform, .room-glass-card, .obsidian-panel, .pf-card, .home-panel) {
+  /* Panels are paper on a dark table, so inside them every token is the paper's own. The values are
+     what deriveTokens (src/utils/themeTokens.ts) gives for ink #222222 on paper #F0E9DC with the
+     accent #9E3A22, so each one meets the same contrast as the rest of the app. */
+  --ds-bg: #e6decf;
+  --ds-surface: #f0e9dc;
+  --ds-surface-2: #e4ddd1;
+  --ds-elevated: #f9f6f1;
+  --ds-raised: #d3cdc2;
+  --ds-mid: #c3bdb3;
+  --ds-panel: #f0e9dc;
   --ds-text: #222222;
-  --ds-text-2: #4B473F;
-  --ds-text-3: #5C574C;
+  --ds-text-2: #4b473f;
+  --ds-text-3: #5a564e;
+  --ds-text-disabled: rgba(34, 34, 34, 0.4);
+  --ds-ink: #222222;
   --ds-border: rgba(34, 34, 34, 0.28);
-  --ds-fill: rgba(34, 34, 34, 0.07);
-  --ds-fill-hover: rgba(34, 34, 34, 0.12);
-  --ds-accent-text: #9E3A22;
-  /* ...and so do the surfaces, because classes such as bg-[#111827] remap to these tokens */
-  --ds-bg: #E6DECF;
-  --ds-surface: #F0E9DC;
-  --ds-surface-2: #E8E0D0;
-  --ds-elevated: #F7F2E8;
-  --ds-raised: #F7F2E8;
-  --ds-panel: #F0E9DC;
-  --ds-material: #F0E9DC;
-  --ds-border-strong: rgba(34, 34, 34, 0.55);
-  --ds-control-border: rgba(34, 34, 34, 0.55);
-  --ds-accent-soft: rgba(230, 90, 61, 0.16);
-  --ds-text-disabled: #6F6A5E;
-  --ds-disabled-bg: rgba(34, 34, 34, 0.08);
+  --ds-border-strong: rgba(34, 34, 34, 0.38);
+  --ds-control-border: #817e77;
+  --ds-fill: rgba(34, 34, 34, 0.05);
+  --ds-fill-hover: rgba(34, 34, 34, 0.09);
+  --ds-disabled-bg: rgba(34, 34, 34, 0.06);
+  --ds-accent: #963720;
+  --ds-accent-hover: #84301c;
+  --ds-accent-soft: rgba(150, 55, 32, 0.12);
+  --ds-accent-text: #812f1c;
+  --ds-on-accent: #ffffff;
+  --ds-accent-2: #6e5210;
+  --ds-accent-2-text: #61480e;
+  --ds-on-accent-2: #ffffff;
+  --ds-material: rgba(240, 233, 220, 0.96);
+  --ds-c-red: #891c14;
+  --ds-c-red-text: #891c14;
+  --ds-c-red-on: #ffffff;
+  --ds-c-orange: #703207;
+  --ds-c-orange-text: #703207;
+  --ds-c-orange-on: #ffffff;
+  --ds-c-yellow: #613b04;
+  --ds-c-yellow-text: #613b04;
+  --ds-c-yellow-on: #ffffff;
+  --ds-c-green: #0f4e26;
+  --ds-c-green-text: #0f4e26;
+  --ds-c-green-on: #ffffff;
+  --ds-c-mint: #074b47;
+  --ds-c-mint-text: #074b47;
+  --ds-c-mint-on: #ffffff;
+  --ds-c-cyan: #074b6c;
+  --ds-c-cyan-text: #074b6c;
+  --ds-c-cyan-on: #ffffff;
+  --ds-c-blue: #963720;
+  --ds-c-blue-text: #812f1c;
+  --ds-c-blue-on: #ffffff;
+  --ds-c-indigo: #164682;
+  --ds-c-indigo-text: #164682;
+  --ds-c-indigo-on: #ffffff;
+  --ds-c-purple: #193b65;
+  --ds-c-purple-text: #193b65;
+  --ds-c-purple-on: #ffffff;
+  --ds-c-pink: #851c3d;
+  --ds-c-pink-text: #851c3d;
+  --ds-c-pink-on: #ffffff;
+  --ds-success: #0f4e26;
+  --ds-warning: #703207;
+  --ds-danger: #891c14;
+  --ds-info: #074b6c;
+  --ds-success-text: #0f4e26;
+  --ds-warning-text: #703207;
+  --ds-danger-text: #891c14;
+  --ds-info-text: #074b6c;
+  /* The older names are resolved on <html>, so they are pointed at the paper again here */
+  --app-bg: var(--ds-bg);
+  --glass-bg: var(--ds-surface);
+  --glass-panel: var(--ds-surface);
+  --glass-border: var(--ds-border);
+  --text-main: var(--ds-text);
+  --text-muted: var(--ds-text-2);
+  --primary-accent: var(--ds-accent);
+  --primary-accent-hover: var(--ds-accent-hover);
+  --secondary-accent: var(--ds-accent);
+  --accent-gold: var(--ds-accent);
+  --accent-gold-soft: var(--ds-accent-soft);
   background: #F0E9DC !important;
   color: #222222;
   border: 2px solid #222222 !important;
   box-shadow: var(--ds-shadow-lg) !important;
 }
-:root[data-identity='collage'] :is(.glass-premium, .glass-panel, .glass-card, .glass-interactive, .glass-frost, .glass-platform, .room-glass-card, .obsidian-panel, .pf-card)::after {
+:root[data-identity='collage'] :is(.glass-premium, .glass-panel, .glass-card, .glass-interactive, .glass-frost, .glass-platform, .room-glass-card, .obsidian-panel, .pf-card, .home-panel)::after {
   /* a strip of tape; decorative, small, and never over a control */
   content: '';
   position: absolute;
@@ -59,7 +118,10 @@
    layer with no weight, so a panel that is already fixed, sticky or absolute (the side menu, the
    header, the bottom bar) keeps its own position. */
 @layer base {
-  :where(:root[data-identity='collage']) :where(.glass-premium, .glass-panel, .glass-card, .glass-interactive, .glass-frost, .glass-platform, .room-glass-card, .obsidian-panel, .pf-card) {
+  :where(:root[data-identity='collage']) :where(.glass-premium, .glass-panel, .glass-card, .glass-interactive, .glass-frost, .glass-platform, .room-glass-card, .obsidian-panel, .pf-card, .home-panel) {
     position: relative;
   }
 }
+:root[data-identity='collage'] :is(.home-play, .home-tile) { box-shadow: var(--ds-shadow); }
+/* Dark wells become a tint of the paper */
+:root[data-identity='collage'] :is(.glass-premium, .glass-panel, .glass-card, .glass-interactive, .glass-frost, .room-glass-card, .obsidian-panel) [class*='bg-black/']:not(.fixed) { background-color: rgba(34, 34, 34, 0.07) !important; }

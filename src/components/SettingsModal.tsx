@@ -267,7 +267,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     <div className="min-w-0">
                       <h3 className="text-sm font-semibold m-0" style={{ color: 'var(--ds-text)' }}>{t('settingsModal.effects', 'Visual effects')}</h3>
                       <p className="text-xs m-0 mt-0.5" style={{ color: 'var(--ds-text-2)' }}>
-                        {t('settingsModal.effectsDesc', 'Background wash, blur, board watermarks and textures. Subtle keeps everything clear.')}
+                        {t('settingsModal.effectsDesc', 'Board watermarks, square textures and wallpapers. Subtle keeps everything clear.')}
                       </p>
                     </div>
                     <div role="radiogroup" aria-label={t('settingsModal.effects', 'Visual effects')} className="inline-flex p-0.5 rounded-xl self-start sm:self-auto" style={{ background: 'var(--ds-fill)' }}>

@@ -1,9 +1,9 @@
 /* Bohemian: sun-baked linen, organic corners, a stitched inner line like a woven hem. */
-:root[data-identity='bohemian'] :is(.glass-premium, .glass-panel, .glass-card, .glass-interactive, .glass-frost, .glass-platform, .room-glass-card, .obsidian-panel, .pf-card) {
+:root[data-identity='bohemian'] :is(.glass-premium, .glass-panel, .glass-card, .glass-interactive, .glass-frost, .glass-platform, .room-glass-card, .obsidian-panel, .pf-card, .home-panel) {
   border: 1px solid var(--ds-border) !important;
   box-shadow: var(--ds-shadow) !important;
 }
-:root[data-identity='bohemian'] :is(.glass-premium, .glass-panel, .glass-card, .glass-interactive, .glass-frost, .glass-platform, .room-glass-card, .obsidian-panel, .pf-card)::before {
+:root[data-identity='bohemian'] :is(.glass-premium, .glass-panel, .glass-card, .glass-interactive, .glass-frost, .glass-platform, .room-glass-card, .obsidian-panel, .pf-card, .home-panel)::before {
   content: '';
   position: absolute;
   inset: 5px;
@@ -17,12 +17,11 @@
   border-radius: 18px 22px 18px 24px / 22px 18px 24px 18px !important;
   box-shadow: var(--ds-shadow-lg) !important;
 }
-:root[data-identity='bohemian'] .chess-board-piece svg { filter: drop-shadow(0 2px 1px rgba(57, 51, 41, 0.3)); }
 /* Panels hold the decoration above, so they need a positioning context. The rule sits in the base
    layer with no weight, so a panel that is already fixed, sticky or absolute (the side menu, the
    header, the bottom bar) keeps its own position. */
 @layer base {
-  :where(:root[data-identity='bohemian']) :where(.glass-premium, .glass-panel, .glass-card, .glass-interactive, .glass-frost, .glass-platform, .room-glass-card, .obsidian-panel, .pf-card) {
+  :where(:root[data-identity='bohemian']) :where(.glass-premium, .glass-panel, .glass-card, .glass-interactive, .glass-frost, .glass-platform, .room-glass-card, .obsidian-panel, .pf-card, .home-panel) {
     position: relative;
   }
 }

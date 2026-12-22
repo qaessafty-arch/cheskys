@@ -37,25 +37,34 @@ const VPS = [['desk',{width:1440,height:900}],['phone',{width:390,height:844}]];
     ok(`${vn}: Theme Studio renders`, await studio.count() === 1);
     ok(`${vn}: one card per identity`, await p.locator('[id^="ts-card-"]').count() === IDS.length);
     await p.screenshot({ path: `${OUT}/${vn}-studio.png` });
+    let applied = null;
     for (const id of IDS) {
       const t0 = Date.now();
       await p.locator(`#ts-card-${id}`).scrollIntoViewIfNeeded();
       await p.locator(`#ts-card-${id}`).click();
       const previewMs = Date.now() - t0;
+      // Pro themes can be previewed by a guest, never applied: no Apply button, only Cancel.
+      if (/\bPro\b/.test(await p.locator(`#ts-card-${id}`).innerText())) {
+        const shown = await p.evaluate(() => document.documentElement.getAttribute('data-identity'));
+        ok(`${vn}/${id}: Pro theme previews but a guest cannot apply it`, shown === id && await p.locator('button', { hasText: /Apply / }).count() === 0);
+        await p.locator('button', { hasText: /Cancel/ }).first().click(); await p.waitForTimeout(200);
+        continue;
+      }
       await p.locator('button', { hasText: /Apply / }).first().click();
       await p.waitForTimeout(450);
-      const st = await p.evaluate(() => ({ idn: document.documentElement.getAttribute('data-identity'), m: window.__marker, font: getComputedStyle(document.documentElement).getPropertyValue('--ds-font-display').trim().slice(0,40), sheets: [...document.styleSheets].length }));
+      const st = await p.evaluate(() => ({ idn: document.documentElement.getAttribute('data-identity'), m: window.__marker }));
       ok(`${vn}/${id}: applied without a reload`, st.idn === id && st.m === 'same-page', `(${previewMs}ms click)`);
+      applied = id;
     }
     // persisted? active card is the last applied
-    ok(`${vn}: active indicator on the applied theme`, await p.locator('#ts-card-handwritten[aria-checked="true"]').count() === 1);
+    ok(`${vn}: active indicator on the applied theme`, await p.locator(`#ts-card-${applied}[aria-checked="true"]`).count() === 1, `(${applied})`);
     // Preview then cancel restores
     await p.locator('#ts-card-pixel').click();
     const during = await p.evaluate(() => document.documentElement.getAttribute('data-identity'));
     await p.locator('button', { hasText: /Cancel/ }).first().click();
     await p.waitForTimeout(300);
     const after = await p.evaluate(() => document.documentElement.getAttribute('data-identity'));
-    ok(`${vn}: preview shows a theme, cancel restores the previous one`, during === 'pixel' && after === 'handwritten', `(${during} -> ${after})`);
+    ok(`${vn}: preview shows a theme, cancel restores the previous one`, during === 'pixel' && after === applied, `(${during} -> ${after})`);
     // Reset
     await p.locator('button', { hasText: /Reset/ }).first().click();
     await p.waitForTimeout(400);

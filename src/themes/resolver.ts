@@ -10,6 +10,7 @@ import type { UITheme } from '../types/theme';
 import type { AppSettings } from '../types/chess';
 import { DEFAULT_THEME_ID, PRESET_THEMES, applyThemeToDOM, getActiveTheme, getSavedCustomThemes, setActiveThemeId } from '../utils/themePresets';
 import { IDENTITIES } from './registry';
+import { replayEntrance } from './character';
 
 export type ThemePatch = Partial<Pick<AppSettings, 'uiThemeId' | 'boardTheme' | 'pieceTheme'>>;
 
@@ -53,12 +54,14 @@ export function commitTheme(idOrTheme: string | UITheme, opts: { withBoard?: boo
   const theme = typeof idOrTheme === 'string' ? themeById(idOrTheme) : idOrTheme;
   setActiveThemeId(theme.id);
   applyThemeToDOM(theme);
+  replayEntrance();
   return themePatch(theme, opts);
 }
 
 /** Paints a theme without saving it (Theme Studio preview). */
 export function previewTheme(theme: UITheme): void {
   applyThemeToDOM(theme);
+  replayEntrance();
 }
 
 /** Paints the saved theme again, ending any preview. */

@@ -139,41 +139,30 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             backgroundPosition: '0 0, 0 60px, 60px -60px, -60px 0px'
           }}
         />
-        {/* Glow ambient spots */}
-        <div className="absolute top-1/4 left-1/4 w-96 h-96 rounded-full bg-[var(--primary-accent)]/20 blur-[120px]" />
-        <div className="absolute bottom-1/3 right-1/4 w-96 h-96 rounded-full bg-[var(--secondary-accent)]/20 blur-[130px]" />
       </div>
 
-      {/* Floating 3D Animated Chess Pieces */}
+      {/* Chess pieces printed on the page */}
       <div className="absolute inset-0 pointer-events-none overflow-hidden">
-        <motion.div 
-          animate={{ y: [0, -25, 0], rotate: [0, 8, -6, 0] }}
-          transition={{ duration: 7, repeat: Infinity, ease: "easeInOut" }}
+        <div
           className="absolute top-24 left-[8%] text-7xl opacity-20 filter drop-shadow-[0_20px_30px_rgba(0,0,0,0.8)]"
         >
           ♚
-        </motion.div>
-        <motion.div 
-          animate={{ y: [0, 30, 0], rotate: [0, -10, 8, 0] }}
-          transition={{ duration: 9, repeat: Infinity, ease: "easeInOut", delay: 1 }}
+        </div>
+        <div
           className="absolute top-40 right-[10%] text-8xl opacity-25 filter drop-shadow-[0_20px_30px_rgba(0,0,0,0.8)]"
         >
           ♞
-        </motion.div>
-        <motion.div 
-          animate={{ y: [0, -20, 0], rotate: [0, 12, -10, 0] }}
-          transition={{ duration: 8, repeat: Infinity, ease: "easeInOut", delay: 2 }}
+        </div>
+        <div
           className="absolute bottom-32 left-[12%] text-6xl opacity-15 filter drop-shadow-[0_20px_30px_rgba(0,0,0,0.8)]"
         >
           ♝
-        </motion.div>
-        <motion.div 
-          animate={{ y: [0, 25, 0], rotate: [0, -6, 12, 0] }}
-          transition={{ duration: 8.5, repeat: Infinity, ease: "easeInOut", delay: 1.5 }}
+        </div>
+        <div
           className="absolute bottom-24 right-[15%] text-7xl opacity-20 filter drop-shadow-[0_20px_30px_rgba(0,0,0,0.8)]"
         >
           ♛
-        </motion.div>
+        </div>
       </div>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-24 relative z-10">

@@ -1,4 +1,6 @@
 // Run with: npx tsx src/themes/themes.test.ts
+import { readFileSync, readdirSync } from 'node:fs';
+import { THEME_CHARACTERS, characterOf, shapeVars } from './character';
 import { IDENTITIES, IDENTITY_IDS, identityById } from './registry';
 import { identityVars } from './engine';
 import { PRESET_THEMES } from '../utils/themePresets';
@@ -75,6 +77,22 @@ const COUNT = Object.keys(BRIEF).length; // eleven
   }
   check('pixel identity uses the pixel piece set', identityById('pixel').chess.pieceTheme === 'pixel');
 
+  // ── Still at rest, own movement on action ──
+  const everyTheme = [...PRESET_THEMES.map(t => t.id), ...IDENTITIES.map(i => i.id)];
+  const css = (f: string) => readFileSync(new URL(f, import.meta.url), 'utf8');
+  const motionCss = css('../styles/theme-motion.css');
+  check('every theme has a character of its own choosing', everyTheme.every(id => !!THEME_CHARACTERS[id]));
+  check('no character is left over from a removed theme', Object.keys(THEME_CHARACTERS).every(id => everyTheme.includes(id)));
+  const usedMotions = [...new Set(everyTheme.map(id => characterOf(id).motion))];
+  check('every movement used is defined in theme-motion.css', usedMotions.every(m => motionCss.includes(`:root[data-motion='${m}']`)));
+  check('a movement lasts at most 400 ms', [...motionCss.matchAll(/--mo-time: (\d+)ms/g)].every(m => Number(m[1]) <= 400));
+  check('theme movement never repeats and is off with reduced motion', !/infinite/.test(motionCss) && /prefers-reduced-motion: reduce/.test(motionCss));
+  check('presets get corner tokens, identities keep their own', PRESET_THEMES.filter(t => t.id !== 'brutalist').every(t => Object.keys(shapeVars(t.id)).length === 5) && IDENTITIES.every(i => Object.keys(shapeVars(i.id)).length === 0));
+  check('no identity glows: no accent glow, no mesh', IDENTITIES.every(i => [i.ui.colors.accentGlow, i.ui.colors.mesh1, i.ui.colors.mesh2, i.ui.colors.mesh3].every(c => /,\s*0\)$/.test(c))));
+  const sheets = ['minimalism', 'collage', 'clay', 'pixel', 'editorial', 'bohemian', 'aurora', 'handwritten', 'brutal'].map(n => css(`./identities/${n}.css`)).concat(css('../styles/home.css'));
+  check('identities and Home have no blur, radial light or endless animation', sheets.every(s => !/blur\(|radial-gradient|infinite/.test(s)));
+  check('Home takes its colours from the theme', /--hd-accent: var\(--ds-accent/.test(sheets[sheets.length - 1]) && /--board-dark/.test(sheets[sheets.length - 1]));
+
   // ── Catalog ──
   const b = builtinCatalog();
   check('built-in catalog lists all of them', b.length === COUNT);
@@ -131,6 +149,11 @@ const COUNT = Object.keys(BRIEF).length; // eleven
   check('a real change is stamped', stampThemeChange<{ uiThemeId?: string; uiThemeAt?: number }>({ uiThemeId: 'a' }, { uiThemeId: 'b' }, 42).uiThemeAt === 42);
   check('re-applying the same theme is not stamped', stampThemeChange<{ uiThemeId?: string; uiThemeAt?: number }>({ uiThemeId: 'a' }, { uiThemeId: 'a' }, 42).uiThemeAt === undefined);
 
+  // The production CSS minifier drops `backdrop-filter: none` when the -webkit- line follows it, and the blur returns.
+  const styles = new URL('../', import.meta.url);
+  const blurOrder = (readdirSync(styles, { recursive: true }) as string[]).filter(f => f.endsWith('.css'))
+    .filter(f => /(?<!-webkit-)backdrop-filter:\s*none[^;]*;\s*-webkit-backdrop-filter/.test(readFileSync(new URL(f, styles), 'utf8')));
+  check('blur is switched off in an order the production build keeps', blurOrder.length === 0);
   console.log(`\nResults: ${passed} passed, ${failed} failed.`);
   if (failed) process.exit(1);
 })();

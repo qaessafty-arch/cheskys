@@ -3,11 +3,11 @@
 :root[data-identity='handwritten'] body {
   background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 31px, rgba(100, 120, 94, 0.14) 31px, rgba(100, 120, 94, 0.14) 32px);
 }
-:root[data-identity='handwritten'] :is(.glass-premium, .glass-panel, .glass-card, .glass-interactive, .glass-frost, .glass-platform, .room-glass-card, .obsidian-panel, .pf-card) {
+:root[data-identity='handwritten'] :is(.glass-premium, .glass-panel, .glass-card, .glass-interactive, .glass-frost, .glass-platform, .room-glass-card, .obsidian-panel, .pf-card, .home-panel) {
   border: 1px solid var(--ds-border) !important;
   box-shadow: var(--ds-shadow) !important;
 }
-:root[data-identity='handwritten'] :is(.glass-premium, .glass-panel, .glass-card, .glass-interactive, .glass-frost, .glass-platform, .room-glass-card, .obsidian-panel, .pf-card)::before {
+:root[data-identity='handwritten'] :is(.glass-premium, .glass-panel, .glass-card, .glass-interactive, .glass-frost, .glass-platform, .room-glass-card, .obsidian-panel, .pf-card, .home-panel)::before {
   content: '';
   position: absolute;
   top: 0;
@@ -36,7 +36,7 @@
    layer with no weight, so a panel that is already fixed, sticky or absolute (the side menu, the
    header, the bottom bar) keeps its own position. */
 @layer base {
-  :where(:root[data-identity='handwritten']) :where(.glass-premium, .glass-panel, .glass-card, .glass-interactive, .glass-frost, .glass-platform, .room-glass-card, .obsidian-panel, .pf-card) {
+  :where(:root[data-identity='handwritten']) :where(.glass-premium, .glass-panel, .glass-card, .glass-interactive, .glass-frost, .glass-platform, .room-glass-card, .obsidian-panel, .pf-card, .home-panel) {
     position: relative;
   }
 }

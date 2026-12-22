@@ -6,12 +6,12 @@
   --brutal-line: 1px solid var(--ds-border-strong, var(--ds-border));
 }
 :root:is([data-identity='brutal-bw'], [data-identity='brutal-grey'], [data-identity='brutal-orange'])
-  :is(.glass-premium, .glass-panel, .glass-card, .glass-interactive, .glass-frost, .glass-platform, .room-glass-card, .obsidian-panel, .pf-card, .pf-tile) {
+  :is(.glass-premium, .glass-panel, .glass-card, .glass-interactive, .glass-frost, .glass-platform, .room-glass-card, .obsidian-panel, .pf-card, .pf-tile, .home-panel) {
   border: var(--brutal-line) !important;
   border-radius: 0 !important;
   box-shadow: none !important;
-  backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
   background-image: none !important;
 }
 :root:is([data-identity='brutal-bw'], [data-identity='brutal-grey'], [data-identity='brutal-orange']) :is(h1, h2, h3, .pf-title) {
@@ -58,32 +58,4 @@
 :root:is([data-identity='brutal-bw'], [data-identity='brutal-grey'], [data-identity='brutal-orange'])
   :where([class*='rounded']):not(.rounded-full, [class*='rounded-full']) {
   border-radius: 0 !important;
-}
-/* Home: its own Obsidian-blue values become the theme's: square corners, the theme accent. */
-:root:is([data-identity='brutal-bw'], [data-identity='brutal-grey'], [data-identity='brutal-orange']) .home-dash {
-  --hd-radius: 0;
-  --hd-blue: var(--ds-accent);
-  --hd-electric: var(--ds-accent);
-}
-:root:is([data-identity='brutal-bw'], [data-identity='brutal-grey'], [data-identity='brutal-orange']) .home-play {
-  color: var(--ds-on-accent);
-}
-:root:is([data-identity='brutal-bw'], [data-identity='brutal-grey'], [data-identity='brutal-orange']) .home-play::after {
-  background: var(--ds-accent);
-  opacity: 0.9;
-}
-:root:is([data-identity='brutal-bw'], [data-identity='brutal-grey'], [data-identity='brutal-orange']) .home-play__arrow {
-  border-radius: 0;
-  border-color: currentColor;
-  background: transparent;
-}
-:root:is([data-identity='brutal-bw'], [data-identity='brutal-grey'], [data-identity='brutal-orange']) .home-play__detail {
-  color: inherit;
-  opacity: 0.85;
-}
-:root:is([data-identity='brutal-bw'], [data-identity='brutal-grey'], [data-identity='brutal-orange']) .home-dash {
-  --hd-surface: var(--ds-elevated);
-  --hd-text: var(--ds-text);
-  --hd-text-2: var(--ds-text-2);
-  --hd-border: var(--ds-border-strong, var(--ds-border));
 }
