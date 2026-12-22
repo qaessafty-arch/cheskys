@@ -144,6 +144,15 @@ async function run(pool: Pool, base: string) {
   assert.deepEqual((await listed('adm')).sort(), ['GST1', 'PUBA']);
   // Staff only in the main staff list (not the Postgres staff table) also see private rooms.
   assert.deepEqual((await listed('founder')).sort(), ['GST1', 'PUBA'], 'main staff list');
+  // The public list is one shared answer; it never holds a private game, whoever asked first.
+  const browse = { collection: 'online_matches', where: [['status', '==', 'waiting'], ['visibility', '==', 'public']], limit: 20 };
+  const browsed = async (uid?: string, extra: Record<string, string> = {}) =>
+    (await call(base, 'POST', '/live/query', uid, browse, extra)).body.map((d: { id: string }) => d.id);
+  assert.deepEqual(await browsed('adm'), ['PUBA']);
+  assert.deepEqual(await browsed(undefined, { 'x-test-guest': 'guest_a' }), ['PUBA']);
+  await call(base, 'POST', '/live/write', 'bob', lobby('PUBB', 'bob', 'public'));
+  await new Promise((r) => setTimeout(r, 1050));
+  assert.deepEqual((await browsed('carol')).sort(), ['PUBA', 'PUBB'], 'a new game shows after at most a second');
   const byCode = await call(base, 'POST', '/live/query', 'carol', { collection: 'online_matches', where: [['code', '==', 'GST1']] });
   assert.deepEqual(byCode.body.map((d: { id: string }) => d.id), ['GST1']);
   assert.equal((await call(base, 'GET', '/live/doc?path=online_matches/GST1', 'carol')).body.exists, true);

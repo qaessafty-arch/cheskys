@@ -468,12 +468,15 @@ app.post('/api/feedback', feedbackRateLimit, async (req, res) => {
 });
 
 // Rate Limiter instances
-const authRateLimit = createRateLimiter('auth', 5, 60 * 1000); // 5 auth requests / min
-const chatRateLimit = createRateLimiter('chat', 1, 1000); // 1 req / sec
-const friendRateLimit = createRateLimiter('friend', 10, 60 * 1000); // 10 friend requests / min
-const moveRateLimit = createRateLimiter('move', 180, 60 * 1000); // 180 moves / min
-const telemetryRateLimit = createRateLimiter('telemetry', 20, 60 * 1000); // 20 client signals / min
-const aiRateLimit = createRateLimiter('ai', 10, 10 * 60 * 1000); // 10 AI requests / 10 min (each costs tokens)
+// Mobile carriers, schools and cafés put hundreds of players behind one address, so what one
+// player may do is counted per account, and the per-address limits only stop floods.
+const perPlayer = (req: express.Request) => { const uid = sessionUid(req); return uid ? `uid:${uid}` : `ip:${clientKey(req)}`; };
+const authRateLimit = createRateLimiter('auth', 120, 60 * 1000); // needs a Firebase-signed token, so there is nothing to guess
+const chatRateLimit = createRateLimiter('chat', 1, 1000, Date.now, perPlayer); // 1 / sec
+const friendRateLimit = createRateLimiter('friend', 10, 60 * 1000, Date.now, perPlayer); // 10 friend requests / min
+const moveRateLimit = createRateLimiter('move', 180, 60 * 1000, Date.now, perPlayer); // 180 moves / min
+const telemetryRateLimit = createRateLimiter('telemetry', 20, 60 * 1000, Date.now, perPlayer); // 20 client signals / min
+const aiRateLimit = createRateLimiter('ai', 60, 10 * 60 * 1000); // 60 AI requests / 10 min / address
 // AI calls cost money, so they need a signed-in session (requireAiSession, below) and are limited
 // per account as well as per address: one account cannot spend more by switching networks.
 const aiAccountRateLimit = createRateLimiter('aiAccount', 30, 24 * 60 * 60 * 1000, Date.now, req => `uid:${(req as any).aiUid}`); // 30 / day / account
@@ -1198,6 +1201,7 @@ import { copyMatchesToPostgres, firestoreMatchesSource } from './server/db/copy/
 import { tournamentStore, TournamentError, type TournamentStore } from './server/tournaments/bracket';
 import { mountMcp } from './mcp/chesskys-server';
 import { assetLinks } from './server/android/assetLinks';
+import { hideServerFiles, missingAssets, staticCacheHeaders } from './server/system/staticFiles';
 import { fairPlay, isFairPlayReviewer } from './server/security/fairPlayService';
 
 // ----------------------------------------------------
@@ -1341,11 +1345,15 @@ app.post('/api/profile/:uid/report', reportRateLimit, async (req, res) => {
 
 // Guest identity: the server picks a guest id and signs it (server/security/guestToken.ts).
 // A browser that already holds a valid token gets it back unchanged, so a guest keeps their id.
-const guestTokenRateLimit = createRateLimiter('guest', 30, 60 * 60 * 1000, Date.now, req => `ip:${clientKey(req)}`);
-app.post('/api/guest/token', guestTokenRateLimit, (req, res) => {
+// Only new ids count against the limit: a returning guest is not using up anyone's share.
+const guestTokenRateLimit = createRateLimiter('guest', 600, 60 * 60 * 1000, Date.now, req => `ip:${clientKey(req)}`);
+app.post('/api/guest/token', (req, res, next) => {
   res.set('Cache-Control', 'no-store');
   const held = verifyGuestToken(GUEST_TOKEN_SECRET, req.body?.token);
-  const uid = held ?? newGuestId();
+  if (!held) return next();
+  res.json({ uid: held, token: guestTokenFor(GUEST_TOKEN_SECRET, held) });
+}, guestTokenRateLimit, (_req, res) => {
+  const uid = newGuestId();
   res.json({ uid, token: guestTokenFor(GUEST_TOKEN_SECRET, uid) });
 });
 
@@ -1838,8 +1846,11 @@ if (process.env.NODE_ENV !== 'production') {
     app.use(vite.middlewares);
   } else {
     const distPath = path.join(process.cwd(), 'dist');
-    app.use(express.static(distPath));
+    app.use(hideServerFiles);
+    app.use(express.static(distPath, { setHeaders: staticCacheHeaders }));
+    app.use(missingAssets);
     app.get('*', (req, res) => {
+      res.set('Cache-Control', 'no-cache');
       res.sendFile(path.join(distPath, 'index.html'));
     });
   }

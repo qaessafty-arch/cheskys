@@ -95,7 +95,9 @@ export function startMatchTimers(
   precisionClock.start();
   match.precisionClock = precisionClock;
 
-  // Heartbeat interval emitting every 500ms
+  // The flag is checked twice a second. Players' own clocks run between moves, and every move
+  // carries both times, so the clocks are only sent now and then to correct drift.
+  let ticks = 0;
   const interval = setInterval(() => {
     if (isTerminal(match.status)) {
       clearInterval(interval);
@@ -124,25 +126,17 @@ export function startMatchTimers(
       return;
     }
 
-    emitTimerUpdate({
-      whiteTime: snap.whiteSecondsRemaining,
-      blackTime: snap.blackSecondsRemaining,
+    // Closer together near the end, where a second matters.
+    const low = Math.min(snap.whiteSecondsRemaining, snap.blackSecondsRemaining) <= 20;
+    if (ticks++ % (low ? 2 : 10) !== 0) return;
+
+    emitClockSync({
       white: snap.whiteSecondsRemaining,
       black: snap.blackSecondsRemaining,
       whiteMs: snap.whiteMs,
       blackMs: snap.blackMs,
+      activeColor: snap.activeColor,
     });
-
-    // Periodic sync pulse
-    if (Math.floor(Date.now() / 1000) % 2 === 0) {
-      emitClockSync({
-        white: snap.whiteSecondsRemaining,
-        black: snap.blackSecondsRemaining,
-        whiteMs: snap.whiteMs,
-        blackMs: snap.blackMs,
-        activeColor: snap.activeColor,
-      });
-    }
   }, 500);
 
   match.gameInterval = interval;

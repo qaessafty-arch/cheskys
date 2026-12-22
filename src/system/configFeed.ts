@@ -1,7 +1,7 @@
 /**
  * The shared settings documents (maintenance, platform switches, locks, stickers, About Us)
  * come from the game server, which watches them once for everybody (server/system/configRelay.ts).
- * The app re-reads them each minute, when the tab comes back, and at once when the server says
+ * The app re-reads them every two minutes, when the tab comes back, and at once when the server says
  * one changed. If the server cannot answer, the app falls back to its own Firestore listener,
  * as before, so nobody is left without settings.
  */
@@ -9,7 +9,8 @@ import { socketService } from '../utils/socket';
 
 export type RelayedConfig = 'maintenance' | 'platform' | 'locks' | 'stickers' | 'aboutUs';
 
-const POLL_MS = 30_000;
+// Changes arrive at once over the socket; this only covers a missed one, so it can be slow.
+const POLL_MS = 120_000;
 
 // Open subscriptions by document, so a change made on this page shows at once.
 const active = new Map<RelayedConfig, Set<() => void>>();

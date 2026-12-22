@@ -17,7 +17,7 @@ function testLoadRejectsBadOrder() {
 
 function testRealMigrationsLoad() {
   const list = loadMigrations(MIGRATIONS);
-  assert.deepEqual(list.map((m) => m.version), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+  assert.deepEqual(list.map((m) => m.version), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
   assert.ok(list.every((m) => m.checksum.length === 64));
 }
 

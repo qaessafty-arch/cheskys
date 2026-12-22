@@ -57,6 +57,21 @@ export type GuestResolver = (req: Request) => string | null;
 /** Whether a signed-in player is staff in the main staff list (Postgres staff table aside). */
 export type StaffCheck = (uid: string) => Promise<boolean>;
 
+const LIST_SHARED_MS = 1000;
+
+/**
+ * The two lists everybody browses: open games marked public, and games being played. Neither
+ * depends on who asks (a player's own private game is not something to browse). Any other list
+ * is answered for the person asking.
+ */
+function isBrowseList(q: live.LiveQuery): boolean {
+  if (q?.collection !== 'online_matches' || q.afterPath !== undefined || !Array.isArray(q.where)) return false;
+  const status = q.where.find((w) => Array.isArray(w) && w[0] === 'status' && (w[1] === '==' || w[1] === 'in'));
+  if (!status || !q.where.every((w) => Array.isArray(w) && (w[0] === 'status' || w[0] === 'visibility'))) return false;
+  const isPublic = q.where.some((w) => w[0] === 'visibility' && w[1] === '==' && w[2] === 'public');
+  return isPublic || !JSON.stringify(status[2] ?? null).includes('waiting');
+}
+
 export function createApiRouter(opts: {
   pool: Pool; resolveSession: SessionResolver; resolveGuest?: GuestResolver; isStaff?: StaffCheck; ready?: Promise<boolean>; publish?: Publisher;
 }): Router {
@@ -111,12 +126,30 @@ export function createApiRouter(opts: {
     const d = await live.getLiveDoc(pool, String(req.query.path ?? ''));
     res.json(d ? { exists: true, ...d } : { exists: false, version: 0 });
   }));
+  // The open-games and live-games lists are the same for every player, and everyone looking at
+  // one asks again when it changes. One answer a second serves them all.
+  const lists = new Map<string, { until: number; body: Promise<string> }>();
+  const browseList = (q: live.LiveQuery): Promise<string> => {
+    const now = Date.now();
+    const key = JSON.stringify([q.where, q.orderBy ?? [], q.limit ?? null]);
+    const kept = lists.get(key);
+    if (kept && kept.until > now) return kept.body;
+    for (const [k, v] of lists) if (v.until <= now) lists.delete(k);
+    const body = live.queryLiveDocs(pool, q, { caller: null, guestUid: null }).then((d) => JSON.stringify(d));
+    if (lists.size < 50) lists.set(key, { until: now + LIST_SHARED_MS, body });
+    body.catch(() => { if (lists.get(key)?.body === body) lists.delete(key); });
+    return body;
+  };
   router.post('/live/query', wrap(async (req, res) => {
     const q = body(req) as unknown as live.LiveQuery;
     const caller = res.locals.caller ?? null;
     // Private rooms are hidden from lists unless the reader is staff; ask the staff list only then.
     const mayHide = (q?.collection === 'online_matches' || q?.collection === 'rooms') && caller && !isAnyStaff(caller);
     const staff = mayHide && opts.isStaff ? await opts.isStaff(caller.uid).catch(() => false) : false;
+    if (!staff && !(caller && isAnyStaff(caller)) && isBrowseList(q)) {
+      res.type('application/json').send(await browseList(q));
+      return;
+    }
     res.json(await live.queryLiveDocs(pool, q, { caller, guestUid: res.locals.guestUid ?? null, staff }));
   }));
   router.post('/live/count', wrap(async (req, res) => {

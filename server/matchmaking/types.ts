@@ -56,6 +56,8 @@ export interface MatchSession {
   whiteSecondsRemaining: number;
   blackSecondsRemaining: number;
   movesCount: number;
+  /** The game's PGN at one position, kept so that it is written once per move. */
+  pgnAt?: { fen: string; pgn: string };
   movesList: Array<{
     from: string;
     to: string;
