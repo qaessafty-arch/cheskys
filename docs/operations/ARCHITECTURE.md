@@ -20,8 +20,8 @@ Status words used here: **verified** (seen working: test run, live check or log)
         ▼                         ▼                               ▼
  Firebase Authentication    Cloud Firestore (Spark)          Render Postgres "cheskys-db"
  (Google sign-in, tokens)   named DB, asia-east1             FREE plan, Oregon, v18
- free, no Blaze needed      SOURCE OF TRUTH for everything   expires 2027-01-08, no HA
-                            (see §3)                          holds a stale copy (see §4)
+ free, no Blaze needed      profiles, KÛRO, shop, settings   expires 2027-01-08, no HA
+                            (see §3)                          live games, friends, messages
 
  GitHub Actions (free minutes, private repo):  CI gate · hourly uptime check · weekly encrypted backup
 ```

@@ -34,19 +34,21 @@ asked for in each step.
 - **Why:** you hear about an outage before players tell you. **Cost:** $0. **Risk:** none.
 - **Send back:** screenshot of the green monitor.
 
-## 4. Decide the future of the Postgres database (before 2027-01-08)
+## 4. Keep the Postgres database alive (before 2027-01-08): the most urgent item
 
-The free Render Postgres `cheskys-db` expires on **2027-01-08**. Players do not use it today
-(Firestore holds all live data; Postgres only holds a copy, behind switches that are off).
+The free Render Postgres `cheskys-db` expires on **2027-01-08**. Since December 2026 the live site
+keeps **online games, ratings history, friends, messages and notifications** there. When it expires,
+online play and everything social stops. Render keeps an expired free database for 14 more days
+(until about 2027-01-22) so that it can still be upgraded; after that the data is deleted.
 
 | Option | Cost | Effect |
 |---|---|---|
-| A. Let it expire | $0 | No player impact. Afterwards remove `DATABASE_URL` in Render → cheskys → Environment so the logs stay clean. |
-| B. Neon free Postgres | $0 | Keeps a Postgres for the later move off Firestore limits. I can do the move with your approval. |
-| C. Render Basic Postgres | ~$6/month | Over the $5 budget; needs your explicit approval. |
+| A. Upgrade `cheskys-db` to a paid plan in Render | about $6/month (check the price Render shows) | Nothing moves, nothing stops. Recommended. |
+| B. Move to another Postgres host with a free plan | $0 | Works, but the data has to be moved, the site pauses while it is, and free plans are small. |
+| C. Let it expire | $0 | **Online play, friends and messages stop, and the data is lost.** |
 
-**Recommendation:** B if you want to grow past the free Firestore limits this year, otherwise A.
-**Send back:** A, B or C.
+- **Where for A:** Render → `cheskys-db` → Upgrade.
+- **Send back:** A or B.
 
 ## 5. Remove a finished one-time switch
 

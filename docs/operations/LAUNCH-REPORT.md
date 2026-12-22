@@ -59,7 +59,7 @@ did not exist in the app before); KÛRO shown in the top bar only on the Shop an
 Still open:
 1. **No production backup yet** until the owner adds three GitHub secrets (OWNER-CHECKLIST §1).
 2. **Firebase Spark limits**: 50,000 reads / 20,000 writes a day for everything. Fine for a private beta; a public launch spike can hit the limit and stop the site until midnight Pacific time. The way out without Blaze is moving hot data to Postgres (plan in ARCHITECTURE.md), which needs a database decision (OWNER-CHECKLIST §4).
-3. **Postgres expires 2027-01-08** — no player impact, but the decision is needed.
+3. **Postgres expires 2027-01-08**. Live games, friends and messages are now kept there, so it must be upgraded or moved before then (OWNER-CHECKLIST §4).
 4. The legal pages are written from how the app really works, but were not reviewed by a lawyer; English only.
 
 ## 5. Other risks / follow-ups

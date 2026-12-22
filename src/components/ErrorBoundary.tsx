@@ -13,6 +13,21 @@ interface State {
   viewFailed: boolean;
 }
 
+const RELOADED_AT = 'cheskys.reloadedForUpdate';
+const RELOAD_GAP_MS = 5 * 60_000;
+
+/** Reloads the page unless that was already tried in the last minutes. Returns whether it did. */
+function reloadOnce(): boolean {
+  try {
+    if (Date.now() - Number(sessionStorage.getItem(RELOADED_AT) || 0) < RELOAD_GAP_MS) return false;
+    sessionStorage.setItem(RELOADED_AT, String(Date.now()));
+  } catch {
+    return false; // without storage a reload could repeat for ever
+  }
+  window.location.reload();
+  return true;
+}
+
 /**
  * Catches render crashes anywhere in the app and shows the 500 page (or "new
  * version available" when the crash is a chunk that a deploy removed). The page
@@ -29,6 +44,9 @@ export class ErrorBoundary extends Component<Props, State> {
 
   public componentDidCatch(error: Error, errorInfo: ErrorInfo) {
     console.error(`[Cheskys] Uncaught error (reference ${this.state.reference}):`, error, errorInfo);
+    // A screen file of the previous release is gone: load the new release at once. Only one try
+    // in a while; if the fault comes back, the page below explains it and offers the button.
+    if (classifyError(error) === 'update' && reloadOnce()) return;
     if (!this.state.View) {
       import('../system/CrashView')
         .then(m => this.setState({ View: m.default }))

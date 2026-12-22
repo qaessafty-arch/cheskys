@@ -568,6 +568,7 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
         {/* Tab Switcher */}
         <div className="flex items-center gap-1.5 bg-[#161c12] p-1.5 rounded-2xl border border-white/10 flex-wrap">
           <button
+            aria-pressed={activeTab === 'quick'}
             onClick={() => setActiveTab('quick')}
             className={`px-3.5 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center gap-1.5 ${
               activeTab === 'quick'
@@ -580,6 +581,7 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
           </button>
 
           <button
+            aria-pressed={activeTab === 'create'}
             onClick={() => setActiveTab('create')}
             className={`px-3.5 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center gap-1.5 ${
               activeTab === 'create'
@@ -592,6 +594,7 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
           </button>
 
           <button
+            aria-pressed={activeTab === 'join'}
             onClick={() => setActiveTab('join')}
             className={`px-3.5 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center gap-1.5 ${
               activeTab === 'join'
@@ -604,6 +607,7 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
           </button>
 
           <button
+            aria-pressed={activeTab === 'my_rooms'}
             onClick={() => setActiveTab('my_rooms')}
             className={`px-3.5 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center gap-1.5 ${
               activeTab === 'my_rooms'
