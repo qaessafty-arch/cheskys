@@ -1,0 +1,54 @@
+/* Game Film player: the film is the page; controls stay beside it (or under it on a phone). */
+.film {
+  position: fixed; inset: 0; z-index: 70; display: flex; flex-direction: column;
+  background: var(--ds-bg, #08090b); color: var(--ds-text, #f5f5f7);
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+.film__bar { display: flex; align-items: center; justify-content: space-between; flex: none; padding: 8px 8px 8px 16px; }
+[dir='rtl'] .film__bar { padding: 8px 16px 8px 8px; }
+.film__title { font-size: 17px; font-weight: 700; margin: 0; }
+.film__icon { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border: 0; background: none; color: inherit; border-radius: var(--ds-radius-md, 8px); }
+.film__icon:hover:not(:disabled) { background: var(--ds-fill, rgba(255, 255, 255, 0.08)); }
+.film__icon svg { width: 22px; height: 22px; }
+.film__icon--play { background: var(--ds-accent, #4ea8ff); color: var(--ds-on-accent, #0b0b0f); }
+.film__icon--play:hover:not(:disabled) { background: var(--ds-accent-hover, var(--ds-accent, #4ea8ff)); }
+.film :disabled { opacity: 0.5; cursor: default; }
+
+.film__wait { margin: auto; width: min(560px, 100%); padding: 16px; display: grid; gap: 8px; justify-items: start; }
+.film__graph { width: 100%; height: auto; display: block; }
+.film__lead { margin: 12px 0 0; font-size: 20px; font-weight: 700; }
+.film__count { margin: 0; color: var(--ds-text-2, #a1a7b3); font-variant-numeric: tabular-nums; }
+
+.film__stage { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; padding: 0 16px 16px; overflow-y: auto; }
+.film__canvas { flex: 1 1 auto; min-height: 280px; max-width: 100%; object-fit: contain; align-self: center; cursor: pointer; }
+.film__side { flex: none; display: grid; gap: 10px; width: 100%; max-width: 460px; margin-inline: auto; }
+.film__transport { display: flex; align-items: center; gap: 12px; }
+.film__scrub { flex: 1; min-width: 0; height: 44px; accent-color: var(--ds-accent, #4ea8ff); }
+.film__clock { font-size: 13px; font-variant-numeric: tabular-nums; color: var(--ds-text-2, #a1a7b3); }
+.film__stops { list-style: none; margin: 0; padding: 0; display: flex; gap: 8px; overflow-x: auto; }
+.film__stop {
+  min-height: 48px; padding: 6px 12px; display: grid; text-align: start; white-space: nowrap; font-size: 13px;
+  border: 1px solid var(--ds-border-strong, #344055); border-radius: var(--ds-radius-md, 8px); background: none; color: var(--ds-text-2, #a1a7b3);
+}
+.film__stop:hover:not(:disabled), .film__stop[aria-current] { border-color: var(--ds-accent, #4ea8ff); }
+.film__move { font-weight: 700; color: var(--ds-text, #f5f5f7); }
+.film__names { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 14px; }
+.film__names input { width: 20px; height: 20px; accent-color: var(--ds-accent, #4ea8ff); }
+.film__save { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.film__note { margin: 0; font-size: 14px; color: var(--ds-text-2, #a1a7b3); flex: 1 1 180px; }
+.film__note--bad { color: var(--ds-danger-text, #ff8a80); flex-basis: 100%; }
+.film__btn {
+  flex: 1 1 auto; min-height: 48px; padding: 0 16px; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  font-size: 15px; font-weight: 600; text-decoration: none; color: var(--ds-text, #f5f5f7);
+  border: 1px solid var(--ds-border-strong, #344055); border-radius: var(--ds-radius-md, 8px); background: none;
+}
+.film__btn svg { width: 18px; height: 18px; }
+.film__btn--main { background: var(--ds-accent, #4ea8ff); border-color: var(--ds-accent, #4ea8ff); color: var(--ds-on-accent, #0b0b0f); }
+
+@media (min-width: 900px), (orientation: landscape) and (max-height: 520px) {
+  .film__stage { flex-direction: row; justify-content: center; align-items: center; gap: clamp(24px, 5vw, 72px); padding-bottom: 24px; }
+  .film__canvas { flex: none; height: 100%; min-height: 0; width: auto; max-width: 50%; align-self: center; }
+  .film__side { margin-inline: 0; flex: 0 1 360px; gap: 16px; }
+  .film__stops { flex-direction: column; }
+  .film__stop { width: 100%; }
+}
