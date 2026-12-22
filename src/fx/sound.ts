@@ -238,6 +238,17 @@ const PACK_GAIN: Record<SoundPackId, number> = { standard: 1, obsidian: 1, peshm
 
 export interface PlayOptions { delayMs?: number; piece?: string; color?: string }
 
+/** Writes one sound onto any audio context, in a given pack: the Game Film renders its soundtrack offline with it. */
+export function scheduleSound(ctx: BaseAudioContext, out: AudioNode, id: FxSoundId, at: number, pack: SoundPackId, level = 1) {
+  const gain = ctx.createGain();
+  gain.gain.value = level * DEFAULT_LEVEL[id] * PACK_GAIN[pack];
+  gain.connect(out);
+  // The recipes only build nodes, which every kind of context can do.
+  const c = ctx as Ctx;
+  if (id === 'move') wood(c, gain, at, 380, 0.42, 0.1);
+  else (PACKS[pack][id] ?? STANDARD[id])(c, gain, at);
+}
+
 export class ChessSoundManager {
   private pack: SoundPackId = 'standard';
   private eventVolume: Partial<Record<FxSoundId, number>> = {};
@@ -251,6 +262,7 @@ export class ChessSoundManager {
   readonly log: { id: FxSoundId; at: number; pack: SoundPackId }[] = [];
 
   setPack(pack: SoundPackId) { this.pack = pack; }
+  getPack() { return this.pack; }
   setMuted(muted: boolean) { this.muted = muted; if (muted) this.stopAll(); }
   /** Multiplies the app's volume; 1 by default. */
   setMasterVolume(v: number) { this.master = Math.max(0, Math.min(1, v)); }
