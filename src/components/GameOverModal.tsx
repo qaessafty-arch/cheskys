@@ -1,10 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import React, { Suspense, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useDialogRef } from '../system/useDialogRef';
 import { BrandLogo } from '../brand/Brand';
 import { motion } from 'motion/react';
 import { GameResult } from '../types/chess';
-import { Crown, RefreshCw, Compass, Award, X, GraduationCap, Flag, Handshake, ChevronDown, Swords, Share2 } from 'lucide-react';
+import { Crown, RefreshCw, Compass, Award, X, GraduationCap, Flag, Handshake, ChevronDown, Swords, Share2, Clapperboard } from 'lucide-react';
 import { shareGameCard } from '../utils/shareCard';
 import { toast } from 'sonner';
 import confetti from 'canvas-confetti';
@@ -12,6 +12,7 @@ import { AiMangaRecap } from './AiMangaRecap';
 import { useTranslation } from 'react-i18next';
 import { translateReason } from '../utils/resultReasons';
 import { useOptionalSettings } from '../context/SettingsContext';
+import { FilmPlayer, MIN_FILM_PLIES } from '../film';
 
 interface GameOverModalProps {
   result: GameResult;
@@ -89,6 +90,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
   const won = hasPov && result.winner === playerColor;
   const lost = hasPov && !isDraw && !!result.winner && result.winner !== playerColor;
   const [showRecap, setShowRecap] = useState(false);
+  const [showFilm, setShowFilm] = useState(false);
   const delta = useCountUp(ratingChange?.delta ?? 0);
   // Confetti is opt-in (Settings > Animations): the board's own victory animation is the default.
   const confettiOn = useOptionalSettings()?.celebrationConfetti === true;
@@ -196,6 +198,12 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
             </button>
           )}
 
+          {pgn && (plies ?? MIN_FILM_PLIES) >= MIN_FILM_PLIES && (
+            <button type="button" onClick={() => setShowFilm(true)} data-testid="watch-film" className="w-full h-12 rounded-[12px] flex items-center justify-center gap-2 border border-[var(--ds-accent,#3b82f6)] text-[var(--ds-text,#fff)] hover:bg-[var(--ds-fill-hover,rgba(255,255,255,0.1))] text-[15px] font-semibold">
+              <Clapperboard className="w-4 h-4" /> {t('film.watch', 'Watch your game film')}
+            </button>
+          )}
+
           <div className={`grid gap-2 ${onReviewWithCoach ? 'grid-cols-2' : 'grid-cols-1'}`}>
             {onReviewWithCoach && (
               <button type="button" onClick={onReviewWithCoach} className="h-11 rounded-[12px] flex items-center justify-center gap-2 bg-[var(--ds-fill,rgba(255,255,255,0.06))] hover:bg-[var(--ds-fill-hover,rgba(255,255,255,0.1))] text-[var(--ds-text,#fff)] text-[14px] font-medium">
@@ -250,6 +258,14 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
           </div>
         )}
       </motion.div>
+      {/* React passes clicks up through portals: without this, a click in the film would close the result. */}
+      {showFilm && pgn && (
+        <div onClick={e => e.stopPropagation()}>
+          <Suspense fallback={null}>
+            <FilmPlayer pgn={pgn} winner={result.winner} reason={result.reason} playerColor={playerColor} onClose={() => setShowFilm(false)} />
+          </Suspense>
+        </div>
+      )}
     </div>
   , document.body);
 };

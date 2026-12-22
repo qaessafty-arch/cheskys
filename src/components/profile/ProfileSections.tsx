@@ -1,12 +1,13 @@
-import React, { useMemo, useState } from 'react';
+import React, { Suspense, useMemo, useState } from 'react';
 import { MilestoneBadge, TierChip } from './MilestoneBadge';
-import { Activity, Award, BarChart3, Bot, Check, ChevronRight, Clock, Flame, Layers, Lock, Search, Sparkles, Swords, TrendingUp, Trophy, Users, Zap } from 'lucide-react';
+import { Activity, Award, BarChart3, Bot, Check, ChevronRight, Clapperboard, Clock, Flame, Layers, Lock, Search, Sparkles, Swords, TrendingUp, Trophy, Users, Zap } from 'lucide-react';
 import type { ProfileStats, Category, Record3 } from '../../utils/profileStats';
 import { ChartPoint, FriendRow, MatchItem, RESULT_CLASS, RESULT_LABEL, TabId } from './types';
 import { StreakCard } from './StreakCard';
 import type { ActivityStreak } from '../../utils/activityStreak';
 import { MILESTONE_CATEGORIES, type Milestone, type MilestoneCategory } from '../../utils/milestones';
 import type { ChessDna, DnaArea } from '../../utils/chessDna';
+import { filmOf, FilmPlayer, type FilmSource } from '../../film';
 
 const pct = (r: Record3) => (r.winRate === null ? '—' : `${r.winRate}%`);
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -351,6 +352,7 @@ export const GamesTab: React.FC<{ matches: MatchItem[]; onAnalyze?: (pgn?: strin
   const [mode, setMode] = useState('all');
   const [category, setCategory] = useState<'all' | Category>('all');
   const [limit, setLimit] = useState(PAGE);
+  const [film, setFilm] = useState<FilmSource | null>(null);
   // Only the modes and time controls this player has games in.
   const modes = useMemo(() => [...new Set(matches.map(m => m.mode).filter(Boolean))], [matches]);
   const categories = useMemo(() => CATEGORY_ORDER.filter(c => matches.some(m => m.category === c)), [matches]);
@@ -423,6 +425,11 @@ export const GamesTab: React.FC<{ matches: MatchItem[]; onAnalyze?: (pgn?: strin
                     </div>
                     <div className="pf-muted">{m.accuracy === null ? 'Not analysed' : `${m.accuracy}% accuracy`}</div>
                   </div>
+                  {filmOf(m) && (
+                    <button type="button" className="pf-btn pf-btn--quiet" onClick={() => setFilm(filmOf(m))} aria-label={`Watch the film of your game against ${m.opponentName}`}>
+                      <Clapperboard className="w-4 h-4" aria-hidden />Film
+                    </button>
+                  )}
                   {onAnalyze && m.pgn && (
                     <button type="button" className="pf-btn pf-btn--quiet" onClick={() => onAnalyze(m.pgn, m.fen)}>
                       <BarChart3 className="w-4 h-4" aria-hidden />Analyse
@@ -442,6 +449,7 @@ export const GamesTab: React.FC<{ matches: MatchItem[]; onAnalyze?: (pgn?: strin
           )}
         </div>
       )}
+      {film && <Suspense fallback={null}><FilmPlayer {...film} onClose={() => setFilm(null)} /></Suspense>}
     </div>
   );
 };

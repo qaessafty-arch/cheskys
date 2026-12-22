@@ -1,7 +1,7 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { Suspense, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Chess } from 'chess.js';
-import { ArrowRight, ChevronRight, TrendingDown, TrendingUp } from 'lucide-react';
+import { ArrowRight, ChevronRight, Clapperboard, TrendingDown, TrendingUp } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { getLocalGameLogs, syncGameLogs } from '../../services/loggingService';
 import { listenToFriendsList } from '../../services/friendService';
@@ -14,6 +14,7 @@ import { useLocks } from '../../system/LockProvider';
 import { targetsForMode, type LockView } from '../../admin/chainLocks';
 import { ChainOverlay } from '../locks/ChainLock';
 import { useFalcon } from '../../brand/useFalcon';
+import { filmOf, FilmPlayer, type FilmSource } from '../../film';
 import '../../styles/home.css';
 
 /** A game against the bot or pass-and-play that can be picked up again. */
@@ -67,6 +68,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ pieceTheme, resuma
   const stats = account ?? history;
   const discrepancy = useMemo(() => compareCounts(account, history), [account, history]);
   const recent = useMemo(() => recentGames(logs, 3), [logs]);
+  const [film, setFilm] = useState<FilmSource | null>(null);
 
   const todayKey = getTodayDateKey();
   const puzzle = useMemo(() => getDailyPuzzleForDate(todayKey), [todayKey]);
@@ -212,6 +214,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ pieceTheme, resuma
                   const o = outcomeOf(g.result);
                   const label = o === 'win' ? t('home.won', 'Won') : o === 'loss' ? t('home.lost', 'Lost') : t('home.draw', 'Draw');
                   const when = g.date ? new Date(g.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '';
+                  const source = filmOf({ ...g, result: o, moves: g.movesCount });
                   return (
                     <li key={g.id || i}>
                       <button type="button" className="home-game" onClick={() => onOpenGame(g)} disabled={!g.finalFen && !g.pgn}>
@@ -224,6 +227,12 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ pieceTheme, resuma
                           <span className={`home-game__delta ${g.eloChange > 0 ? 'is-up' : 'is-down'}`}>{g.eloChange > 0 ? `+${Math.round(g.eloChange)}` : Math.round(g.eloChange)}</span>
                         )}
                       </button>
+                      {source && (
+                        <button type="button" className="home-game__film" onClick={() => setFilm(source)} aria-label={t('film.watchGame', 'Watch the film of your game against {{name}}', { name: g.opponentName || t('home.opponent', 'Opponent') })}>
+                          <Clapperboard aria-hidden="true" />
+                          <span>{t('film.short', 'Film')}</span>
+                        </button>
+                      )}
                     </li>
                   );
                 })}
@@ -253,6 +262,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ pieceTheme, resuma
           </section>
         </div>
       </div>
+      {film && <Suspense fallback={null}><FilmPlayer {...film} onClose={() => setFilm(null)} /></Suspense>}
     </div>
   );
 };
