@@ -1848,6 +1848,16 @@ export class MatchmakingEngine {
     return newMatch;
   }
 
+  /**
+   * The code of a room the app keeps in the saved games, when this server plays from them.
+   * Such a room is opened from its record (loadMatch); the server must not make another one.
+   */
+  public savedRoomCode(code: unknown): string | null {
+    if (!this.store || typeof code !== 'string') return null;
+    const check = validateGameCodeFormat(code);
+    return check.valid ? check.cleanCode : null;
+  }
+
   public createCustomRoom(params: {
     hostUid: string;
     hostName?: string;
@@ -1987,6 +1997,10 @@ export class MatchmakingEngine {
     }
 
     const match = this.getMatch(cleanInput);
+    // Joining a saved room is a change to its record; the server reads the seats from there. Doing it
+    // here too would seat the guest without the record and start the 45-second abort on the real game.
+    if (match && this.savedRoomCode(match.matchId))
+      throw new Error('This room is joined through its saved game.');
     if (!match)
       throw new Error(
         `Match room "${cleanInput}" not found or code has expired.`,

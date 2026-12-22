@@ -288,6 +288,31 @@ async function main() {
 
   await A.stop();
 
+  // ---- A room between friends: the app saves it under its code, black host, guest joins later ----
+  {
+    const mem = memoryMatchStore({ FRND42: lobby({ status: 'waiting', visibility: 'private', hostId: 'hana', blackId: 'hana', whitePlayer: null, blackPlayer: { uid: 'hana', displayName: 'Hana', elo: 1200 } }) });
+    const R = await startServer(mem);
+    check('a room the app saved is recognised by its code', R.engine.savedRoomCode('frnd42') === 'FRND42');
+    check('other ids are not taken for room codes', R.engine.savedRoomCode('0b1c-long-id') === null && R.engine.savedRoomCode(undefined) === null);
+    const hana = await R.player('hana');
+    const alan = await R.player('alan');
+    await join(hana, 'FRND42');
+    let refused = '';
+    try { R.engine.joinCustomRoom('FRND42', { uid: 'alan' }); } catch (e: any) { refused = e.message; }
+    check('the old join does not touch a saved room', /saved game/.test(refused), refused);
+    mem.docs.set('FRND42', { ...mem.docs.get('FRND42')!, status: 'in_progress', guestId: 'alan', whiteId: 'alan', whitePlayer: { uid: 'alan', displayName: 'Alan', elo: 1200 } });
+    await join(alan, 'FRND42');
+    await join(hana, 'FRND42');
+    await move(alan, 'FRND42', 'e2', 'e4');
+    await move(hana, 'FRND42', 'e7', 'e5');
+    await R.engine.flushSaves();
+    const rec: any = mem.docs.get('FRND42');
+    check('moves between friends are saved to their room', rec?.moves?.join() === 'e4,e5' && rec?.serverVersion === 2, JSON.stringify([rec?.moves, rec?.serverVersion]));
+    check('only that one record exists', mem.docs.size === 1, [...mem.docs.keys()].join());
+    check('the room stays private', rec?.visibility === 'private');
+    await R.stop();
+  }
+
   // ---- Saving down: production refuses new games instead of keeping them in memory only ----
   {
     const mem = memoryMatchStore();

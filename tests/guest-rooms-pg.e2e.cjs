@@ -89,7 +89,8 @@ async function playMove(page, from, to) {
 const squareLabel = (page, sq) => page.locator(`[aria-label^="${sq},"]`).first().getAttribute('aria-label').catch(() => '');
 
 (async () => {
-  const run = Date.now().toString(36).toUpperCase().slice(-4);
+  // Only letters a real room code can have, so the rooms here are treated as the app's own are.
+  const run = Date.now().toString(36).toUpperCase().slice(-4).replace(/[01ILO]/g, 'X');
   const PRIV = 'PV' + run, PUB = 'PB' + run;
   const browser = await chromium.launch({ args: ['--no-sandbox'] });
   try {

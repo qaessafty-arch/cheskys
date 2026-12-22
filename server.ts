@@ -1601,6 +1601,18 @@ async function startServer() {
       const isPrivate = req.body?.visibility !== 'public';
       const who = resolveCaller(req.signedCookies?.chesskys_auth_session, playerInfo, Date.now(), verifiedGuestOf(req));
       if (!who.ok) return res.status(who.status).json({ error: who.error });
+      // The app has already saved this room under its code, and the server opens that record when a
+      // player joins. A second room here (another id, its own colours) took the moves instead, so
+      // nothing of a game between friends was saved.
+      const saved = matchmaking.savedRoomCode(customCode);
+      if (saved) {
+        const tc = { name: String(timeControl?.name ?? ''), initialSeconds: Number(timeControl?.initialSeconds) || 600, incrementSeconds: Number(timeControl?.incrementSeconds) || 0 };
+        if (!isPrivate) io.emit('roomListUpdate', {
+          action: 'create',
+          room: { code: saved, hostId: who.caller.uid, hostName: who.caller.name, timeControl: tc, side, status: 'waiting', createdAt: new Date().toISOString() },
+        });
+        return res.status(201).json({ gameId: saved, gameCode: saved, status: 'waiting', timeControl: tc });
+      }
       const game = matchmaking.createCustomRoom({
         isPrivate,
         hostUid: who.caller.uid,
@@ -1671,6 +1683,8 @@ async function startServer() {
       const { playerInfo } = req.body || {};
       const who = resolveCaller(req.signedCookies?.chesskys_auth_session, playerInfo, Date.now(), verifiedGuestOf(req));
       if (!who.ok) return res.status(who.status).json({ error: who.error });
+      // A saved room is joined in its record, which the app has just done; there is nothing to do here.
+      if (matchmaking.savedRoomCode(id)) return res.json({ success: false, gameCode: id });
       const result = matchmaking.joinCustomRoom(id, {
         uid: who.caller.uid,
         name: who.caller.name,
