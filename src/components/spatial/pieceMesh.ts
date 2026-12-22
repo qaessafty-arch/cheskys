@@ -7,7 +7,7 @@ import { pieceParts, PiecePart } from '../spatialPieces';
  * colours. The parts the piece is modelled from stay as they were; they are only welded, so a
  * queen is two draw calls instead of a dozen.
  */
-export interface MergedPiece { body: THREE.BufferGeometry; trim: THREE.BufferGeometry }
+export interface MergedPiece { body: THREE.BufferGeometry; /** The Kurdish figures carry their gilding in the body. */ trim?: THREE.BufferGeometry }
 
 const plain = (g: THREE.BufferGeometry): THREE.BufferGeometry => {
   const out = g.index ? g.toNonIndexed() : g.clone();
@@ -17,7 +17,7 @@ const plain = (g: THREE.BufferGeometry): THREE.BufferGeometry => {
   return out;
 };
 
-export function mergePiece(parts: PiecePart[], colors: { accent: THREE.Color; felt: THREE.Color }): MergedPiece {
+export function mergePiece(parts: PiecePart[], colors: { accent: THREE.Color; felt: THREE.Color }): Required<MergedPiece> {
   const bodyParts: THREE.BufferGeometry[] = [];
   const trimParts: THREE.BufferGeometry[] = [];
   for (const { geo, slot } of parts) {

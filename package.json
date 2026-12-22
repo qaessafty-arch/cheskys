@@ -15,7 +15,7 @@
     "test:fairplay": "tsx server/security/fairPlay.test.ts",
     "test:rules": "tsx src/utils/rating.test.ts && tsx src/utils/gameRules.test.ts && tsx src/utils/openings.test.ts && tsx src/utils/lichessPuzzle.test.ts",
     "test:firestore": "tsx tests/firestore.rules.test.ts",
-    "test:spatial": "tsx src/components/spatial/movePlan.test.ts && tsx src/components/spatial/spatial.test.ts && tsx src/components/spatial/kurdishPieces.test.ts",
+    "test:spatial": "tsx src/components/spatial/movePlan.test.ts && tsx src/components/spatial/spatial.test.ts && tsx src/components/spatial/kurdishFigures.test.ts",
     "test:e2e:spatial": "node tests/spatial.e2e.cjs",
     "test:e2e:themes": "node tests/themes.e2e.cjs && node tests/themes-drag.e2e.cjs && node tests/themes-motion.e2e.cjs",
     "test:e2e:states": "node tests/system-states.e2e.cjs",

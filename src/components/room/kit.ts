@@ -47,6 +47,10 @@ export interface Room {
 export interface RoomOptions {
   /** A colour taken from the board theme; the studio backdrop is tinted with it. */
   tint?: string;
+  /** Smaller pictures, for phones and the lower quality levels. */
+  light?: boolean;
+  /** Called when something that loads late (the terrace's view) has arrived and the room needs a redraw. */
+  onChange?: () => void;
 }
 
 /** The floor of every room sits at this height; the board's top is at 0. */

@@ -4,6 +4,7 @@
  * items are bought with KÛRO through the game server, which decides the price, checks the
  * balance and records the purchase. Nothing here is counted as bought until the server says so.
  */
+import { defaultRoom } from '../spatial/pieceLooks';
 import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Chess } from 'chess.js';
@@ -94,7 +95,7 @@ export const ShopView: React.FC<ShopViewProps> = ({ settings, onUpdateSettings, 
     switch (p.kind) {
       case 'board': return settings.boardTheme === p.value;
       case 'pieces': return settings.pieceTheme === p.value;
-      case 'room': return (settings.spatialRoom ?? 'library') === p.value;
+      case 'room': return (settings.spatialRoom ?? defaultRoom(settings.pieceTheme)) === p.value;
       case 'checkmate': return (settings.checkmateStyle ?? 'random') === p.value;
       case 'fx': return p.value === 'celebrationConfetti' ? !!settings.celebrationConfetti : settings[p.value as 'fxCaptures'] !== false;
       case 'theme': case 'identity': return (settings.uiThemeId ?? getActiveThemeId()) === p.value;
