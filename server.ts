@@ -1893,12 +1893,24 @@ if (process.env.NODE_ENV !== 'production') {
       },
       appType: 'spa',
     });
+    // Cheskys 2.0 has its own page; its addresses must not fall back to the current app.
+    app.use((req, _res, next) => {
+      if (/^\/next(\/[a-z-]*)*(\?.*)?$/i.test(req.url)) req.url = '/next/index.html';
+      next();
+    });
     app.use(vite.middlewares);
   } else {
     const distPath = path.join(process.cwd(), 'dist');
     app.use(hideServerFiles);
     app.use(express.static(distPath, { setHeaders: staticCacheHeaders }));
     app.use(missingAssets);
+    // Present only in a build made with VITE_NEXT=1.
+    const nextPage = path.join(distPath, 'next', 'index.html');
+    app.get(['/next', '/next/*'], (_req, res, next) => {
+      if (!fsSync.existsSync(nextPage)) return next();
+      res.set('Cache-Control', 'no-cache');
+      res.sendFile(nextPage);
+    });
     app.get('*', (req, res) => {
       res.set('Cache-Control', 'no-cache');
       res.sendFile(path.join(distPath, 'index.html'));

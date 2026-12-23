@@ -2,7 +2,8 @@
 
 | Date | Phase | State |
 |---|---|---|
-| 2026-12-23 | 0 Discovery | Documents written; waiting for your approval. No application code written. |
+| 2026-12-23 | 0 Discovery | Documents written and approved. |
+| 2026-12-23 | 1 Foundation | Built: shell, seven destinations, sign-in, one socket, offline notice. Only built with `VITE_NEXT=1`, so not on the live site. |
 
 ## Verified in Phase 0
 
@@ -13,3 +14,9 @@
 
 - Request and reply schemas beyond the core contracts in the integration map.
 - PGN import and export; performance numbers; real phones.
+
+## Phase 1 checks
+
+- New: router 6/6, shell browser suite 26/26.
+- Current app unchanged: unit suites, Themes 96/96, Home 169/169, online board 48/48, Find Match 27/27.
+- Not done: translations of the new shell (English only), real phones, Google sign-in on the new page.

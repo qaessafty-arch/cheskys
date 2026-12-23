@@ -1,0 +1,41 @@
+/* Hard Obsidian: the only colours, sizes and fonts of Cheskys 2.0. */
+@import "tailwindcss" source(none);
+@source "..";
+
+@theme {
+  --color-*: initial;
+  --color-white: #fff;
+  --color-transparent: transparent;
+  --color-background: #080D17;
+  --color-surface: #111821;
+  --color-surface-raised: #1B2530;
+  --color-surface-overlay: rgb(8 13 23 / 0.8);
+  --color-border: #232F3C;
+  --color-border-strong: #3A4756;
+  --color-text-primary: #F2F5F9;
+  --color-text-secondary: #A0AAB6;
+  --color-text-muted: #778391; /* not on surface-raised: 4.0:1 */
+  --color-accent: #2878DB;       /* borders, focus, large graphics */
+  --color-accent-strong: #2470C9; /* filled buttons: white on it is 5.0:1 */
+  --color-accent-hover: #1F63B3;
+  --color-accent-text: #4C95E8;   /* blue text on every surface: 5.0:1 or more */
+  --color-success: #3FB97A;
+  --color-warning: #E0A83A;
+  --color-danger: #F0716B;
+  --color-reward: #D9B25C;
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --text-*: initial;
+  --text-xs: 0.75rem;   --text-xs--line-height: 1rem;
+  --text-sm: 0.875rem;  --text-sm--line-height: 1.25rem;
+  --text-base: 1rem;    --text-base--line-height: 1.5rem;
+  --text-xl: 1.25rem;   --text-xl--line-height: 1.75rem;
+  --text-3xl: 1.75rem;  --text-3xl--line-height: 2.25rem;
+  --text-4xl: 2.5rem;   --text-4xl--line-height: 3rem;
+}
+
+@layer base {
+  :root { color-scheme: dark; }
+  body { margin: 0; background: var(--color-background); color: var(--color-text-primary); font-family: var(--font-sans); }
+  :focus-visible { outline: 2px solid var(--color-accent-text); outline-offset: 2px; }
+  main:focus-visible { outline: none; } /* a place to jump to, not a control */
+}
