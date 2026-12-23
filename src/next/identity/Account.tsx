@@ -61,7 +61,8 @@ function analyse(g: MatchLogRecord) {
   return game?.uci.length ? <Link href={`${pathFor('analysis')}?${toParams(game, g.playerColor)}`} className={link} aria-label={`Analyse the game with ${g.opponentName}`}>Analyse</Link> : null;
 }
 
-function Games({ uid }: { uid: string }) {
+/** Newest first. With `first` it is a short list that leads to the whole one. */
+export function Games({ uid, first }: { uid: string; first?: number }) {
   const [games, setGames] = useState<MatchLogRecord[] | 'failed' | null>(null);
   const [all, setAll] = useState(false);
   const [tries, setTries] = useState(0);
@@ -80,7 +81,7 @@ function Games({ uid }: { uid: string }) {
         : !games.length ? <p className="text-sm text-text-secondary">No finished games yet. <Link href={pathFor('play')} className={link}>Play your first game</Link></p>
         : <>
           <ul className="divide-y divide-border rounded-lg border border-border bg-surface">
-            {games.slice(0, all ? undefined : FIRST).map(g => {
+            {games.slice(0, all ? undefined : first ?? FIRST).map(g => {
               const line = gameLine(g);
               return (
                 <li key={g.id} className="grid grid-cols-[3.5rem_minmax(0,1fr)_auto] items-baseline gap-x-3 px-4 py-3 text-sm">
@@ -93,7 +94,8 @@ function Games({ uid }: { uid: string }) {
               );
             })}
           </ul>
-          {games.length > FIRST && !all && <Button look="secondary" onClick={() => setAll(true)}>Show all {games.length}</Button>}
+          {first && games.length > first ? <Link href={pathFor('identity')} className={link}>All your games</Link>
+            : games.length > FIRST && !all && <Button look="secondary" onClick={() => setAll(true)}>Show all {games.length}</Button>}
         </>}
     </section>
   );

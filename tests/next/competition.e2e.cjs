@@ -77,6 +77,10 @@ const check = (name, ok, detail = '') => { ok ? pass++ : fail++; console.log(`${
     }
     await Promise.all(all.map(p => start(p).waitFor({ timeout: 15000 })));
     check('when full it starts, and every player has a game', await ann.getByRole('heading', { name: 'Semi-finals' }).isVisible() && await ann.getByRole('heading', { name: 'Final', exact: true }).isVisible());
+    const home = await ann.context().newPage();
+    await home.goto(APP + '/next/');
+    check('Command leads a player to their tournament game', await home.getByRole('region', { name: 'Your tournament' }).getByRole('link', { name: new RegExp(title) }).waitFor({ timeout: 20000 }).then(() => true));
+    await home.close();
     check('a visitor has no game to start', await start(visitor).count() === 0);
 
     const winners = await Promise.all([playOut(ann, ben), playOut(cy, dee)]);

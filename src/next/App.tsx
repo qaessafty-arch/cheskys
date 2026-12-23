@@ -2,8 +2,9 @@ import { Suspense, lazy, useEffect, useRef } from 'react';
 import { DESTINATIONS, useRoute } from './router';
 import { Notice } from './design/states';
 import { Shell } from './shell/Shell';
-import { Placeholder } from './pages/Placeholder';
+import { NotFound } from './pages/NotFound';
 import { Identity } from './pages/Identity';
+import { Command } from './pages/Command';
 import { Competition } from './pages/Competition';
 import { Match } from './pages/Match';
 import { Play } from './pages/Play';
@@ -32,14 +33,15 @@ export function App() {
 
   return (
     <Shell page={page === 'match' ? (watch ? 'watch' : 'play') : page} inGame={page === 'match'} title={title} session={session} connection={connection} contentRef={content}>
-      {page === 'identity' ? <Identity session={session} />
+      {page === 'command' ? <Command session={session} />
+        : page === 'identity' ? <Identity session={session} />
         : page === 'play' ? <Play />
         : page === 'watch' ? <Watch />
         : page === 'analysis' ? <Suspense fallback={<Notice title="Opening the board…" />}><Analysis key={visit} /></Suspense>
         : page === 'academy' ? <Suspense fallback={<Notice title="Opening the Academy…" />}><Academy key={visit} session={session} /></Suspense>
         : page === 'competition' ? <Competition session={session} tournamentId={id} />
         : page === 'match' ? <Match key={id} matchId={id} watching={watch} ready={!session.loading} />
-        : <Placeholder page={page} />}
+        : <NotFound />}
     </Shell>
   );
 }

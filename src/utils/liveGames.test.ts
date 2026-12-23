@@ -1,0 +1,18 @@
+import { canStillBePlayed, savedMs } from './liveGames';
+let pass = 0, fail = 0;
+const check = (name: string, ok: boolean) => { ok ? pass++ : fail++; console.log(`${ok ? 'PASS' : 'FAIL'} ${name}`); };
+const now = Date.parse('2026-12-23T12:00:00Z');
+const ago = (minutes: number) => new Date(now - minutes * 60_000).toISOString();
+const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', E4 = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1';
+const game = (over: object): any => ({ fen: START, createdAt: ago(2000), updatedAt: ago(0), whiteSecondsRemaining: 300, blackSecondsRemaining: 300, timeControl: { initialSeconds: 300 }, ...over });
+const ok = (over: object) => canStillBePlayed(game(over), now);
+check('a game that just started is live', ok({ updatedAt: ago(1) }));
+check('without a first move it is dropped after five minutes', !ok({ updatedAt: ago(6) }));
+check('a player may think for all of their time', ok({ fen: E4, updatedAt: ago(6) }) && ok({ fen: E4, updatedAt: ago(25), blackSecondsRemaining: 1800 }));
+check('past their time it is dropped', !ok({ fen: E4, updatedAt: ago(8) }));
+check('without a clock, after a day', ok({ fen: E4, timeControl: { initialSeconds: 0 }, updatedAt: ago(600) }) && !ok({ fen: E4, timeControl: { initialSeconds: 0 }, updatedAt: ago(1500) }));
+check('the last move counts, however it was saved', ok({ updatedAt: undefined, lastMoveTimestamp: now - 60_000 }) && ok({ updatedAt: { toMillis: () => now } }));
+check('a record with no time is kept', ok({ createdAt: undefined, updatedAt: undefined }));
+check('times are read in every form', savedMs(ago(0)) === now && savedMs(5) === 5 && savedMs('x') === 0 && savedMs(null) === 0);
+console.log(`${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);
