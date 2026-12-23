@@ -17,6 +17,7 @@ import {
   safeDeleteDoc as fsSafeDeleteDoc,
 } from '../utils/firebase';
 import { apiV2, ApiError, listenRoomEvent, onSocketConnect, pgMatchesEnabled, pgMatchRecordsEnabled } from './pgApi';
+import { guestHeaders } from './guestSession';
 
 export { Timestamp } from 'firebase/firestore';
 
@@ -338,6 +339,18 @@ export async function updateDoc(ref: any, data: any): Promise<void> {
 export async function deleteDoc(ref: any): Promise<void> {
   if (ref instanceof LiveDocRef) return commit([{ op: 'delete', path: ref.path }]);
   return fs.deleteDoc(ref);
+}
+/** Deletes a document while the page is closing: the browser finishes this request after the page
+ *  is gone. Firestore has no such call, so there the document waits for its usual clean-up. */
+export function deleteDocOnLeave(ref: any): void {
+  if (!(ref instanceof LiveDocRef)) return;
+  void fetch('/api/v2/live/write', {
+    method: 'POST',
+    keepalive: true,
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json', ...guestHeaders() },
+    body: JSON.stringify({ ops: [{ op: 'delete', path: ref.path }] }),
+  }).catch(() => {});
 }
 export async function addDoc(ref: any, data: any): Promise<any> {
   if (ref instanceof LiveCollectionRef) {

@@ -74,6 +74,22 @@ const check = (name, ok, detail = '') => { ok ? pass++ : fail++; console.log(`${
         Object.keys(games).length === 3 && Object.values(games).every(n => n === 2), JSON.stringify(games));
       await Promise.all(six.map(p => p.goto(APP + '/play')));
     }
+
+    // Someone who closes the tab, or reloads, while searching is not given to the next player.
+    for (const [how, leave] of [['closes the tab', p => p.close()], ['reloads', p => p.reload()]]) {
+      const [gone, ann, ben] = await Promise.all([open('en'), open('en'), open('en')]);
+      await Promise.all([gone, ann, ben].map(p => p.locator('#quick-times').waitFor()));
+      await gone.waitForTimeout(1500);
+      await gone.getByRole('button', { name: /^Find Match/ }).click();
+      await gone.waitForTimeout(1500);
+      await leave(gone);
+      await ann.waitForTimeout(1500);
+      for (const p of [ann, ben]) await p.getByRole('button', { name: /^Find Match/ }).click();
+      const ids = await Promise.all([ann, ben].map(p => p.waitForURL(/\/match\?/, { timeout: 15000, waitUntil: 'commit' })
+        .then(() => new URL(p.url()).searchParams.get('id'), () => 'still searching')));
+      check(`a searcher who ${how} is not paired: the next two play each other`, ids[0] === ids[1] && ids[0] !== 'still searching', JSON.stringify(ids));
+      await Promise.all([gone, ann, ben].map(p => p.context().close()));
+    }
   } catch (e) { check('finished', false, e.message); }
   await browser.close();
   console.log(`${pass} passed, ${fail} failed`);
