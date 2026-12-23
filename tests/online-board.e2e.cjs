@@ -54,6 +54,25 @@ const measure = page => page.evaluate(() => {
     }));
     await ann.setViewportSize({ width: 360, height: 800 });
     check('chat, match ID, leave, draw and the 2D / 3D switch are still there', (await Promise.all([/Show Chat/, /Match ID/, /Leave/, /Resign/, /Draw/].map(n => ann.getByRole('button', { name: n }).count()))).every(Boolean) && await ann.getByText('Board view').count() > 0);
+
+    // Resigning asks once, in the app's own window, from the button under the board and the one beside it.
+    let popups = 0;
+    ann.on('dialog', d => { popups++; d.dismiss(); });
+    const question = ann.getByText('Resign Match?');
+    const buttons = ann.locator('main').getByRole('button', { name: /resign/i });
+    check('there are two Resign buttons', await buttons.count() === 2, String(await buttons.count()));
+    for (const i of [0, 1]) {
+      await buttons.nth(i).click();
+      const asked = await question.waitFor({ timeout: 3000 }).then(() => true, () => false);
+      check(`Resign button ${i + 1} asks in the app`, asked && popups === 0, `popups ${popups}`);
+      if (asked) await ann.getByRole('button', { name: 'Continue Match' }).click();
+      await question.waitFor({ state: 'detached', timeout: 3000 });
+    }
+    check('"Continue Match" keeps the game going', await buttons.first().isEnabled());
+    await buttons.nth(1).click();
+    await ann.getByRole('button', { name: 'Yes, Resign' }).click();
+    const over = await Promise.all([ann, ben].map(p => p.getByText(/resigned|resignation/i).first().waitFor({ timeout: 8000 }).then(() => true, () => false)));
+    check('one "Yes" ends the game for both players', over.every(Boolean) && popups === 0, JSON.stringify({ over, popups }));
   } catch (e) { check('finished', false, e.message); }
   await browser.close();
   console.log(`${pass} passed, ${fail} failed`);

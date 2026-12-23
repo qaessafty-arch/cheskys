@@ -1022,11 +1022,9 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
     socketService.getSocket()?.emit('accept_rematch', { matchId, gameId: matchId });
   };
 
-  const handleResign = async () => {
-    if (!session || !isGameLive) return;
-    if (window.confirm('Are you sure you want to resign the online match?')) {
-      socketService.getSocket()?.emit('resign', { matchId });
-    }
+  const [resignOpen, setResignOpen] = useState(false);
+  const handleResign = () => {
+    if (session && isGameLive) socketService.getSocket()?.emit('resign', { matchId });
   };
 
   const handleOfferDraw = async () => {
@@ -1400,6 +1398,8 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
               <div className="w-full">
                 <ModernFloatingControls
                   onResign={handleResign}
+                  resignOpen={resignOpen && isGameLive}
+                  onResignOpenChange={setResignOpen}
                   onOfferDraw={handleOfferDraw}
                   onClaimDraw={handleClaimDraw}
                   canClaimDraw={canClaimDraw}
@@ -1762,7 +1762,7 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
                 </button>
                 <button
                   type="button"
-                  onClick={handleResign}
+                  onClick={() => setResignOpen(true)}
                   disabled={!isGameLive}
                   className="py-2.5 px-3 rounded-xl bg-ui-danger-soft hover:brightness-110 disabled:opacity-40 text-ui-danger-text font-bold text-xs flex items-center justify-center gap-1.5 border border-ui-danger-line transition-colors cursor-pointer"
                 >
