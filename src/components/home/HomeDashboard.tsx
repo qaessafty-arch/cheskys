@@ -1,14 +1,13 @@
 import React, { Suspense, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Chess } from 'chess.js';
 import { ArrowRight, ChevronRight, Clapperboard, TrendingDown, TrendingUp } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { getLocalGameLogs, syncGameLogs } from '../../services/loggingService';
 import { listenToFriendsList } from '../../services/friendService';
+import { MiniBoard } from '../MiniBoard';
 import { getDailyPuzzleForDate, getTodayDateKey, loadDailyProgress } from '../../utils/dailyPuzzles';
 import { outcomeOf } from '../../utils/profileStats';
-import { ChessPiece } from '../ChessPiece';
-import type { FriendUser, GameMode, MatchLogRecord, PieceThemeId, PieceType, PieceColor } from '../../types/chess';
+import type { FriendUser, GameMode, MatchLogRecord, PieceThemeId } from '../../types/chess';
 import { accountCounts, compareCounts, greetingFor, historyCounts, latestRatingChange, recentGames } from './homeData';
 import { useLocks } from '../../system/LockProvider';
 import { targetsForMode, type LockView } from '../../admin/chainLocks';
@@ -264,24 +263,6 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ pieceTheme, resuma
       </div>
       {film && <Suspense fallback={null}><FilmPlayer {...film} onClose={() => setFilm(null)} /></Suspense>}
     </div>
-  );
-};
-
-/** A small, static board for the daily puzzle preview. */
-const MiniBoard: React.FC<{ fen: string; theme: PieceThemeId; flipped: boolean }> = ({ fen, theme, flipped }) => {
-  const rows = useMemo(() => {
-    try { return new Chess(fen).board(); } catch { return null; }
-  }, [fen]);
-  if (!rows) return <span className="home-mini home-mini--empty" aria-hidden />;
-  const ordered = flipped ? [...rows].reverse().map(r => [...r].reverse()) : rows;
-  return (
-    <span className="home-mini" aria-hidden>
-      {ordered.flatMap((row, r) => row.map((sq, c) => (
-        <span key={`${r}-${c}`} className={(r + c) % 2 === 0 ? 'is-light' : 'is-dark'}>
-          {sq && <ChessPiece type={sq.type as PieceType} color={sq.color as PieceColor} theme={theme} />}
-        </span>
-      )))}
-    </span>
   );
 };
 

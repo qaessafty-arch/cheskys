@@ -322,7 +322,11 @@
     "howRespect": "Her kes bi 800 Elo dest pê dike. Piştî şahmatê, serketî hildibijêre: Darvekirin ji bo hemû guhertina Elo û +10 xalên rêzê, an Efûkirin ji bo 75% guhertinê ji bo her du aliyan û +25 xalên rêzê. Serketina bi teslîmbûna hevrik +5 xalên rêzê dide, wekhevî +3.",
     "howWaitTitle": "Bê bendewarî:",
     "howWait": "Ger niha tu lîstikvan ne vala be, tu dikarî yekser li dijî bota me bilîzî.",
-    "minShort": "{{min}} deq"
+    "minShort": "{{min}} deq",
+    "noLiveTitle": "Niha tu lîstika zindî tune",
+    "noLiveText": "Gava du lîstikvan dest bi lîstikê bikin, ew li vir xuya dibe.",
+    "watch": "Temaşe bike",
+    "watchGame": "Lîstika {{white}} li dijî {{black}} temaşe bike"
   },
   "leaveGame": {
     "title": "Ji vê lîstikê derdikevî?",

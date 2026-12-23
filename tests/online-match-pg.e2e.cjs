@@ -168,6 +168,14 @@ const liveWrite = (page, ops) => page.evaluate(async (o) => {
     check('a picture that is not on the list is not shown', !!await waitFor(async () => await bob.page.getByText('Sticker', { exact: true }).count() > 0) && await shown(bob.page, badUrl) === 0);
     for (const x of [alice, bob]) await x.page.getByRole('button', { name: /^Moves/ }).last().click();
 
+    // Watch: a third player finds the game in the list and opens it as a spectator.
+    await eve.page.goto(`${APP}/watch`, { waitUntil: 'load' });
+    const watchButton = eve.page.getByRole('button', { name: 'Watch Alice against Bob' });
+    check('Watch lists the live game', !!await waitFor(async () => await watchButton.count() === 1));
+    if (process.env.E2E_SHOTS) await eve.page.screenshot({ path: path.join(process.env.E2E_SHOTS, 'watch-list.png') });
+    await watchButton.click();
+    check('Watch opens the game as a spectator', !!await waitFor(async () => /[?&]watch=1/.test(eve.page.url()) && await eve.page.getByText('Watching Live').count() > 0), eve.page.url());
+
     // 2. Forged results.
     const path_ = `online_matches/${id}`;
     check('Bob cannot write a win into the record', await liveWrite(bob.page, [{ op: 'update', path: path_, data: { status: 'resigned', winner: 'b' } }]) === 403);
