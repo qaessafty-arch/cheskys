@@ -184,8 +184,36 @@ const soon = (p, ms = 10000) => p.waitFor({ timeout: ms }).then(() => true, () =
     await p.context().close();
   };
 
-  // Rooms and matchmaking use different records, so the three parts run side by side.
-  for (const r of await Promise.allSettled([quick(), rooms(), pages()])) if (r.status === 'rejected') check('finished', false, r.reason?.message);
+  // Two accounts: the game is rated by the server and both see their new rating.
+  const rated = async () => {
+    const run = Date.now().toString(36);
+    const signIn = async name => {
+      const p = await open('/next/identity');
+      await p.waitForFunction(() => window.__emulatorGoogleSignIn, null, { timeout: 20000 });
+      await p.evaluate(([u, n]) => window.__emulatorGoogleSignIn(u, n, `${u}@example.com`).then(() => 1), [name.toLowerCase() + run, name]);
+      await p.getByRole('button', { name: 'Sign out' }).waitFor({ timeout: 15000 });
+      await p.waitForTimeout(1500);
+      await p.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Play' }).click();
+      return p;
+    };
+    const [ann, ben] = await Promise.all([signIn('Ann'), signIn('Ben')]);
+    // A time of their own, so they are not paired with the guests of the other parts.
+    for (const p of [ann, ben]) { await p.getByRole('button', { name: 'All times' }).click(); await p.getByRole('button', { name: '45 + 15' }).click(); await p.getByRole('button', { name: /^Find a match/ }).click(); }
+    const met = await Promise.all([ann, ben].map(p => p.waitForURL(/\/next\/match\?/, { timeout: 25000 }))).then(() => true, () => false);
+    check('two signed-in players are matched', met && id(ann) === id(ben), await ann.locator('main').innerText());
+    if (!met) return;
+    const [white, black] = await seats(ann, ben);
+    await white.waitForTimeout(1000);
+    const line = [['e2', 'e4'], ['e7', 'e5'], ['d1', 'h5'], ['b8', 'c6'], ['f1', 'c4'], ['g8', 'f6'], ['h5', 'f7']];
+    for (const [i, [a, b]] of line.entries()) { const p = i % 2 ? black : white; await mine(p); await move(p, a, b); }
+    await white.getByRole('button', { name: 'Execute' }).click();
+    check('both see their new rating', (await Promise.all([white, black].map(p => soon(p.getByText(/^Rating \d+/), 15000)))).every(Boolean), await white.getByRole('region', { name: 'Result' }).innerText());
+    check('the winner gains and the loser loses', /\(\+\d+\)/.test(await white.getByText(/^Rating \d+/).innerText()) && /\(-\d+\)/.test(await black.getByText(/^Rating \d+/).innerText()));
+    await Promise.all([ann, ben].map(p => p.context().close()));
+  };
+
+  // Rooms and matchmaking use different records, so the parts run side by side.
+  for (const r of await Promise.allSettled([quick(), rooms(), pages(), rated()])) if (r.status === 'rejected') check('finished', false, r.reason?.message);
   check('no page errors', errors.length === 0, errors.join(' | '));
   await browser.close();
   console.log(`${pass} passed, ${fail} failed`);

@@ -24,7 +24,7 @@
 
 ## Phase 2 checks
 
-- New: game rules 19/19, two-player browser suite 60/60 (Postgres mode, as live).
+- New: game rules 19/19, two-player browser suite 63/63 with the live switches (`MATCH_STORE=postgres VITE_MATCH_STORE=postgres VITE_PG_GAMES=1 VITE_PG_SOCIAL=1`).
 - Fixed on the way, also for the current app: the live and open game lists were in id order, so a full list kept the oldest games and never showed new ones. They are now newest first.
 - Not in 2.0 yet: emoji reactions and stickers, looking back through moves, the 3D board, board and piece themes, bot games, tournaments.
-- Not done: translations (English only), real phones, a rated game between two signed-in accounts on the new screen.
+- Not done: translations (English only), real phones, "online" status for friends while in 2.0.

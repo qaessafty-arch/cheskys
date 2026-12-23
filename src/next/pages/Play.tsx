@@ -3,6 +3,7 @@ import {
   cancelUserCreatedRoom, createOnlineMatch, joinOnlineMatch, joinWorldwideMatchmaking,
   listenToOnlineMatchSession, listenToPublicOpenMatches,
 } from '../../services/onlineMatchService';
+import { ensureMe, pgMatchesEnabled } from '../../services/pgApi';
 import { friendlyOnlineError } from '../../system/errors';
 import type { OnlineMatchSession, TimeControl } from '../../types/chess';
 import { TIME_CONTROLS } from '../../utils/chessEngine';
@@ -30,6 +31,9 @@ function savedTime(): TimeControl {
   try { id = localStorage.getItem(TIME_KEY); } catch { /* storage blocked: use the default */ }
   return TIME_CONTROLS.find(t => t.id === id) ?? TIME_CONTROLS.find(t => t.id === 'blitz-5-3')!;
 }
+
+/** The server checks a signed-in player's rating against their account record, so it must exist first. */
+const accountReady = async () => { if (pgMatchesEnabled()) await ensureMe(); };
 
 export function Play() {
   const player = usePlayer();
@@ -79,6 +83,8 @@ export function Play() {
     setProblem(null);
     setSearching(true);
     try {
+      await accountReady();
+      if (mine !== search.current) return;
       const found = await joinWorldwideMatchmaking(player, time, id => {
         if (mine !== search.current) return;
         cancel.current = null;
@@ -95,7 +101,7 @@ export function Play() {
   const attempt = async (action: () => Promise<unknown>, fallback: string) => {
     setBusy(true);
     setProblem(null);
-    try { await action(); }
+    try { await accountReady(); await action(); }
     catch (e) { setProblem(friendlyOnlineError(e, fallback)); }
     finally { setBusy(false); }
   };
