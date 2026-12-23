@@ -26,6 +26,8 @@ import {
 } from 'lucide-react';
 import { copyText } from '../utils/clipboard';
 import { getLocalPlayerUid } from '../utils/identity';
+import { toast } from 'sonner';
+import { friendlyOnlineError } from '../system/errors';
 
 interface WorldwideMatchModalProps {
   isOpen: boolean;
@@ -159,7 +161,8 @@ export const WorldwideMatchModal: React.FC<WorldwideMatchModalProps> = ({
       avatar: profile?.photoURL || user?.photoURL || `https://api.dicebear.com/7.x/bottts-neutral/svg?seed=${encodeURIComponent(profile?.uid || 'guest')}&backgroundColor=1b2416`
     };
 
-    const { cancel } = await joinWorldwideMatchmaking(
+    try {
+      const { cancel } = await joinWorldwideMatchmaking(
       myPlayer,
       tc,
       (matchId, opponent, isBot) => {
@@ -177,9 +180,12 @@ export const WorldwideMatchModal: React.FC<WorldwideMatchModalProps> = ({
       'human_strict',
       20,
       colorPreference
-    );
-
-    cancelRef.current = cancel;
+      );
+      cancelRef.current = cancel;
+    } catch (e) {
+      setIsSearching(false);
+      toast.error(friendlyOnlineError(e, 'Could not start the search.'));
+    }
   };
 
   const handleCancelSearch = () => {

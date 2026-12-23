@@ -1,4 +1,5 @@
 import { friendlyOnlineError } from '../system/errors';
+import { toast } from 'sonner';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import SideDot from './SideDot';
 import { brandUrl } from '../brand/Brand';
@@ -126,7 +127,6 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
   const [searchStatus, setSearchStatus] = useState('');
   const cancelSearchRef = useRef<(() => void) | null>(null);
   const pairWithBotRef = useRef<(() => void) | null>(null);
-  const guestUidRef = useRef(getLocalPlayerUid());
   const [selectedQuickTime, setSelectedQuickTime] = useState<TimeControl>(TIME_CONTROLS[5]); // Rapid 10m
 
   // Create Room state
@@ -208,7 +208,7 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
   }, []);
 
   const buildLocalPlayer = useCallback((): OnlineMatchPlayer => {
-    const uid = profile?.uid || user?.uid || guestUidRef.current;
+    const uid = profile?.uid || user?.uid || getLocalPlayerUid();
     const player: OnlineMatchPlayer = {
       uid,
       displayName: profile?.displayName || user?.displayName || 'Peshmerga Warrior',
@@ -232,7 +232,7 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
 
 
   // Stable identifier for the local user
-  const currentUid = profile?.uid || user?.uid || guestUidRef.current;
+  const currentUid = profile?.uid || user?.uid || getLocalPlayerUid();
 
   // Listen to all rooms created by the current user
   useEffect(() => {
@@ -398,6 +398,7 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
       pairWithBotRef.current = pairWithBotNow;
     } catch (e) {
       console.error('Quick match error:', e);
+      toast.error(friendlyOnlineError(e, 'Could not start the search.'));
       setIsSearching(false);
       setSearchStatus('');
     }
