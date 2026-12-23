@@ -115,7 +115,7 @@ const StickerEditor: React.FC = () => {
   return (
     <section className="cc-panel" aria-labelledby="stickers-h">
       <h3 id="stickers-h" style={{ marginTop: 0 }}>Chat stickers</h3>
-      <p className="muted" style={{ marginTop: 0 }}>Image addresses players can send in chat. Use https images you are allowed to share.</p>
+      <p className="muted" style={{ marginTop: 0 }}>Pictures players can send in the chat during a game. Use https images you are allowed to share.</p>
       {(problem || error) && <div className="cc-note" data-tone="danger" role="alert" style={{ marginBottom: 8 }}>{problem || error}</div>}
       <form className="cc-row" onSubmit={add}>
         <input className="cc-input" style={{ flex: 1, minWidth: 200 }} type="url" inputMode="url" value={newUrl} onChange={e => setNewUrl(e.target.value)} placeholder="https://example.com/sticker.png" aria-label="Sticker image address" />
@@ -127,7 +127,7 @@ const StickerEditor: React.FC = () => {
             <li key={url} style={{ border: '1px solid var(--cc-line)', borderRadius: 10, padding: 6, display: 'grid', gap: 6, justifyItems: 'center' }}>
               <img src={url} alt="" width={64} height={64} style={{ objectFit: 'contain' }} loading="lazy" referrerPolicy="no-referrer" />
               <button type="button" className="cc-btn" data-size="sm" data-v="ghost" aria-label="Remove this sticker" disabled={busy} onClick={() => confirm({
-                title: 'Remove this sticker?', confirmLabel: 'Remove', impact: 'Players can no longer pick it in chat. Messages already sent keep it.',
+                title: 'Remove this sticker?', confirmLabel: 'Remove', impact: 'Players can no longer send it, and it disappears from messages already sent.',
                 run: () => save(urls.filter(u => u !== url)), done: 'Sticker removed.',
               })}><Trash2 size={14} /> Remove</button>
             </li>

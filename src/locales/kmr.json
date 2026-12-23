@@ -100,6 +100,11 @@
     "decline": "Red kirin",
     "block": "Asten kirin"
   },
+  "stickers": {
+    "group": "Stîker",
+    "send": "Stîkera {{number}} bişîne",
+    "label": "Stîker"
+  },
   "chat": {
     "sendMessage": "Peyam bişîne...",
     "goodGame": "Lîstika baş!",

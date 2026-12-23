@@ -64,6 +64,8 @@ const firestoreGameCalls = [];
 async function player(browser, uid, name, email) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, bypassCSP: true, reducedMotion: 'reduce' });
   await ctx.route(FIREBASE_REAL, r => r.abort());
+  await ctx.route('https://stickers.test/**', r => r.fulfill({ contentType: 'image/svg+xml',
+    body: '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96"><circle cx="48" cy="48" r="44" fill="#f5c453"/><circle cx="34" cy="40" r="6"/><circle cx="62" cy="40" r="6"/><path d="M28 58q20 22 40 0" fill="none" stroke="#000" stroke-width="5"/></svg>' }));
   await ctx.addInitScript(() => sessionStorage.setItem('chess_username_later', '1'));
   // The dev tool (Vite) reloads the page when its server returns; the live site has no such thing.
   // Without this, the restart below tests that reload instead of the game's own reconnect.
@@ -117,6 +119,9 @@ const liveWrite = (page, ops) => page.evaluate(async (o) => {
     const fsr = await fetch(`${FS}/online_matches/${oldId}`, { method: 'PATCH', headers: { Authorization: 'Bearer owner', 'Content-Type': 'application/json' },
       body: JSON.stringify({ fields: { status: { stringValue: 'completed' }, winner: { stringValue: 'w' }, createdAt: { timestampValue: '2026-12-01T10:00:00Z' } } }) });
     if (!fsr.ok) throw new Error('seed firestore ' + fsr.status);
+    const st = await fetch(`${FS}/system_configs/stickers`, { method: 'PATCH', headers: { Authorization: 'Bearer owner', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ fields: { id: { stringValue: 'stickers' }, urls: { arrayValue: { values: [1, 2, 3].map(n => ({ stringValue: `https://stickers.test/${n}.svg` })) } } } }) });
+    if (!st.ok) throw new Error('seed stickers ' + st.status);
     await startServer();
     check('the server saves games in Postgres', /\[Matches\] Games are saved to Postgres/.test(server.log), server.log.match(/\[Matches\][^\n]*/g)?.join(' | '));
     const copiedOld = await waitFor(() => readDoc(`online_matches/${oldId}`), 30000);
@@ -147,6 +152,21 @@ const liveWrite = (page, ops) => page.evaluate(async (o) => {
     doc = await waitFor(async () => { const d = await readDoc(`online_matches/${id}`); return d?.moveCount === 2 ? d : null; });
     check('Bob\'s reply is saved (one save per move)', doc?.moves?.join(',') === 'e4,e5' && doc?.serverVersion === 2, JSON.stringify(doc && { m: doc.moves, v: doc.serverVersion }));
     check('Alice\'s board shows Bob\'s move', !!await waitFor(async () => /black pawn/.test(await squareLabel(alice.page, 'e5'))));
+
+    // Stickers from the Command Center, sent in the game chat.
+    for (const x of [alice, bob]) await x.page.getByRole('button', { name: /^Chat/ }).last().click();
+    await alice.page.getByRole('button', { name: 'Stickers', exact: true }).click();
+    check('the sticker tray lists the staff\'s stickers', await waitFor(async () => await alice.page.getByRole('button', { name: /^Send sticker/ }).count() === 3));
+    await alice.page.getByRole('button', { name: 'Send sticker 2' }).click();
+    const shown = (page, src) => page.locator(`img[alt="Sticker"][src="${src}"]`).count();
+    check('Bob sees the sticker in his chat', !!await waitFor(() => shown(bob.page, 'https://stickers.test/2.svg')));
+    check('the tray rests after a sticker', await alice.page.getByRole('button', { name: 'Send sticker 1' }).isDisabled());
+    if (process.env.E2E_SHOTS) for (const [n, x] of [['alice', alice], ['bob', bob]]) await x.page.screenshot({ path: path.join(process.env.E2E_SHOTS, `stickers-${n}.png`) });
+    // A changed client posts a picture of its own: it arrives as a message, never as a picture.
+    const badUrl = 'https://stickers.test/not-approved.svg';
+    await alice.page.evaluate(async ([m, u, t]) => (await import('/src/services/chatService.ts')).sendInGameMessage(m, { senderUid: u, senderName: 'Alice', text: t, type: 'emote' }), [id, A, badUrl]);
+    check('a picture that is not on the list is not shown', !!await waitFor(async () => await bob.page.getByText('Sticker', { exact: true }).count() > 0) && await shown(bob.page, badUrl) === 0);
+    for (const x of [alice, bob]) await x.page.getByRole('button', { name: /^Moves/ }).last().click();
 
     // 2. Forged results.
     const path_ = `online_matches/${id}`;

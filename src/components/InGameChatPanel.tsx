@@ -1,8 +1,10 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion } from 'motion/react';
+import { useTranslation } from 'react-i18next';
 import { 
   Send, 
   Smile, 
+  Sticker,
   Volume2, 
   VolumeX, 
   Clock,
@@ -12,6 +14,8 @@ import { InGameMessage } from '../services/chatService';
 import { soundManager } from '../utils/audio';
 import { sanitizeChatText } from '../utils/security';
 import { GlassButton } from './GlassButton';
+import { StickerTray, EmoteContent } from './StickerPicker';
+import { useStickerUrls } from '../hooks/useStickerUrls';
 import { scrollToEndWithin } from '../utils/scrollWithin';
 
 interface InGameChatPanelProps {
@@ -51,6 +55,9 @@ export const InGameChatPanel: React.FC<InGameChatPanelProps> = ({
   opponentUid,
   onTyping
 }) => {
+  const { t } = useTranslation();
+  const { urls: stickers } = useStickerUrls();
+  const [showStickers, setShowStickers] = useState(false);
   const [inputText, setInputText] = useState('');
   const [isRateLimited, setIsRateLimited] = useState(false);
   const [lastSentTime, setLastSentTime] = useState(0);
@@ -171,7 +178,7 @@ export const InGameChatPanel: React.FC<InGameChatPanelProps> = ({
                       : 'bg-[var(--glass-bg)] text-white border border-white/5 rounded-bl-xs'
                   }`}
                 >
-                  {msg.text}
+                  {msg.type === 'emote' ? <EmoteContent text={msg.text} stickerClass="w-24 h-24" /> : msg.text}
                 </div>
               </motion.div>
             );
@@ -194,6 +201,8 @@ export const InGameChatPanel: React.FC<InGameChatPanelProps> = ({
 
       {/* Quick Actions & Input */}
       <div className="p-3 bg-black/40 border-t border-white/5 space-y-3">
+        {showStickers && stickers.length > 0 && <StickerTray urls={stickers} onSelect={handleEmote} />}
+
         {/* Emotes */}
         <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
           {EMOTES.map(emote => (
@@ -227,9 +236,21 @@ export const InGameChatPanel: React.FC<InGameChatPanelProps> = ({
             value={inputText}
             onChange={(e) => handleInputChange(e.target.value)}
             placeholder="Tactical msg..."
-            className="flex-1 bg-black/40 border border-white/10 focus:border-[var(--secondary-accent)]/50 rounded-xl px-3 py-2 text-[11px] text-white outline-none transition-all"
+            className="flex-1 min-w-0 bg-black/40 border border-white/10 focus:border-[var(--secondary-accent)]/50 rounded-xl px-3 py-2 text-[11px] text-white outline-none transition-all"
             maxLength={100}
           />
+          {stickers.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setShowStickers(open => !open)}
+              aria-expanded={showStickers}
+              aria-label={t('stickers.group', 'Stickers')}
+              title={t('stickers.group', 'Stickers')}
+              className={`shrink-0 w-9 h-9 rounded-xl border border-white/10 flex items-center justify-center transition-colors ${showStickers ? 'bg-[var(--secondary-accent)]/20 text-[var(--secondary-accent)]' : 'bg-white/5 text-[#94A3B8] hover:text-white'}`}
+            >
+              <Sticker className="w-4 h-4" />
+            </button>
+          )}
           <GlassButton
             type="submit"
             disabled={!inputText.trim() || isRateLimited}
