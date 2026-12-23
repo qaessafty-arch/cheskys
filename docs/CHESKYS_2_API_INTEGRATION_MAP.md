@@ -30,6 +30,21 @@ The `/api` gate checks every session cookie for revocation and disabled accounts
 
 **Schemas still to document:** every other row below, each before the batch that first uses it.
 
+## What 2.0 uses
+
+2.0 calls no endpoint by its address: everything goes through the current app's modules, so both apps send the same requests under the same guards. Nothing was added to the API or the socket.
+
+| Page | Modules | Browser suite (`tests/next/`) |
+|---|---|---|
+| Shell, sign-in | `AuthContext`, `utils/socket` | `shell` |
+| Command | `onlineMatchService`, `loggingService`, `dailyPuzzles`, `tournamentService` | `command` |
+| Play, game, Watch | `onlineMatchService`, `chatService`, `pgApi`, `utils/seat`, `utils/liveGames`; socket `join_match`, `make_move` and the game's own events | `play` |
+| Analysis | `engine/client` (in the browser) | `analysis` |
+| Academy | `academy/client` (`/api/academy/*`), `dailyPuzzles`, `puzzleDatabase` | `academy` |
+| Competition | `leaderboardService`, `tournamentService` (`/api/tournaments/*`) | `competition` |
+| Identity | `AuthContext`, `loggingService`, `leaderboardService` | `identity` |
+| Installing, offline | none; server answers are never kept | `pwa` |
+
 ## HTTP endpoints (generated from the source)
 
 Consumers and tests are found by text search for the path, so `—` means no literal match, not proof that nothing calls it.

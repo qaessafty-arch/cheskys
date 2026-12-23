@@ -4,6 +4,21 @@ import path from 'path';
 import { defineConfig } from 'vite';
 import { nextPwa } from './next/pwa';
 
+/**
+ * Libraries in files of their own, so a release does not make players download them again.
+ * Matched by folder: naming packages missed React's JSX helper, which then sat in the animation
+ * library's file and made every page load it.
+ */
+const LIBRARIES: [name: string, path: RegExp][] = [
+  ['react', /node_modules\/(react|react-dom|scheduler)\//],
+  // Storage and App Check stay out: the first is loaded with the first picture upload.
+  ['firebase', /node_modules\/firebase\/(app|auth|firestore)\//],
+  ['motion', /node_modules\/(motion|framer-motion|motion-dom|motion-utils)\//],
+  ['chess', /node_modules\/chess\.js\//],
+  ['icons', /node_modules\/lucide-react\//],
+  ['i18n', /node_modules\/(i18next|react-i18next)\//],
+];
+
 export default defineConfig(({ mode }) => ({
   // Support GitHub Pages subdirectory and custom domain deployments seamlessly
   base: mode === 'production' ? (process.env.PUBLIC_BASE_PATH || './') : '/',
@@ -37,17 +52,7 @@ export default defineConfig(({ mode }) => ({
       // Cheskys 2.0 is built only when asked (VITE_NEXT=1), so the live site does not have it yet.
       ...(process.env.VITE_NEXT === '1' ? { input: { main: path.resolve(__dirname, 'index.html'), next: path.resolve(__dirname, 'next/index.html') } } : {}),
       output: {
-        manualChunks: {
-          // The app imports react-dom/client and the JSX runtime, not 'react-dom' itself, so they are
-          // named here; otherwise React DOM lands in the app chunk and is re-downloaded on every release.
-          react: ['react', 'react-dom', 'react-dom/client', 'react/jsx-runtime', 'scheduler'],
-          // Storage is loaded on first avatar upload, so it stays out of this startup chunk.
-          firebase: ['firebase/app', 'firebase/auth', 'firebase/firestore'],
-          motion: ['motion/react'],
-          chess: ['chess.js'],
-          icons: ['lucide-react'],
-          i18n: ['i18next', 'react-i18next'],
-        }
+        manualChunks: (id: string) => LIBRARIES.find(([, path]) => path.test(id))?.[0],
       }
     },
     chunkSizeWarningLimit: 900
