@@ -88,21 +88,21 @@ export const RespectHonorBadge: React.FC<RespectHonorBadgeProps> = ({
   if (variant === 'drawer-row') {
     return (
       <div 
-        className={`respect-badge-entry flex items-center justify-between p-3 rounded-2xl bg-gradient-to-r from-slate-950 via-slate-900/90 to-amber-950/20 border border-[#F5C453]/30 relative overflow-hidden transition-all duration-300 shadow-md ${
-          isUpdating ? 'respect-bloom-active border-[#F5C453]' : ''
+        className={`respect-badge-entry flex items-center justify-between p-3 rounded-2xl bg-ui-well border border-ui-accent-line relative overflow-hidden transition-all duration-300 shadow-md ${
+          isUpdating ? 'respect-bloom-active border-ui-accent-line-2' : ''
         } ${className}`}
       >
         <div className="absolute inset-0 respect-shimmer-sheen pointer-events-none opacity-30" />
         
         <div className="flex items-center gap-2 relative z-10">
-          <div className="w-8 h-8 rounded-xl bg-[#F5C453]/15 border border-[#F5C453]/30 flex items-center justify-center text-sm shadow-inner">
+          <div className="w-8 h-8 rounded-xl bg-ui-accent-soft border border-ui-accent-line flex items-center justify-center text-sm shadow-inner">
             <EmojiText text={activeBadgeIcon} />
           </div>
           <div>
-            <div className="text-xs font-bold text-slate-200 flex items-center gap-1">
+            <div className="text-xs font-bold text-ui-text flex items-center gap-1">
               <span>Honor & Respect Score</span>
             </div>
-            <div className="text-[11px] text-[#F5C453] font-medium font-mono">
+            <div className="text-[11px] text-ui-accent-text font-medium font-mono">
               {activeHonorTitle}
             </div>
           </div>
@@ -110,12 +110,12 @@ export const RespectHonorBadge: React.FC<RespectHonorBadgeProps> = ({
 
         <div className="relative z-10 flex items-center gap-1.5">
           {pointDelta && (
-            <span className="respect-delta-pill absolute -top-5 right-0 text-[11px] font-black font-mono text-emerald-400 bg-emerald-950/90 border border-emerald-500/40 px-1.5 py-0.5 rounded-full shadow-lg">
+            <span className="respect-delta-pill absolute -top-5 right-0 text-[11px] font-black font-mono text-ui-success-text bg-ui-panel border border-ui-success-line px-1.5 py-0.5 rounded-full shadow-lg">
               +{pointDelta}
             </span>
           )}
           <span 
-            className={`text-sm sm:text-base font-mono font-black tracking-tight text-[#F5C453] ${
+            className={`text-sm sm:text-base font-mono font-black tracking-tight text-ui-accent-text ${
               isUpdating ? 'respect-points-bump' : ''
             }`}
           >
@@ -131,14 +131,14 @@ export const RespectHonorBadge: React.FC<RespectHonorBadgeProps> = ({
     return (
       <div
         onClick={onClick}
-        className={`respect-badge-entry inline-flex items-center gap-1.5 py-1.5 px-2.5 sm:px-3 rounded-xl bg-gradient-to-r from-[#52673A]/40 to-[#8C2425]/40 hover:from-[#52673A]/60 hover:to-[#8C2425]/60 border border-[#F5C453]/40 text-white text-xs font-black transition-all hover:scale-[1.02] shadow-sm shadow-[#F5C453]/10 relative overflow-hidden select-none ${
+        className={`respect-badge-entry inline-flex items-center gap-1.5 py-1.5 px-2.5 sm:px-3 rounded-xl bg-ui-accent-soft hover:bg-ui-accent-soft-2 border border-ui-accent-line text-ui-text text-xs font-black transition-all hover:scale-[1.02] relative overflow-hidden select-none ${
           interactive ? 'cursor-pointer' : ''
-        } ${isUpdating ? 'respect-bloom-active ring-1 ring-[#F5C453]' : ''} ${className}`}
+        } ${isUpdating ? 'respect-bloom-active ring-1 ring-ui-accent-line-2' : ''} ${className}`}
       >
         <div className="absolute inset-0 respect-shimmer-sheen pointer-events-none opacity-30" />
         
         {pointDelta && (
-          <span className="respect-delta-pill absolute -top-4 right-2 text-[10px] font-black font-mono text-emerald-300 bg-emerald-950 border border-emerald-500/50 px-1.5 py-0.2 rounded-full shadow-md z-20">
+          <span className="respect-delta-pill absolute -top-4 right-2 text-[10px] font-black font-mono text-ui-success-text bg-ui-panel border border-ui-success-line px-1.5 py-0.2 rounded-full shadow-md z-20">
             +{pointDelta}
           </span>
         )}
@@ -146,12 +146,12 @@ export const RespectHonorBadge: React.FC<RespectHonorBadgeProps> = ({
         <span className="text-sm select-none relative z-10"><EmojiText text={activeBadgeIcon} /></span>
         <span 
           className={`font-mono relative z-10 transition-all ${
-            isUpdating ? 'respect-points-bump text-white font-extrabold' : 'text-[#F5C453]'
+            isUpdating ? 'respect-points-bump text-ui-text font-extrabold' : 'text-ui-accent-text'
           }`}
         >
           {displayPoints}
         </span>
-        <span className="hidden lg:inline text-[10px] text-[#DFD0B0]/80 uppercase font-semibold relative z-10">
+        <span className="hidden lg:inline text-[10px] text-ui-text-2 uppercase font-semibold relative z-10">
           Respect
         </span>
       </div>
@@ -162,9 +162,9 @@ export const RespectHonorBadge: React.FC<RespectHonorBadgeProps> = ({
   return (
     <div
       onClick={onClick}
-      className={`respect-badge-entry relative inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-gradient-to-r from-slate-900/95 via-slate-900/80 to-[#F5C453]/10 border border-[#F5C453]/35 hover:border-[#F5C453]/60 text-sm font-mono shadow-md backdrop-blur-md transition-all duration-300 overflow-hidden group select-none ${
+      className={`respect-badge-entry relative inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-ui-panel border border-ui-accent-line hover:border-ui-accent-line-2 text-sm font-mono shadow-md backdrop-blur-md transition-all duration-300 overflow-hidden group select-none ${
         interactive ? 'cursor-pointer hover:scale-[1.02]' : ''
-      } ${isUpdating ? 'respect-bloom-active ring-2 ring-[#F5C453]/50' : ''} ${className}`}
+      } ${isUpdating ? 'respect-bloom-active ring-2 ring-ui-accent-line' : ''} ${className}`}
       title={`${activeHonorTitle} • ${numPoints} Total Respect Points`}
     >
       {/* Background ambient shimmer */}
@@ -172,7 +172,7 @@ export const RespectHonorBadge: React.FC<RespectHonorBadgeProps> = ({
 
       {/* Floating delta pill */}
       {pointDelta && (
-        <div className="respect-delta-pill absolute -top-3.5 right-4 z-20 text-[11px] font-black font-mono text-emerald-300 bg-emerald-950/90 border border-emerald-400/50 px-2 py-0.5 rounded-full shadow-xl">
+        <div className="respect-delta-pill absolute -top-3.5 right-4 z-20 text-[11px] font-black font-mono text-ui-success-text bg-ui-panel border border-ui-success-line px-2 py-0.5 rounded-full shadow-xl">
           +{pointDelta} pts
         </div>
       )}
@@ -182,7 +182,7 @@ export const RespectHonorBadge: React.FC<RespectHonorBadgeProps> = ({
         <span className="text-base select-none group-hover:scale-110 transition-transform duration-200">
           {activeBadgeIcon}
         </span>
-        <span className="text-[#F5C453] font-bold text-xs sm:text-sm tracking-wide">
+        <span className="text-ui-accent-text font-bold text-xs sm:text-sm tracking-wide">
           {t('lobby.respect', 'Respect')}:
         </span>
       </div>
@@ -190,17 +190,17 @@ export const RespectHonorBadge: React.FC<RespectHonorBadgeProps> = ({
       {/* Animated Numerical Points Display */}
       <div className="relative z-10 flex items-center gap-1">
         <span
-          className={`font-black tracking-tight text-white transition-all text-xs sm:text-sm ${
-            isUpdating ? 'respect-points-bump text-amber-200' : ''
+          className={`font-black tracking-tight text-ui-text transition-all text-xs sm:text-sm ${
+            isUpdating ? 'respect-points-bump text-ui-warning-text' : ''
           }`}
         >
           {displayPoints}
         </span>
-        <span className="text-[11px] font-semibold text-[#DFD0B0]/75">{t('lobby.pts', 'pts')}</span>
+        <span className="text-[11px] font-semibold text-ui-text-2">{t('lobby.pts', 'pts')}</span>
       </div>
 
       {/* Subtle rank trophy hint */}
-      <div className="relative z-10 ps-1 border-s border-white/10 hidden sm:flex items-center text-[10px] font-sans font-bold text-[#F5C453]/90 truncate max-w-[110px]">
+      <div className="relative z-10 ps-1 border-s border-ui-line hidden sm:flex items-center text-[10px] font-sans font-bold text-ui-accent-text truncate max-w-[110px]">
         {activeHonorTitle}
       </div>
     </div>

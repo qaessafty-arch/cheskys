@@ -182,11 +182,11 @@ export const CHESS_PIECES = [
 ];
 
 export const ELEMENTAL_AURAS = [
-  { id: 'sun_flare', label: '21-Ray Kurdish Sun Glow', color: '#F5C453', gradient: 'from-[#F5C453]/40 via-amber-600/30 to-transparent' },
-  { id: 'crimson_flame', label: 'Jamadani Crimson Spark', color: '#8C2425', gradient: 'from-[#8C2425]/40 via-red-900/30 to-transparent' },
-  { id: 'olive_mountain', label: 'Zagros Olive Green', color: '#52673A', gradient: 'from-[#52673A]/40 via-emerald-900/30 to-transparent' },
-  { id: 'celestial_azure', label: 'Sky Blue Glow', color: '#38BDF8', gradient: 'from-sky-400/40 via-blue-900/30 to-transparent' },
-  { id: 'citadel_diamond', label: 'Silver Diamond Glow', color: '#E2E8F0', gradient: 'from-slate-200/40 via-slate-700/30 to-transparent' }
+  { id: 'sun_flare', label: '21-Ray Kurdish Sun Glow', color: '#F5C453' },
+  { id: 'crimson_flame', label: 'Jamadani Crimson Spark', color: '#8C2425' },
+  { id: 'olive_mountain', label: 'Zagros Olive Green', color: '#52673A' },
+  { id: 'celestial_azure', label: 'Sky Blue Glow', color: '#38BDF8' },
+  { id: 'citadel_diamond', label: 'Silver Diamond Glow', color: '#E2E8F0' }
 ];
 
 export const ChessAvatarModal: React.FC<ChessAvatarModalProps> = ({
@@ -382,28 +382,28 @@ export const ChessAvatarModal: React.FC<ChessAvatarModalProps> = ({
   if (!isOpen) return null;
 
   return createPortal(
-    <div ref={dialogRef} className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 backdrop-blur-2xl animate-in fade-in duration-200 p-2 sm:p-4 overflow-y-auto">
-      <div className="relative glass-panel rounded-3xl p-4 sm:p-7 max-w-4xl w-full shadow-2xl border border-[#F5C453]/40 overflow-hidden max-h-[94vh] flex flex-col">
+    <div ref={dialogRef} className="fixed inset-0 z-50 flex items-center justify-center bg-ui-overlay backdrop-blur-2xl animate-in fade-in duration-200 p-2 sm:p-4 overflow-y-auto">
+      <div className="relative glass-panel rounded-3xl p-4 sm:p-7 max-w-4xl w-full shadow-2xl border border-ui-accent-line overflow-hidden max-h-[94vh] flex flex-col">
         {/* Ambient Glow */}
-        <div className="absolute top-0 right-0 w-80 h-80 bg-[#F5C453]/15 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute bottom-0 left-0 w-80 h-80 bg-[#8C2425]/25 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute top-0 right-0 w-80 h-80 bg-ui-accent-soft rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute bottom-0 left-0 w-80 h-80 bg-ui-danger-soft rounded-full blur-3xl pointer-events-none" />
 
         {/* Modal Header */}
-        <div className="flex items-center justify-between pb-3 border-b border-white/10 mb-4 shrink-0">
+        <div className="flex items-center justify-between pb-3 border-b border-ui-line mb-4 shrink-0">
           <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-2xl bg-gradient-to-tr from-[#8C2425] via-[#52673A] to-[#F5C453] text-white border border-[#F5C453]/40 shadow-lg">
+            <div className="p-2.5 rounded-2xl bg-ui-accent text-ui-text border border-ui-accent-line shadow-lg">
               <Wand2 className="w-6 h-6" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="text-lg sm:text-xl font-black text-white tracking-tight">
+                <h2 className="text-lg sm:text-xl font-black text-ui-text tracking-tight">
                   AI Avatar Maker
                 </h2>
-                <span className="px-2 py-0.5 rounded-md bg-[#F5C453]/20 text-[#F5C453] text-[10px] font-black border border-[#F5C453]/40 uppercase">
+                <span className="px-2 py-0.5 rounded-md bg-ui-accent-soft text-ui-accent-text text-[10px] font-black border border-ui-accent-line uppercase">
                   AI Generator
                 </span>
               </div>
-              <p className="text-xs text-[#DFD0B0]/70">
+              <p className="text-xs text-ui-text-2">
                 Make a chess avatar for your rank with AI and use it as your profile picture
               </p>
             </div>
@@ -411,7 +411,7 @@ export const ChessAvatarModal: React.FC<ChessAvatarModalProps> = ({
 
           <button
             onClick={onClose}
-            className="text-white/50 hover:text-white p-2 rounded-xl hover:bg-white/10 transition-colors cursor-pointer"
+            className="text-ui-text-2 hover:text-ui-text p-2 rounded-xl hover:bg-ui-fill-2 transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -425,7 +425,7 @@ export const ChessAvatarModal: React.FC<ChessAvatarModalProps> = ({
             <canvas ref={canvasRef} className="hidden" />
 
             {/* Avatar Preview Display Frame */}
-            <div className="relative w-full max-w-[280px] sm:max-w-[320px] aspect-square rounded-3xl overflow-hidden border-2 border-[#F5C453]/60 shadow-[0_0_30px_rgba(245,196,83,0.25)] bg-[#10140e] flex items-center justify-center group">
+            <div className="relative w-full max-w-[280px] sm:max-w-[320px] aspect-square rounded-3xl overflow-hidden border-2 border-ui-accent-line-2 bg-ui-well flex items-center justify-center group">
               {generatedAvatarUrl ? (
                 <img
                   src={generatedAvatarUrl}
@@ -435,35 +435,35 @@ export const ChessAvatarModal: React.FC<ChessAvatarModalProps> = ({
                 />
               ) : (
                 <div className="text-center p-4">
-                  <Wand2 className="w-12 h-12 text-[#F5C453] mx-auto animate-bounce mb-2" />
-                  <p className="text-xs text-[#DFD0B0]">Making avatar...</p>
+                  <Wand2 className="w-12 h-12 text-ui-accent-text mx-auto animate-bounce mb-2" />
+                  <p className="text-xs text-ui-text-2">Making avatar...</p>
                 </div>
               )}
 
               {/* Archetype Overlay Badge */}
-              <div className="absolute top-3 left-3 px-2.5 py-1 rounded-xl bg-black/70 backdrop-blur-md border border-[#F5C453]/40 text-white text-[11px] font-black flex items-center gap-1.5 shadow-md">
+              <div className="absolute top-3 left-3 px-2.5 py-1 rounded-xl bg-ui-panel border border-ui-accent-line text-ui-text text-[11px] font-black flex items-center gap-1.5 shadow-md">
                 <span>{selectedArchetype.badge}</span>
                 <span className="truncate max-w-[140px]">{selectedArchetype.rankName}</span>
               </div>
 
               {/* Style Badge */}
-              <div className="absolute top-3 right-3 px-2 py-1 rounded-xl bg-[#52673A]/80 backdrop-blur-md border border-white/20 text-white text-[10px] font-bold shadow-md">
+              <div className="absolute top-3 right-3 px-2 py-1 rounded-xl bg-ui-panel border border-ui-line text-ui-text text-[10px] font-bold shadow-md">
                 {selectedPiece.icon} {selectedPiece.id}
               </div>
 
               {/* Generating Overlay */}
               {isGenerating && (
-                <div className="absolute inset-0 bg-black/80 backdrop-blur-sm flex flex-col items-center justify-center text-white space-y-2">
-                  <RefreshCw className="w-8 h-8 text-[#F5C453] animate-spin" />
-                  <span className="text-xs font-bold text-amber-300">Making your avatar...</span>
+                <div className="absolute inset-0 bg-ui-panel flex flex-col items-center justify-center text-ui-text space-y-2">
+                  <RefreshCw className="w-8 h-8 text-ui-accent-text animate-spin" />
+                  <span className="text-xs font-bold text-ui-warning-text">Making your avatar...</span>
                 </div>
               )}
             </div>
 
             {/* Equip Success Toast */}
             {equipSuccess && (
-              <div className="w-full p-2.5 rounded-2xl bg-emerald-500/20 border border-emerald-500/50 text-emerald-300 text-xs font-bold flex items-center justify-center gap-2 animate-in zoom-in-95">
-                <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+              <div className="w-full p-2.5 rounded-2xl bg-ui-success-soft border border-ui-success-line text-ui-success-text text-xs font-bold flex items-center justify-center gap-2 animate-in zoom-in-95">
+                <CheckCircle2 className="w-4 h-4 text-ui-success-text" />
                 <span>Profile picture saved!</span>
               </div>
             )}
@@ -474,9 +474,9 @@ export const ChessAvatarModal: React.FC<ChessAvatarModalProps> = ({
                 type="button"
                 onClick={() => handleEquipProfilePicture()}
                 disabled={isGenerating}
-                className="w-full py-3 rounded-2xl bg-gradient-to-r from-[#52673A] via-[#8C2425] to-[#F5C453] hover:opacity-95 text-white font-black text-xs sm:text-sm border border-[#F5C453]/50 shadow-xl flex items-center justify-center gap-2.5 cursor-pointer transition-all hover:scale-[1.01] active:scale-[0.99]"
+                className="w-full py-3 rounded-2xl bg-ui-accent hover:opacity-95 text-ui-text font-black text-xs sm:text-sm border border-ui-accent-line shadow-xl flex items-center justify-center gap-2.5 cursor-pointer transition-all hover:scale-[1.01] active:scale-[0.99]"
               >
-                <Check className="w-4 h-4 text-[#F5C453]" />
+                <Check className="w-4 h-4 text-ui-accent-text" />
                 <span>Set as Profile Picture</span>
               </button>
 
@@ -485,32 +485,32 @@ export const ChessAvatarModal: React.FC<ChessAvatarModalProps> = ({
                   type="button"
                   onClick={handleGenerateAI}
                   disabled={isGenerating}
-                  className="py-2.5 px-3 rounded-xl bg-white/10 hover:bg-white/15 text-white font-bold text-xs border border-white/15 flex items-center justify-center gap-2 cursor-pointer transition-all"
+                  className="py-2.5 px-3 rounded-xl bg-ui-fill-2 hover:bg-ui-fill-3 text-ui-text font-bold text-xs border border-ui-line flex items-center justify-center gap-2 cursor-pointer transition-all"
                 >
-                  <RefreshCw className={`w-3.5 h-3.5 text-[#F5C453] ${isGenerating ? 'animate-spin' : ''}`} />
+                  <RefreshCw className={`w-3.5 h-3.5 text-ui-accent-text ${isGenerating ? 'animate-spin' : ''}`} />
                   <span>Regenerate</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={handleDownloadAvatar}
-                  className="py-2.5 px-3 rounded-xl bg-white/10 hover:bg-white/15 text-white font-bold text-xs border border-white/15 flex items-center justify-center gap-2 cursor-pointer transition-all"
+                  className="py-2.5 px-3 rounded-xl bg-ui-fill-2 hover:bg-ui-fill-3 text-ui-text font-bold text-xs border border-ui-line flex items-center justify-center gap-2 cursor-pointer transition-all"
                 >
-                  <Download className="w-3.5 h-3.5 text-sky-400" />
+                  <Download className="w-3.5 h-3.5 text-ui-accent-text" />
                   <span>Download PNG</span>
                 </button>
               </div>
             </div>
 
             {/* Active User Rank Indicator */}
-            <div className="w-full p-3 rounded-2xl bg-white/[0.04] border border-white/10 text-xs">
-              <div className="text-[11px] text-[#DFD0B0]/70 font-semibold mb-0.5">Your Rank:</div>
+            <div className="w-full p-3 rounded-2xl bg-ui-fill border border-ui-line text-xs">
+              <div className="text-[11px] text-ui-text-2 font-semibold mb-0.5">Your Rank:</div>
               <div className="flex items-center justify-between">
-                <span className="font-bold text-white flex items-center gap-1.5">
-                  <Award className="w-4 h-4 text-[#F5C453]" />
+                <span className="font-bold text-ui-text flex items-center gap-1.5">
+                  <Award className="w-4 h-4 text-ui-accent-text" />
                   <span>{userRankTitle}</span>
                 </span>
-                <span className="text-[11px] text-[#F5C453] font-mono">
+                <span className="text-[11px] text-ui-accent-text font-mono">
                   {isNaN(Number(profile?.respectPoints)) ? 0 : profile?.respectPoints} Respect
                 </span>
               </div>
@@ -521,7 +521,7 @@ export const ChessAvatarModal: React.FC<ChessAvatarModalProps> = ({
           <div className="lg:col-span-7 space-y-4">
             {/* 1. Honor Rank Archetype Selector */}
             <div>
-              <label className="text-xs font-bold text-[#F5C453] uppercase tracking-wider flex items-center gap-1.5 mb-2">
+              <label className="text-xs font-bold text-ui-accent-text uppercase tracking-wider flex items-center gap-1.5 mb-2">
                 <Award className="w-3.5 h-3.5" />
                 <span>1. Choose a Rank Style</span>
               </label>
@@ -537,12 +537,12 @@ export const ChessAvatarModal: React.FC<ChessAvatarModalProps> = ({
                       onClick={() => setSelectedArchetype(arch)}
                       className={`p-2.5 rounded-2xl text-left border transition-all cursor-pointer relative ${
                         isSelected
-                          ? 'bg-[#52673A]/40 border-[#F5C453] ring-2 ring-[#F5C453]/50 text-white shadow-lg'
-                          : 'bg-white/5 hover:bg-white/10 border-white/10 text-white/80'
+                          ? 'bg-ui-accent-soft border-ui-accent-line-2 ring-2 ring-ui-accent-line text-ui-text shadow-lg'
+                          : 'bg-ui-fill hover:bg-ui-fill-2 border-ui-line text-ui-text-2'
                       }`}
                     >
                       {isUserCurrentRank && (
-                        <span className="absolute top-1.5 right-1.5 px-1.5 py-0.2 rounded bg-amber-500/30 text-amber-300 text-[10px] font-black border border-amber-400/40">
+                        <span className="absolute -top-2 right-2 px-1.5 py-0.2 rounded bg-ui-panel text-ui-warning-text text-[10px] font-black border border-ui-warning-line">
                           YOUR RANK
                         </span>
                       )}
@@ -550,7 +550,7 @@ export const ChessAvatarModal: React.FC<ChessAvatarModalProps> = ({
                         <span className="text-xl shrink-0">{arch.badge}</span>
                         <div className="min-w-0">
                           <div className="text-xs font-black truncate">{arch.rankName}</div>
-                          <div className="text-[10px] text-[#DFD0B0]/60 truncate">{arch.subtitle}</div>
+                          <div className="text-[10px] text-ui-text-2 truncate">{arch.subtitle}</div>
                         </div>
                       </div>
                     </button>
@@ -561,7 +561,7 @@ export const ChessAvatarModal: React.FC<ChessAvatarModalProps> = ({
 
             {/* 2. Art Style Selection */}
             <div>
-              <label className="text-xs font-bold text-[#F5C453] uppercase tracking-wider flex items-center gap-1.5 mb-2">
+              <label className="text-xs font-bold text-ui-accent-text uppercase tracking-wider flex items-center gap-1.5 mb-2">
                 <Palette className="w-3.5 h-3.5" />
                 <span>2. Art Style</span>
               </label>
@@ -575,15 +575,15 @@ export const ChessAvatarModal: React.FC<ChessAvatarModalProps> = ({
                       onClick={() => setSelectedStyle(style)}
                       className={`p-2 rounded-xl text-left border transition-all cursor-pointer ${
                         isSelected
-                          ? 'bg-amber-500/25 border-[#F5C453] text-[#F5C453]'
-                          : 'bg-white/5 hover:bg-white/10 border-white/10 text-white/70'
+                          ? 'bg-ui-accent-soft border-ui-accent-line-2 text-ui-accent-text'
+                          : 'bg-ui-fill hover:bg-ui-fill-2 border-ui-line text-ui-text-2'
                       }`}
                     >
                       <div className="flex items-center gap-1.5 text-xs font-bold">
                         <span>{style.icon}</span>
                         <span className="truncate">{style.label}</span>
                       </div>
-                      <p className="text-[10px] text-[#DFD0B0]/60 truncate mt-0.5">{style.desc}</p>
+                      <p className="text-[10px] text-ui-text-2 truncate mt-0.5">{style.desc}</p>
                     </button>
                   );
                 })}
@@ -594,7 +594,7 @@ export const ChessAvatarModal: React.FC<ChessAvatarModalProps> = ({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {/* Chess Piece Companion */}
               <div>
-                <label className="text-xs font-bold text-[#F5C453] uppercase tracking-wider flex items-center gap-1.5 mb-2">
+                <label className="text-xs font-bold text-ui-accent-text uppercase tracking-wider flex items-center gap-1.5 mb-2">
                   <Shield className="w-3.5 h-3.5" />
                   <span>3. Chess Piece</span>
                 </label>
@@ -608,8 +608,8 @@ export const ChessAvatarModal: React.FC<ChessAvatarModalProps> = ({
                         onClick={() => setSelectedPiece(piece)}
                         className={`p-2 rounded-xl text-center border transition-all cursor-pointer ${
                           isSelected
-                            ? 'bg-[#8C2425]/50 border-[#F5C453] text-white font-black'
-                            : 'bg-white/5 hover:bg-white/10 border-white/10 text-white/70'
+                            ? 'bg-ui-danger-soft border-ui-accent-line-2 text-ui-text font-black'
+                            : 'bg-ui-fill hover:bg-ui-fill-2 border-ui-line text-ui-text-2'
                         }`}
                       >
                         <div className="text-lg leading-none">{piece.icon}</div>
@@ -622,7 +622,7 @@ export const ChessAvatarModal: React.FC<ChessAvatarModalProps> = ({
 
               {/* Elemental Aura / Kurdish Glow */}
               <div>
-                <label className="text-xs font-bold text-[#F5C453] uppercase tracking-wider flex items-center gap-1.5 mb-2">
+                <label className="text-xs font-bold text-ui-accent-text uppercase tracking-wider flex items-center gap-1.5 mb-2">
                   <Sun className="w-3.5 h-3.5" />
                   <span>4. Glow Color</span>
                 </label>
@@ -636,15 +636,15 @@ export const ChessAvatarModal: React.FC<ChessAvatarModalProps> = ({
                         onClick={() => setSelectedAura(aura)}
                         className={`w-full p-2 rounded-xl text-left border text-xs font-bold transition-all cursor-pointer flex items-center justify-between ${
                           isSelected
-                            ? 'bg-white/15 border-[#F5C453] text-white'
-                            : 'bg-white/5 hover:bg-white/10 border-white/10 text-white/70'
+                            ? 'bg-ui-fill-3 border-ui-accent-line-2 text-ui-text'
+                            : 'bg-ui-fill hover:bg-ui-fill-2 border-ui-line text-ui-text-2'
                         }`}
                       >
                         <div className="flex items-center gap-2">
                           <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: aura.color }} />
                           <span className="truncate">{aura.label}</span>
                         </div>
-                        {isSelected && <Check className="w-3 h-3 text-[#F5C453]" />}
+                        {isSelected && <Check className="w-3 h-3 text-ui-accent-text" />}
                       </button>
                     );
                   })}
@@ -654,33 +654,33 @@ export const ChessAvatarModal: React.FC<ChessAvatarModalProps> = ({
 
             {/* 4. Imagen Prompt Studio Preview */}
             <div>
-              <label className="text-xs font-bold text-[#DFD0B0]/80 uppercase tracking-wider flex items-center justify-between mb-1.5">
+              <label className="text-xs font-bold text-ui-text-2 uppercase tracking-wider flex items-center justify-between mb-1.5">
                 <span className="flex items-center gap-1.5">
-                  <Sparkles className="w-3.5 h-3.5 text-[#F5C453]" />
+                  <Sparkles className="w-3.5 h-3.5 text-ui-accent-text" />
                   <span>AI Description</span>
                 </span>
-                <span className="text-[10px] text-sky-300 font-mono">Square image</span>
+                <span className="text-[10px] text-ui-accent-text font-mono">Square image</span>
               </label>
               <textarea
                 value={customPrompt}
                 onChange={(e) => setCustomPrompt(e.target.value)}
                 rows={2}
                 placeholder="Describe your avatar..."
-                className="w-full px-3 py-2 rounded-2xl bg-black/50 border border-white/15 text-white text-xs outline-none focus:border-[#F5C453] font-mono resize-none"
+                className="w-full px-3 py-2 rounded-2xl bg-ui-inset border border-ui-line text-ui-text text-xs outline-none focus:border-ui-accent-line-2 font-mono resize-none"
               />
             </div>
           </div>
         </div>
 
         {/* Modal Footer */}
-        <div className="pt-3 mt-3 border-t border-white/10 flex items-center justify-between shrink-0">
-          <div className="text-[11px] text-[#DFD0B0]/60 hidden sm:block">
+        <div className="pt-3 mt-3 border-t border-ui-line flex items-center justify-between shrink-0">
+          <div className="text-[11px] text-ui-text-2 hidden sm:block">
             Your avatar is saved to your profile and shows in games and on the leaderboard.
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="px-5 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-white text-xs font-bold transition-all cursor-pointer ml-auto"
+            className="px-5 py-2 rounded-xl bg-ui-fill-2 hover:bg-ui-fill-3 text-ui-text text-xs font-bold transition-all cursor-pointer ml-auto"
           >
             Close
           </button>

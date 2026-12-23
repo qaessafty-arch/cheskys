@@ -842,7 +842,7 @@ export const CoachPanel: React.FC<CoachPanelProps> = ({
     <PanelContainer className="flex flex-col lg:flex-row items-center lg:items-start justify-center gap-5">
       <div className="flex items-stretch justify-center gap-2 sm:gap-3 w-full lg:flex-1 lg:max-w-[640px]">
         {settings.showEvalBar && settings.boardView !== '3d' && (
-          <div className="w-5 sm:w-8 shrink-0 flex glass-premium overflow-hidden !rounded-xl border-white/10">
+          <div className="w-5 sm:w-8 shrink-0 flex glass-premium overflow-hidden !rounded-xl border-ui-line">
             <EvalBar score={evalScore} isFlipped={isFlipped} mateIn={evalMate} />
           </div>
         )}
@@ -867,7 +867,7 @@ export const CoachPanel: React.FC<CoachPanelProps> = ({
           <button
             type="button"
             onClick={onOpenAcademy}
-            className="glass-card px-4 py-3 text-left flex items-center gap-3 hover:border-[var(--ds-focus,#0a84ff)] focus-visible:outline-2 focus-visible:outline-[var(--ds-focus,#0a84ff)]"
+            className="glass-card px-4 py-3 text-left flex items-center gap-3 hover:border-ui-accent-line-2"
             data-testid="open-academy"
           >
             <span className="text-2xl" aria-hidden>🎓</span>
@@ -885,11 +885,11 @@ export const CoachPanel: React.FC<CoachPanelProps> = ({
             onPoke={pokeCoach}
             badge={
               <span className={`shrink-0 px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider ${
-              coachProfile.strength === 'master' ? 'bg-yellow-500/20 text-yellow-400 border border-yellow-500/40' :
-              coachProfile.strength === 'expert' ? 'bg-purple-500/20 text-purple-400 border border-purple-500/40' :
-              coachProfile.strength === 'advanced' ? 'bg-blue-500/20 text-blue-400 border border-blue-500/40' :
-              coachProfile.strength === 'intermediate' ? 'bg-green-500/20 text-green-400 border border-green-500/40' :
-              'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40'
+              coachProfile.strength === 'master' ? 'bg-ui-warning-soft text-ui-warning-text border border-ui-warning-line' :
+              coachProfile.strength === 'expert' ? 'bg-ui-accent-soft text-ui-accent-text border border-ui-accent-line' :
+              coachProfile.strength === 'advanced' ? 'bg-ui-accent-soft text-ui-accent-text border border-ui-accent-line' :
+              coachProfile.strength === 'intermediate' ? 'bg-ui-success-soft text-ui-success-text border border-ui-success-line' :
+              'bg-ui-success-soft text-ui-success-text border border-ui-success-line'
             }`}>
               {coachProfile.strength.charAt(0).toUpperCase() + coachProfile.strength.slice(1)}
             </span>
@@ -912,7 +912,7 @@ export const CoachPanel: React.FC<CoachPanelProps> = ({
             <button
               type="button"
               onClick={() => startReview(reviewRequest)}
-              className="w-full py-2.5 px-3 rounded-xl text-black font-black text-[11px] uppercase tracking-wider transition-all hover:brightness-110 active:scale-[0.98] shadow-lg"
+              className="w-full py-2.5 px-3 rounded-xl text-ui-text font-black text-[11px] uppercase tracking-wider transition-all hover:brightness-110 active:scale-[0.98] shadow-lg"
               style={{ background: coach.accent }}
             >
               Review your last game vs {reviewRequest.opponent}
@@ -921,9 +921,9 @@ export const CoachPanel: React.FC<CoachPanelProps> = ({
 
           {commonMistakes.length > 0 && !review && (
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-[11px] text-white/60">Your most common mistakes:</span>
+              <span className="text-[11px] text-ui-text-2">Your most common mistakes:</span>
               {commonMistakes.map(c => (
-                <span key={c.motif} className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-orange-500/15 text-orange-300 border border-orange-500/30">
+                <span key={c.motif} className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-ui-warning-soft text-ui-warning-text border border-ui-warning-line">
                   {c.label} ×{c.count}
                 </span>
               ))}
@@ -931,14 +931,14 @@ export const CoachPanel: React.FC<CoachPanelProps> = ({
           )}
 
           {currentExercise && (
-            <div className="glass-card p-3 border border-blue-500/30 bg-blue-500/5">
+            <div className="glass-card p-3 border border-ui-accent-line bg-ui-accent-soft">
               <div className="flex items-center justify-between gap-2 mb-1">
-                <span className="text-xs font-black text-white uppercase tracking-wider truncate">{currentExercise.title}</span>
-                <span className="text-[11px] text-white/60 font-mono shrink-0">
+                <span className="text-xs font-black text-ui-text uppercase tracking-wider truncate">{currentExercise.title}</span>
+                <span className="text-[11px] text-ui-text-2 font-mono shrink-0">
                   move {Math.floor(currentExerciseStep / 2) + 1} / {Math.ceil(currentExercise.solution.length / 2)}
                 </span>
               </div>
-              <p className="text-xs text-white/75 leading-relaxed mb-2">{currentExercise.description}</p>
+              <p className="text-xs text-ui-text-2 leading-relaxed mb-2">{currentExercise.description}</p>
               {hint && (
                 <p className="text-xs leading-relaxed mb-2 flex items-start gap-1.5" style={{ color: 'var(--ds-text, #fff)' }} role="status" data-testid="exercise-hint">
                   <Lightbulb className="w-3.5 h-3.5 mt-0.5 shrink-0" aria-hidden />
@@ -946,13 +946,13 @@ export const CoachPanel: React.FC<CoachPanelProps> = ({
                 </p>
               )}
               <div className="flex gap-2">
-                <button onClick={askForHint} disabled={currentExerciseStep % 2 === 1 || (hint?.level ?? 0) >= HINT_LEVELS} data-testid="exercise-hint-btn" className="flex-1 py-2 rounded-lg bg-white/[0.06] hover:bg-white/10 disabled:opacity-40 disabled:cursor-not-allowed border border-white/10 text-[11px] font-black uppercase tracking-wider flex items-center justify-center gap-1.5">
+                <button onClick={askForHint} disabled={currentExerciseStep % 2 === 1 || (hint?.level ?? 0) >= HINT_LEVELS} data-testid="exercise-hint-btn" className="flex-1 py-2 rounded-lg bg-ui-fill-2 hover:bg-ui-fill-3 disabled:opacity-40 disabled:cursor-not-allowed border border-ui-line text-[11px] font-black uppercase tracking-wider flex items-center justify-center gap-1.5">
                   <Lightbulb className="w-3.5 h-3.5" aria-hidden /> Hint{hint ? ` ${hint.level}/${HINT_LEVELS}` : ''}
                 </button>
-                <button onClick={restartExercise} className="flex-1 py-2 rounded-lg bg-white/[0.06] hover:bg-white/10 border border-white/10 text-[11px] font-black uppercase tracking-wider flex items-center justify-center gap-1.5">
+                <button onClick={restartExercise} className="flex-1 py-2 rounded-lg bg-ui-fill-2 hover:bg-ui-fill-3 border border-ui-line text-[11px] font-black uppercase tracking-wider flex items-center justify-center gap-1.5">
                   <RotateCcw className="w-3.5 h-3.5" /> Restart
                 </button>
-                <button onClick={showSolution} className="flex-1 py-2 rounded-lg bg-white/[0.06] hover:bg-white/10 border border-white/10 text-[11px] font-black uppercase tracking-wider flex items-center justify-center gap-1.5">
+                <button onClick={showSolution} className="flex-1 py-2 rounded-lg bg-ui-fill-2 hover:bg-ui-fill-3 border border-ui-line text-[11px] font-black uppercase tracking-wider flex items-center justify-center gap-1.5">
                   <Eye className="w-3.5 h-3.5" /> Solution
                 </button>
               </div>
@@ -965,17 +965,17 @@ export const CoachPanel: React.FC<CoachPanelProps> = ({
                 <div
                   key={msg.id}
                   className={`flex gap-2 p-2 rounded-xl transition-all ${
-                    msg.priority === 'high' ? 'bg-blue-500/10 border border-blue-500/20' :
-                    msg.priority === 'medium' ? 'bg-green-500/10 border border-green-500/20' :
-                    'bg-white/[0.03] border border-white/5'
+                    msg.priority === 'high' ? 'bg-ui-accent-soft border border-ui-accent-line' :
+                    msg.priority === 'medium' ? 'bg-ui-success-soft border border-ui-success-line' :
+                    'bg-ui-fill border border-ui-line'
                   }`}
                 >
                   <div className={`flex-shrink-0 w-6 h-6 rounded-full flex items-center justify-center ${
-                    msg.type === 'celebration' ? 'bg-yellow-500/20 text-yellow-400' :
-                    msg.type === 'praise' ? 'bg-green-500/20 text-green-400' :
-                    msg.type === 'warning' ? 'bg-orange-500/20 text-orange-400' :
-                    msg.type === 'exercise' ? 'bg-blue-500/20 text-blue-400' :
-                    'bg-purple-500/20 text-purple-400'
+                    msg.type === 'celebration' ? 'bg-ui-warning-soft text-ui-warning-text' :
+                    msg.type === 'praise' ? 'bg-ui-success-soft text-ui-success-text' :
+                    msg.type === 'warning' ? 'bg-ui-warning-soft text-ui-warning-text' :
+                    msg.type === 'exercise' ? 'bg-ui-accent-soft text-ui-accent-text' :
+                    'bg-ui-accent-soft text-ui-accent-text'
                   }`}>
                     {msg.type === 'celebration' && <Trophy className="w-3.5 h-3.5" />}
                     {msg.type === 'praise' && <Heart className="w-3.5 h-3.5" />}
@@ -984,8 +984,8 @@ export const CoachPanel: React.FC<CoachPanelProps> = ({
                     {msg.type === 'advice' && <Lightbulb className="w-3.5 h-3.5" />}
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-xs text-white/90 leading-relaxed">{msg.content}</p>
-                    <span className="text-[10px] text-white/40 font-mono">{msg.timestamp.toLocaleTimeString()}</span>
+                    <p className="text-xs text-ui-text leading-relaxed">{msg.content}</p>
+                    <span className="text-[10px] text-ui-text-2 font-mono">{msg.timestamp.toLocaleTimeString()}</span>
                   </div>
                 </div>
               ))}
@@ -995,25 +995,25 @@ export const CoachPanel: React.FC<CoachPanelProps> = ({
           {coachAdvice.length > 0 && (
             <div className="glass-card p-3 space-y-2">
               <div className="flex items-center gap-2 mb-1">
-                <Lightbulb className="w-4 h-4 text-yellow-400" />
-                <span className="font-black text-xs text-white uppercase tracking-wider">Coach Insights</span>
+                <Lightbulb className="w-4 h-4 text-ui-warning-text" />
+                <span className="font-black text-xs text-ui-text uppercase tracking-wider">Coach Insights</span>
               </div>
               {coachAdvice.slice(0, 3).map(advice => (
                 <div
                   key={advice.id}
                   className={`p-2.5 rounded-xl border transition-all ${
-                    advice.priority === 'critical' ? 'bg-red-500/10 border-red-500/30' :
-                    advice.priority === 'high' ? 'bg-orange-500/10 border-orange-500/30' :
-                    advice.priority === 'medium' ? 'bg-yellow-500/10 border-yellow-500/30' :
-                    'bg-blue-500/10 border-blue-500/30'
+                    advice.priority === 'critical' ? 'bg-ui-danger-soft border-ui-danger-line' :
+                    advice.priority === 'high' ? 'bg-ui-warning-soft border-ui-warning-line' :
+                    advice.priority === 'medium' ? 'bg-ui-warning-soft border-ui-warning-line' :
+                    'bg-ui-accent-soft border-ui-accent-line'
                   }`}
                 >
                   <div className="flex items-start gap-2">
                     <div className={`flex-shrink-0 w-5 h-5 rounded-full flex items-center justify-center ${
-                      advice.priority === 'critical' ? 'bg-red-500/20 text-red-400' :
-                      advice.priority === 'high' ? 'bg-orange-500/20 text-orange-400' :
-                      advice.priority === 'medium' ? 'bg-yellow-500/20 text-yellow-400' :
-                      'bg-blue-500/20 text-blue-400'
+                      advice.priority === 'critical' ? 'bg-ui-danger-soft text-ui-danger-text' :
+                      advice.priority === 'high' ? 'bg-ui-warning-soft text-ui-warning-text' :
+                      advice.priority === 'medium' ? 'bg-ui-warning-soft text-ui-warning-text' :
+                      'bg-ui-accent-soft text-ui-accent-text'
                     }`}>
                       {advice.priority === 'critical' && <Zap className="w-3 h-3" />}
                       {advice.priority === 'high' && <Target className="w-3 h-3" />}
@@ -1021,10 +1021,10 @@ export const CoachPanel: React.FC<CoachPanelProps> = ({
                       {advice.priority === 'low' && <MessageSquare className="w-3 h-3" />}
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-[11px] font-black text-white uppercase tracking-wider mb-0.5">{advice.title}</p>
-                      <p className="text-xs text-white/75 leading-relaxed">{advice.description}</p>
+                      <p className="text-[11px] font-black text-ui-text uppercase tracking-wider mb-0.5">{advice.title}</p>
+                      <p className="text-xs text-ui-text-2 leading-relaxed">{advice.description}</p>
                       {advice.move && (
-                        <span className="inline-block mt-1 px-1.5 py-0.5 rounded bg-white/10 text-[11px] font-mono font-black text-yellow-300">
+                        <span className="inline-block mt-1 px-1.5 py-0.5 rounded bg-ui-fill-2 text-[11px] font-mono font-black text-ui-warning-text">
                           {advice.move}
                         </span>
                       )}
@@ -1038,10 +1038,10 @@ export const CoachPanel: React.FC<CoachPanelProps> = ({
           <div className="glass-card p-3 space-y-2">
             <div className="flex items-center justify-between mb-1">
               <div className="flex items-center gap-2">
-                <Target className="w-4 h-4 text-emerald-400" />
-                <span className="font-black text-xs text-white uppercase tracking-wider">Training</span>
+                <Target className="w-4 h-4 text-ui-success-text" />
+                <span className="font-black text-xs text-ui-text uppercase tracking-wider">Training</span>
               </div>
-              <span className="text-[11px] text-white/50 font-mono">{remaining === 0 ? 'All solved' : `${remaining} left of ${TRAINING_EXERCISES.length}`}</span>
+              <span className="text-[11px] text-ui-text-2 font-mono">{remaining === 0 ? 'All solved' : `${remaining} left of ${TRAINING_EXERCISES.length}`}</span>
             </div>
             <div className="space-y-1.5">
               {visibleExercises.map(ex => {
@@ -1054,19 +1054,19 @@ export const CoachPanel: React.FC<CoachPanelProps> = ({
                     onClick={() => startExercise(ex)}
                     className={`w-full text-left p-2.5 rounded-xl border transition-all ${
                       currentExercise?.id === ex.id
-                        ? 'bg-blue-500/15 border-blue-500/40 text-white'
+                        ? 'bg-ui-accent-soft border-ui-accent-line text-ui-text'
                         : done
-                          ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-200'
-                          : 'bg-white/[0.03] border-white/5 hover:bg-white/[0.06] hover:border-white/10 text-white/80'
+                          ? 'bg-ui-success-soft border-ui-success-line text-ui-success-text'
+                          : 'bg-ui-fill border-ui-line hover:bg-ui-fill-2 hover:border-ui-line text-ui-text-2'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2 min-w-0">
                         <div className={`w-6 h-6 shrink-0 rounded-full flex items-center justify-center ${
-                          ex.difficulty === 'easy' ? 'bg-green-500/20 text-green-400' :
-                          ex.difficulty === 'medium' ? 'bg-yellow-500/20 text-yellow-400' :
-                          ex.difficulty === 'hard' ? 'bg-orange-500/20 text-orange-400' :
-                          'bg-red-500/20 text-red-400'
+                          ex.difficulty === 'easy' ? 'bg-ui-success-soft text-ui-success-text' :
+                          ex.difficulty === 'medium' ? 'bg-ui-warning-soft text-ui-warning-text' :
+                          ex.difficulty === 'hard' ? 'bg-ui-warning-soft text-ui-warning-text' :
+                          'bg-ui-danger-soft text-ui-danger-text'
                         }`}>
                           {ex.difficulty === 'easy' && <Sparkles className="w-3 h-3" />}
                           {ex.difficulty === 'medium' && <Target className="w-3 h-3" />}
@@ -1074,22 +1074,22 @@ export const CoachPanel: React.FC<CoachPanelProps> = ({
                           {ex.difficulty === 'master' && <Award className="w-3 h-3" />}
                         </div>
                         <div className="min-w-0">
-                          <div className="text-xs font-black text-white truncate">{ex.title}</div>
-                          <div className="text-[11px] text-white/55 truncate">
+                          <div className="text-xs font-black text-ui-text truncate">{ex.title}</div>
+                          <div className="text-[11px] text-ui-text-2 truncate">
                             {themeLabel(ex.theme)} · {ex.difficulty.charAt(0).toUpperCase() + ex.difficulty.slice(1)}
                             {rec?.bestTimeMs ? ` · best ${Math.max(1, Math.round(rec.bestTimeMs / 1000))}s` : ''}
                           </div>
                         </div>
                       </div>
-                      {isNext && !currentExercise && <span className="shrink-0 text-[10px] px-1.5 py-0.5 rounded-full bg-blue-500/20 text-blue-300 font-black">Next</span>}
-                      {done && !isNext && <CheckCircle2 className="shrink-0 w-4 h-4 text-emerald-400" aria-label="Solved" />}
+                      {isNext && !currentExercise && <span className="shrink-0 text-[10px] px-1.5 py-0.5 rounded-full bg-ui-accent-soft text-ui-accent-text font-black">Next</span>}
+                      {done && !isNext && <CheckCircle2 className="shrink-0 w-4 h-4 text-ui-success-text" aria-label="Solved" />}
                     </div>
                   </button>
                 );
               })}
               <button
                 onClick={() => setShowAllExercises(v => !v)}
-                className="w-full py-2 px-3 rounded-xl bg-gradient-to-r from-blue-500 to-purple-600 text-white font-black text-[11px] uppercase tracking-wider transition-all hover:brightness-110 active:scale-[0.98] shadow-lg shadow-blue-500/20 flex items-center justify-center gap-1.5"
+                className="w-full py-2 px-3 rounded-xl bg-ui-accent text-ui-text font-black text-[11px] uppercase tracking-wider transition-all hover:brightness-110 active:scale-[0.98] flex items-center justify-center gap-1.5"
               >
                 <BookOpen className="w-3.5 h-3.5" />
                 <span>{showAllExercises ? 'Show Fewer' : `All Exercises (${TRAINING_EXERCISES.length})`}</span>
@@ -1099,38 +1099,38 @@ export const CoachPanel: React.FC<CoachPanelProps> = ({
 
           <div className="glass-card p-3">
             <div className="flex items-center justify-between mb-2">
-              <span className="font-black text-xs text-white uppercase tracking-wider">Progress</span>
-              <span className="text-[11px] text-white/50 font-mono">
+              <span className="font-black text-xs text-ui-text uppercase tracking-wider">Progress</span>
+              <span className="text-[11px] text-ui-text-2 font-mono">
                 {coachProfile.sessions} session{coachProfile.sessions === 1 ? '' : 's'}
               </span>
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-              <div className="p-2 rounded-xl bg-white/[0.03] border border-white/5 text-center">
-                <div className="text-lg font-black text-white">{coachProfile.rating}</div>
-                <div className="text-[10px] text-white/55 font-mono uppercase tracking-wider">Rating</div>
+              <div className="p-2 rounded-xl bg-ui-fill border border-ui-line text-center">
+                <div className="text-lg font-black text-ui-text">{coachProfile.rating}</div>
+                <div className="text-[10px] text-ui-text-2 font-mono uppercase tracking-wider">Rating</div>
               </div>
-              <div className="p-2 rounded-xl bg-white/[0.03] border border-white/5 text-center">
-                <div className="text-lg font-black text-emerald-400">{coachProfile.solved}</div>
-                <div className="text-[10px] text-white/55 font-mono uppercase tracking-wider">Solved</div>
+              <div className="p-2 rounded-xl bg-ui-fill border border-ui-line text-center">
+                <div className="text-lg font-black text-ui-success-text">{coachProfile.solved}</div>
+                <div className="text-[10px] text-ui-text-2 font-mono uppercase tracking-wider">Solved</div>
               </div>
-              <div className="p-2 rounded-xl bg-white/[0.03] border border-white/5 text-center" title="Change in success rate: your last 10 exercises compared with the 10 before">
-                <div className="text-lg font-black text-amber-400">
+              <div className="p-2 rounded-xl bg-ui-fill border border-ui-line text-center" title="Change in success rate: your last 10 exercises compared with the 10 before">
+                <div className="text-lg font-black text-ui-warning-text">
                   {coachProfile.improvementRate === null ? '—' : `${coachProfile.improvementRate > 0 ? '+' : ''}${coachProfile.improvementRate}%`}
                 </div>
-                <div className="text-[10px] text-white/55 font-mono uppercase tracking-wider">Trend</div>
+                <div className="text-[10px] text-ui-text-2 font-mono uppercase tracking-wider">Trend</div>
               </div>
-              <div className="p-2 rounded-xl bg-white/[0.03] border border-white/5 text-center" title="How often your analysis moves match the engine's first choice">
-                <div className="text-lg font-black text-sky-400">{coachProfile.engineMatch === null ? '—' : `${coachProfile.engineMatch}%`}</div>
-                <div className="text-[10px] text-white/55 font-mono uppercase tracking-wider">Accuracy</div>
+              <div className="p-2 rounded-xl bg-ui-fill border border-ui-line text-center" title="How often your analysis moves match the engine's first choice">
+                <div className="text-lg font-black text-ui-accent-text">{coachProfile.engineMatch === null ? '—' : `${coachProfile.engineMatch}%`}</div>
+                <div className="text-[10px] text-ui-text-2 font-mono uppercase tracking-wider">Accuracy</div>
               </div>
             </div>
             {(coachProfile.weaknesses.length > 0 || coachProfile.strengths.length > 0) && (
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {coachProfile.weaknesses.map(w => (
-                  <span key={`w_${w}`} className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-orange-500/15 text-orange-300 border border-orange-500/30">Work on {themeLabel(w)}</span>
+                  <span key={`w_${w}`} className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-ui-warning-soft text-ui-warning-text border border-ui-warning-line">Work on {themeLabel(w)}</span>
                 ))}
                 {coachProfile.strengths.map(s => (
-                  <span key={`s_${s}`} className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Strong at {themeLabel(s)}</span>
+                  <span key={`s_${s}`} className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-ui-success-soft text-ui-success-text border border-ui-success-line">Strong at {themeLabel(s)}</span>
                 ))}
               </div>
             )}
@@ -1140,7 +1140,7 @@ export const CoachPanel: React.FC<CoachPanelProps> = ({
             <button
               onClick={startRecommended}
               disabled={!recommended}
-              className="flex-1 min-w-0 py-2.5 px-3 rounded-xl bg-gradient-to-r from-emerald-500 to-emerald-600 text-black font-black text-[11px] uppercase tracking-wider transition-all hover:brightness-110 active:scale-[0.98] shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-1.5 disabled:opacity-50"
+              className="flex-1 min-w-0 py-2.5 px-3 rounded-xl bg-ui-success text-ui-text font-black text-[11px] uppercase tracking-wider transition-all hover:brightness-110 active:scale-[0.98] flex items-center justify-center gap-1.5 disabled:opacity-50"
             >
               <Target className="w-3.5 h-3.5" />
               <span className="truncate">{recommended ? `Train: ${recommended.title}` : 'Start Training'}</span>
@@ -1148,14 +1148,14 @@ export const CoachPanel: React.FC<CoachPanelProps> = ({
             <button
               onClick={() => setShowCoachChat(!showCoachChat)}
               aria-label={showCoachChat ? 'Hide coach messages' : 'Show coach messages'}
-              className="px-3 py-2 rounded-xl bg-white/[0.06] hover:bg-white/10 border border-white/10 transition-all cursor-pointer"
+              className="px-3 py-2 rounded-xl bg-ui-fill-2 hover:bg-ui-fill-3 border border-ui-line transition-all cursor-pointer"
             >
               <MessageSquare className="w-3.5 h-3.5" />
             </button>
             <button
               onClick={() => setShowFenModal(v => !v)}
               aria-label="Load a position from FEN"
-              className="px-3 py-2 rounded-xl bg-white/[0.06] hover:bg-white/10 border border-white/10 transition-all cursor-pointer"
+              className="px-3 py-2 rounded-xl bg-ui-fill-2 hover:bg-ui-fill-3 border border-ui-line transition-all cursor-pointer"
             >
               <ClipboardPaste className="w-3.5 h-3.5" />
             </button>
@@ -1163,15 +1163,15 @@ export const CoachPanel: React.FC<CoachPanelProps> = ({
 
           {showFenModal && (
             <div className="glass-card p-3 space-y-2">
-              <label htmlFor="coach-fen" className="text-[11px] font-black text-white/70 uppercase tracking-wider">Analyse a position (FEN)</label>
+              <label htmlFor="coach-fen" className="text-[11px] font-black text-ui-text-2 uppercase tracking-wider">Analyse a position (FEN)</label>
               <input
                 id="coach-fen"
                 value={fenInput}
                 onChange={e => setFenInput(e.target.value)}
                 placeholder="rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
-                className="w-full bg-black/40 border border-white/10 rounded-lg py-2 px-3 text-white text-xs font-mono focus:outline-none focus:border-emerald-500/50"
+                className="w-full bg-ui-inset border border-ui-line rounded-lg py-2 px-3 text-ui-text text-xs font-mono focus:outline-none focus:border-ui-success-line"
               />
-              <button onClick={handleLoadFen} className="w-full py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-black uppercase tracking-wider">
+              <button onClick={handleLoadFen} className="w-full py-2 rounded-lg bg-ui-success hover:brightness-110 text-ui-text text-[11px] font-black uppercase tracking-wider">
                 Load Position
               </button>
             </div>

@@ -23,10 +23,10 @@ export const DAILY_PUZZLES_ARCHIVE: Omit<DailyPuzzleData, 'dateKey'>[] = VERIFIE
 /** Badge colours for a puzzle difficulty: green, orange, red, purple. */
 export const difficultyBadgeClass = (difficulty: string): string => {
   switch (difficulty) {
-    case 'Easy': return 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30';
-    case 'Medium': return 'bg-amber-500/15 text-amber-300 border-amber-500/30';
-    case 'Hard': return 'bg-rose-500/15 text-rose-300 border-rose-500/30';
-    default: return 'bg-purple-500/15 text-purple-300 border-purple-500/30';
+    case 'Easy': return 'bg-ui-success-soft text-ui-success-text border-ui-success-line';
+    case 'Medium': return 'bg-ui-warning-soft text-ui-warning-text border-ui-warning-line';
+    case 'Hard': return 'bg-ui-danger-soft text-ui-danger-text border-ui-danger-line';
+    default: return 'bg-ui-accent-soft text-ui-accent-text border-ui-accent-line';
   }
 };
 

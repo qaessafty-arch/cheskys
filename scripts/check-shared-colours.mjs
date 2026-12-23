@@ -21,6 +21,14 @@ const DONE = [
   'components/StickerPicker.tsx',
   'components/multiplayer/ConnectionStatus.tsx',
   'components/multiplayer/ModernFloatingControls.tsx',
+  'components/PuzzleMode.tsx',
+  'components/DailyPuzzleView.tsx',
+  'components/PuzzlePractice.tsx',
+  'components/CoachPanel.tsx',
+  'components/ChessAvatarModal.tsx',
+  'components/RespectHonorBadge.tsx',
+  'components/PanelContainer.tsx',
+  'utils/dailyPuzzles.ts',
 ];
 
 const css = readFileSync(join(SRC, 'styles', 'colours.css'), 'utf8');

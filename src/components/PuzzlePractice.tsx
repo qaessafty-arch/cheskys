@@ -122,90 +122,86 @@ export const PuzzlePractice: React.FC<PuzzlePracticeProps> = ({ settings, onNavi
   if (!currentPuzzle || !game) return null;
 
   return (
-    <div className="w-full h-full md:max-h-[100dvh] flex flex-col md:flex-row bg-[var(--app-bg)] text-white overflow-x-hidden md:overflow-hidden p-2 md:p-6 gap-6 relative">
+    <div className="w-full h-full md:max-h-[100dvh] flex flex-col md:flex-row text-ui-text overflow-x-hidden md:overflow-hidden p-2 md:p-6 gap-6 relative">
       
-      {/* Background elements */}
-      <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-emerald-500/10 rounded-full blur-[120px] pointer-events-none" />
-      <div className="absolute bottom-0 left-0 w-[500px] h-[500px] bg-sky-500/10 rounded-full blur-[120px] pointer-events-none" />
-
       {/* Left Column: Stats & Controls */}
       <div className="w-full md:w-[320px] flex flex-col gap-4 z-10 shrink-0">
         
         {/* Header */}
         <PanelContainer className="p-4 flex flex-col gap-2">
           <div className="flex justify-between items-center">
-            <h1 className="text-xl font-black bg-clip-text text-transparent bg-gradient-to-r from-emerald-400 to-sky-400 flex items-center gap-2">
-              <Target className="w-5 h-5 text-emerald-400" />
+            <h1 className="text-xl font-black text-ui-text flex items-center gap-2">
+              <Target className="w-5 h-5 text-ui-success-text" />
               Tactics Trainer
             </h1>
           </div>
-          <p className="text-xs text-slate-400 font-bold uppercase tracking-wider">
-            Puzzle Rating: <span className="text-emerald-400 text-sm">{rating}</span>
+          <p className="text-xs text-ui-text-2 font-bold uppercase tracking-wider">
+            Puzzle Rating: <span className="text-ui-success-text text-sm">{rating}</span>
           </p>
         </PanelContainer>
 
         {/* Stats Panel */}
         <PanelContainer className="p-4 flex flex-col gap-4">
           <div className="grid grid-cols-2 gap-4">
-            <div className="bg-white/5 rounded-xl p-3 flex flex-col gap-1 border border-white/5">
+            <div className="bg-ui-fill rounded-xl p-3 flex flex-col gap-1 border border-ui-line">
               <div className="flex items-center justify-between">
-                <Flame className={`w-4 h-4 ${streak > 2 ? 'text-amber-500' : 'text-slate-500'}`} />
+                <Flame className={`w-4 h-4 ${streak > 2 ? 'text-ui-warning-text' : 'text-ui-text-3'}`} />
                 <span className="text-lg font-black">{streak}</span>
               </div>
-              <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Streak</span>
+              <span className="text-[10px] text-ui-text-2 font-bold uppercase tracking-wider">Streak</span>
             </div>
             
-            <div className="bg-white/5 rounded-xl p-3 flex flex-col gap-1 border border-white/5">
+            <div className="bg-ui-fill rounded-xl p-3 flex flex-col gap-1 border border-ui-line">
               <div className="flex items-center justify-between">
-                <Trophy className="w-4 h-4 text-emerald-500" />
+                <Trophy className="w-4 h-4 text-ui-success-text" />
                 <span className="text-lg font-black">{solved}/{attempts}</span>
               </div>
-              <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Solved</span>
+              <span className="text-[10px] text-ui-text-2 font-bold uppercase tracking-wider">Solved</span>
             </div>
           </div>
           
-          <div className="w-full h-2 bg-white/5 rounded-full overflow-hidden">
+          <div className="w-full h-2 bg-ui-fill rounded-full overflow-hidden">
             <motion.div 
-              className="h-full bg-emerald-500"
+              className="h-full bg-ui-success"
               initial={{ width: 0 }}
               animate={{ width: attempts > 0 ? `${(solved / attempts) * 100}%` : '0%' }}
               transition={{ duration: 0.5 }}
             />
           </div>
-          <p className="text-right text-xs text-slate-400 font-bold">Accuracy: {attempts > 0 ? Math.round((solved / attempts) * 100) : 0}%</p>
+          <p className="text-right text-xs text-ui-text-2 font-bold">Accuracy: {attempts > 0 ? Math.round((solved / attempts) * 100) : 0}%</p>
         </PanelContainer>
 
         {/* Puzzle Info */}
         <PanelContainer className="p-4 flex flex-col gap-3 flex-1 overflow-y-auto">
-          <h2 className="text-sm font-black uppercase tracking-wider text-slate-300 border-b border-white/10 pb-2">
+          <h2 className="text-sm font-black uppercase tracking-wider text-ui-text-2 border-b border-ui-line pb-2">
             Current Puzzle
           </h2>
-          <div className="space-y-2 text-sm text-slate-300">
+          <div className="space-y-2 text-sm text-ui-text-2">
             <div className="flex justify-between">
-              <span className="text-slate-500">Theme:</span>
-              <span className="font-bold text-white">{currentPuzzle.theme}</span>
+              <span className="text-ui-text-3">Theme:</span>
+              <span className="font-bold text-ui-text">{currentPuzzle.theme}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-slate-500">Difficulty:</span>
+              <span className="text-ui-text-3">Difficulty:</span>
               <span className={`font-bold ${
-                currentPuzzle.level === 'Beginner' ? 'text-emerald-400' :
-                currentPuzzle.level === 'Intermediate' ? 'text-sky-400' :
-                currentPuzzle.level === 'Advanced' ? 'text-amber-400' : 'text-rose-400'
+                currentPuzzle.level === 'Beginner' ? 'text-ui-success-text' :
+                currentPuzzle.level === 'Intermediate' ? 'text-ui-accent-text' :
+                currentPuzzle.level === 'Advanced' ? 'text-ui-warning-text' : 'text-ui-danger-text'
               }`}>{currentPuzzle.level}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-slate-500">Target Rating:</span>
-              <span className="font-bold text-white">{currentPuzzle.rating}</span>
+              <span className="text-ui-text-3">Target Rating:</span>
+              <span className="font-bold text-ui-text">{currentPuzzle.rating}</span>
             </div>
-            <p className="text-xs text-slate-400 mt-2 bg-white/5 p-2 rounded-lg italic">
+            <p className="text-xs text-ui-text-2 mt-2 bg-ui-fill p-2 rounded-lg italic">
               "{currentPuzzle.description}"
             </p>
           </div>
 
-          <div className="mt-4 pt-4 border-t border-white/10 space-y-3">
-            <label className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Change Category</label>
+          <div className="mt-4 pt-4 border-t border-ui-line space-y-3">
+            <label className="text-xs font-bold text-ui-text-2 uppercase tracking-wider block">Change Category</label>
             <select 
-              className="w-full bg-black/40 border border-white/10 rounded-lg p-2 text-sm text-white focus:outline-none focus:border-emerald-500/50"
+              className="w-full bg-ui-inset border border-ui-line rounded-lg p-2 text-sm text-ui-text focus:outline-none focus:border-ui-success-line"
               value={selectedCategory}
               onChange={(e) => setSelectedCategory(e.target.value as any)}
             >
@@ -227,18 +223,18 @@ export const PuzzlePractice: React.FC<PuzzlePracticeProps> = ({ settings, onNavi
           {puzzleState === 'correct' && (
             <motion.div 
               initial={{ y: -20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -20, opacity: 0 }}
-              className="w-full max-w-[600px] bg-emerald-500/20 border border-emerald-500/50 rounded-2xl p-4 flex items-center justify-between shadow-lg shadow-emerald-900/20"
+              className="w-full max-w-[600px] bg-ui-success-soft border border-ui-success-line rounded-2xl p-4 flex items-center justify-between "
             >
               <div className="flex items-center gap-3">
-                <CheckCircle2 className="w-6 h-6 text-emerald-400" />
+                <CheckCircle2 className="w-6 h-6 text-ui-success-text" />
                 <div>
-                  <h3 className="font-black text-emerald-400">Puzzle Solved!</h3>
-                  <p className="text-xs text-emerald-200/70">Time: {timeTaken.toFixed(1)}s • Streak: {streak} 🔥</p>
+                  <h3 className="font-black text-ui-success-text">Puzzle Solved!</h3>
+                  <p className="text-xs text-ui-success-text">Time: {timeTaken.toFixed(1)}s • Streak: {streak} 🔥</p>
                 </div>
               </div>
               <button 
                 onClick={loadNextPuzzle}
-                className="px-4 py-2 bg-emerald-500 hover:bg-emerald-400 text-white font-bold rounded-xl shadow-lg transition-colors flex items-center gap-2 text-sm"
+                className="px-4 py-2 bg-ui-success hover:brightness-110 text-ui-text font-bold rounded-xl shadow-lg transition-colors flex items-center gap-2 text-sm"
               >
                 Next Puzzle <ArrowRight className="w-4 h-4" />
               </button>
@@ -248,13 +244,13 @@ export const PuzzlePractice: React.FC<PuzzlePracticeProps> = ({ settings, onNavi
           {puzzleState === 'incorrect' && (
             <motion.div 
               initial={{ y: -20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -20, opacity: 0 }}
-              className="w-full max-w-[600px] bg-rose-500/20 border border-rose-500/50 rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-lg shadow-rose-900/20"
+              className="w-full max-w-[600px] bg-ui-danger-soft border border-ui-danger-line rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-between gap-4 "
             >
               <div className="flex items-center gap-3">
-                <XCircle className="w-6 h-6 text-rose-400" />
+                <XCircle className="w-6 h-6 text-ui-danger-text" />
                 <div>
-                  <h3 className="font-black text-rose-400">Incorrect Move</h3>
-                  <p className="text-xs text-rose-200/70">That was not the best continuation.</p>
+                  <h3 className="font-black text-ui-danger-text">Incorrect Move</h3>
+                  <p className="text-xs text-ui-text-2">That was not the best continuation.</p>
                 </div>
               </div>
               <div className="flex items-center gap-2">
@@ -264,13 +260,13 @@ export const PuzzlePractice: React.FC<PuzzlePracticeProps> = ({ settings, onNavi
                     setMoveStep(0);
                     setPuzzleState('playing');
                   }}
-                  className="px-4 py-2 bg-white/5 hover:bg-white/10 border border-white/10 text-white font-bold rounded-xl transition-colors flex items-center gap-2 text-sm"
+                  className="px-4 py-2 bg-ui-fill hover:bg-ui-fill-2 border border-ui-line text-ui-text font-bold rounded-xl transition-colors flex items-center gap-2 text-sm"
                 >
                   <RotateCcw className="w-4 h-4" /> Retry
                 </button>
                 <button 
                   onClick={loadNextPuzzle}
-                  className="px-4 py-2 bg-rose-500 hover:bg-rose-400 text-white font-bold rounded-xl transition-colors flex items-center gap-2 text-sm"
+                  className="px-4 py-2 bg-ui-danger hover:brightness-110 text-ui-text font-bold rounded-xl transition-colors flex items-center gap-2 text-sm"
                 >
                   Skip <ArrowRight className="w-4 h-4" />
                 </button>
@@ -282,14 +278,14 @@ export const PuzzlePractice: React.FC<PuzzlePracticeProps> = ({ settings, onNavi
         {/* The Board, with the turn badge above it so it never covers a piece */}
         <div className="w-full max-w-[60vh] flex flex-col items-center gap-3">
           <div
-            className={`bg-black/60 backdrop-blur-md px-3 py-1.5 rounded-full border border-white/10 text-xs font-bold flex items-center gap-2 text-emerald-400 shadow-xl ${puzzleState === 'playing' ? '' : 'invisible'}`}
+            className={`bg-ui-inset backdrop-blur-md px-3 py-1.5 rounded-full border border-ui-line text-xs font-bold flex items-center gap-2 text-ui-success-text shadow-xl ${puzzleState === 'playing' ? '' : 'invisible'}`}
             aria-hidden={puzzleState !== 'playing'}
           >
             Your Turn ({currentPuzzle.playerColor === 'w' ? 'White' : 'Black'})
           </div>
           {/* No fixed aspect ratio here: ChessBoard renders the 2D/3D toggle above the square board,
               and a square wrapper with overflow-hidden clipped the bottom rank. */}
-          <div className="w-full shadow-2xl relative rounded-xl overflow-hidden ring-1 ring-white/10">
+          <div className="w-full shadow-2xl relative rounded-xl overflow-hidden ring-1 ring-ui-line">
             <ChessBoard 
               game={game}
               isFlipped={currentPuzzle.playerColor === 'b'}
