@@ -2,7 +2,8 @@
 // independently with chess.js. Run with: npx tsx src/academy/quizBank.test.ts
 import assert from 'node:assert/strict';
 import { Chess, type Square } from 'chess.js';
-import { QUIZ_BANK, questionById, knightMoves, bishopMoves, isLightSquare } from './quizBank';
+import { QUIZ_BANK, questionById } from './quizBank';
+import { buildQuizBank, knightMoves, bishopMoves, isLightSquare } from './quizBuild';
 import { grade, pickQuiz, QUIZ_LENGTH } from './grading';
 import { DIFFICULTIES } from './types';
 
@@ -19,6 +20,7 @@ let passed = 0;
 const failed: string[] = [];
 const t = (name: string, fn: () => void) => { try { fn(); passed++; } catch (e) { failed.push(`${name}: ${(e as Error).message.split('\n')[0]}`); } };
 
+t('quizBank.json is up to date (run: npm run quiz:build)', () => assert.deepEqual(QUIZ_BANK, JSON.parse(JSON.stringify(buildQuizBank()))));
 t('at least 500 questions', () => assert.ok(QUIZ_BANK.length >= 500, String(QUIZ_BANK.length)));
 t('ids are unique and findable', () => {
   assert.equal(new Set(QUIZ_BANK.map(q => q.id)).size, QUIZ_BANK.length);
