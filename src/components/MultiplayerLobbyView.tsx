@@ -1535,7 +1535,7 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
       {activeTab === 'tournaments' && (
         <div className="space-y-6">
           {/* Arena header: the obsidian arena artwork, the whole flag (never cropped) and the brand lettering. */}
-          <div className="cks-arena relative overflow-hidden rounded-2xl border border-[rgba(114,213,255,0.18)] shadow-lg min-h-[132px] sm:min-h-[168px] flex items-center" data-ds-keep>
+          <div className="cks-arena bg-[#05070D] relative overflow-hidden rounded-2xl border border-[rgba(114,213,255,0.18)] shadow-lg min-h-[132px] sm:min-h-[168px] flex items-center" data-ds-keep>
             <img src={brandUrl('banner-1200.webp')} alt="" aria-hidden="true" loading="lazy" decoding="async"
               className="absolute inset-0 w-full h-full object-cover object-[38%_30%] select-none" draggable={false} />
             <div className="absolute inset-0 bg-[linear-gradient(90deg,#05070D_0%,rgba(5,7,13,0.92)_38%,rgba(5,7,13,0.35)_75%,rgba(5,7,13,0.1)_100%)]" />

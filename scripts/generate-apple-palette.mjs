@@ -52,8 +52,9 @@ const parseColor = makeParseColor({ brand: BRAND, varAccent: '[#f5c453]' });
 const hueOf = c => (c.brand ? c.brand.system : systemName(c.h));
 
 // A gradient that starts on a brand colour is a branded call to action: it
-// becomes a solid accent button
-const brandGradientStart = (mode, background) => c => (c.brand ? v(fill('blue')) : background(c));
+// becomes a solid accent button. Under 20% it is only a faint wash behind ordinary text.
+const isBrandFill = c => Boolean(c.brand) && c.alpha >= 0.2;
+const brandGradientStart = (mode, background) => c => (isBrandFill(c) ? v(fill('blue')) : background(c));
 
 const dark = {
   text(c) {
@@ -133,9 +134,10 @@ for (const token of [...tokens].sort()) {
   if (!m || m[1] || !['bg', 'from'].includes(m[2])) continue;
   const c = parseColor(m[3], m[4]);
   if (!c) continue;
-  const solid = (m[2] === 'from' && c.brand) || (!c.neutral && c.alpha >= 0.7);
+  const solid = (m[2] === 'from' && isBrandFill(c)) || (!c.neutral && c.alpha >= 0.7);
   if (!solid) continue;
-  const hue = hueOf(c);
+  // Branded gradients are all painted in the accent, whichever brand colour they start on
+  const hue = m[2] === 'from' && isBrandFill(c) ? 'blue' : hueOf(c);
   if (!fillsByHue.has(hue)) fillsByHue.set(hue, []);
   fillsByHue.get(hue).push(classSelector(token));
 }

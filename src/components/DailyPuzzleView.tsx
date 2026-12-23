@@ -511,7 +511,7 @@ export const DailyPuzzleView: React.FC<DailyPuzzleViewProps> = ({
                   <span>Solved</span>
                 </div>
               ) : (
-                <div className="flex items-center gap-1.5 text-xs font-bold text-[#F5C453] bg-[#52673A]/30 px-2.5 py-1 rounded-full border border-[#F5C453]/30">
+                <div className="flex items-center gap-1.5 text-xs font-bold text-[#F5C453] bg-[#52673A]/20 px-2.5 py-1 rounded-full border border-[#F5C453]/30">
                   <Zap className="w-3.5 h-3.5 text-[#F5C453]" />
                   <span>Unsolved</span>
                 </div>

@@ -70,7 +70,7 @@ function Throne({ player }: { player: ThronePlayer }) {
             {photo ? (
               <img src={photo} alt="" referrerPolicy="no-referrer" className="w-12 h-12 sm:w-14 sm:h-14 rounded-full object-cover bg-black/60" />
             ) : (
-              <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-black/70 flex items-center justify-center font-black text-lg text-[#F5C453]">
+              <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-[#14100A] flex items-center justify-center font-black text-lg text-[#F5C453]" data-ds-keep data-nb-keep>
                 {player.displayName.charAt(0).toUpperCase()}
               </div>
             )}

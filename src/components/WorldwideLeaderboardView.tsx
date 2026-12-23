@@ -311,10 +311,8 @@ export const WorldwideLeaderboardView: React.FC<{ onOpenChat?: (friend: FriendUs
       <div className="flex flex-col md:flex-row items-center justify-between gap-4 glass-panel p-5 rounded-3xl border border-[#F5C453]/30 shadow-2xl relative overflow-hidden">
         <div className="absolute -top-24 -right-24 w-64 h-64 bg-[#F5C453]/10 rounded-full blur-3xl pointer-events-none" />
         <div className="flex items-center gap-4 z-10">
-          <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-[#8C2425] via-[#52673A] to-[#F5C453] p-0.5 shadow-lg flex-shrink-0">
-            <div className="w-full h-full bg-black/60 backdrop-blur-md rounded-2xl flex items-center justify-center">
-              <Trophy className="w-7 h-7 text-[#F5C453]" />
-            </div>
+          <div className="w-14 h-14 rounded-2xl flex items-center justify-center flex-shrink-0" style={{ background: 'var(--ds-accent, #1546ff)', color: 'var(--ds-on-accent, #fff)' }} data-ds-keep data-nb-keep>
+            <Trophy className="w-7 h-7" style={{ color: 'inherit' }} aria-hidden data-ds-keep data-nb-keep />
           </div>
           <div>
             <h1 className="text-2xl font-black text-white tracking-tight">Leaderboard</h1>

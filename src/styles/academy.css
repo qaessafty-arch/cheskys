@@ -16,9 +16,34 @@
   --ac-rose: #C98B8B;
   --ac-parchment: #E9DFC7;
   --ac-muted: #9AA7B4;
+  /* Fixed in both modes: gold and ivory buttons with dark ink, and plates that stay dark. */
+  --ac-ink: #111820;
+  --ac-gold-fill: #C9A45C;
+  --ac-hover: #16202a;
+  --ac-right-bg: #12302f;
+  --ac-wrong-bg: #2a161b;
   --ac-serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, 'Times New Roman', serif;
   color: var(--ac-paper);
 }
+/* Light mode: the same roles on white and warm grey. */
+:is([data-color-mode='light'], [data-ui-style='brutalist']) .academy {
+  --ac-night: #F1F3F6;
+  --ac-slate: #FFFFFF;
+  --ac-steel: #C3CCD6;
+  --ac-blue: #35597B;
+  --ac-mist: #35414D;
+  --ac-paper: #17202A;
+  --ac-gold: #755412;
+  --ac-turquoise: #17645F;
+  --ac-burgundy: #8E2F3C;
+  --ac-rose: #8E2F3C;
+  --ac-muted: #4B5866;
+  --ac-hover: #E6EAEF;
+  --ac-right-bg: #E1F1EF;
+  --ac-wrong-bg: #F8E6E8;
+}
+/* The theme gives every page header a panel; here the title sits on the page itself. */
+[data-ui-style] .academy header { background: transparent !important; border: 0 !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 
 .academy-surface {
   background: var(--ac-slate);
@@ -27,9 +52,9 @@
 }
 .academy-surface--deep { background: var(--ac-night); }
 .academy-paper {
-  background: var(--ac-paper);
-  color: var(--ac-night);
-  border: 1px solid var(--ac-mist);
+  background: #F1F0EB;
+  color: var(--ac-ink);
+  border: 1px solid #D8D9D5;
   border-radius: 6px;
 }
 
@@ -57,12 +82,12 @@
   background: var(--ac-night); color: var(--ac-paper);
   transition: background-color 150ms, border-color 150ms, color 150ms;
 }
-.academy-btn:hover:not(:disabled) { border-color: var(--ac-blue); background: #16202a; }
+.academy-btn:hover:not(:disabled) { border-color: var(--ac-blue); background: var(--ac-hover); }
 .academy-btn:focus-visible { outline: 2px solid var(--ac-gold); outline-offset: 2px; }
 .academy-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 .academy-btn--primary { background: var(--ac-blue); border-color: var(--ac-blue); color: #fff; }
-.academy-btn--primary:hover:not(:disabled) { background: #4d7aa3; border-color: #4d7aa3; }
-.academy-btn--gold { background: var(--ac-gold); border-color: var(--ac-gold); color: var(--ac-night); }
+.academy-btn--primary:hover:not(:disabled) { background: color-mix(in srgb, var(--ac-blue) 88%, #000); border-color: var(--ac-blue); }
+.academy-btn--gold { background: var(--ac-gold-fill); border-color: var(--ac-gold-fill); color: var(--ac-ink); }
 .academy-btn--gold:hover:not(:disabled) { background: #d5b26b; border-color: #d5b26b; }
 
 .academy-tab {
@@ -86,8 +111,8 @@
 .academy-choice:focus-visible { outline: 2px solid var(--ac-gold); outline-offset: 2px; }
 .academy .academy-choice:disabled { opacity: 1; cursor: default; color: var(--ac-paper); }
 .academy .academy-choice:disabled:not([data-state]) { color: var(--ac-mist); }
-.academy-choice[data-state='right'] { border-color: var(--ac-turquoise); background: #12302f; }
-.academy-choice[data-state='wrong'] { border-color: var(--ac-burgundy); background: #2a161b; }
+.academy-choice[data-state='right'] { border-color: var(--ac-turquoise); background: var(--ac-right-bg); }
+.academy-choice[data-state='wrong'] { border-color: var(--ac-burgundy); background: var(--ac-wrong-bg); }
 
 .academy-note { border-left: 3px solid var(--ac-gold); padding: 8px 12px; background: var(--ac-night); border-radius: 0 4px 4px 0; }
 .academy-note--right { border-left-color: var(--ac-turquoise); }
@@ -111,7 +136,7 @@
 .academy .academy-input:disabled, .academy input:disabled { opacity: 1; }
 
 /* Purchase actions in the Shop: warm ivory, so buying is never confused with a blue interaction. */
-.academy-btn--ivory { background: var(--ac-parchment); border-color: var(--ac-parchment); color: var(--ac-night); }
+.academy-btn--ivory { background: var(--ac-parchment); border-color: var(--ac-parchment); color: var(--ac-ink); }
 .academy-btn--ivory:hover:not(:disabled) { background: #f2ead6; border-color: #f2ead6; }
 
 /* Shop product cards: the whole card selects the product. */
@@ -125,8 +150,11 @@
    for buying, brighter than the Academy's antique gold and parchment. */
 .academy.shop {
   --ac-gold: #E8B64C;
+  --ac-gold-fill: #E8B64C;
   --ac-parchment: #F6EFE1;
 }
+:is([data-color-mode='light'], [data-ui-style='brutalist']) .academy.shop { --ac-gold: #755412; }
+:is([data-color-mode='light'], [data-ui-style='brutalist']) .academy-btn--ivory { border-color: #CDBE9C; }
 .shop .academy-btn--gold:hover:not(:disabled) { background: #F0C463; border-color: #F0C463; }
 .shop .academy-btn--ivory:hover:not(:disabled) { background: #FFF8EC; border-color: #FFF8EC; }
 
@@ -147,13 +175,13 @@
 .shop-fx-title {
   position: absolute; left: 10%; right: 10%; top: 50%; transform: translateY(-50%);
   padding: 4px 0; text-align: center; font-family: var(--ac-serif); font-weight: 600; font-size: 13px;
-  color: var(--ac-paper); background: rgba(17, 24, 32, 0.82); border-top: 1px solid var(--ac-gold); border-bottom: 1px solid var(--ac-gold);
+  color: #F1F0EB; background: rgba(17, 24, 32, 0.82); border-top: 1px solid var(--ac-gold-fill); border-bottom: 1px solid var(--ac-gold-fill);
   animation: shop-fx-title 2.8s ease-out infinite;
 }
 .shop-fx--fxCinematic .shop-fx-piece--king { animation: shop-fx-bow 2.8s ease-in-out infinite; }
 .shop-fx-badge {
   position: absolute; right: 8px; top: 8px; width: 20px; height: 20px; border-radius: 999px; display: grid; place-items: center;
-  font-weight: 700; font-size: 12px; color: var(--ac-night); background: var(--ac-gold);
+  font-weight: 700; font-size: 12px; color: var(--ac-ink); background: var(--ac-gold-fill);
 }
 .shop-fx--fxVictory .shop-fx-piece { width: 24%; height: 32%; top: 34%; }
 .shop-fx-piece--a { left: 12%; } .shop-fx-piece--b { left: 38%; } .shop-fx-piece--c { left: 64%; }
