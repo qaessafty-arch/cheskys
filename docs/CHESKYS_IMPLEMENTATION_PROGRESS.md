@@ -1,6 +1,6 @@
 # Cheskys: implementation progress
 
-Follows `CHESKYS_COMPLETE_WEBSITE_AUDIT.md`. Updated 2026-12-23. Nothing below is merged or live yet.
+Follows `CHESKYS_COMPLETE_WEBSITE_AUDIT.md`. Updated 2026-12-23. Batch B and PERF-01 were merged and went live on 2026-12-23 (PRs #133 to #138). The first part of Batch C is in draft PRs.
 
 ## Verification of the audit
 
@@ -12,9 +12,9 @@ Problems found since then are listed under "New findings".
 | Order | Batch | Contents | State |
 |---|---|---|---|
 | 1 | A. Critical reliability | OPS-01, OPS-02, backups | Waits for the owner |
-| 2 | B. Core experience | CHESS-01, CHESS-02, CHESS-03, UX-01, UX-05, UX-06 | Built, in draft PRs |
-| 3 | C. Visual consistency | A11Y-04, UI-03, UI-01, UI-02, UI-04 | Not started |
-| 4 | D. Performance | PERF-04, PERF-03, PERF-02 | PERF-01 built early, in a draft PR |
+| 2 | B. Core experience | CHESS-01, CHESS-02, CHESS-03, UX-01, UX-05, UX-06 | Merged and live |
+| 3 | C. Visual consistency | A11Y-04, UI-03, UI-01, UI-02, UI-04 | A11Y-04 and UI-03 built, in draft PRs. The rest waits for approval |
+| 4 | D. Performance | PERF-04, PERF-03, PERF-02 | PERF-01 done early, merged and live |
 | 5 | E. Accessibility and languages | I18N-01, A11Y-01, A11Y-02, A11Y-03, A11Y-05 | Not started |
 
 **Dependencies**
@@ -61,6 +61,24 @@ Problems found since then are listed under "New findings".
 - **Files:** `App.tsx`, `AuthoringView.tsx`, `authoringService.ts`, `LoginPage.tsx`.
 - **Tests:** `wording.e2e.cjs`, 8 of 8.
 - **Risk:** low.
+
+## Batch C
+
+### A11Y-04 Text that could not be read (PR #139)
+- **Before:** founder names on the Leaderboard measured 1.16 in dark mode and 1.00 in light mode (4.5 is the target). Academy and Shop showed pale text on white in light mode. **Now:** 52 of 52 views pass in dark and light.
+- **How:** the theme generator treated a faint brand tint as a solid button; a tint under 20% no longer counts. Academy and Shop got a set of light colours.
+- **Files:** `scripts/generate-apple-palette.mjs`, both generated palettes, `academy.css`, `brand.css`, `App.tsx`, `ThroneHall.tsx`, `WorldwideLeaderboardView.tsx`, `DailyPuzzleView.tsx`, `MultiplayerLobbyView.tsx`, `QuizPlayer.tsx`.
+- **Tests:** new `contrast.e2e.cjs`; themes 96 of 96, Academy 28 of 28, Shop 55 of 55, Profile 65 of 65.
+- **Remaining:** "Week" and "Month" in the Clay theme measure 4.42. Text on top of photos is not measured.
+- **Risk:** medium; the generator affects colours on every screen.
+
+### UI-03 Emojis (PR #140)
+- **Before:** each device drew its own emojis. **Now:** the same 44 Fluent 3D pictures everywhere in chat, reactions and badges.
+- **Files:** new `EmojiText.tsx`, `emojiArt.ts` and `public/emoji`; the chat, badge, leaderboard and profile components.
+- **Measured:** about 3 KB per picture, 136 KB if all were shown; loaded only when needed.
+- **Tests:** `emojiArt.test.ts` 10 of 10; `emoji.e2e.cjs` 7 of 7 with two players in a real game; chat 10 of 10.
+- **Remaining:** pop-up notices and push notifications still use the device's emojis.
+- **Risk:** low; messages are sent and stored as before.
 
 ## Batch D, done early
 
