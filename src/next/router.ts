@@ -22,6 +22,8 @@ export const pathFor = (id: PageId): string => (id === 'command' ? `${BASE}/` : 
 /** An online game, to play or (`watch`) to look at. */
 export const matchPath = (id: string, watch = false): string => `${BASE}/match?id=${encodeURIComponent(id)}${watch ? '&watch=1' : ''}`;
 
+export const tournamentPath = (id: string): string => `${pathFor('competition')}?id=${encodeURIComponent(id)}`;
+
 export function pageFromPath(pathname: string): RouteId | null {
   const path = pathname.toLowerCase().replace(/\/index\.html$/, '').replace(/\/+$/, '');
   if (path === BASE) return 'command';
@@ -37,11 +39,12 @@ export function navigate(path: string): void {
   window.dispatchEvent(new Event(CHANGE));
 }
 
-export interface Route { page: RouteId | null; matchId: string; watch: boolean }
+/** `id` is the game or tournament in the address. */
+export interface Route { page: RouteId | null; id: string; watch: boolean }
 
 function readRoute(): Route {
   const params = new URLSearchParams(window.location.search);
-  return { page: pageFromPath(window.location.pathname), matchId: params.get('id') ?? '', watch: params.get('watch') === '1' };
+  return { page: pageFromPath(window.location.pathname), id: params.get('id') ?? '', watch: params.get('watch') === '1' };
 }
 
 export function useRoute(): Route {

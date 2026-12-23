@@ -3,6 +3,7 @@ import { DESTINATIONS, useRoute } from './router';
 import { Shell } from './shell/Shell';
 import { Placeholder } from './pages/Placeholder';
 import { Identity } from './pages/Identity';
+import { Competition } from './pages/Competition';
 import { Match } from './pages/Match';
 import { Play } from './pages/Play';
 import { Watch } from './pages/Watch';
@@ -10,7 +11,7 @@ import { useSession } from './adapters/session';
 import { useConnection } from './adapters/socket';
 
 export function App() {
-  const { page, matchId, watch } = useRoute();
+  const { page, id, watch } = useRoute();
   const session = useSession();
   const connection = useConnection(session.uid);
   const title = page === 'match' ? (watch ? 'Watching' : 'Game') : DESTINATIONS.find(d => d.id === page)?.title ?? 'Page not found';
@@ -29,7 +30,8 @@ export function App() {
       {page === 'identity' ? <Identity session={session} />
         : page === 'play' ? <Play />
         : page === 'watch' ? <Watch />
-        : page === 'match' ? <Match key={matchId} matchId={matchId} watching={watch} ready={!session.loading} />
+        : page === 'competition' ? <Competition session={session} tournamentId={id} />
+        : page === 'match' ? <Match key={id} matchId={id} watching={watch} ready={!session.loading} />
         : <Placeholder page={page} />}
     </Shell>
   );

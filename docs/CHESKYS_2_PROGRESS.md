@@ -6,6 +6,7 @@
 | 2026-12-23 | 1 Foundation | Built: shell, seven destinations, sign-in, one socket, offline notice. Only built with `VITE_NEXT=1`, so not on the live site. |
 | 2026-12-23 | 2 Core chess | Built: matchmaking, rooms, open games, the online game, Watch. Uses the current services and game server; `OnlineMatchView` was not changed. |
 | 2026-12-23 | 3 Platform: Identity | Built: the account's saved rating and record, its games, sign-out. Fixed for both apps: every finished online game now reaches both players' histories. |
+| 2026-12-23 | 3 Platform: Competition | Built: leaderboard, tournaments (create, join, bracket, play, watch). Fixed for both apps: tournament games could not be played since games moved to Postgres. |
 
 ## Verified in Phase 0
 
@@ -36,3 +37,11 @@
 - Now one recorder (`src/hooks/useOnlineHistory.ts`) saves each finished game once, with the rating change the server sent. Games from before this fix cannot be recovered, so the 2.0 record comes from the server's saved numbers, not from the history.
 - Limit: the player's own browser saves the entry, so a game that ends after they closed the page is missing from the history (its rating is still right).
 - Two-account browser suite 17/17, online history rules 8/8, game lines 5/5.
+
+## Phase 3 checks: Competition
+
+- Found: the server stored tournament games in Firestore while players and the game engine read games from Postgres, so a started bracket game opened as "not found". The bracket now uses the game server's own match store.
+- Also fixed: a draw or a cancelled game left the bracket stuck (now the two play again); a missing game is made when a player opens it, which also repairs tournaments already under way; the tournament list is newest first.
+- The leaderboard leaves out the pinned founder rows, which have no real rating. They stay in the current app.
+- Four-account browser suite 22/22 (a whole tournament), bracket rules and store 30/30, competition rules 6/6, database suites.
+- Not in 2.0: deleting a tournament, public player profiles.
