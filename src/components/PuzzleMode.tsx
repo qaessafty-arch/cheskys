@@ -188,40 +188,40 @@ export const PuzzleMode: React.FC<PuzzleModeProps> = ({ settings }) => {
   return (
     <PanelContainer>
       {/* Top Header Mode Tabs: Daily Puzzle vs Tactics Trainer */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 glass-panel p-3 sm:p-4 rounded-3xl border border-[#F5C453]/30 shadow-xl">
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 glass-panel p-3 sm:p-4 rounded-3xl border border-ui-accent-line shadow-xl">
         <div className="flex items-center gap-3">
-          <div className="p-2.5 rounded-2xl bg-gradient-to-tr from-[#8C2425] via-[#52673A] to-[#F5C453] text-white border border-[#F5C453]/40 shadow-md">
+          <div className="p-2.5 rounded-2xl ui-icon-tile bg-ui-accent text-ui-text border border-ui-accent-line shadow-md">
             <Sun className="w-6 h-6" />
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h2 className="text-base sm:text-lg font-black text-white tracking-tight">
+              <h2 className="text-base sm:text-lg font-black text-ui-text tracking-tight">
                 Daily Puzzle
               </h2>
-              <span className="px-2 py-0.5 rounded-md bg-[#F5C453]/20 text-[#F5C453] text-[10px] font-black border border-[#F5C453]/40 uppercase">
+              <span className="px-2 py-0.5 rounded-md bg-ui-accent-soft text-ui-accent-text text-[10px] font-black border border-ui-accent-line uppercase">
                 Puzzles
               </span>
             </div>
-            <p className="text-xs text-[#DFD0B0]/70">
+            <p className="text-xs text-ui-text-2">
               Solve a new puzzle every day and earn Respect points
             </p>
           </div>
         </div>
 
         {/* Tab Switcher */}
-        <div className="flex items-center gap-1.5 bg-[#161c12] p-1.5 rounded-2xl border border-[#F5C453]/30 w-full sm:w-auto">
+        <div className="flex items-center gap-1.5 bg-ui-panel p-1.5 rounded-2xl border border-ui-accent-line w-full sm:w-auto">
           <button
             type="button"
             onClick={() => setActiveTab('daily')}
             className={`flex-1 sm:flex-initial flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-xs font-black transition-all cursor-pointer ${
               activeTab === 'daily'
-                ? 'bg-gradient-to-r from-[#8C2425] to-[#52673A] text-white border border-[#F5C453]/50 shadow-md'
-                : 'text-[#DFD0B0]/70 hover:text-white hover:bg-white/5'
+                ? 'bg-ui-accent text-ui-text border border-ui-accent-line shadow-md'
+                : 'text-ui-text-2 hover:text-ui-text hover:bg-ui-fill'
             }`}
           >
-            <Calendar className="w-3.5 h-3.5 text-[#F5C453]" />
+            <Calendar className="w-3.5 h-3.5 text-ui-accent-text" />
             <span>Today's Puzzle</span>
-            {dailyProgress.solved && <span className="text-emerald-400 text-xs">✓</span>}
+            {dailyProgress.solved && <span className="text-ui-success-text text-xs">✓</span>}
           </button>
 
           <button
@@ -229,11 +229,11 @@ export const PuzzleMode: React.FC<PuzzleModeProps> = ({ settings }) => {
             onClick={() => setActiveTab('library')}
             className={`flex-1 sm:flex-initial flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-xs font-black transition-all cursor-pointer ${
               activeTab === 'library'
-                ? 'bg-[#52673A] text-white border border-[#F5C453]/50 shadow-md'
-                : 'text-[#DFD0B0]/70 hover:text-white hover:bg-white/5'
+                ? 'bg-ui-accent text-ui-text border border-ui-accent-line shadow-md'
+                : 'text-ui-text-2 hover:text-ui-text hover:bg-ui-fill'
             }`}
           >
-            <BookOpen className="w-3.5 h-3.5 text-[#F5C453]" />
+            <BookOpen className="w-3.5 h-3.5 text-ui-accent-text" />
             <span>Puzzle Library</span>
           </button>
         </div>
@@ -243,7 +243,7 @@ export const PuzzleMode: React.FC<PuzzleModeProps> = ({ settings }) => {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* LEFT / CENTER: Chess Board View */}
         <div className="lg:col-span-7 flex flex-col items-center justify-center">
-          <div className="cks-board-stage relative w-full max-w-[640px] p-2.5 sm:p-3.5 rounded-3xl bg-[#10140e] border-2 border-[#F5C453]/30 shadow-2xl">
+          <div className="cks-board-stage relative w-full max-w-[640px] p-2.5 sm:p-3.5 rounded-3xl bg-ui-well border-2 border-ui-accent-line shadow-2xl">
             <ChessBoard
               game={puzzleGame}
               isFlipped={currentPuzzle.playerColor === 'b'}
@@ -258,14 +258,14 @@ export const PuzzleMode: React.FC<PuzzleModeProps> = ({ settings }) => {
             />
 
             {/* Turn Prompt Floating Chip */}
-            <div className="cks-board-caption mt-3 px-4 py-2 rounded-2xl bg-black/80 backdrop-blur-md border border-[#F5C453]/30 flex items-center justify-between text-xs">
+            <div className="cks-board-caption mt-3 px-4 py-2 rounded-2xl bg-ui-well backdrop-blur-md border border-ui-accent-line flex items-center justify-between text-xs">
               <div className="flex items-center gap-2">
                 <SideDot color={currentPuzzle.playerColor === 'w' ? 'w' : 'b'} />
-                <span className="font-bold text-white">
+                <span className="font-bold text-ui-text">
                   {currentPuzzle.playerColor === 'w' ? 'White to move and win' : 'Black to move and win'}
                 </span>
               </div>
-              <span className="text-[#DFD0B0]/70 font-mono text-[11px]">
+              <span className="text-ui-text-2 font-mono text-[11px]">
                 Step {Math.floor(moveStep / 2) + 1} / {Math.ceil(currentPuzzle.solutionMoves.length / 2)}
               </span>
             </div>
@@ -276,19 +276,19 @@ export const PuzzleMode: React.FC<PuzzleModeProps> = ({ settings }) => {
         <div className="lg:col-span-5 space-y-4">
           {/* Daily Mission Header or Library Progress Card */}
           {activeTab === 'daily' ? (
-            <div className="glass-panel p-5 rounded-3xl border border-[#F5C453]/40 shadow-xl relative overflow-hidden">
+            <div className="glass-panel p-5 rounded-3xl border border-ui-accent-line shadow-xl relative overflow-hidden">
               {/* Daily Kurdish Aura Decor */}
-              <div className="absolute -top-10 -right-10 w-40 h-40 bg-[#F5C453]/15 rounded-full blur-2xl pointer-events-none" />
+              <div className="absolute -top-10 -right-10 w-40 h-40 bg-ui-accent-soft rounded-full blur-2xl pointer-events-none" />
 
               {/* Date & Streak Bar */}
-              <div className="flex items-center justify-between pb-3 border-b border-white/10 mb-3">
+              <div className="flex items-center justify-between pb-3 border-b border-ui-line mb-3">
                 <div className="flex items-center gap-2">
-                  <Calendar className="w-4 h-4 text-[#F5C453]" />
-                  <span className="text-xs font-bold text-white tracking-wide">{todayFormatted}</span>
+                  <Calendar className="w-4 h-4 text-ui-accent-text" />
+                  <span className="text-xs font-bold text-ui-text tracking-wide">{todayFormatted}</span>
                 </div>
 
-                <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-300 text-xs font-black shadow-sm">
-                  <Flame className="w-4 h-4 text-amber-400 animate-pulse" />
+                <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-ui-warning-soft border border-ui-warning-line text-ui-warning-text text-xs font-black shadow-sm">
+                  <Flame className="w-4 h-4 text-ui-warning-text animate-pulse" />
                   <span>{streakLabel(dailyProgress.streak || (dailyProgress.solved ? 1 : 0))}</span>
                 </div>
               </div>
@@ -298,20 +298,20 @@ export const PuzzleMode: React.FC<PuzzleModeProps> = ({ settings }) => {
                 <span className={`px-2.5 py-0.5 rounded-lg text-[11px] font-black border ${difficultyBadgeClass(dailyPuzzle.difficulty)}`}>
                   {dailyPuzzle.difficulty} · {dailyPuzzle.rating} Elo
                 </span>
-                <span className="px-2.5 py-0.5 rounded-lg bg-[#52673A]/40 text-emerald-300 text-[11px] font-bold border border-emerald-500/30">
+                <span className="px-2.5 py-0.5 rounded-lg bg-ui-accent-soft text-ui-success-text text-[11px] font-bold border border-ui-success-line">
                   {dailyPuzzle.theme}
                 </span>
               </div>
 
-              <h3 className="text-lg font-black text-white mb-1.5">{dailyPuzzle.title}</h3>
-              <p className="text-xs text-[#DFD0B0]/80 mb-3 leading-relaxed">{dailyPuzzle.description}</p>
+              <h3 className="text-lg font-black text-ui-text mb-1.5">{dailyPuzzle.title}</h3>
+              <p className="text-xs text-ui-text-2 mb-3 leading-relaxed">{dailyPuzzle.description}</p>
 
               {/* Kurdish Lore Context Card */}
               {dailyPuzzle.loreContext && (
-                <div className="p-3 rounded-2xl bg-white/[0.04] border border-[#F5C453]/20 text-xs text-[#DFD0B0]/90 mb-3 flex items-start gap-2">
+                <div className="p-3 rounded-2xl bg-ui-fill border border-ui-accent-line text-xs text-ui-text-2 mb-3 flex items-start gap-2">
                   <span className="text-sm shrink-0">🏔️</span>
                   <div>
-                    <span className="font-bold text-[#F5C453]">From the game: </span>
+                    <span className="font-bold text-ui-accent-text">From the game: </span>
                     <span>{dailyPuzzle.loreContext}</span>
                   </div>
                 </div>
@@ -319,9 +319,9 @@ export const PuzzleMode: React.FC<PuzzleModeProps> = ({ settings }) => {
 
               {/* Status Feedback Banners */}
               {puzzleStatus === 'completed' && (
-                <div className="p-3.5 rounded-2xl bg-emerald-500/20 border border-emerald-500/50 text-emerald-300 flex items-center justify-between gap-3 mb-3 animate-in zoom-in-95">
+                <div className="p-3.5 rounded-2xl bg-ui-success-soft border border-ui-success-line text-ui-success-text flex items-center justify-between gap-3 mb-3 animate-in zoom-in-95">
                   <div className="flex items-center gap-2.5 text-xs">
-                    <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
+                    <CheckCircle2 className="w-5 h-5 text-ui-success-text shrink-0" />
                     <div>
                       <strong className="block font-black text-sm">Puzzle Solved!</strong>
                       <span>+25 Respect Points & +15 Tactics Rating</span>
@@ -330,17 +330,17 @@ export const PuzzleMode: React.FC<PuzzleModeProps> = ({ settings }) => {
                   <button
                     type="button"
                     onClick={handleShareDaily}
-                    className="p-2 rounded-xl bg-emerald-500/30 hover:bg-emerald-500/50 text-white font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer shrink-0"
+                    className="p-2 rounded-xl bg-ui-success-soft hover:brightness-110 text-ui-text font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer shrink-0"
                   >
-                    {dailyCopied ? <Check className="w-4 h-4 text-amber-300" /> : <Share2 className="w-4 h-4" />}
+                    {dailyCopied ? <Check className="w-4 h-4 text-ui-warning-text" /> : <Share2 className="w-4 h-4" />}
                     <span>{dailyCopied ? 'Copied!' : 'Share'}</span>
                   </button>
                 </div>
               )}
 
               {puzzleStatus === 'wrong' && (
-                <div className="p-3.5 rounded-2xl bg-rose-500/20 border border-rose-500/50 text-rose-300 flex items-center gap-2.5 mb-3 animate-in zoom-in-95">
-                  <XCircle className="w-5 h-5 text-rose-400 shrink-0" />
+                <div className="p-3.5 rounded-2xl bg-ui-danger-soft border border-ui-danger-line text-ui-danger-text flex items-center gap-2.5 mb-3 animate-in zoom-in-95">
+                  <XCircle className="w-5 h-5 text-ui-danger-text shrink-0" />
                   <div className="text-xs">
                     <strong className="block font-bold">Wrong Move</strong>
                     <span>That was not the best move. Try again!</span>
@@ -349,12 +349,12 @@ export const PuzzleMode: React.FC<PuzzleModeProps> = ({ settings }) => {
               )}
 
               {showHint && (
-                <div className="p-3 rounded-2xl bg-amber-500/15 border border-amber-500/40 text-amber-200 text-xs mb-3 flex items-start gap-2 animate-in fade-in">
-                  <Lightbulb className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                <div className="p-3 rounded-2xl bg-ui-warning-soft border border-ui-warning-line text-ui-warning-text text-xs mb-3 flex items-start gap-2 animate-in fade-in">
+                  <Lightbulb className="w-4 h-4 text-ui-warning-text shrink-0 mt-0.5" />
                   <div>
                     <strong>Hint: </strong>
                     Look for a decisive move starting with notation "
-                    <span className="font-mono text-amber-300 font-bold">
+                    <span className="font-mono text-ui-warning-text font-bold">
                       {currentPuzzle.solutionMoves[moveStep]?.charAt(0)}
                     </span>
                     ".
@@ -368,18 +368,18 @@ export const PuzzleMode: React.FC<PuzzleModeProps> = ({ settings }) => {
                   <button
                     type="button"
                     onClick={handleRetry}
-                    className="col-span-2 py-3 rounded-2xl bg-gradient-to-r from-[#8C2425] to-[#52673A] text-white font-black text-xs flex items-center justify-center gap-2 hover:scale-[1.01] transition-all cursor-pointer shadow-lg border border-[#F5C453]/40"
+                    className="col-span-2 py-3 rounded-2xl bg-ui-accent text-ui-text font-black text-xs flex items-center justify-center gap-2 hover:scale-[1.01] transition-all cursor-pointer shadow-lg border border-ui-accent-line"
                   >
-                    <RotateCcw className="w-4 h-4 text-[#F5C453]" />
+                    <RotateCcw className="w-4 h-4 text-ui-accent-text" />
                     <span>Try Again</span>
                   </button>
                 ) : puzzleStatus === 'completed' ? (
                   <button
                     type="button"
                     onClick={handleShareDaily}
-                    className="col-span-2 py-3 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 text-white font-black text-xs flex items-center justify-center gap-2 hover:scale-[1.01] transition-all cursor-pointer shadow-lg border border-emerald-400/40"
+                    className="col-span-2 py-3 rounded-2xl bg-ui-success text-ui-text font-black text-xs flex items-center justify-center gap-2 hover:scale-[1.01] transition-all cursor-pointer shadow-lg border border-ui-success-line"
                   >
-                    {dailyCopied ? <Check className="w-4 h-4 text-amber-300" /> : <Share2 className="w-4 h-4" />}
+                    {dailyCopied ? <Check className="w-4 h-4 text-ui-warning-text" /> : <Share2 className="w-4 h-4" />}
                     <span>{dailyCopied ? 'Result Copied to Clipboard!' : 'Share Daily Result'}</span>
                   </button>
                 ) : (
@@ -387,17 +387,17 @@ export const PuzzleMode: React.FC<PuzzleModeProps> = ({ settings }) => {
                     <button
                       type="button"
                       onClick={() => setShowHint(true)}
-                      className="py-2.5 px-3 rounded-xl bg-white/10 hover:bg-white/15 text-white font-bold text-xs flex items-center justify-center gap-1.5 border border-white/15 transition-all cursor-pointer"
+                      className="py-2.5 px-3 rounded-xl bg-ui-fill-2 hover:bg-ui-fill-3 text-ui-text font-bold text-xs flex items-center justify-center gap-1.5 border border-ui-line transition-all cursor-pointer"
                     >
-                      <Sparkles className="w-3.5 h-3.5 text-[#F5C453]" />
+                      <Sparkles className="w-3.5 h-3.5 text-ui-accent-text" />
                       <span>Get Hint</span>
                     </button>
                     <button
                       type="button"
                       onClick={handleRetry}
-                      className="py-2.5 px-3 rounded-xl bg-white/10 hover:bg-white/15 text-white font-bold text-xs flex items-center justify-center gap-1.5 border border-white/15 transition-all cursor-pointer"
+                      className="py-2.5 px-3 rounded-xl bg-ui-fill-2 hover:bg-ui-fill-3 text-ui-text font-bold text-xs flex items-center justify-center gap-1.5 border border-ui-line transition-all cursor-pointer"
                     >
-                      <RotateCcw className="w-3.5 h-3.5 text-[#DFD0B0]" />
+                      <RotateCcw className="w-3.5 h-3.5 text-ui-text-2" />
                       <span>Reset Board</span>
                     </button>
                   </>
@@ -406,36 +406,36 @@ export const PuzzleMode: React.FC<PuzzleModeProps> = ({ settings }) => {
             </div>
           ) : (
             /* Tactics Library Panel */
-            <div className="glass-panel p-5 rounded-3xl border border-[#F5C453]/40 shadow-xl space-y-3">
-              <div className="flex items-center justify-between pb-2 border-b border-white/10">
+            <div className="glass-panel p-5 rounded-3xl border border-ui-accent-line shadow-xl space-y-3">
+              <div className="flex items-center justify-between pb-2 border-b border-ui-line">
                 <div className="flex items-center gap-2">
-                  <Trophy className="w-4 h-4 text-[#F5C453]" />
-                  <span className="text-xs font-bold text-white">Puzzle Library</span>
+                  <Trophy className="w-4 h-4 text-ui-accent-text" />
+                  <span className="text-xs font-bold text-ui-text">Puzzle Library</span>
                 </div>
-                <span className="text-xs font-mono font-bold text-[#F5C453]">
+                <span className="text-xs font-mono font-bold text-ui-accent-text">
                   Puzzle {libraryIndex + 1} / {PUZZLES_COLLECTION.length}
                 </span>
               </div>
 
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="px-2 py-0.5 rounded-md bg-[#8C2425]/30 text-[#F5C453] text-[11px] font-bold border border-[#F5C453]/30">
+                <span className="px-2 py-0.5 rounded-md bg-ui-accent-soft text-ui-accent-text text-[11px] font-bold border border-ui-accent-line">
                   {libraryPuzzle.difficulty}
                 </span>
-                <span className="px-2 py-0.5 rounded-md bg-[#52673A]/30 text-emerald-300 text-[11px] font-bold border border-emerald-500/30">
+                <span className="px-2 py-0.5 rounded-md bg-ui-accent-soft text-ui-success-text text-[11px] font-bold border border-ui-success-line">
                   {libraryPuzzle.rating} Elo
                 </span>
-                <span className="px-2 py-0.5 rounded-md bg-white/10 text-white/80 text-[11px] font-mono">
+                <span className="px-2 py-0.5 rounded-md bg-ui-fill-2 text-ui-text-2 text-[11px] font-mono">
                   {libraryPuzzle.theme}
                 </span>
               </div>
 
-              <h3 className="text-base font-black text-white">{libraryPuzzle.title}</h3>
-              <p className="text-xs text-[#DFD0B0]/80 leading-relaxed">{libraryPuzzle.description}</p>
+              <h3 className="text-base font-black text-ui-text">{libraryPuzzle.title}</h3>
+              <p className="text-xs text-ui-text-2 leading-relaxed">{libraryPuzzle.description}</p>
 
               {/* Status Feedback */}
               {puzzleStatus === 'completed' && (
-                <div className="p-3 rounded-2xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 flex items-center gap-2 animate-in zoom-in-95 text-xs">
-                  <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
+                <div className="p-3 rounded-2xl bg-ui-success-soft border border-ui-success-line text-ui-success-text flex items-center gap-2 animate-in zoom-in-95 text-xs">
+                  <CheckCircle2 className="w-5 h-5 text-ui-success-text shrink-0" />
                   <div>
                     <strong className="block font-bold">Solved Cleanly!</strong>
                     <span>+15 Tactics Rating</span>
@@ -444,8 +444,8 @@ export const PuzzleMode: React.FC<PuzzleModeProps> = ({ settings }) => {
               )}
 
               {puzzleStatus === 'wrong' && (
-                <div className="p-3 rounded-2xl bg-rose-500/20 border border-rose-500/40 text-rose-300 flex items-center gap-2 animate-in zoom-in-95 text-xs">
-                  <XCircle className="w-5 h-5 text-rose-400 shrink-0" />
+                <div className="p-3 rounded-2xl bg-ui-danger-soft border border-ui-danger-line text-ui-danger-text flex items-center gap-2 animate-in zoom-in-95 text-xs">
+                  <XCircle className="w-5 h-5 text-ui-danger-text shrink-0" />
                   <div>
                     <strong className="block font-bold">Incorrect Move</strong>
                     <span>Try again or request a hint!</span>
@@ -454,11 +454,11 @@ export const PuzzleMode: React.FC<PuzzleModeProps> = ({ settings }) => {
               )}
 
               {showHint && (
-                <div className="p-3 rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-200 text-xs flex items-start gap-2">
-                  <Lightbulb className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                <div className="p-3 rounded-2xl bg-ui-warning-soft border border-ui-warning-line text-ui-warning-text text-xs flex items-start gap-2">
+                  <Lightbulb className="w-4 h-4 text-ui-warning-text shrink-0 mt-0.5" />
                   <div>
                     <strong>Hint: </strong> Move starts with notation "
-                    <span className="font-mono text-amber-300 font-bold">
+                    <span className="font-mono text-ui-warning-text font-bold">
                       {currentPuzzle.solutionMoves[moveStep]?.charAt(0)}
                     </span>
                     ".
@@ -472,7 +472,7 @@ export const PuzzleMode: React.FC<PuzzleModeProps> = ({ settings }) => {
                   <button
                     type="button"
                     onClick={handleRetry}
-                    className="col-span-2 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-purple-600 text-white font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer shadow-md"
+                    className="col-span-2 py-2.5 rounded-xl bg-ui-accent text-ui-text font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer shadow-md"
                   >
                     <RotateCcw className="w-4 h-4" />
                     <span>Retry Puzzle</span>
@@ -481,7 +481,7 @@ export const PuzzleMode: React.FC<PuzzleModeProps> = ({ settings }) => {
                   <button
                     type="button"
                     onClick={handleNextLibraryPuzzle}
-                    className="col-span-2 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 text-white font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer shadow-md"
+                    className="col-span-2 py-2.5 rounded-xl bg-ui-success text-ui-text font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer shadow-md"
                   >
                     <span>Next Puzzle</span>
                     <ArrowRight className="w-4 h-4" />
@@ -491,15 +491,15 @@ export const PuzzleMode: React.FC<PuzzleModeProps> = ({ settings }) => {
                     <button
                       type="button"
                       onClick={() => setShowHint(true)}
-                      className="py-2.5 px-3 rounded-xl bg-white/10 hover:bg-white/15 text-white font-bold text-xs flex items-center justify-center gap-1.5 border border-white/15 cursor-pointer transition-all"
+                      className="py-2.5 px-3 rounded-xl bg-ui-fill-2 hover:bg-ui-fill-3 text-ui-text font-bold text-xs flex items-center justify-center gap-1.5 border border-ui-line cursor-pointer transition-all"
                     >
-                      <Sparkles className="w-3.5 h-3.5 text-[#F5C453]" />
+                      <Sparkles className="w-3.5 h-3.5 text-ui-accent-text" />
                       <span>Get Hint</span>
                     </button>
                     <button
                       type="button"
                       onClick={handleNextLibraryPuzzle}
-                      className="py-2.5 px-3 rounded-xl bg-white/10 hover:bg-white/15 text-white font-bold text-xs flex items-center justify-center gap-1.5 border border-white/15 cursor-pointer transition-all"
+                      className="py-2.5 px-3 rounded-xl bg-ui-fill-2 hover:bg-ui-fill-3 text-ui-text font-bold text-xs flex items-center justify-center gap-1.5 border border-ui-line cursor-pointer transition-all"
                     >
                       <span>Skip</span>
                       <ArrowRight className="w-3.5 h-3.5" />
@@ -511,26 +511,26 @@ export const PuzzleMode: React.FC<PuzzleModeProps> = ({ settings }) => {
           )}
 
           {/* Tactical Performance Metrics Card */}
-          <div className="glass-panel p-4 rounded-3xl border border-white/10 grid grid-cols-3 gap-2 text-center">
-            <div className="p-2 rounded-2xl bg-white/[0.03]">
-              <div className="text-base sm:text-lg font-black text-amber-400 font-mono">
+          <div className="glass-panel p-4 rounded-3xl border border-ui-line grid grid-cols-3 gap-2 text-center">
+            <div className="p-2 rounded-2xl bg-ui-fill">
+              <div className="text-base sm:text-lg font-black text-ui-warning-text font-mono">
                 {dailyProgress.streak || (dailyProgress.solved ? 1 : 0)}
               </div>
-              <div className="text-[10px] text-[#DFD0B0]/60 uppercase font-semibold">Daily Streak</div>
+              <div className="text-[10px] text-ui-text-2 uppercase font-semibold">Daily Streak</div>
             </div>
 
-            <div className="p-2 rounded-2xl bg-white/[0.03]">
-              <div className="text-base sm:text-lg font-black text-emerald-400 font-mono">
+            <div className="p-2 rounded-2xl bg-ui-fill">
+              <div className="text-base sm:text-lg font-black text-ui-success-text font-mono">
                 {activeTab === 'daily' ? dailyProgress.totalDailySolved : solvedLibraryCount}
               </div>
-              <div className="text-[10px] text-[#DFD0B0]/60 uppercase font-semibold">Solved</div>
+              <div className="text-[10px] text-ui-text-2 uppercase font-semibold">Solved</div>
             </div>
 
-            <div className="p-2 rounded-2xl bg-white/[0.03]">
-              <div className="text-base sm:text-lg font-black text-[#F5C453] font-mono">
+            <div className="p-2 rounded-2xl bg-ui-fill">
+              <div className="text-base sm:text-lg font-black text-ui-accent-text font-mono">
                 {profile?.respectPoints ?? 100}
               </div>
-              <div className="text-[10px] text-[#DFD0B0]/60 uppercase font-semibold">Respect Pts</div>
+              <div className="text-[10px] text-ui-text-2 uppercase font-semibold">Respect Pts</div>
             </div>
           </div>
         </div>
