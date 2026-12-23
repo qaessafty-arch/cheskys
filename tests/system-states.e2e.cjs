@@ -38,6 +38,8 @@ async function setMaint(enabled, message = '') { await patch('system_configs/mai
 async function newPage(browser, opts = {}) {
   const ctx = await browser.newContext({ viewport: opts.viewport || { width: 1440, height: 900 }, bypassCSP: true, reducedMotion: opts.reducedMotion || 'no-preference', ...(opts.ctx || {}) });
   const blocked = []; await blockRealFirebase(ctx, blocked);
+  // New players are asked for a username first; that question would cover what is tested here.
+  await ctx.addInitScript(() => sessionStorage.setItem('chess_username_later', '1'));
   const page = await ctx.newPage(); const errors = []; page.on('pageerror', e => errors.push(e.message));
   return { ctx, page, errors, blocked };
 }
