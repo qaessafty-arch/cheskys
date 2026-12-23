@@ -1,0 +1,20 @@
+import { isDecided, onlineLog } from './onlineHistory';
+let pass = 0, fail = 0;
+const check = (name: string, ok: boolean, got?: unknown) => { ok ? pass++ : fail++; console.log(`${ok ? 'PASS' : 'FAIL'} ${name}${ok ? '' : ` ${JSON.stringify(got)}`}`); };
+const game = (over: object): any => ({ status: 'completed', winner: 'w', reason: 'Resigned', fen: 'x', pgn: '1. e4 e5 2. Nf3', timeControl: { name: '5 min' }, whitePlayer: { displayName: 'Ann', elo: 900 }, blackPlayer: { displayName: 'Ben', elo: 850 }, serverMeta: { gameNumber: 2 }, ...over });
+const rated = { white: 12, black: -12 };
+
+const lost = onlineLog('m1', game({}), 'b', rated);
+check('a resignation is a loss for the one who resigned', lost.result === 'loss' && lost.eloChange === -12 && lost.respectChange === 0, lost);
+check('and names the opponent, moves and time', lost.opponentName === 'Ann' && lost.opponentElo === 900 && lost.movesCount === 3 && lost.timeControlName === '5 min', lost);
+const won = onlineLog('m1', game({}), 'w', rated);
+check('and a win for the other', won.result === 'win' && won.eloChange === 12 && won.respectChange === 5, won);
+check('each game of a rematch has its own id', won.id === 'online-m1-2-w' && onlineLog('m1', game({ serverMeta: {} }), 'w', rated).id === 'online-m1-1-w', won.id);
+const draw = onlineLog('m1', game({ status: 'draw', winner: 'draw', reason: 'Draw' }), 'w', { white: 0, black: 0 });
+check('a draw is a draw', draw.result === 'draw' && draw.respectChange === 3, draw);
+check('spared and executed are kept', onlineLog('m1', game({ status: 'checkmate', reason: 'Spared' }), 'w', rated).result === 'mercied' && onlineLog('m1', game({ status: 'checkmate', reason: 'Executed' }), 'w', rated).result === 'executed');
+const free = onlineLog('m1', game({}), 'w', null);
+check('an unrated game changes no numbers', free.eloChange === 0 && free.respectChange === 0, free);
+check('games still running, choosing or cancelled are not decided', !isDecided(game({ status: 'in_progress' })) && !isDecided(game({ status: 'awaiting_fate' })) && !isDecided(game({ status: 'aborted' })) && isDecided(game({})));
+console.log(`${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);

@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import type { Session } from '../adapters/session';
 import { Button } from '../design/Button';
 import { Notice } from '../design/states';
+import { Account } from '../identity/Account';
 
 const field = 'min-h-11 w-full rounded-md border border-border-strong bg-background px-3 text-base text-text-primary';
 
@@ -21,15 +22,7 @@ export function Identity({ session }: { session: Session }) {
   };
 
   if (session.loading) return <Notice title="Checking your sign-in…" />;
-  if (session.signedIn) {
-    return (
-      <Notice title={session.name ?? 'Signed in'}>
-        <p>{session.isGuest ? 'You are playing as a guest.' : 'You are signed in with your Cheskys account.'}</p>
-        <p><a href="/profile" className="inline-flex min-h-11 items-center font-semibold text-accent-text">Open your full profile in the current app</a></p>
-        <Button look="secondary" disabled={busy} onClick={() => run(session.signOut)}>Sign out</Button>
-      </Notice>
-    );
-  }
+  if (session.signedIn) return <Account session={session} busy={busy} onSignOut={() => void run(session.signOut)} />;
   const submit = (e: FormEvent) => { e.preventDefault(); void run(() => session.signInWithEmail(email, password)); };
   return (
     <Notice title="Sign in">

@@ -1,9 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
-import { recordFateInHistory } from '../../services/onlineMatchService';
+import { useOnlineHistory } from '../../hooks/useOnlineHistory';
 import type { PieceColor } from '../../types/chess';
 import { soundManager } from '../../utils/audio';
-import { SPARE_STAKE, baseRatingChange } from '../../utils/rating';
 import { usePlayer } from '../adapters/player';
 import { Board } from '../board/Board';
 import { Button } from '../design/Button';
@@ -36,7 +35,7 @@ function GameMissing() {
 
 function Game({ matchId, watching }: { matchId: string; watching: boolean }) {
   const player = usePlayer();
-  const { profile } = useAuth();
+  const { user, refreshStats } = useAuth();
   const m = useMatch(matchId, player.uid, watching);
   const { state, seat } = m;
   const [turned, setTurned] = useState(false);
@@ -52,6 +51,11 @@ function Game({ matchId, watching }: { matchId: string; watching: boolean }) {
     }
     heard.current = moves;
   }, [moves, state.record]);
+
+  const saved = useMemo(() => (m.rating ? { white: m.rating.white.ratingDelta, black: m.rating.black.ratingDelta } : null), [m.rating]);
+  useOnlineHistory(matchId, state.record, seat, saved, user?.uid);
+  // The profile shows the new rating without a reload.
+  useEffect(() => { if (saved) void refreshStats(); }, [saved]);
 
   const playing = !!seat && isLive(state.record);
   useEffect(() => { if (playing) lastGame.set(matchId); }, [playing, matchId]);
@@ -110,8 +114,7 @@ function Game({ matchId, watching }: { matchId: string; watching: boolean }) {
             <div role="status"><h2 className="text-xl font-semibold">{RESULT[result]}</h2></div>
             {r.reason && <p className="text-sm text-text-secondary">{r.reason}</p>}
             {change && <p className="text-sm">Rating {change.newRating} ({change.ratingDelta >= 0 ? '+' : ''}{change.ratingDelta})</p>}
-            {r.status === 'awaiting_fate' ? <Fate matchId={matchId} won={result === 'won'} deadline={Number((r as any).fateDeadline) || 0} uid={player.uid} send={m.send}
-              points={Math.abs(baseRatingChange(player.elo, Number((seat === 'w' ? r.blackPlayer : r.whitePlayer)?.elo) || 800, 1, profile?.gamesPlayed || 0))} /> : seat && result !== 'cancelled' && (
+            {r.status === 'awaiting_fate' ? <Fate won={result === 'won'} deadline={Number((r as any).fateDeadline) || 0} send={m.send} /> : seat && result !== 'cancelled' && (
               <div className="flex flex-wrap gap-3">
                 {rematch === 'theirs' ? <><Button onClick={() => m.send('accept_rematch')}>Accept rematch</Button><Button look="secondary" onClick={() => m.send('decline_rematch')}>Decline</Button></>
                   : <Button disabled={rematch === 'mine'} onClick={() => m.send('offer_rematch')}>{rematch === 'mine' ? 'Rematch offered' : 'Rematch'}</Button>}
@@ -176,15 +179,13 @@ function Clock({ state, side }: { state: MatchState; side: PieceColor }) {
 }
 
 /** After checkmate the winner decides how many rating points the loser gives up. */
-function Fate({ matchId, won, deadline, uid, points, send }: { matchId: string; won: boolean; deadline: number; uid: string; points: number; send: (event: string, extra?: object) => void }) {
+function Fate({ won, deadline, send }: { won: boolean; deadline: number; send: (event: string, extra?: object) => void }) {
   const [left, setLeft] = useState<number | null>(null);
   const sent = useRef(false);
   const choose = (choice: 'execute' | 'spare') => {
     if (sent.current) return;
     sent.current = true;
     send('resolve_fate', { choice });
-    // The server saves the result and the ratings; the winner's own history notes the choice.
-    recordFateInHistory(matchId, choice, uid, { eloChange: choice === 'spare' ? Math.round(points * SPARE_STAKE) : points }).catch(e => console.warn('Could not add the choice to the history:', e?.message ?? e));
   };
   const chooseRef = useRef(choose);
   chooseRef.current = choose;

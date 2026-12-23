@@ -5,6 +5,7 @@
 | 2026-12-23 | 0 Discovery | Documents written and approved. |
 | 2026-12-23 | 1 Foundation | Built: shell, seven destinations, sign-in, one socket, offline notice. Only built with `VITE_NEXT=1`, so not on the live site. |
 | 2026-12-23 | 2 Core chess | Built: matchmaking, rooms, open games, the online game, Watch. Uses the current services and game server; `OnlineMatchView` was not changed. |
+| 2026-12-23 | 3 Platform: Identity | Built: the account's saved rating and record, its games, sign-out. Fixed for both apps: every finished online game now reaches both players' histories. |
 
 ## Verified in Phase 0
 
@@ -24,7 +25,14 @@
 
 ## Phase 2 checks
 
-- New: game rules 19/19, two-player browser suite 63/63 with the live switches (`MATCH_STORE=postgres VITE_MATCH_STORE=postgres VITE_PG_GAMES=1 VITE_PG_SOCIAL=1`).
+- New: game rules 19/19, two-player browser suite 63/63 with the live switches (`MATCH_STORE=postgres VITE_MATCH_STORE=postgres VITE_PG_GAMES=1 VITE_PG_SOCIAL=1 RATINGS_TO_POSTGRES=1`).
 - Fixed on the way, also for the current app: the live and open game lists were in id order, so a full list kept the oldest games and never showed new ones. They are now newest first.
 - Not in 2.0 yet: emoji reactions and stickers, looking back through moves, the 3D board, board and piece themes, bot games, tournaments.
 - Not done: translations (English only), real phones, "online" status for friends while in 2.0.
+
+## Phase 3 checks: Identity
+
+- Found: online games reached the history only when the player won by checkmate. Losses, draws, resignations and timeouts were never saved, in either app.
+- Now one recorder (`src/hooks/useOnlineHistory.ts`) saves each finished game once, with the rating change the server sent. Games from before this fix cannot be recovered, so the 2.0 record comes from the server's saved numbers, not from the history.
+- Limit: the player's own browser saves the entry, so a game that ends after they closed the page is missing from the history (its rating is still right).
+- Two-account browser suite 17/17, online history rules 8/8, game lines 5/5.
