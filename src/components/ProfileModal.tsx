@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { EmojiText } from './EmojiText';
 import { useDialogRef } from '../system/useDialogRef';
 import { avatarSrc } from '../utils/avatar';
 import { motion, AnimatePresence } from 'motion/react';
@@ -635,7 +636,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, onO
                     referrerPolicy="no-referrer"
                   />
                   {isSkyAccount && (
-                    <span className="absolute -bottom-1.5 -right-1.5 text-sm">🦋</span>
+                    <span className="absolute -bottom-1.5 -right-1.5 text-sm"><EmojiText text="🦋" /></span>
                   )}
                   {/* Photo Edit / Avatar Studio Overlay Button */}
                   <button
@@ -654,13 +655,13 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, onO
                     <h3 className="text-base font-black text-white">
                       {profile?.displayName || (isSkyAccount ? 'sky' : user?.displayName || 'Peshmerga Warrior')}
                     </h3>
-                    {(profile?.flag || isSkyAccount) && <span className="text-sm">{profile?.flag || '🦋'}</span>}
+                    {(profile?.flag || isSkyAccount) && <span className="text-sm"><EmojiText text={profile?.flag || '🦋'} /></span>}
 
                     {/* Role & Badge Number Pill */}
                     {isOwner || isDeveloper || badgeNumber === 0 ? (
                       <span className="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-[10px] font-black border border-amber-400/40 flex items-center gap-1 font-mono shadow-sm">
                         <Crown className="w-3 h-3 text-amber-400" />
-                        <span>{profile?.customBadge || 'OWNER #0'}</span>
+                        <span><EmojiText text={profile?.customBadge || 'OWNER #0'} /></span>
                       </span>
                     ) : isAdmin || (badgeNumber >= 1 && badgeNumber <= 9) ? (
                       <span className="px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300 text-[10px] font-black border border-purple-400/40 flex items-center gap-1 font-mono shadow-sm">
@@ -681,7 +682,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, onO
 
                     {isSkyAccount && (
                       <span className="px-1.5 py-0.5 rounded bg-sky-500/30 text-sky-300 text-[10px] font-black border border-sky-400/40">
-                        CELESTIAL 🦋
+                        CELESTIAL <EmojiText text="🦋" />
                       </span>
                     )}
                   </div>
@@ -919,7 +920,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, onO
                             referrerPolicy="no-referrer"
                           />
                           <span className="absolute bottom-1 right-1 text-xs drop-shadow">
-                            {preset.badge}
+                            <EmojiText text={preset.badge} />
                           </span>
                           {isCurrent && (
                             <div className="absolute inset-0 bg-[#52673A]/60 flex items-center justify-center rounded-lg">
@@ -943,7 +944,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, onO
                   <div className="flex items-center gap-2">
                     <Crown className="w-4 h-4 text-[#F5C453]" />
                     <h3 className="text-xs sm:text-sm font-black text-amber-300 uppercase tracking-wide">
-                      👑 Founder Badges and Statuses
+                      <EmojiText text="👑" /> Founder Badges and Statuses
                     </h3>
                   </div>
                   <button
@@ -982,7 +983,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, onO
                                   : 'bg-white/5 hover:bg-white/10 border-white/10 text-white/80'
                               }`}
                             >
-                              <div className="text-xs font-black truncate">{badge.label}</div>
+                              <div className="text-xs font-black truncate"><EmojiText text={badge.label} /></div>
                               <div className="text-[10px] text-[#DFD0B0]/60 truncate">{badge.desc}</div>
                             </button>
                           );
@@ -1148,19 +1149,19 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, onO
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
               <div className="p-3 rounded-2xl bg-white/[0.03] border border-white/10 text-center">
                 <span className="text-[10px] uppercase text-[#DFD0B0]/60 font-semibold block">Respect</span>
-                <span className="text-lg font-black text-[#F5C453]">✊ {currentRespect}</span>
+                <span className="text-lg font-black text-[#F5C453]"><EmojiText text="✊" /> {currentRespect}</span>
               </div>
               <div className="p-3 rounded-2xl bg-white/[0.03] border border-white/10 text-center">
                 <span className="text-[10px] uppercase text-[#DFD0B0]/60 font-semibold block">Rating</span>
-                <span className="text-lg font-black text-white">⚔️ {currentElo}</span>
+                <span className="text-lg font-black text-white"><EmojiText text="⚔️" /> {currentElo}</span>
               </div>
               <div className="p-3 rounded-2xl bg-white/[0.03] border border-white/10 text-center">
                 <span className="text-[10px] uppercase text-[#DFD0B0]/60 font-semibold block">Executions</span>
-                <span className="text-lg font-black text-red-400">⚔️ {profile?.executions ?? 0}</span>
+                <span className="text-lg font-black text-red-400"><EmojiText text="⚔️" /> {profile?.executions ?? 0}</span>
               </div>
               <div className="p-3 rounded-2xl bg-white/[0.03] border border-white/10 text-center">
                 <span className="text-[10px] uppercase text-[#DFD0B0]/60 font-semibold block">Mercies</span>
-                <span className="text-lg font-black text-emerald-400">🕊️ {profile?.merciesGranted ?? 0}</span>
+                <span className="text-lg font-black text-emerald-400"><EmojiText text="🕊️" /> {profile?.merciesGranted ?? 0}</span>
               </div>
             </div>
 
@@ -1172,11 +1173,11 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, onO
             }`}>
               <div className="flex items-center gap-3">
                 <span className="text-3xl p-2 rounded-xl bg-black/40 border border-[#F5C453]/30">
-                  {isSkyAccount ? '🦋' : currentRank.badge}
+                  <EmojiText text={isSkyAccount ? '🦋' : currentRank.badge} />
                 </span>
                 <div>
                   <span className="text-[10px] text-[#F5C453] uppercase font-bold tracking-wider">Your Rank</span>
-                  <h4 className="text-base font-black text-white">{isSkyAccount ? 'CELESTIAL TACTICIAN 🦋' : currentRank.title}</h4>
+                  <h4 className="text-base font-black text-white"><EmojiText text={isSkyAccount ? 'CELESTIAL TACTICIAN 🦋' : currentRank.title} /></h4>
                 </div>
               </div>
               <div className="flex items-center gap-2">

@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { EmojiText } from '../EmojiText';
 import { ArrowLeft, Award, Ban, CalendarDays, Check, Code2, Compass, Crown, Feather, Flag, History, Lock, Medal, MessageSquare, PieChart, Share2, Shield, ShieldCheck, Sprout, Star, Swords, Trophy, User, UserCheck, UserMinus, UserPlus, X } from 'lucide-react';
 import type { IdentityId, PublicProfileView } from '../../../server/profile/publicProfile';
 import { REPORT_REASONS, type ReportReason } from '../../../server/profile/reports';
@@ -293,7 +294,7 @@ export const PublicProfilePage: React.FC<Props> = ({ profileKey, onBack, onOpenO
                   <span className="inline-flex items-center gap-1">
                     {/kurd/i.test(d?.country || '') || d?.flag === '☀️'
                       ? <KurdishFlag className="inline-block w-[21px] h-[14px] rounded-[2px] shadow-sm align-[-2px]" title="Flag of Kurdistan" />
-                      : d?.flag ? <span aria-hidden>{d.flag}</span> : null}
+                      : d?.flag ? <span aria-hidden><EmojiText text={d.flag} /></span> : null}
                     {d?.country && <span>{d.country}</span>}
                   </span>
                 )}

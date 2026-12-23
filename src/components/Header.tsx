@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { EmojiText } from './EmojiText';
 import { GameMode, RespectProfile, Notification } from '../types/chess';
 import { Menu, X, User, Crown, Bell, Coins, Swords, UserPlus, Trophy, Info, Check, Sun, Moon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -267,7 +268,7 @@ export const Header: React.FC<HeaderProps> = ({
                     ) : (
                       <div className="p-12 flex flex-col items-center justify-center text-center gap-4">
                         <div className="w-16 h-16 rounded-3xl bg-[var(--app-bg)] border border-[var(--glass-border)] flex items-center justify-center text-3xl shadow-inner">
-                          ☀️
+                          <EmojiText text="☀️" />
                         </div>
                         <div>
                           <p className="text-sm font-black text-white uppercase tracking-tight">{user ? 'No New Notifications' : 'No Messages Yet'}</p>

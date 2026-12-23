@@ -730,3 +730,6 @@
     font-size: max(16px, 1em) !important;
   }
 }
+
+/* Emoji pictures (EmojiText): as tall as the text around them, on the text line. */
+.emoji-art { display: inline-block; width: 1.3em; height: 1.3em; max-width: none; margin: 0 0.05em; vertical-align: -0.28em; object-fit: contain; user-select: none; }

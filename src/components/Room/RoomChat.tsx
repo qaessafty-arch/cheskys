@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect, lazy, Suspense } from 'react';
+import { EmojiText } from '../EmojiText';
 import { avatarSrc } from '../../utils/avatar';
 import { motion, AnimatePresence } from 'motion/react';
 import { Send, MessageSquare, Smile, Loader2, Crown } from 'lucide-react';
@@ -76,7 +77,7 @@ export const RoomChat: React.FC = () => {
               return (
                 <div key={msg.id} className="chat-bubble system">
                   <div className="chat-content">
-                    {msg.message}
+                    <EmojiText text={msg.message} />
                   </div>
                 </div>
               );
@@ -104,7 +105,7 @@ export const RoomChat: React.FC = () => {
                     </span>
                   )}
                   <div className="chat-content">
-                    {msg.message}
+                    <EmojiText text={msg.message} />
                   </div>
                   <span
                     className={`text-[10px] text-white/30 px-1 ${
@@ -140,9 +141,9 @@ export const RoomChat: React.FC = () => {
               key={emoji}
               type="button"
               onClick={() => setPending((prev) => prev + emoji)}
-              className="px-2 py-0.5 rounded text-sm hover:bg-white/10 active:scale-95 transition-all cursor-pointer"
+              className="px-2 py-0.5 rounded text-lg leading-none hover:bg-white/10 active:scale-95 transition-all cursor-pointer"
             >
-              {emoji}
+              <EmojiText text={emoji} />
             </button>
           ))}
         </div>

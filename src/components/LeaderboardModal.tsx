@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { EmojiText } from './EmojiText';
 import { useDialogRef } from '../system/useDialogRef';
 import { showStat } from '../config/privilegedAccounts';
 import { motion, AnimatePresence } from 'motion/react';
@@ -128,7 +129,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({ profile, onC
           <div className="flex flex-wrap items-center justify-between gap-6 relative z-10">
             <div className="flex items-center gap-4">
               <div className="w-14 h-14 rounded-xl bg-[var(--glass-bg)] border border-[var(--secondary-accent)]/30 flex items-center justify-center text-3xl shadow-xl">
-                {profile.rankBadge || '♟️'}
+                <EmojiText text={profile.rankBadge || '♟️'} />
               </div>
               <div>
                 <div className="flex items-center gap-2 mb-1">
@@ -143,14 +144,14 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({ profile, onC
               <div className="text-center px-4 py-2 rounded-xl bg-[var(--glass-bg)] border border-[var(--glass-border)]">
                 <span className="text-[10px] text-[var(--text-muted)] uppercase block font-black mb-1">Respect</span>
                 <span className="text-lg font-black text-[var(--secondary-accent)] flex items-center justify-center gap-1">
-                  ✊ {profile.respectPoints}
+                  <EmojiText text="✊" /> {profile.respectPoints}
                 </span>
               </div>
 
               <div className="text-center px-4 py-2 rounded-xl bg-[var(--glass-bg)] border border-[var(--glass-border)]">
                 <span className="text-[10px] text-[var(--text-muted)] uppercase block font-black mb-1">Rating</span>
                 <span className="text-lg font-black text-[var(--text-main)]">
-                  ⚔️ {profile.elo}
+                  <EmojiText text="⚔️" /> {profile.elo}
                 </span>
               </div>
             </div>
@@ -161,7 +162,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({ profile, onC
             <div className="mt-5 pt-5 border-t border-[var(--glass-border)]">
               <div className="flex items-center justify-between text-[10px] font-black uppercase tracking-widest mb-2">
                 <span className="text-[var(--text-muted)]">Next Rank: <strong className="text-[var(--text-main)]">{rankInfo.nextRank.title}</strong></span>
-                <span className="text-[var(--secondary-accent)]">{isNaN(rankInfo.nextRank.pointsNeeded) ? 0 : rankInfo.nextRank.pointsNeeded} ✊ Remaining</span>
+                <span className="text-[var(--secondary-accent)]">{isNaN(rankInfo.nextRank.pointsNeeded) ? 0 : rankInfo.nextRank.pointsNeeded} <EmojiText text="✊" /> Remaining</span>
               </div>
               <div className="w-full h-1.5 bg-[var(--app-bg)] rounded-full overflow-hidden">
                 <motion.div
@@ -266,7 +267,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({ profile, onC
                             entry.rank === 3 ? 'bg-amber-700 text-white' :
                             'bg-[var(--glass-bg)] text-[var(--text-muted)] border border-[var(--glass-border)]'
                         }`}>
-                          {isThrone ? '👑' : entry.rank}
+                          {isThrone ? <EmojiText text="👑" /> : entry.rank}
                         </div>
                         <div className="relative">
                           <img
@@ -285,11 +286,11 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({ profile, onC
                         <div>
                           <div className="flex items-center gap-2 mb-1">
                             <span className={`text-[13px] font-black uppercase tracking-tight ${isCelestial ? 'text-purple-300' : 'text-[var(--text-main)]'}`}>{entry.username}</span>
-                            <span className="text-xs">{entry.flag}</span>
+                            <span className="text-xs"><EmojiText text={entry.flag} /></span>
                           </div>
                           <div className="flex items-center gap-2 text-[10px] font-black uppercase text-[var(--text-muted)] tracking-widest">
                             <span className={isCelestial ? 'text-purple-300' : 'text-[var(--secondary-accent)]'}>
-                              {isCelestial ? '🦋 DESIGNER' : isThrone ? '👑 DEVELOPER' : entry.title}
+                              <EmojiText text={isCelestial ? '🦋 DESIGNER' : isThrone ? '👑 DEVELOPER' : entry.title} />
                             </span>
                             <span>•</span>
                             <span>{showStat(entry.elo)} ELO</span>
@@ -298,7 +299,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({ profile, onC
                       </div>
                       <div className="text-right">
                         <div className={`text-lg font-black ${isCelestial ? 'text-purple-300' : 'text-[var(--text-main)]'}`}>
-                          {leaderboardType === 'elo' ? `⚔️ ${showStat(entry.elo)}` : `✊ ${showStat(entry.respectPoints)}`}
+                          <EmojiText text={leaderboardType === 'elo' ? `⚔️ ${showStat(entry.elo)}` : `✊ ${showStat(entry.respectPoints)}`} />
                         </div>
                         <div className="text-[10px] font-black uppercase text-[var(--text-muted)] tracking-tighter opacity-60">
                           Total {leaderboardType}
@@ -331,7 +332,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({ profile, onC
                     >
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-4">
-                          <div className="text-3xl">{rank.badge}</div>
+                          <div className="text-3xl"><EmojiText text={rank.badge} /></div>
                           <div>
                             <h4 className="font-black text-[13px] uppercase tracking-widest mb-1">
                               {rank.title}
@@ -343,7 +344,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({ profile, onC
                         </div>
                         <div className="text-right">
                           <span className="text-xs font-black text-[var(--secondary-accent)] block">
-                            {rank.minRespect} ✊
+                            {rank.minRespect} <EmojiText text="✊" />
                           </span>
                           <span className="text-[10px] font-black uppercase tracking-tighter text-[var(--text-muted)]">
                             Requirement

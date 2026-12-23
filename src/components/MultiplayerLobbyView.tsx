@@ -1,4 +1,5 @@
 import { friendlyOnlineError } from '../system/errors';
+import { EmojiText } from './EmojiText';
 import { toast } from 'sonner';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import SideDot from './SideDot';
@@ -704,7 +705,7 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
               <span>{profile?.displayName || user?.displayName || t('players.guest', 'Guest')}</span>
               {profile?.honorRank && (
                 <span className="text-[10px] font-mono text-[#F5C453]">
-                  ({profile.rankBadge ? `${profile.rankBadge} ` : ''}{profile.honorRank})
+                  (<EmojiText text={profile.rankBadge ? `${profile.rankBadge} ` : ''} />{profile.honorRank})
                 </span>
               )}
             </div>

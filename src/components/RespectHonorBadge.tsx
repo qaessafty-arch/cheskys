@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { EmojiText } from './EmojiText';
 import { Crown, Shield, Award } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { getHonorRank } from '../utils/respectSystem';
@@ -77,7 +78,7 @@ export const RespectHonorBadge: React.FC<RespectHonorBadgeProps> = ({
         title={`Honor Title: ${activeHonorTitle}`}
         data-testid="profile-rank-tag"
       >
-        <span className="text-sm leading-none select-none" aria-hidden>{activeBadgeIcon}</span>
+        <span className="text-sm leading-none select-none" aria-hidden><EmojiText text={activeBadgeIcon} /></span>
         <span className="truncate">{activeHonorTitle}</span>
       </span>
     );
@@ -95,7 +96,7 @@ export const RespectHonorBadge: React.FC<RespectHonorBadgeProps> = ({
         
         <div className="flex items-center gap-2 relative z-10">
           <div className="w-8 h-8 rounded-xl bg-[#F5C453]/15 border border-[#F5C453]/30 flex items-center justify-center text-sm shadow-inner">
-            {activeBadgeIcon}
+            <EmojiText text={activeBadgeIcon} />
           </div>
           <div>
             <div className="text-xs font-bold text-slate-200 flex items-center gap-1">
@@ -142,7 +143,7 @@ export const RespectHonorBadge: React.FC<RespectHonorBadgeProps> = ({
           </span>
         )}
 
-        <span className="text-sm select-none relative z-10">{activeBadgeIcon}</span>
+        <span className="text-sm select-none relative z-10"><EmojiText text={activeBadgeIcon} /></span>
         <span 
           className={`font-mono relative z-10 transition-all ${
             isUpdating ? 'respect-points-bump text-white font-extrabold' : 'text-[#F5C453]'

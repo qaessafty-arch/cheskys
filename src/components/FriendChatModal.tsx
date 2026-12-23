@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { EmojiText } from './EmojiText';
 import { useDialogRef } from '../system/useDialogRef';
 import { Check, Mic, Send, Square, Swords, Trash2, X, Zap } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -290,7 +291,7 @@ export const FriendChatModal: React.FC<FriendChatModalProps> = ({ isOpen, onClos
                       {m.audioMs ? <span className="text-[11px] font-mono opacity-70">{formatClock(m.audioMs)}</span> : null}
                     </div>
                   ) : (
-                    <span>{m.text}</span>
+                    <span><EmojiText text={m.text} /></span>
                   )}
                   {m.challengeData && (
                     <div className="mt-2 pt-2 border-t border-black/10 flex items-center gap-2">
@@ -340,7 +341,7 @@ export const FriendChatModal: React.FC<FriendChatModalProps> = ({ isOpen, onClos
                 onClick={() => send({ text: q, type: 'quick' }).then(() => setShowQuick(false)).catch(() => {})}
                 className="px-2.5 py-1.5 rounded-full bg-white/10 hover:bg-white/15 text-[12px] text-white"
               >
-                {q}
+                <EmojiText text={q} />
               </button>
             ))}
           </div>

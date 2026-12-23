@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { EmojiText } from './EmojiText';
 import { motion, AnimatePresence } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 import { EmoteContent } from './StickerPicker';
@@ -54,9 +55,9 @@ export const ReactionBar: React.FC<ReactionBarProps> = ({ onSend, disabled = fal
           disabled={disabled || resting}
           title={label}
           aria-label={t('reactions.send', { label, defaultValue: 'Send reaction: {{label}}' })}
-          className="flex-1 h-9 rounded-[9px] text-[18px] leading-none flex items-center justify-center transition-[background-color,transform,opacity] duration-150 hover:bg-[var(--ds-fill-hover,rgba(255,255,255,0.1))] active:scale-90 disabled:opacity-35 disabled:active:scale-100"
+          className="flex-1 h-9 rounded-[9px] text-[20px] leading-none flex items-center justify-center transition-[background-color,transform,opacity] duration-150 hover:bg-[var(--ds-fill-hover,rgba(255,255,255,0.1))] active:scale-90 disabled:opacity-35 disabled:active:scale-100"
         >
-          {r.emoji}
+          <EmojiText text={r.emoji} />
         </button>
         );
       })}
