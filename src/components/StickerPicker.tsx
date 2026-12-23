@@ -30,7 +30,7 @@ export const StickerTray: React.FC<{ urls: string[]; onSelect: (url: string) => 
           onClick={() => send(url)}
           disabled={resting}
           aria-label={t('stickers.send', { number: i + 1, defaultValue: 'Send sticker {{number}}' })}
-          className="h-16 p-1.5 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center hover:bg-[var(--secondary-accent)]/20 transition-all active:scale-90 disabled:opacity-35"
+          className="h-16 p-1.5 rounded-xl bg-ui-fill border border-ui-line flex items-center justify-center hover:bg-ui-accent-soft transition-all active:scale-90 disabled:opacity-35"
         >
           <img src={url} alt="" loading="lazy" referrerPolicy="no-referrer" className="max-w-full max-h-full object-contain" />
         </button>

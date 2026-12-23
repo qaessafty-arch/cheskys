@@ -13,6 +13,14 @@ const DONE = [
   'components/multiplayer/LiveGamesList.tsx',
   'components/multiplayer/ModernGameCreationModal.tsx',
   'components/multiplayer/ModernWaitingRoom.tsx',
+  'components/OnlineMatchView.tsx',
+  'components/InGameChatPanel.tsx',
+  'components/CapturedPieces.tsx',
+  'components/VoiceMoveDictator.tsx',
+  'components/LiveHypeMeter.tsx',
+  'components/StickerPicker.tsx',
+  'components/multiplayer/ConnectionStatus.tsx',
+  'components/multiplayer/ModernFloatingControls.tsx',
 ];
 
 const css = readFileSync(join(SRC, 'styles', 'colours.css'), 'utf8');
@@ -31,6 +39,10 @@ for (const file of DONE) {
 const walk = dir => readdirSync(dir).flatMap(n => { const p = join(dir, n); return statSync(p).isDirectory() ? walk(p) : /\.tsx?$/.test(n) ? [p] : []; });
 for (const path of walk(SRC)) {
   lines(path.slice(ROOT.length + 1), readFileSync(path, 'utf8'), NAMED, m => (!names.has(m[1]) ? `there is no shared colour "${m[1]}"` : m[2] ? `"${m[0]}": shared colours take no opacity; use the soft or line version` : ''));
+}
+// A solid colour picks the label colour on it, which a hover-only background cannot do.
+for (const path of walk(SRC)) {
+  lines(path.slice(ROOT.length + 1), readFileSync(path, 'utf8'), /hover:bg-ui-(?:accent|success|warning|danger|chip)(?![\w-])/g, m => `"${m[0]}": the label would keep its old colour; use a soft version or hover:bg-ui-accent-hover`);
 }
 if (problems.length) { console.error(problems.join('\n')); process.exit(1); }
 console.log(`shared colours: ${DONE.length} files use only the ${names.size} shared names`);

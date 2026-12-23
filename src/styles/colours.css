@@ -103,6 +103,11 @@
   --ui-fill-3: color-mix(in srgb, var(--ds-text) 9%, transparent);
   --ui-chip: var(--ds-surface);
   --ui-on-chip: var(--ds-text);
+  /* fainter than on dark, so the coloured words on them stay readable inside an inset too */
+  --ui-accent-soft: color-mix(in srgb, var(--ui-accent) 14%, transparent);
+  --ui-success-soft: color-mix(in srgb, var(--ui-success) 12%, transparent);
+  --ui-warning-soft: color-mix(in srgb, var(--ui-warning) 12%, transparent);
+  --ui-danger-soft: color-mix(in srgb, var(--ui-danger) 12%, transparent);
 }
 
 /* Brutalist: ink, cream and flat colours */
@@ -150,13 +155,14 @@
   --ui-danger-line: #0b0b0b;
 }
 
-/* A solid colour decides the text on it: every text-ui-* inside takes the label colour that reads there. */
-:root .bg-ui-accent { --ui-label: var(--ui-on-accent); }
+/* A solid colour decides the text on it: every text-ui-* inside takes the label colour that reads there.
+ * ui-on-accent: the same, for a label whose solid background is drawn by a sibling (sliding tabs). */
+:root :is(.bg-ui-accent, .ui-on-accent) { --ui-label: var(--ui-on-accent); }
 :root .bg-ui-success { --ui-label: var(--ui-on-success); }
 :root .bg-ui-warning { --ui-label: var(--ui-on-warning); }
 :root .bg-ui-danger { --ui-label: var(--ui-on-danger); }
 :root .bg-ui-chip { --ui-label: var(--ui-on-chip); }
-:root :is(.bg-ui-accent, .bg-ui-success, .bg-ui-warning, .bg-ui-danger, .bg-ui-chip) {
+:root :is(.bg-ui-accent, .ui-on-accent, .bg-ui-success, .bg-ui-warning, .bg-ui-danger, .bg-ui-chip) {
   --ui-text: var(--ui-label);
   --ui-text-2: var(--ui-label);
   --ui-text-3: var(--ui-label);
