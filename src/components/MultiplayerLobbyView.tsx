@@ -541,7 +541,7 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
 
   if (createdMatchId) {
     return (
-      <div className="w-full h-full min-h-screen flex items-center justify-center p-4 sm:p-8 bg-black/60 backdrop-blur-sm animate-in fade-in">
+      <div className="w-full h-full min-h-screen flex items-center justify-center p-4 sm:p-8 bg-ui-inset backdrop-blur-sm animate-in fade-in">
         <ModernWaitingRoom
           gameCode={createdMatchId}
           timeControlName={selectedTimeControl.name || 'Custom'}
@@ -561,41 +561,41 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
   return (
     <PanelContainer className="short-land:!p-2 short-land:!gap-2">
       {/* Hero Header */}
-      <div className="glass-panel p-3 sm:p-5 short-land:!p-2 rounded-3xl border border-[#F5C453]/30 shadow-2xl flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4 min-w-0">
+      <div className="glass-panel p-3 sm:p-5 short-land:!p-2 rounded-3xl border border-ui-accent-line shadow-2xl flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4 min-w-0">
         <div className="flex items-center gap-3.5">
-          <div className="max-sm:hidden short-land:hidden w-12 h-12 rounded-2xl bg-gradient-to-tr from-[#8C2425] via-[#52673A] to-[#F5C453] p-0.5 shadow-lg shadow-[#F5C453]/25 flex-shrink-0">
-            <div className="w-full h-full bg-[#161c12] rounded-[14px] flex items-center justify-center text-[#F5C453]">
+          <div className="max-sm:hidden short-land:hidden w-12 h-12 rounded-2xl ui-icon-tile bg-ui-accent p-0.5 flex-shrink-0">
+            <div className="w-full h-full bg-ui-panel rounded-[14px] flex items-center justify-center text-ui-accent-text">
               <Swords className="w-6 h-6" />
             </div>
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h2 className="text-xl sm:text-2xl font-black font-heading text-white tracking-tight whitespace-nowrap">
+              <h2 className="text-xl sm:text-2xl font-black font-heading text-ui-text tracking-tight whitespace-nowrap">
                 {t('lobby.title', 'Play Online')}
               </h2>
-              <span className="inline-flex items-center gap-1.5 text-[10px] font-black px-2 py-0.5 rounded-full text-[#DFD0B0] border border-white/10 uppercase tracking-wider">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" aria-hidden />
+              <span className="inline-flex items-center gap-1.5 text-[10px] font-black px-2 py-0.5 rounded-full text-ui-text-2 border border-ui-line uppercase tracking-wider">
+                <span className="w-1.5 h-1.5 rounded-full bg-ui-success" aria-hidden />
                 {t('lobby.live', 'Live')}
               </span>
             </div>
-            <p className="max-sm:hidden short-land:hidden text-xs text-[#DFD0B0]/75">
+            <p className="max-sm:hidden short-land:hidden text-xs text-ui-text-2">
               {t('lobby.subtitle', 'Play live against people around the world, invite a friend with a room code, or join an open game.')}
             </p>
           </div>
         </div>
 
         {/* Tab Switcher */}
-        <div className="flex items-center gap-1.5 bg-[#161c12] p-1.5 rounded-2xl border border-white/10 max-w-full overflow-x-auto no-scrollbar [&>button]:shrink-0 lg:flex-wrap">
+        <div className="flex items-center gap-1.5 bg-ui-panel p-1.5 rounded-2xl border border-ui-line max-w-full overflow-x-auto no-scrollbar [&>button]:shrink-0 lg:flex-wrap">
           <button
             aria-pressed={activeTab === 'quick'}
             onClick={() => setActiveTab('quick')}
             className={`px-3.5 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center gap-1.5 ${
               activeTab === 'quick'
-                ? 'bg-[#52673A] text-white shadow-md border border-[#F5C453]/50'
-                : 'text-[#DFD0B0]/70 hover:text-white'
+                ? 'bg-ui-accent text-ui-text shadow-md border border-ui-accent-line'
+                : 'text-ui-text-2 hover:text-ui-text'
             }`}
           >
-            <Zap className="w-3.5 h-3.5 text-[#F5C453]" />
+            <Zap className="w-3.5 h-3.5 text-ui-accent-text" />
             <span>{t('lobby.quickMatch', 'Quick Match')}</span>
           </button>
 
@@ -604,11 +604,11 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
             onClick={() => setActiveTab('create')}
             className={`px-3.5 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center gap-1.5 ${
               activeTab === 'create'
-                ? 'bg-[#52673A] text-white shadow-md border border-[#F5C453]/50'
-                : 'text-[#DFD0B0]/70 hover:text-white'
+                ? 'bg-ui-accent text-ui-text shadow-md border border-ui-accent-line'
+                : 'text-ui-text-2 hover:text-ui-text'
             }`}
           >
-            <Plus className="w-3.5 h-3.5 text-[#F5C453]" />
+            <Plus className="w-3.5 h-3.5 text-ui-accent-text" />
             <span>{t('lobby.createRoom', 'Create Room')}</span>
           </button>
 
@@ -617,11 +617,11 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
             onClick={() => setActiveTab('join')}
             className={`px-3.5 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center gap-1.5 ${
               activeTab === 'join'
-                ? 'bg-[#52673A] text-white shadow-md border border-[#F5C453]/50'
-                : 'text-[#DFD0B0]/70 hover:text-white'
+                ? 'bg-ui-accent text-ui-text shadow-md border border-ui-accent-line'
+                : 'text-ui-text-2 hover:text-ui-text'
             }`}
           >
-            <Users className="w-3.5 h-3.5 text-[#F5C453]" />
+            <Users className="w-3.5 h-3.5 text-ui-accent-text" />
             <span>{t('lobby.joinByCode', 'Join by Code')}</span>
           </button>
 
@@ -630,15 +630,15 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
             onClick={() => setActiveTab('my_rooms')}
             className={`px-3.5 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center gap-1.5 ${
               activeTab === 'my_rooms'
-                ? 'bg-[#52673A] text-white shadow-md border border-[#F5C453]/50'
-                : 'text-[#DFD0B0]/70 hover:text-white'
+                ? 'bg-ui-accent text-ui-text shadow-md border border-ui-accent-line'
+                : 'text-ui-text-2 hover:text-ui-text'
             }`}
           >
-            <Crown className="w-3.5 h-3.5 text-[#F5C453]" />
+            <Crown className="w-3.5 h-3.5 text-ui-accent-text" />
             <span>{t('lobby.rooms', 'Rooms')}</span>
             {myRooms.length > 0 && (
               <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono font-bold ${
-                activeTab === 'my_rooms' ? 'bg-[#F5C453] text-black' : 'bg-white/10 text-[#DFD0B0]'
+                activeTab === 'my_rooms' ? 'bg-ui-accent text-ui-text' : 'bg-ui-fill-2 text-ui-text-2'
               }`}>
                 {myRooms.length}
               </span>
@@ -649,11 +649,11 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
             onClick={() => setActiveTab('open_challenges')}
             className={`px-3.5 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center gap-1.5 ${
               activeTab === 'open_challenges'
-                ? 'bg-[#52673A] text-white shadow-md border border-[#F5C453]/50'
-                : 'text-[#DFD0B0]/70 hover:text-white'
+                ? 'bg-ui-accent text-ui-text shadow-md border border-ui-accent-line'
+                : 'text-ui-text-2 hover:text-ui-text'
             }`}
           >
-            <Globe className="w-3.5 h-3.5 text-[#F5C453]" />
+            <Globe className="w-3.5 h-3.5 text-ui-accent-text" />
             <span>{t('lobby.openGames', { count: openMatches.length, defaultValue: 'Open Games ({{count}})' })}</span>
           </button>
 
@@ -662,18 +662,18 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
             onClick={() => setActiveTab('spectate')}
             className={`px-3.5 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center gap-1.5 ${
               activeTab === 'spectate'
-                ? 'bg-emerald-600/90 text-white shadow-md border border-emerald-400/50'
-                : 'text-[#DFD0B0]/70 hover:text-white'
+                ? 'bg-ui-success text-ui-text shadow-md border border-ui-success-line'
+                : 'text-ui-text-2 hover:text-ui-text'
             }`}
           >
             <div className="relative flex items-center justify-center">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping absolute" />
-              <Eye className="w-3.5 h-3.5 text-emerald-300 relative" />
+              <span className="w-2 h-2 rounded-full bg-ui-success animate-ping absolute" />
+              <Eye className="w-3.5 h-3.5 text-ui-success-text relative" />
             </div>
             <span>{t('lobby.watchLive', 'Watch Live')}</span>
             {activeLiveMatches.length > 0 && (
               <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono font-bold ${
-                activeTab === 'spectate' ? 'bg-emerald-400 text-black' : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                activeTab === 'spectate' ? 'bg-ui-success text-ui-text' : 'bg-ui-success-soft text-ui-success-text border border-ui-success-line'
               }`}>
                 {activeLiveMatches.length}
               </span>
@@ -684,33 +684,33 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
             onClick={() => setActiveTab('tournaments')}
             className={`px-3.5 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center gap-1.5 ${
               activeTab === 'tournaments'
-                ? 'bg-[#52673A] text-white shadow-md border border-[#F5C453]/50'
-                : 'text-[#DFD0B0]/70 hover:text-white'
+                ? 'bg-ui-accent text-ui-text shadow-md border border-ui-accent-line'
+                : 'text-ui-text-2 hover:text-ui-text'
             }`}
           >
-            <Trophy className="w-3.5 h-3.5 text-[#F5C453]" />
+            <Trophy className="w-3.5 h-3.5 text-ui-accent-text" />
             <span>{t('nav.tournaments', 'Tournaments')}</span>
           </button>
         </div>
       </div>
 
       {/* User Stats Ribbon */}
-      <div className="max-md:order-last short-land:order-last glass-panel p-3.5 rounded-2xl border border-white/10 flex items-center justify-between gap-4 flex-wrap">
+      <div className="max-md:order-last short-land:order-last glass-panel p-3.5 rounded-2xl border border-ui-line flex items-center justify-between gap-4 flex-wrap">
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-full bg-[#52673A] border border-[#F5C453] flex items-center justify-center font-black text-white text-xs">
+          <div className="w-9 h-9 rounded-full bg-ui-accent border border-ui-accent-line-2 flex items-center justify-center font-black text-ui-text text-xs">
             {(profile?.displayName || 'Guest').charAt(0).toUpperCase()}
           </div>
           <div>
-            <div className="text-xs font-black text-white flex items-center gap-1.5">
+            <div className="text-xs font-black text-ui-text flex items-center gap-1.5">
               <span>{profile?.displayName || user?.displayName || t('players.guest', 'Guest')}</span>
               {profile?.honorRank && (
-                <span className="text-[10px] font-mono text-[#F5C453]">
+                <span className="text-[10px] font-mono text-ui-accent-text">
                   (<EmojiText text={profile.rankBadge ? `${profile.rankBadge} ` : ''} />{profile.honorRank})
                 </span>
               )}
             </div>
-            <div className="text-[10px] text-[#DFD0B0]/60">
-              {t('header.rating', 'Rating')}: <strong className="text-white font-mono">{profile?.elo || 800} Elo</strong> • <span title={t('lobby.respectHint', 'Earned by fair play. See Respect Points below.')}>{t('lobby.respect', 'Respect')}</span>: <strong className="text-[#F5C453] font-mono">{profile?.respectPoints ?? 100} {t('lobby.pts', 'pts')}</strong>
+            <div className="text-[10px] text-ui-text-2">
+              {t('header.rating', 'Rating')}: <strong className="text-ui-text font-mono">{profile?.elo || 800} Elo</strong> • <span title={t('lobby.respectHint', 'Earned by fair play. See Respect Points below.')}>{t('lobby.respect', 'Respect')}</span>: <strong className="text-ui-accent-text font-mono">{profile?.respectPoints ?? 100} {t('lobby.pts', 'pts')}</strong>
             </div>
           </div>
         </div>
@@ -719,9 +719,9 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
           {onOpenWorldwideModal && (
             <button
               onClick={onOpenWorldwideModal}
-              className="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-[#DFD0B0] text-xs font-bold flex items-center gap-1.5 border border-white/10 cursor-pointer"
+              className="px-3 py-1.5 rounded-xl bg-ui-fill hover:bg-ui-fill-2 text-ui-text-2 text-xs font-bold flex items-center gap-1.5 border border-ui-line cursor-pointer"
             >
-              <Globe className="w-3.5 h-3.5 text-[#F5C453]" />
+              <Globe className="w-3.5 h-3.5 text-ui-accent-text" />
               <span>{t('lobby.leaderboard', 'Leaderboard')}</span>
             </button>
           )}
@@ -730,15 +730,15 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
 
       {/* Active Waiting Room Alert (When not on My Rooms tab and not currently in the Create waiting room) */}
       {activeWaitingRooms.length > 0 && activeTab !== 'my_rooms' && !createdMatchId && (
-        <div className="p-3.5 rounded-2xl bg-amber-950/40 border border-amber-500/40 flex items-center justify-between gap-3 flex-wrap animate-in fade-in">
+        <div className="p-3.5 rounded-2xl bg-ui-warning-soft border border-ui-warning-line flex items-center justify-between gap-3 flex-wrap animate-in fade-in">
           <div className="flex items-center gap-3">
-            <span className="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse flex-shrink-0" />
-            <div className="text-xs text-amber-200">
+            <span className="w-2.5 h-2.5 rounded-full bg-ui-warning animate-pulse flex-shrink-0" />
+            <div className="text-xs text-ui-warning-text">
               <span className="font-bold">Your Open Room:</span>{' '}
-              <span className="font-mono font-black text-[#F5C453] bg-black/60 px-2 py-0.5 rounded border border-amber-500/30">
+              <span className="font-mono font-black text-ui-accent-text bg-ui-inset px-2 py-0.5 rounded border border-ui-warning-line">
                 {activeWaitingRooms[0].code}
               </span>
-              <span className="text-white/60 ml-2 hidden sm:inline">
+              <span className="text-ui-text-2 ml-2 hidden sm:inline">
                 ({activeWaitingRooms[0].timeControl?.name || 'Rapid 10m'})
               </span>
             </div>
@@ -746,24 +746,24 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
           <div className="flex items-center gap-2">
             <button
               onClick={() => handleCopyRoomCode(activeWaitingRooms[0].code)}
-              className="px-2.5 py-1 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer border border-white/10"
+              className="px-2.5 py-1 rounded-xl bg-ui-fill-2 hover:bg-ui-fill-3 text-ui-text text-xs font-bold flex items-center gap-1.5 cursor-pointer border border-ui-line"
               title="Copy code to clipboard"
             >
               {copiedRoomCode === activeWaitingRooms[0].code ? (
                 <>
-                  <Check className="w-3 h-3 text-emerald-400" />
+                  <Check className="w-3 h-3 text-ui-success-text" />
                   <span>Copied!</span>
                 </>
               ) : (
                 <>
-                  <Copy className="w-3 h-3 text-[#F5C453]" />
+                  <Copy className="w-3 h-3 text-ui-accent-text" />
                   <span>Copy Code</span>
                 </>
               )}
             </button>
             <button
               onClick={() => setActiveTab('my_rooms')}
-              className="px-3 py-1 rounded-xl bg-[#52673A] hover:bg-[#627c45] text-white text-xs font-black flex items-center gap-1 cursor-pointer border border-[#F5C453]/40 shadow-sm"
+              className="px-3 py-1 rounded-xl bg-ui-accent hover:bg-ui-accent-hover text-ui-text text-xs font-black flex items-center gap-1 cursor-pointer border border-ui-accent-line shadow-sm"
             >
               <span>View in My Rooms</span>
               <ArrowRight className="w-3 h-3" />
@@ -777,9 +777,9 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           {/* Quick Match Time Controls */}
           <div className="lg:col-span-8 space-y-4">
-            <div className="glass-panel p-4 sm:p-5 short-land:!p-3 rounded-3xl border border-[#F5C453]/30 shadow-xl space-y-4 short-land:space-y-2">
-              <h3 className="text-base font-black text-white flex items-center gap-2">
-                <Zap className="w-5 h-5 text-[#F5C453]" />
+            <div className="glass-panel p-4 sm:p-5 short-land:!p-3 rounded-3xl border border-ui-accent-line shadow-xl space-y-4 short-land:space-y-2">
+              <h3 className="text-base font-black text-ui-text flex items-center gap-2">
+                <Zap className="w-5 h-5 text-ui-accent-text" />
                 <span>{t('lobby.chooseTime', 'Choose a Time Control')}</span>
               </h3>
 
@@ -794,15 +794,15 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
                       onClick={() => chooseQuickTime(tc)}
                       className={`p-3.5 rounded-2xl border text-start transition-all cursor-pointer ${
                         isSelected
-                          ? 'bg-[#52673A]/15 border-[#F5C453] shadow-lg shadow-[#F5C453]/15'
-                          : 'bg-transparent border-white/15 hover:border-white/35 hover:bg-white/5'
+                          ? 'bg-ui-accent-soft border-ui-accent-line-2'
+                          : 'bg-transparent border-ui-line hover:border-ui-line-2 hover:bg-ui-fill'
                       }`}
                     >
                       <div className="flex items-center justify-between mb-1">
-                        <span className="text-xs font-black text-white font-mono">{tcLabel(tc)}</span>
-                        <span className="text-[10px] uppercase font-bold text-[#F5C453]">{t(`lobby.${tc.category}`, tc.category.charAt(0).toUpperCase() + tc.category.slice(1))}</span>
+                        <span className="text-xs font-black text-ui-text font-mono">{tcLabel(tc)}</span>
+                        <span className="text-[10px] uppercase font-bold text-ui-accent-text">{t(`lobby.${tc.category}`, tc.category.charAt(0).toUpperCase() + tc.category.slice(1))}</span>
                       </div>
-                      <div className="text-[11px] text-[#DFD0B0]/80">
+                      <div className="text-[11px] text-ui-text-2">
                         {tc.initialSeconds === 0
                           ? t('lobby.noClock', 'No clock')
                           : t('lobby.minEach', { min: tc.initialSeconds / 60, defaultValue: '{{min}} min each' }) +
@@ -818,7 +818,7 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
                 <>
                 <button
                   onClick={() => handleQuickMatch(selectedQuickTime)}
-                  className="w-full py-4 rounded-2xl bg-gradient-to-r from-[#8C2425] via-[#52673A] to-[#F5C453] hover:brightness-110 text-white font-black text-base flex items-center justify-center gap-2 shadow-xl shadow-[#F5C453]/20 border border-[#F5C453]/50 transition-all hover:scale-[1.01] active:scale-[0.99] cursor-pointer"
+                  className="w-full py-4 rounded-2xl bg-ui-accent hover:bg-ui-accent-hover text-ui-text font-black text-base flex items-center justify-center gap-2 border border-ui-accent-line transition-all hover:scale-[1.01] active:scale-[0.99] cursor-pointer"
                 >
                   <Swords className="w-5 h-5" />
                   <span>{t('lobby.findMatch', { tc: tcLabel(selectedQuickTime), defaultValue: 'Find Match ({{tc}})' })}</span>
@@ -828,30 +828,30 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
                   aria-expanded={showAllTimes}
                   aria-controls="quick-times"
                   onClick={() => setShowAllTimes(open => !open)}
-                  className="w-full min-h-11 rounded-xl text-xs font-bold text-[#DFD0B0]/80 hover:text-white cursor-pointer"
+                  className="w-full min-h-11 rounded-xl text-xs font-bold text-ui-text-2 hover:text-ui-text cursor-pointer"
                 >
                   {showAllTimes ? t('lobby.fewerTimes', 'Show fewer times') : t('lobby.moreTimes', 'More times')}
                 </button>
                 </>
               ) : (
-                <div className="p-6 rounded-2xl bg-black/80 border-2 border-[#F5C453] text-center space-y-3">
-                  <div className="w-12 h-12 rounded-full border-4 border-[#F5C453] border-t-transparent animate-spin mx-auto" />
-                  <h4 className="text-base font-black text-white">{t('lobby.searching', 'Looking for an opponent…')}</h4>
-                  <p role="status" className="text-xs text-white/80">{searchStatus}</p>
-                  <p className="text-xs text-[#DFD0B0]/70 font-mono">
+                <div className="p-6 rounded-2xl bg-ui-well border-2 border-ui-accent-line-2 text-center space-y-3">
+                  <div className="w-12 h-12 rounded-full border-4 border-ui-accent-line-2 border-t-transparent animate-spin mx-auto" />
+                  <h4 className="text-base font-black text-ui-text">{t('lobby.searching', 'Looking for an opponent…')}</h4>
+                  <p role="status" className="text-xs text-ui-text-2">{searchStatus}</p>
+                  <p className="text-xs text-ui-text-2 font-mono">
                     {tcLabel(selectedQuickTime)} • {t('lobby.elapsed', { sec: searchTimer, defaultValue: '{{sec}}s' })}
                   </p>
                   <div className="flex items-center justify-center gap-2">
                     <button
                       onClick={handleCancelQuickMatch}
-                      className="px-4 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold cursor-pointer"
+                      className="px-4 py-1.5 rounded-xl bg-ui-fill-2 hover:bg-ui-fill-3 text-ui-text text-xs font-bold cursor-pointer"
                     >
                       {t('lobby.cancelSearch', 'Cancel search')}
                     </button>
                     {onPlayBot && (
                       <button
                         onClick={() => { handleCancelQuickMatch(); onPlayBot(); }}
-                        className="px-4 py-1.5 rounded-xl bg-[#52673A]/70 hover:bg-[#52673A] border border-[#F5C453]/40 text-[#F5C453] text-xs font-bold cursor-pointer"
+                        className="px-4 py-1.5 rounded-xl bg-ui-accent hover:bg-ui-accent-hover border border-ui-accent-line text-ui-accent-text text-xs font-bold cursor-pointer"
                       >
                         {t('lobby.playBotNow', 'Play the bot now')}
                       </button>
@@ -864,22 +864,22 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
 
           {/* Quick Tips & Rules */}
           <div className="lg:col-span-4 space-y-4">
-            <div className="glass-panel p-5 rounded-3xl border border-white/10 space-y-3">
-              <h4 className="text-xs font-bold text-[#DFD0B0]/70 uppercase tracking-wider flex items-center gap-1.5">
-                <Shield className="w-4 h-4 text-[#F5C453]" />
+            <div className="glass-panel p-5 rounded-3xl border border-ui-line space-y-3">
+              <h4 className="text-xs font-bold text-ui-text-2 uppercase tracking-wider flex items-center gap-1.5">
+                <Shield className="w-4 h-4 text-ui-accent-text" />
                 <span>{t('lobby.howTitle', 'How Online Play Works')}</span>
               </h4>
-              <ul className="text-xs text-[#DFD0B0]/80 space-y-2 leading-relaxed">
+              <ul className="text-xs text-ui-text-2 space-y-2 leading-relaxed">
                 <li className="flex items-start gap-2">
-                  <span className="text-[#F5C453] font-bold">•</span>
+                  <span className="text-ui-accent-text font-bold">•</span>
                   <span><strong>{t('lobby.howClockTitle', 'Live Clock:')}</strong> {t('lobby.howClock', 'Your clock runs on your turn. Each move adds the time bonus, if there is one.')}</span>
                 </li>
                 <li className="flex items-start gap-2">
-                  <span className="text-[#F5C453] font-bold">•</span>
+                  <span className="text-ui-accent-text font-bold">•</span>
                   <span><strong>{t('lobby.howRespectTitle', 'Respect Points:')}</strong> {t('lobby.howRespect', 'Everyone starts at 800 Elo. After a checkmate the winner chooses: Execute for the full rating change and +10 Respect, or Spare for 75% of the change on both sides and +25 Respect. A win by resignation gives +5 Respect, a draw +3.')}</span>
                 </li>
                 <li className="flex items-start gap-2">
-                  <span className="text-[#F5C453] font-bold">•</span>
+                  <span className="text-ui-accent-text font-bold">•</span>
                   <span><strong>{t('lobby.howWaitTitle', 'No Waiting:')}</strong> {t('lobby.howWait', 'If no player is free right now, you can play our bot straight away.')}</span>
                 </li>
               </ul>
@@ -890,12 +890,12 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
 
       {/* TAB 2: CREATE CUSTOM ROOM */}
       {activeTab === 'create' && (
-        <div className="glass-panel p-6 rounded-3xl border border-[#F5C453]/30 shadow-xl max-w-2xl mx-auto space-y-5">
-          <div className="flex items-center gap-3 border-b border-white/10 pb-3">
-            <Plus className="w-6 h-6 text-[#F5C453]" />
+        <div className="glass-panel p-6 rounded-3xl border border-ui-accent-line shadow-xl max-w-2xl mx-auto space-y-5">
+          <div className="flex items-center gap-3 border-b border-ui-line pb-3">
+            <Plus className="w-6 h-6 text-ui-accent-text" />
             <div>
-              <h3 className="text-base font-black text-white">Create a Room</h3>
-              <p className="text-xs text-[#DFD0B0]/70">
+              <h3 className="text-base font-black text-ui-text">Create a Room</h3>
+              <p className="text-xs text-ui-text-2">
                 Pick the time and your color, then send the room code to your friend.
               </p>
             </div>
@@ -904,12 +904,12 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
           {true ? (
             <div className="space-y-4">
               {/* Unique 6-character Game Code Banner */}
-              <div className="p-4 rounded-2xl bg-gradient-to-r from-black/90 via-[#182214] to-black/90 border border-[#F5C453]/40 flex flex-col sm:flex-row items-center justify-between gap-3 shadow-lg">
+              <div className="p-4 rounded-2xl bg-ui-well border border-ui-accent-line flex flex-col sm:flex-row items-center justify-between gap-3 shadow-lg">
                 <div>
-                  <span className="text-[10px] font-black uppercase text-[#F5C453] tracking-widest block">
+                  <span className="text-[10px] font-black uppercase text-ui-accent-text tracking-widest block">
                     Your 6-Character Room Code
                   </span>
-                  <span className="font-mono text-2xl sm:text-3xl font-black text-white tracking-[0.25em]">
+                  <span className="font-mono text-2xl sm:text-3xl font-black text-ui-text tracking-[0.25em]">
                     {pregeneratedCode}
                   </span>
                 </div>
@@ -921,15 +921,15 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
                       setCopiedCode(true);
                       setTimeout(() => setCopiedCode(false), 2000);
                     }}
-                    className="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer"
+                    className="px-3 py-2 rounded-xl bg-ui-fill-2 hover:bg-ui-fill-3 text-ui-text text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer"
                   >
-                    {copiedCode ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5 text-[#F5C453]" />}
+                    {copiedCode ? <Check className="w-3.5 h-3.5 text-ui-success-text" /> : <Copy className="w-3.5 h-3.5 text-ui-accent-text" />}
                     <span>{copiedCode ? 'Copied' : 'Copy Code'}</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => setPregeneratedCode(generateGameRoomCode())}
-                    className="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white/80 hover:text-white transition-all cursor-pointer"
+                    className="p-2 rounded-xl bg-ui-fill-2 hover:bg-ui-fill-3 text-ui-text-2 hover:text-ui-text transition-all cursor-pointer"
                     title="Get a new code"
                   >
                     <RefreshCw className="w-4 h-4" />
@@ -938,7 +938,7 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
               </div>
 
               <div className="space-y-2">
-                <label className="text-xs font-bold text-[#DFD0B0]">Time Control</label>
+                <label className="text-xs font-bold text-ui-text-2">Time Control</label>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                   {TIME_CONTROLS.map(tc => (
                     <button
@@ -947,8 +947,8 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
                       onClick={() => setSelectedTimeControl(tc)}
                       className={`p-2.5 rounded-xl border text-left text-xs transition-all cursor-pointer ${
                         selectedTimeControl.id === tc.id
-                          ? 'bg-[#52673A] text-white border-[#F5C453] font-bold'
-                          : 'bg-black/40 text-white/70 border-white/10 hover:bg-black/60'
+                          ? 'bg-ui-accent text-ui-text border-ui-accent-line-2 font-bold'
+                          : 'bg-ui-inset text-ui-text-2 border-ui-line hover:bg-ui-fill-2'
                       }`}
                     >
                       <div className="font-mono">{tc.name}</div>
@@ -958,15 +958,15 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
               </div>
 
               <div className="space-y-2">
-                <label className="text-xs font-bold text-[#DFD0B0]">Choose Your Side</label>
+                <label className="text-xs font-bold text-ui-text-2">Choose Your Side</label>
                 <div className="grid grid-cols-3 gap-2">
                   <button
                     type="button"
                     onClick={() => setSelectedSide('w')}
                     className={`py-2.5 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
                       selectedSide === 'w'
-                        ? 'bg-[#52673A] text-white border-[#F5C453]'
-                        : 'bg-black/40 text-white/70 border-white/10'
+                        ? 'bg-ui-accent text-ui-text border-ui-accent-line-2'
+                        : 'bg-ui-inset text-ui-text-2 border-ui-line'
                     }`}
                   >
                     <span className="inline-flex items-center gap-2"><SideDot color="w" />White</span>
@@ -976,8 +976,8 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
                     onClick={() => setSelectedSide('b')}
                     className={`py-2.5 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
                       selectedSide === 'b'
-                        ? 'bg-[#52673A] text-white border-[#F5C453]'
-                        : 'bg-black/40 text-white/70 border-white/10'
+                        ? 'bg-ui-accent text-ui-text border-ui-accent-line-2'
+                        : 'bg-ui-inset text-ui-text-2 border-ui-line'
                     }`}
                   >
                     <span className="inline-flex items-center gap-2"><SideDot color="b" />Black</span>
@@ -987,8 +987,8 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
                     onClick={() => setSelectedSide('random')}
                     className={`py-2.5 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
                       selectedSide === 'random'
-                        ? 'bg-[#52673A] text-white border-[#F5C453]'
-                        : 'bg-black/40 text-white/70 border-white/10'
+                        ? 'bg-ui-accent text-ui-text border-ui-accent-line-2'
+                        : 'bg-ui-inset text-ui-text-2 border-ui-line'
                     }`}
                   >
                     🎲 Random
@@ -997,7 +997,7 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
               </div>
 
               <div className="space-y-2">
-                <label className="text-xs font-bold text-[#DFD0B0]">Who Can Join</label>
+                <label className="text-xs font-bold text-ui-text-2">Who Can Join</label>
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
@@ -1005,8 +1005,8 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
                     aria-pressed={roomVisibility === 'private'}
                     className={`py-2.5 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
                       roomVisibility === 'private'
-                        ? 'bg-[#52673A] text-white border-[#F5C453]'
-                        : 'bg-black/40 text-white/70 border-white/10'
+                        ? 'bg-ui-accent text-ui-text border-ui-accent-line-2'
+                        : 'bg-ui-inset text-ui-text-2 border-ui-line'
                     }`}
                   >
                     Only with the code
@@ -1017,8 +1017,8 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
                     aria-pressed={roomVisibility === 'public'}
                     className={`py-2.5 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
                       roomVisibility === 'public'
-                        ? 'bg-[#52673A] text-white border-[#F5C453]'
-                        : 'bg-black/40 text-white/70 border-white/10'
+                        ? 'bg-ui-accent text-ui-text border-ui-accent-line-2'
+                        : 'bg-ui-inset text-ui-text-2 border-ui-line'
                     }`}
                   >
                     Anyone (Open Games)
@@ -1030,7 +1030,7 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
                 <button
                   onClick={handleCreateRoom}
                   disabled={isCreating}
-                  className="flex-1 py-3.5 rounded-2xl bg-gradient-to-r from-[#52673A] via-[#8C2425] to-[#F5C453] hover:brightness-110 text-white font-black text-sm flex items-center justify-center gap-2 shadow-lg shadow-[#F5C453]/20 border border-[#F5C453]/50 transition-all cursor-pointer"
+                  className="flex-1 py-3.5 rounded-2xl bg-ui-accent hover:bg-ui-accent-hover text-ui-text font-black text-sm flex items-center justify-center gap-2 border border-ui-accent-line transition-all cursor-pointer"
                 >
                   <Plus className="w-4 h-4" />
                   <span>{isCreating ? 'Creating Room...' : `Create Game (${pregeneratedCode})`}</span>
@@ -1038,18 +1038,18 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowCreationModal(true)}
-                  className="px-5 py-3.5 rounded-2xl bg-white/10 hover:bg-white/15 text-white font-bold text-xs flex items-center justify-center gap-2 border border-white/20 transition-all cursor-pointer"
+                  className="px-5 py-3.5 rounded-2xl bg-ui-fill-2 hover:bg-ui-fill-3 text-ui-text font-bold text-xs flex items-center justify-center gap-2 border border-ui-line transition-all cursor-pointer"
                 >
-                  <Sparkles className="w-4 h-4 text-amber-400" />
+                  <Sparkles className="w-4 h-4 text-ui-warning-text" />
                   <span>More Options</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setActiveTab('my_rooms')}
-                  className="px-4 py-3.5 rounded-2xl bg-[#52673A]/30 hover:bg-[#52673A]/50 text-[#DFD0B0] font-bold text-xs flex items-center justify-center gap-2 border border-[#F5C453]/30 transition-all cursor-pointer"
+                  className="px-4 py-3.5 rounded-2xl bg-ui-accent-soft hover:bg-ui-accent-soft-2 text-ui-text-2 font-bold text-xs flex items-center justify-center gap-2 border border-ui-accent-line transition-all cursor-pointer"
                   title="View all rooms created by you"
                 >
-                  <Crown className="w-4 h-4 text-[#F5C453]" />
+                  <Crown className="w-4 h-4 text-ui-accent-text" />
                   <span>My Rooms ({myRooms.length})</span>
                 </button>
               </div>
@@ -1067,12 +1067,12 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
                 }}
                 onEnterBoard={() => onStartMatch(createdMatchId)}
               />
-              <div className="flex items-center justify-between text-xs px-2 text-[#DFD0B0]/70">
+              <div className="flex items-center justify-between text-xs px-2 text-ui-text-2">
                 <span>Room is saved to your history.</span>
                 <button
                   type="button"
                   onClick={() => setActiveTab('my_rooms')}
-                  className="text-[#F5C453] hover:underline font-bold flex items-center gap-1 cursor-pointer"
+                  className="text-ui-accent-text hover:underline font-bold flex items-center gap-1 cursor-pointer"
                 >
                   <span>Go to My Rooms</span>
                   <ArrowRight className="w-3 h-3" />
@@ -1085,39 +1085,39 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
 
       {/* TAB 3: JOIN ROOM BY CODE */}
       {activeTab === 'join' && (
-        <div className="glass-panel p-6 rounded-3xl border border-[#F5C453]/30 shadow-xl max-w-md mx-auto space-y-4">
-          <div className="flex items-center gap-3 border-b border-white/10 pb-3">
-            <Users className="w-6 h-6 text-[#F5C453]" />
+        <div className="glass-panel p-6 rounded-3xl border border-ui-accent-line shadow-xl max-w-md mx-auto space-y-4">
+          <div className="flex items-center gap-3 border-b border-ui-line pb-3">
+            <Users className="w-6 h-6 text-ui-accent-text" />
             <div>
-              <h3 className="text-base font-black text-white">Join by Code</h3>
-              <p className="text-xs text-[#DFD0B0]/70">
+              <h3 className="text-base font-black text-ui-text">Join by Code</h3>
+              <p className="text-xs text-ui-text-2">
                 Type the 6-character code your friend sent you.
               </p>
             </div>
           </div>
 
           {joinError && (
-            <div className="p-3 rounded-2xl bg-rose-950/80 border border-rose-500/50 text-rose-200 text-xs font-bold">
+            <div className="p-3 rounded-2xl bg-ui-panel border border-ui-danger-line text-ui-text text-xs font-bold">
               {joinError}
             </div>
           )}
 
           <div className="space-y-2">
-            <label className="text-xs font-bold text-[#DFD0B0]">6-Character Game Code</label>
+            <label className="text-xs font-bold text-ui-text-2">6-Character Game Code</label>
             <input
               type="text"
               value={joinMatchId}
               onChange={e => setJoinMatchId(e.target.value.toUpperCase())}
               maxLength={12}
               placeholder="e.g. K9X2P7"
-              className="w-full px-4 py-3.5 rounded-2xl bg-black/70 border-2 border-[#F5C453]/40 text-white font-mono text-center text-xl font-black tracking-[0.25em] focus:border-[#F5C453] focus:outline-none transition-all placeholder:text-white/20"
+              className="w-full px-4 py-3.5 rounded-2xl bg-ui-well border-2 border-ui-accent-line text-ui-text font-mono text-center text-xl font-black tracking-[0.25em] focus:border-ui-accent-line-2 focus:outline-none transition-all placeholder:text-ui-text-3"
             />
           </div>
 
           <button
             onClick={handleJoinRoom}
             disabled={isJoining || !joinMatchId.trim()}
-            className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#8C2425] via-[#52673A] to-[#F5C453] hover:brightness-110 disabled:opacity-40 text-white font-black text-sm flex items-center justify-center gap-2 shadow-lg shadow-[#F5C453]/20 border border-[#F5C453]/50 transition-all cursor-pointer"
+            className="w-full py-3.5 rounded-2xl bg-ui-accent hover:bg-ui-accent-hover disabled:opacity-40 text-ui-text font-black text-sm flex items-center justify-center gap-2 border border-ui-accent-line transition-all cursor-pointer"
           >
             <ArrowRight className="w-4 h-4" />
             <span>{isJoining ? 'Joining...' : 'Join Game'}</span>
@@ -1129,20 +1129,20 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
       {activeTab === 'my_rooms' && (
         <div className="space-y-5 animate-in fade-in duration-200">
           {/* Section Header */}
-          <div className="glass-panel p-5 rounded-3xl border border-[#F5C453]/30 shadow-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <div className="glass-panel p-5 rounded-3xl border border-ui-accent-line shadow-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div className="space-y-1">
               <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-2xl bg-[#52673A]/40 border border-[#F5C453]/40 flex items-center justify-center text-[#F5C453]">
+                <div className="w-9 h-9 rounded-2xl bg-ui-accent-soft border border-ui-accent-line flex items-center justify-center text-ui-accent-text">
                   <Crown className="w-5 h-5" />
                 </div>
-                <h3 className="text-lg font-black text-white flex items-center gap-2">
+                <h3 className="text-lg font-black text-ui-text flex items-center gap-2">
                   <span>My Rooms</span>
-                  <span className="text-xs px-2.5 py-0.5 rounded-full bg-[#52673A] text-[#F5C453] font-mono font-bold border border-[#F5C453]/40">
+                  <span className="text-xs px-2.5 py-0.5 rounded-full bg-ui-accent text-ui-accent-text font-mono font-bold border border-ui-accent-line">
                     {myRooms.length}
                   </span>
                 </h3>
               </div>
-              <p className="text-xs text-[#DFD0B0]/70 max-w-xl">
+              <p className="text-xs text-ui-text-2 max-w-xl">
                 All the rooms you have created.
               </p>
             </div>
@@ -1150,7 +1150,7 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
             <div className="flex items-center gap-2 w-full sm:w-auto">
               <button
                 onClick={() => setActiveTab('create')}
-                className="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#52673A] to-[#F5C453] hover:brightness-110 text-white font-black text-xs inline-flex items-center justify-center gap-2 cursor-pointer shadow-md border border-[#F5C453]/40 transition-all"
+                className="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl bg-ui-accent hover:bg-ui-accent-hover text-ui-text font-black text-xs inline-flex items-center justify-center gap-2 cursor-pointer shadow-md border border-ui-accent-line transition-all"
               >
                 <Plus className="w-4 h-4" />
                 <span>{t('lobby.createRoom', 'Create Room')}</span>
@@ -1161,13 +1161,13 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
           {/* Filter Bar & Search */}
           <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
             {/* Status Filter Buttons */}
-            <div className="flex items-center gap-1.5 bg-[#161c12] p-1.5 rounded-2xl border border-white/10 overflow-x-auto">
+            <div className="flex items-center gap-1.5 bg-ui-panel p-1.5 rounded-2xl border border-ui-line overflow-x-auto">
               <button
                 onClick={() => setRoomFilter('all')}
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
                   roomFilter === 'all'
-                    ? 'bg-[#52673A] text-white shadow-sm border border-[#F5C453]/40'
-                    : 'text-[#DFD0B0]/70 hover:text-white'
+                    ? 'bg-ui-accent text-ui-text shadow-sm border border-ui-accent-line'
+                    : 'text-ui-text-2 hover:text-ui-text'
                 }`}
               >
                 All ({myRooms.length})
@@ -1177,11 +1177,11 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
                 onClick={() => setRoomFilter('waiting')}
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap flex items-center gap-1.5 ${
                   roomFilter === 'waiting'
-                    ? 'bg-amber-600/70 text-white shadow-sm border border-amber-400/50'
-                    : 'text-[#DFD0B0]/70 hover:text-white'
+                    ? 'bg-ui-warning text-ui-text shadow-sm border border-ui-warning-line'
+                    : 'text-ui-text-2 hover:text-ui-text'
                 }`}
               >
-                <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse inline-block" />
+                <span className="w-2 h-2 rounded-full bg-ui-warning animate-pulse inline-block" />
                 <span>Waiting ({waitingCount})</span>
               </button>
 
@@ -1189,11 +1189,11 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
                 onClick={() => setRoomFilter('in_progress')}
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap flex items-center gap-1.5 ${
                   roomFilter === 'in_progress'
-                    ? 'bg-emerald-600/70 text-white shadow-sm border border-emerald-400/50'
-                    : 'text-[#DFD0B0]/70 hover:text-white'
+                    ? 'bg-ui-success text-ui-text shadow-sm border border-ui-success-line'
+                    : 'text-ui-text-2 hover:text-ui-text'
                 }`}
               >
-                <span className="w-2 h-2 rounded-full bg-emerald-400 inline-block animate-ping" />
+                <span className="w-2 h-2 rounded-full bg-ui-success inline-block animate-ping" />
                 <span>In Progress ({inProgressCount})</span>
               </button>
 
@@ -1201,8 +1201,8 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
                 onClick={() => setRoomFilter('completed')}
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
                   roomFilter === 'completed'
-                    ? 'bg-slate-700 text-white shadow-sm border border-white/20'
-                    : 'text-[#DFD0B0]/70 hover:text-white'
+                    ? 'bg-ui-raised text-ui-text shadow-sm border border-ui-line'
+                    : 'text-ui-text-2 hover:text-ui-text'
                 }`}
               >
                 Finished ({completedCount})
@@ -1211,18 +1211,18 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
 
             {/* Search Input */}
             <div className="relative flex-1 max-w-sm">
-              <Search className="w-3.5 h-3.5 text-white/40 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <Search className="w-3.5 h-3.5 text-ui-text-3 absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={roomSearchQuery}
                 onChange={e => setRoomSearchQuery(e.target.value)}
                 placeholder="Search room code or time control..."
-                className="w-full pl-9 pr-8 py-2 rounded-2xl bg-black/50 border border-white/15 text-white text-xs placeholder:text-white/30 focus:border-[#F5C453] focus:outline-none transition-all"
+                className="w-full pl-9 pr-8 py-2 rounded-2xl bg-ui-inset border border-ui-line text-ui-text text-xs placeholder:text-ui-text-3 focus:border-ui-accent-line-2 focus:outline-none transition-all"
               />
               {roomSearchQuery && (
                 <button
                   onClick={() => setRoomSearchQuery('')}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-white/40 hover:text-white cursor-pointer"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-ui-text-3 hover:text-ui-text cursor-pointer"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -1232,17 +1232,17 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
 
           {/* Rooms Grid / Empty State */}
           {filteredMyRooms.length === 0 ? (
-            <div className="glass-panel p-10 rounded-3xl border border-white/10 text-center space-y-4">
-              <div className="w-14 h-14 rounded-2xl bg-[#52673A]/20 border border-[#F5C453]/30 mx-auto flex items-center justify-center text-[#F5C453]">
+            <div className="glass-panel p-10 rounded-3xl border border-ui-line text-center space-y-4">
+              <div className="w-14 h-14 rounded-2xl bg-ui-accent-soft border border-ui-accent-line mx-auto flex items-center justify-center text-ui-accent-text">
                 <Crown className="w-7 h-7" />
               </div>
               <div className="space-y-1 max-w-sm mx-auto">
-                <h4 className="text-sm font-black text-white">
+                <h4 className="text-sm font-black text-ui-text">
                   {myRooms.length === 0
                     ? 'No Rooms Created Yet'
                     : 'No Matching Rooms Found'}
                 </h4>
-                <p className="text-xs text-[#DFD0B0]/60">
+                <p className="text-xs text-ui-text-2">
                   {myRooms.length === 0
                     ? "You haven't created any rooms yet. Create a room and send the 6-character code to a friend to start!"
                     : 'No rooms match your filter or search query. Try switching to "All" or clearing the search.'}
@@ -1251,9 +1251,9 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
               {myRooms.length === 0 ? (
                 <button
                   onClick={() => setActiveTab('create')}
-                  className="px-5 py-2.5 rounded-xl bg-[#52673A] hover:bg-[#627c45] text-white font-bold text-xs inline-flex items-center gap-2 cursor-pointer shadow-md border border-[#F5C453]/40"
+                  className="px-5 py-2.5 rounded-xl bg-ui-accent hover:bg-ui-accent-hover text-ui-text font-bold text-xs inline-flex items-center gap-2 cursor-pointer shadow-md border border-ui-accent-line"
                 >
-                  <Plus className="w-4 h-4 text-[#F5C453]" />
+                  <Plus className="w-4 h-4 text-ui-accent-text" />
                   <span>Create Your First Room</span>
                 </button>
               ) : (
@@ -1262,7 +1262,7 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
                     setRoomFilter('all');
                     setRoomSearchQuery('');
                   }}
-                  className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer border border-white/10"
+                  className="px-4 py-2 rounded-xl bg-ui-fill-2 hover:bg-ui-fill-3 text-ui-text font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer border border-ui-line"
                 >
                   <RefreshCw className="w-3.5 h-3.5" />
                   <span>Show All Rooms</span>
@@ -1280,17 +1280,17 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
                 return (
                   <div
                     key={room.id || room.code}
-                    className="glass-panel p-5 rounded-2xl border border-white/10 hover:border-[#F5C453]/40 transition-all flex flex-col justify-between gap-4 shadow-lg group relative overflow-hidden"
+                    className="glass-panel p-5 rounded-2xl border border-ui-line hover:border-ui-accent-line transition-all flex flex-col justify-between gap-4 shadow-lg group relative overflow-hidden"
                   >
                     {/* Top Row: Room Code with Copy Button & Status Badge */}
                     <div className="flex items-center justify-between gap-2 flex-wrap">
                       <div className="flex items-center gap-2">
                         {/* Room Code Badge */}
-                        <div className="px-3 py-1.5 rounded-xl bg-black/80 border border-[#F5C453]/40 flex items-center gap-2 shadow-inner">
-                          <span className="text-[10px] text-[#DFD0B0]/60 uppercase font-bold tracking-wider">
+                        <div className="px-3 py-1.5 rounded-xl bg-ui-well border border-ui-accent-line flex items-center gap-2 shadow-inner">
+                          <span className="text-[10px] text-ui-text-2 uppercase font-bold tracking-wider">
                             Code
                           </span>
-                          <span className="font-mono font-black text-base tracking-[0.15em] text-[#F5C453] select-all">
+                          <span className="font-mono font-black text-base tracking-[0.15em] text-ui-accent-text select-all">
                             {room.code}
                           </span>
                         </div>
@@ -1302,18 +1302,18 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
                           title="Copy room code to clipboard"
                           className={`px-3 py-1.5 rounded-xl font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer border shadow-sm ${
                             isCopied
-                              ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40 shadow-emerald-500/20'
-                              : 'bg-white/10 hover:bg-white/20 text-[#DFD0B0] hover:text-white border-white/15'
+                              ? 'bg-ui-success-soft text-ui-success-text border-ui-success-line'
+                              : 'bg-ui-fill-2 hover:bg-ui-fill-3 text-ui-text-2 hover:text-ui-text border-ui-line'
                           }`}
                         >
                           {isCopied ? (
                             <>
-                              <Check className="w-3.5 h-3.5 text-emerald-400" />
+                              <Check className="w-3.5 h-3.5 text-ui-success-text" />
                               <span>Copied!</span>
                             </>
                           ) : (
                             <>
-                              <Copy className="w-3.5 h-3.5 text-[#F5C453]" />
+                              <Copy className="w-3.5 h-3.5 text-ui-accent-text" />
                               <span>Copy Code</span>
                             </>
                           )}
@@ -1323,19 +1323,19 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
                       {/* Status Badge */}
                       <div>
                         {isWaiting && (
-                          <span className="px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-500/40 inline-flex items-center gap-1.5 shadow-sm">
-                            <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse inline-block" />
+                          <span className="px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-ui-warning-soft text-ui-warning-text border border-ui-warning-line inline-flex items-center gap-1.5 shadow-sm">
+                            <span className="w-2 h-2 rounded-full bg-ui-warning animate-pulse inline-block" />
                             <span>Waiting</span>
                           </span>
                         )}
                         {isInProgress && (
-                          <span className="px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 inline-flex items-center gap-1.5 shadow-sm">
-                            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping inline-block" />
+                          <span className="px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-ui-success-soft text-ui-success-text border border-ui-success-line inline-flex items-center gap-1.5 shadow-sm">
+                            <span className="w-2 h-2 rounded-full bg-ui-success animate-ping inline-block" />
                             <span>In Progress</span>
                           </span>
                         )}
                         {isFinished && (
-                          <span className="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-slate-500/20 text-slate-300 border border-slate-500/30 inline-flex items-center gap-1.5">
+                          <span className="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-ui-fill-3 text-ui-text-2 border border-ui-line-2 inline-flex items-center gap-1.5">
                             <span>{room.status === 'aborted' ? 'Cancelled' : 'Finished'}</span>
                           </span>
                         )}
@@ -1343,35 +1343,35 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
                     </div>
 
                     {/* Middle Info Block: Time Control & Opponent / Side details */}
-                    <div className="bg-black/40 p-3.5 rounded-xl border border-white/5 space-y-2.5">
+                    <div className="bg-ui-inset p-3.5 rounded-xl border border-ui-line space-y-2.5">
                       <div className="flex items-center justify-between text-xs">
                         {/* Time Control details */}
                         <div className="flex items-center gap-2">
-                          <div className="p-1 rounded-lg bg-[#52673A]/40 border border-[#F5C453]/20 text-[#F5C453]">
+                          <div className="p-1 rounded-lg bg-ui-accent-soft border border-ui-accent-line text-ui-accent-text">
                             <Clock className="w-3.5 h-3.5" />
                           </div>
                           <div>
-                            <span className="font-black text-white text-xs">
+                            <span className="font-black text-ui-text text-xs">
                               {room.timeControl?.name || 'Rapid 10m'}
                             </span>
-                            <span className="text-[10px] text-white/50 ml-1.5 font-mono">
+                            <span className="text-[10px] text-ui-text-2 ml-1.5 font-mono">
                               ({room.timeControl?.initialSeconds ? `${Math.round(room.timeControl.initialSeconds / 60)}m` : '10m'}
                               {room.timeControl?.incrementSeconds ? ` + ${room.timeControl.incrementSeconds}s` : ''})
                             </span>
                           </div>
                         </div>
 
-                        <span className="text-[10px] text-[#DFD0B0]/60">
+                        <span className="text-[10px] text-ui-text-2">
                           {formatRoomTimeAgo(room.createdAt)}
                         </span>
                       </div>
 
                       {/* Opponent & Side Information */}
-                      <div className="text-xs text-[#DFD0B0]/70 flex items-center justify-between pt-1 border-t border-white/5">
+                      <div className="text-xs text-ui-text-2 flex items-center justify-between pt-1 border-t border-ui-line">
                         <div className="flex items-center gap-2">
                           {room.opponent ? (
                             <div className="flex items-center gap-1.5">
-                              <div className="w-5 h-5 rounded-full overflow-hidden bg-[#52673A] border border-white/20 flex items-center justify-center text-[10px] text-white font-bold">
+                              <div className="w-5 h-5 rounded-full overflow-hidden bg-ui-accent border border-ui-line flex items-center justify-center text-[10px] text-ui-text font-bold">
                                 {room.opponent.avatar ? (
                                   <img
                                     src={room.opponent.avatar}
@@ -1382,20 +1382,20 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
                                   room.opponent.displayName?.charAt(0) || '?'
                                 )}
                               </div>
-                              <span className="text-white font-bold truncate max-w-[120px]">
+                              <span className="text-ui-text font-bold truncate max-w-[120px]">
                                 {room.opponent.displayName}
                               </span>
                               {room.opponent.elo && (
-                                <span className="text-[10px] text-[#F5C453] font-mono">
+                                <span className="text-[10px] text-ui-accent-text font-mono">
                                   ({room.opponent.elo})
                                 </span>
                               )}
                             </div>
                           ) : (
-                            <span className="text-[11px] text-white/50 italic flex items-center gap-1">
+                            <span className="text-[11px] text-ui-text-2 italic flex items-center gap-1">
                               {isWaiting ? (
                                 <>
-                                  <Users className="w-3 h-3 text-amber-400" />
+                                  <Users className="w-3 h-3 text-ui-warning-text" />
                                   <span>Waiting for an opponent</span>
                                 </>
                               ) : (
@@ -1405,21 +1405,21 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
                           )}
                         </div>
 
-                        <span className="text-[10px] font-mono text-[#F5C453] uppercase tracking-wider bg-white/5 px-2 py-0.5 rounded border border-white/10">
+                        <span className="text-[10px] font-mono text-ui-accent-text uppercase tracking-wider bg-ui-fill px-2 py-0.5 rounded border border-ui-line">
                           Side: {room.side === 'w' ? 'White' : room.side === 'b' ? 'Black' : 'Random'}
                         </span>
                       </div>
                     </div>
 
                     {/* Bottom Row: Actions */}
-                    <div className="flex items-center justify-between gap-2 pt-1 border-t border-white/5">
+                    <div className="flex items-center justify-between gap-2 pt-1 border-t border-ui-line">
                       {/* Enter Room / Board Action */}
                       {isWaiting && (
                         <button
                           onClick={() => onStartMatch(room.code)}
-                          className="flex-1 py-2 rounded-xl bg-[#52673A] hover:bg-[#627c45] text-white font-black text-xs flex items-center justify-center gap-1.5 shadow-md border border-[#F5C453]/40 transition-all cursor-pointer"
+                          className="flex-1 py-2 rounded-xl bg-ui-accent hover:bg-ui-accent-hover text-ui-text font-black text-xs flex items-center justify-center gap-1.5 shadow-md border border-ui-accent-line transition-all cursor-pointer"
                         >
-                          <DoorOpen className="w-3.5 h-3.5 text-[#F5C453]" />
+                          <DoorOpen className="w-3.5 h-3.5 text-ui-accent-text" />
                           <span>Enter Waiting Room</span>
                         </button>
                       )}
@@ -1427,7 +1427,7 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
                       {isInProgress && (
                         <button
                           onClick={() => onStartMatch(room.code)}
-                          className="flex-1 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs flex items-center justify-center gap-1.5 shadow-md border border-emerald-400/50 transition-all cursor-pointer"
+                          className="flex-1 py-2 rounded-xl bg-ui-success hover:brightness-110 text-ui-text font-black text-xs flex items-center justify-center gap-1.5 shadow-md border border-ui-success-line transition-all cursor-pointer"
                         >
                           <Play className="w-3.5 h-3.5 fill-current" />
                           <span>Resume Match</span>
@@ -1437,7 +1437,7 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
                       {isFinished && (
                         <button
                           onClick={() => onStartMatch(room.code)}
-                          className="flex-1 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-white font-bold text-xs flex items-center justify-center gap-1.5 border border-white/10 transition-all cursor-pointer"
+                          className="flex-1 py-2 rounded-xl bg-ui-fill-2 hover:bg-ui-fill-3 text-ui-text font-bold text-xs flex items-center justify-center gap-1.5 border border-ui-line transition-all cursor-pointer"
                         >
                           <Play className="w-3.5 h-3.5" />
                           <span>Review Match</span>
@@ -1450,7 +1450,7 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
                           onClick={() => handleCancelRoom(room.code)}
                           disabled={isCancellingRoom === room.code}
                           title="Close this waiting room"
-                          className="px-3 py-2 rounded-xl bg-rose-950/40 hover:bg-rose-900/60 text-rose-300 hover:text-rose-200 border border-rose-500/30 font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer disabled:opacity-40"
+                          className="px-3 py-2 rounded-xl bg-ui-danger-soft hover:brightness-110 text-ui-danger-text border border-ui-danger-line font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer disabled:opacity-40"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                           <span className="hidden sm:inline">
@@ -1471,24 +1471,24 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
       {activeTab === 'open_challenges' && (
         <div className="space-y-4">
           <div className="flex items-center justify-between">
-            <h3 className="text-base font-black text-white flex items-center gap-2">
-              <Globe className="w-5 h-5 text-[#F5C453]" />
+            <h3 className="text-base font-black text-ui-text flex items-center gap-2">
+              <Globe className="w-5 h-5 text-ui-accent-text" />
               <span>{t('lobby.openGames', { count: openMatches.length, defaultValue: 'Open Games ({{count}})' })}</span>
             </h3>
           </div>
 
           {openMatches.length === 0 ? (
-            <div className="glass-panel p-8 rounded-3xl border border-white/10 text-center space-y-3">
-              <Swords className="w-10 h-10 text-[#F5C453]/40 mx-auto" />
-              <h4 className="text-sm font-bold text-white">No Public Waiting Matches</h4>
-              <p className="text-xs text-[#DFD0B0]/60 max-w-sm mx-auto">
+            <div className="glass-panel p-8 rounded-3xl border border-ui-line text-center space-y-3">
+              <Swords className="w-10 h-10 text-ui-accent-text mx-auto" />
+              <h4 className="text-sm font-bold text-ui-text">No Public Waiting Matches</h4>
+              <p className="text-xs text-ui-text-2 max-w-sm mx-auto">
                 No players are currently waiting in the open lobby. Create a new challenge or use Quick Match!
               </p>
               <button
                 onClick={() => setActiveTab('create')}
-                className="px-4 py-2 rounded-xl bg-[#52673A] hover:bg-[#52673A]/90 text-white font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer shadow-md"
+                className="px-4 py-2 rounded-xl bg-ui-accent hover:bg-ui-accent-hover text-ui-text font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer shadow-md"
               >
-                <Plus className="w-3.5 h-3.5 text-[#F5C453]" />
+                <Plus className="w-3.5 h-3.5 text-ui-accent-text" />
                 <span>{t('lobby.createRoom', 'Create Room')}</span>
               </button>
             </div>
@@ -1497,21 +1497,21 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
               {openMatches.map(m => (
                 <div
                   key={m.id}
-                  className="glass-panel p-4 rounded-2xl border border-white/10 hover:border-[#F5C453]/50 transition-all flex items-center justify-between gap-3"
+                  className="glass-panel p-4 rounded-2xl border border-ui-line hover:border-ui-accent-line transition-all flex items-center justify-between gap-3"
                 >
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="text-xs font-black text-white">{m.whitePlayer?.displayName || 'Host Player'}</span>
-                      <span className="text-[10px] font-mono text-[#F5C453]">{m.whitePlayer?.elo || 800} Elo</span>
+                      <span className="text-xs font-black text-ui-text">{m.whitePlayer?.displayName || 'Host Player'}</span>
+                      <span className="text-[10px] font-mono text-ui-accent-text">{m.whitePlayer?.elo || 800} Elo</span>
                     </div>
-                    <div className="text-[11px] text-[#DFD0B0]/70 font-mono mt-0.5">
+                    <div className="text-[11px] text-ui-text-2 font-mono mt-0.5">
                       {m.timeControl?.name || 'Rapid'} • Waiting for opponent
                     </div>
                   </div>
 
                   <button
                     onClick={() => onStartMatch(m.id)}
-                    className="px-3 py-1.5 rounded-xl bg-[#52673A] hover:bg-[#52673A]/90 text-white font-black text-xs flex items-center gap-1 cursor-pointer border border-[#F5C453]/40 shadow-md"
+                    className="px-3 py-1.5 rounded-xl bg-ui-accent hover:bg-ui-accent-hover text-ui-text font-black text-xs flex items-center gap-1 cursor-pointer border border-ui-accent-line shadow-md"
                   >
                     <span>Join</span>
                     <ArrowRight className="w-3 h-3" />
@@ -1536,31 +1536,31 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
       {activeTab === 'tournaments' && (
         <div className="space-y-6">
           {/* Arena header: the obsidian arena artwork, the whole flag (never cropped) and the brand lettering. */}
-          <div className="cks-arena bg-[#05070D] relative overflow-hidden rounded-2xl border border-[rgba(114,213,255,0.18)] shadow-lg min-h-[132px] sm:min-h-[168px] flex items-center" data-ds-keep>
+          <div className="cks-arena relative overflow-hidden rounded-2xl border shadow-lg min-h-[132px] sm:min-h-[168px] flex items-center" data-ds-keep>
             <img src={brandUrl('banner-1200.webp')} alt="" aria-hidden="true" loading="lazy" decoding="async"
               className="absolute inset-0 w-full h-full object-cover object-[38%_30%] select-none" draggable={false} />
-            <div className="absolute inset-0 bg-[linear-gradient(90deg,#05070D_0%,rgba(5,7,13,0.92)_38%,rgba(5,7,13,0.35)_75%,rgba(5,7,13,0.1)_100%)]" />
+            <div className="cks-arena-fade absolute inset-0" />
             <div className="relative flex items-center gap-4 p-4 sm:p-6 min-w-0">
-              <KurdishFlag className="h-12 sm:h-16 aspect-[3/2] w-auto shrink-0 rounded-[4px] shadow-xl ring-1 ring-white/20" title="Flag of Kurdistan" />
+              <KurdishFlag className="h-12 sm:h-16 aspect-[3/2] w-auto shrink-0 rounded-[4px] shadow-xl ring-1 ring-ui-line" title="Flag of Kurdistan" />
               <div className="min-w-0">
                 <div className="brand-wordmark text-[11px] sm:text-xs">Cheskys</div>
-                <div className="cks-display text-2xl sm:text-3xl font-bold text-[#F5F8FF] leading-tight">Tournament Arena</div>
-                <div className="text-[11px] tracking-[0.22em] uppercase text-[#B8C3D2] mt-1">Play · Compete · Strategize</div>
+                <div className="cks-display text-2xl sm:text-3xl font-bold text-ui-text leading-tight">Tournament Arena</div>
+                <div className="text-[11px] tracking-[0.22em] uppercase text-ui-text-2 mt-1">Play · Compete · Strategize</div>
               </div>
             </div>
           </div>
           <div className="flex items-center justify-between">
             <div>
-              <h3 className="text-base font-black text-white flex items-center gap-2">
-                <Trophy className="w-5 h-5 text-[#F5C453]" />
+              <h3 className="text-base font-black text-ui-text flex items-center gap-2">
+                <Trophy className="w-5 h-5 text-ui-accent-text" />
                 <span>{t('nav.tournaments', 'Tournaments')}</span>
               </h3>
-              <p className="text-xs text-[#DFD0B0]/70 mt-1">Join or create knockout tournaments.</p>
+              <p className="text-xs text-ui-text-2 mt-1">Join or create knockout tournaments.</p>
             </div>
             
             <button
               onClick={() => setShowCreateTournament(!showCreateTournament)}
-              className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#8C2425] to-[#52673A] text-white font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer shadow-md border border-[#F5C453]/40"
+              className="px-4 py-2 rounded-xl bg-ui-accent text-ui-text font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer shadow-md border border-ui-accent-line"
             >
               <Plus className="w-4 h-4" />
               <span>Create Tournament</span>
@@ -1568,26 +1568,26 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
           </div>
 
           {showCreateTournament && (
-            <div className="glass-panel p-5 rounded-2xl border border-[#F5C453]/40 space-y-4 animate-in slide-in-from-top-4">
-              <h4 className="text-sm font-bold text-white">Create New Tournament</h4>
+            <div className="glass-panel p-5 rounded-2xl border border-ui-accent-line space-y-4 animate-in slide-in-from-top-4">
+              <h4 className="text-sm font-bold text-ui-text">Create New Tournament</h4>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-[#DFD0B0]">Tournament Name</label>
+                  <label className="text-xs font-bold text-ui-text-2">Tournament Name</label>
                   <input
                     type="text"
                     value={tournamentName}
                     onChange={e => setTournamentName(e.target.value)}
                     placeholder="e.g. Weekly Masters"
-                    className="w-full px-3 py-2.5 rounded-xl bg-black/60 border border-white/20 text-white text-xs font-bold focus:border-[#F5C453] focus:outline-none"
+                    className="w-full px-3 py-2.5 rounded-xl bg-ui-inset border border-ui-line text-ui-text text-xs font-bold focus:border-ui-accent-line-2 focus:outline-none"
                   />
                 </div>
                 
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-[#DFD0B0]">Max Players</label>
+                  <label className="text-xs font-bold text-ui-text-2">Max Players</label>
                   <select 
                     value={tournamentMaxPlayers} 
                     onChange={e => setTournamentMaxPlayers(Number(e.target.value))}
-                    className="w-full px-3 py-2.5 rounded-xl bg-black/60 border border-white/20 text-white text-xs font-bold focus:border-[#F5C453] focus:outline-none"
+                    className="w-full px-3 py-2.5 rounded-xl bg-ui-inset border border-ui-line text-ui-text text-xs font-bold focus:border-ui-accent-line-2 focus:outline-none"
                   >
                     <option value={4}>4 Players</option>
                     <option value={8}>8 Players</option>
@@ -1597,7 +1597,7 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
               </div>
 
               <div className="space-y-2">
-                <label className="text-xs font-bold text-[#DFD0B0]">Time Control</label>
+                <label className="text-xs font-bold text-ui-text-2">Time Control</label>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                   {TIME_CONTROLS.map(tc => (
                     <button
@@ -1605,8 +1605,8 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
                       onClick={() => setSelectedTimeControl(tc)}
                       className={`p-2 rounded-xl border text-left text-xs transition-all cursor-pointer ${
                         selectedTimeControl.id === tc.id
-                          ? 'bg-[#52673A] text-white border-[#F5C453] font-bold'
-                          : 'bg-black/40 text-white/70 border-white/10'
+                          ? 'bg-ui-accent text-ui-text border-ui-accent-line-2 font-bold'
+                          : 'bg-ui-inset text-ui-text-2 border-ui-line'
                       }`}
                     >
                       {tc.name}
@@ -1619,7 +1619,7 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
                 <button
                   onClick={handleCreateTournament}
                   disabled={!tournamentName.trim()}
-                  className="px-6 py-2.5 rounded-xl bg-[#52673A] text-white font-bold text-xs shadow-md border border-[#F5C453]/40 cursor-pointer disabled:opacity-50"
+                  className="px-6 py-2.5 rounded-xl bg-ui-accent text-ui-text font-bold text-xs shadow-md border border-ui-accent-line cursor-pointer disabled:opacity-50"
                 >
                   Create Tournament
                 </button>
@@ -1628,12 +1628,12 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
           )}
 
           {tournaments.length === 0 ? (
-            <div className={`${falcon ? 'falcon-empty ' : ''}glass-panel p-8 rounded-3xl border border-white/10 text-center space-y-3`} data-testid="tournaments-empty">
+            <div className={`${falcon ? 'falcon-empty ' : ''}glass-panel p-8 rounded-3xl border border-ui-line text-center space-y-3`} data-testid="tournaments-empty">
               {falcon
-                ? <span className="falcon-mark text-[#F5C453]/40 mx-auto" aria-hidden />
-                : <Trophy className="w-10 h-10 text-[#F5C453]/40 mx-auto" />}
-              <h4 className="text-sm font-bold text-white">No Active Tournaments</h4>
-              <p className="text-xs text-[#DFD0B0]/60 max-w-sm mx-auto">
+                ? <span className="falcon-mark text-ui-accent-text mx-auto" aria-hidden />
+                : <Trophy className="w-10 h-10 text-ui-accent-text mx-auto" />}
+              <h4 className="text-sm font-bold text-ui-text">No Active Tournaments</h4>
+              <p className="text-xs text-ui-text-2 max-w-sm mx-auto">
                 There are no open tournaments right now. Be the first to host one!
               </p>
             </div>
@@ -1643,20 +1643,20 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
                 const isJoined = t.players.some(p => p.uid === user?.uid);
                 
                 return (
-                  <div key={t.id} className="glass-panel p-5 rounded-2xl border border-white/10 hover:border-[#F5C453]/30 transition-all flex flex-col gap-4">
+                  <div key={t.id} className="glass-panel p-5 rounded-2xl border border-ui-line hover:border-ui-accent-line transition-all flex flex-col gap-4">
                     <div className="flex flex-col md:flex-row gap-4 justify-between items-start md:items-center">
                       <div>
                         <div className="flex items-center gap-2">
-                          <h4 className="text-sm font-black text-white">{t.name}</h4>
+                          <h4 className="text-sm font-black text-ui-text">{t.name}</h4>
                           <span className={`text-[10px] px-2 py-0.5 rounded-md uppercase font-bold border ${
-                            t.status === 'registration' ? 'bg-amber-500/20 text-amber-300 border-amber-500/30' :
-                            t.status === 'in_progress' ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30' :
-                            'bg-slate-500/20 text-slate-300 border-slate-500/30'
+                            t.status === 'registration' ? 'bg-ui-warning-soft text-ui-warning-text border-ui-warning-line' :
+                            t.status === 'in_progress' ? 'bg-ui-success-soft text-ui-success-text border-ui-success-line' :
+                            'bg-ui-fill-3 text-ui-text-2 border-ui-line-2'
                           }`}>
                             {t.status.replace('_', ' ')}
                           </span>
                         </div>
-                        <div className="text-xs text-[#DFD0B0]/70 mt-1 flex items-center gap-3">
+                        <div className="text-xs text-ui-text-2 mt-1 flex items-center gap-3">
                           <span>Host: <strong>{t.creatorName}</strong></span>
                           <span>•</span>
                           <span>{t.timeControl.name}</span>
@@ -1669,7 +1669,7 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
                         {t.status === 'registration' && !isJoined && (
                           <button
                             onClick={() => handleJoinTournament(t.id)}
-                            className="px-5 py-2 rounded-xl bg-gradient-to-r from-[#52673A] to-[#3a4a29] text-white font-bold text-xs border border-[#F5C453]/30 cursor-pointer whitespace-nowrap shadow-md"
+                            className="px-5 py-2 rounded-xl bg-ui-accent text-ui-text font-bold text-xs border border-ui-accent-line cursor-pointer whitespace-nowrap shadow-md"
                           >
                             Join Tournament
                           </button>
@@ -1679,7 +1679,7 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
                           <div className="flex items-center gap-2">
                             <button
                               onClick={() => setExpandedTournamentId(expandedTournamentId === t.id ? null : t.id)}
-                              className="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-[#DFD0B0] font-bold text-xs border border-white/10 cursor-pointer whitespace-nowrap"
+                              className="px-4 py-2 rounded-xl bg-ui-fill hover:bg-ui-fill-2 text-ui-text-2 font-bold text-xs border border-ui-line cursor-pointer whitespace-nowrap"
                             >
                               {expandedTournamentId === t.id ? 'Hide Bracket' : 'View Bracket'}
                             </button>
@@ -1696,7 +1696,7 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
                                     }
                                   }
                                 }}
-                                className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs border border-emerald-400/50 cursor-pointer whitespace-nowrap shadow-md shadow-emerald-900/40"
+                                className="px-5 py-2 rounded-xl bg-ui-success hover:brightness-110 text-ui-text font-black text-xs border border-ui-success-line cursor-pointer whitespace-nowrap"
                               >
                                 Enter Match
                               </button>
@@ -1708,27 +1708,27 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
                     
                     {/* Bracket View */}
                     {expandedTournamentId === t.id && (
-                      <div className="mt-2 p-4 sm:p-6 rounded-2xl bg-[#0b0e09] border border-white/5 overflow-x-auto">
+                      <div className="mt-2 p-4 sm:p-6 rounded-2xl bg-ui-well border border-ui-line overflow-x-auto">
                       <div className="flex items-start gap-8 min-w-max">
                         {Array.from({ length: Math.log2(t.maxPlayers) }).map((_, roundIndex) => {
                           const roundMatches = t.matches.filter(m => m.round === roundIndex + 1);
                           return (
                             <div key={`round-${roundIndex}`} className="flex flex-col gap-4">
-                              <h5 className="text-[10px] font-black text-[#F5C453] uppercase tracking-widest text-center mb-2">
+                              <h5 className="text-[10px] font-black text-ui-accent-text uppercase tracking-widest text-center mb-2">
                                 {roundIndex + 1 === Math.log2(t.maxPlayers) ? 'Finals' : `Round ${roundIndex + 1}`}
                               </h5>
                               {roundMatches.map(m => (
-                                <div key={m.id} className={`w-48 p-2.5 rounded-xl border flex flex-col gap-1.5 ${m.status === 'completed' ? 'bg-black/80 border-white/10' : m.status === 'in_progress' ? 'bg-[#52673A]/20 border-emerald-500/30' : 'bg-black/40 border-white/5'}`}>
-                                  <div className={`flex items-center justify-between text-xs px-2 py-1.5 rounded-lg ${m.winnerId === m.player1?.uid ? 'bg-[#52673A]/60 font-black text-white' : 'bg-white/5 text-[#DFD0B0]'}`}>
+                                <div key={m.id} className={`w-48 p-2.5 rounded-xl border flex flex-col gap-1.5 ${m.status === 'completed' ? 'bg-ui-well border-ui-line' : m.status === 'in_progress' ? 'bg-ui-accent-soft border-ui-success-line' : 'bg-ui-inset border-ui-line'}`}>
+                                  <div className={`flex items-center justify-between text-xs px-2 py-1.5 rounded-lg ${m.winnerId === m.player1?.uid ? 'bg-ui-accent-soft-2 font-black text-ui-text' : 'bg-ui-fill text-ui-text-2'}`}>
                                     <span className="truncate">{m.player1?.displayName || 'TBD'}</span>
-                                    {m.winnerId === m.player1?.uid && <Check className="w-3 h-3 text-[#F5C453]" />}
+                                    {m.winnerId === m.player1?.uid && <Check className="w-3 h-3 text-ui-accent-text" />}
                                   </div>
-                                  <div className={`flex items-center justify-between text-xs px-2 py-1.5 rounded-lg ${m.winnerId === m.player2?.uid ? 'bg-[#52673A]/60 font-black text-white' : 'bg-white/5 text-[#DFD0B0]'}`}>
+                                  <div className={`flex items-center justify-between text-xs px-2 py-1.5 rounded-lg ${m.winnerId === m.player2?.uid ? 'bg-ui-accent-soft-2 font-black text-ui-text' : 'bg-ui-fill text-ui-text-2'}`}>
                                     <span className="truncate">{m.player2?.displayName || 'TBD'}</span>
-                                    {m.winnerId === m.player2?.uid && <Check className="w-3 h-3 text-[#F5C453]" />}
+                                    {m.winnerId === m.player2?.uid && <Check className="w-3 h-3 text-ui-accent-text" />}
                                   </div>
                                   {m.status === 'in_progress' && (
-                                    <div className="text-[10px] text-emerald-400 font-bold uppercase tracking-wider text-center mt-1">Live Match</div>
+                                    <div className="text-[10px] text-ui-success-text font-bold uppercase tracking-wider text-center mt-1">Live Match</div>
                                   )}
                                 </div>
                               ))}

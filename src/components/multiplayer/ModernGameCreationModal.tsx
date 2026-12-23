@@ -80,7 +80,7 @@ export const ModernGameCreationModal: React.FC<ModernGameCreationModalProps> = (
   };
 
   return createPortal(
-    <div ref={dialogRef} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-md animate-in fade-in duration-200">
+    <div ref={dialogRef} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ui-overlay backdrop-blur-md animate-in fade-in duration-200">
       <motion.div
         initial={{ opacity: 0, scale: 0.95, y: 15 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -89,41 +89,41 @@ export const ModernGameCreationModal: React.FC<ModernGameCreationModalProps> = (
         className="w-full max-w-xl relative"
       >
         {!createdRoomCode ? (
-          <div className="w-full rounded-3xl bg-[#0d1117]/95 border border-white/15 backdrop-blur-2xl shadow-[0_0_60px_rgba(0,0,0,0.8)] p-6 sm:p-8 select-none">
+          <div className="w-full rounded-3xl bg-ui-panel border border-ui-line backdrop-blur-2xl p-6 sm:p-8 select-none">
             {/* Header */}
-            <div className="flex items-center justify-between pb-4 border-b border-white/10 mb-6">
+            <div className="flex items-center justify-between pb-4 border-b border-ui-line mb-6">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-[var(--primary-accent)] to-[var(--secondary-accent)] p-0.5 shadow-lg">
-                  <div className="w-full h-full bg-[#0d1117] rounded-[14px] flex items-center justify-center text-[var(--secondary-accent)]">
+                <div className="w-10 h-10 rounded-2xl bg-ui-accent p-0.5 shadow-lg">
+                  <div className="w-full h-full bg-ui-panel rounded-[14px] flex items-center justify-center text-ui-accent-text">
                     <Swords className="w-5 h-5" />
                   </div>
                 </div>
                 <div>
-                  <h2 className="text-xl font-black tracking-tight text-white flex items-center gap-2">
+                  <h2 className="text-xl font-black tracking-tight text-ui-text flex items-center gap-2">
                     <span>Create Custom Game</span>
-                    <Sparkles className="w-4 h-4 text-amber-300" />
+                    <Sparkles className="w-4 h-4 text-ui-warning-text" />
                   </h2>
-                  <p className="text-xs text-white/60">Choose your time control, mode, and piece color</p>
+                  <p className="text-xs text-ui-text-2">Choose your time control, mode, and piece color</p>
                 </div>
               </div>
               <button
                 onClick={onClose}
-                className="w-9 h-9 rounded-xl bg-white/5 hover:bg-white/10 text-white/70 hover:text-white flex items-center justify-center transition-all"
+                className="w-9 h-9 rounded-xl bg-ui-fill hover:bg-ui-fill-2 text-ui-text-2 hover:text-ui-text flex items-center justify-center transition-all"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             {/* Room Code Banner */}
-            <div className="p-3.5 rounded-2xl bg-white/[0.03] border border-white/10 flex items-center justify-between mb-5">
+            <div className="p-3.5 rounded-2xl bg-ui-fill border border-ui-line flex items-center justify-between mb-5">
               <div>
-                <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-white/50 block">Room Code</span>
-                <span className="font-mono text-xl font-black text-white tracking-[0.2em]">{pregeneratedCode}</span>
+                <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-ui-text-2 block">Room Code</span>
+                <span className="font-mono text-xl font-black text-ui-text tracking-[0.2em]">{pregeneratedCode}</span>
               </div>
               <button
                 type="button"
                 onClick={() => setPregeneratedCode(generateCleanCode())}
-                className="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-white/70 hover:text-white transition-all"
+                className="p-2 rounded-xl bg-ui-fill hover:bg-ui-fill-2 text-ui-text-2 hover:text-ui-text transition-all"
                 title="Generate new code"
               >
                 <RefreshCw className="w-4 h-4" />
@@ -132,8 +132,8 @@ export const ModernGameCreationModal: React.FC<ModernGameCreationModalProps> = (
 
             {/* Time Control Cards with Animated Hover */}
             <div className="space-y-2 mb-5">
-              <label className="text-xs font-bold uppercase tracking-wider text-white/70 flex items-center gap-1.5">
-                <Clock className="w-3.5 h-3.5 text-[var(--secondary-accent)]" />
+              <label className="text-xs font-bold uppercase tracking-wider text-ui-text-2 flex items-center gap-1.5">
+                <Clock className="w-3.5 h-3.5 text-ui-accent-text" />
                 <span>Select Time Control</span>
               </label>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
@@ -146,15 +146,15 @@ export const ModernGameCreationModal: React.FC<ModernGameCreationModalProps> = (
                       onClick={() => setSelectedTc(tc)}
                       className={`p-3 rounded-2xl border text-left transition-all relative overflow-hidden group ${
                         isSelected
-                          ? 'bg-gradient-to-tr from-[var(--primary-accent)]/20 to-[var(--secondary-accent)]/20 border-[var(--secondary-accent)] shadow-[0_0_20px_rgba(40,120,219,0.3)]'
-                          : 'bg-white/[0.03] border-white/10 hover:border-white/20 hover:bg-white/[0.06]'
+                          ? 'bg-ui-accent border-ui-accent-line-2'
+                          : 'bg-ui-fill border-ui-line hover:border-ui-line hover:bg-ui-fill-2'
                       }`}
                     >
                       <div className="flex items-center justify-between mb-1">
-                        <span className="text-xs font-black text-white">{tc.name}</span>
-                        {isSelected && <span className="w-2 h-2 rounded-full bg-[var(--secondary-accent)] animate-ping" />}
+                        <span className="text-xs font-black text-ui-text">{tc.name}</span>
+                        {isSelected && <span className="w-2 h-2 rounded-full bg-ui-accent animate-ping" />}
                       </div>
-                      <span className="text-[10px] text-white/50 capitalize font-mono block">
+                      <span className="text-[10px] text-ui-text-2 capitalize font-mono block">
                         {tc.category}
                       </span>
                     </button>
@@ -164,14 +164,14 @@ export const ModernGameCreationModal: React.FC<ModernGameCreationModalProps> = (
             </div>
 
             {/* Rated Toggle with Spring Animation */}
-            <div className="flex items-center justify-between p-3.5 rounded-2xl bg-white/[0.03] border border-white/10 mb-5">
+            <div className="flex items-center justify-between p-3.5 rounded-2xl bg-ui-fill border border-ui-line mb-5">
               <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-xl bg-amber-400/15 border border-amber-400/30 flex items-center justify-center text-amber-400">
+                <div className="w-8 h-8 rounded-xl bg-ui-warning-soft border border-ui-warning-line flex items-center justify-center text-ui-warning-text">
                   <ShieldCheck className="w-4 h-4" />
                 </div>
                 <div>
-                  <span className="text-xs font-bold text-white block">Rated Match</span>
-                  <span className="text-[10px] text-white/50 block">Results change your Elo and Respect points</span>
+                  <span className="text-xs font-bold text-ui-text block">Rated Match</span>
+                  <span className="text-[10px] text-ui-text-2 block">Results change your Elo and Respect points</span>
                 </div>
               </div>
 
@@ -180,20 +180,20 @@ export const ModernGameCreationModal: React.FC<ModernGameCreationModalProps> = (
                 type="button"
                 onClick={() => setIsRated(!isRated)}
                 className={`w-12 h-7 rounded-full p-1 transition-colors cursor-pointer ${
-                  isRated ? 'bg-gradient-to-r from-emerald-500 to-teal-400' : 'bg-white/15'
+                  isRated ? 'bg-ui-success' : 'bg-ui-fill-3'
                 }`}
               >
                 <motion.div
                   layout
                   transition={{ type: "spring", stiffness: 500, damping: 30 }}
-                  className={`w-5 h-5 rounded-full bg-white shadow-md ${isRated ? 'ml-auto' : 'mr-auto'}`}
+                  className={`w-5 h-5 rounded-full bg-ui-chip shadow-md ${isRated ? 'ml-auto' : 'mr-auto'}`}
                 />
               </button>
             </div>
 
             {/* Color Preference 3D rotating pieces */}
             <div className="space-y-2 mb-6">
-              <label className="text-xs font-bold uppercase tracking-wider text-white/70 block">
+              <label className="text-xs font-bold uppercase tracking-wider text-ui-text-2 block">
                 Color Preference
               </label>
               <div className="grid grid-cols-3 gap-3">
@@ -202,8 +202,8 @@ export const ModernGameCreationModal: React.FC<ModernGameCreationModalProps> = (
                   onClick={() => setColorPref('w')}
                   className={`p-3 rounded-2xl border text-center transition-all group ${
                     colorPref === 'w'
-                      ? 'bg-white/20 border-white text-white shadow-lg'
-                      : 'bg-white/[0.03] border-white/10 text-white/70 hover:bg-white/10'
+                      ? 'bg-ui-fill-3 border-ui-line-2 text-ui-text shadow-lg'
+                      : 'bg-ui-fill border-ui-line text-ui-text-2 hover:bg-ui-fill-2'
                   }`}
                 >
                   <motion.div 
@@ -221,8 +221,8 @@ export const ModernGameCreationModal: React.FC<ModernGameCreationModalProps> = (
                   onClick={() => setColorPref('random')}
                   className={`p-3 rounded-2xl border text-center transition-all group ${
                     colorPref === 'random'
-                      ? 'bg-gradient-to-tr from-purple-500/20 to-pink-500/20 border-purple-400 text-white shadow-lg'
-                      : 'bg-white/[0.03] border-white/10 text-white/70 hover:bg-white/10'
+                      ? 'bg-ui-accent-soft border-ui-accent-line-2 text-ui-text shadow-lg'
+                      : 'bg-ui-fill border-ui-line text-ui-text-2 hover:bg-ui-fill-2'
                   }`}
                 >
                   <motion.div 
@@ -240,8 +240,8 @@ export const ModernGameCreationModal: React.FC<ModernGameCreationModalProps> = (
                   onClick={() => setColorPref('b')}
                   className={`p-3 rounded-2xl border text-center transition-all group ${
                     colorPref === 'b'
-                      ? 'bg-black/60 border-white/40 text-white shadow-lg'
-                      : 'bg-white/[0.03] border-white/10 text-white/70 hover:bg-white/10'
+                      ? 'bg-ui-inset border-ui-line-2 text-ui-text shadow-lg'
+                      : 'bg-ui-fill border-ui-line text-ui-text-2 hover:bg-ui-fill-2'
                   }`}
                 >
                   <motion.div 
@@ -260,7 +260,7 @@ export const ModernGameCreationModal: React.FC<ModernGameCreationModalProps> = (
             <button
               onClick={handleCreate}
               disabled={isCreating}
-              className="w-full py-4 rounded-2xl bg-gradient-to-r from-[var(--primary-accent)] via-purple-500 to-[var(--secondary-accent)] hover:brightness-110 active:scale-95 text-white font-black text-base shadow-[0_0_30px_rgba(40,120,219,0.4)] flex items-center justify-center gap-2.5 transition-all"
+              className="w-full py-4 rounded-2xl bg-ui-accent hover:bg-ui-accent-hover active:scale-95 text-ui-text font-black text-base flex items-center justify-center gap-2.5 transition-all"
             >
               {isCreating ? (
                 <>

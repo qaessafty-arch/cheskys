@@ -103,6 +103,8 @@ export const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
  */
 export function makeParseColor({ brand = {}, varAccent = '[#f5c453]' } = {}) {
   return function parseColor(colorToken, opacityToken) {
+    // Shared colours (src/styles/colours.css) already name their job: nothing to guess
+    if (colorToken.startsWith('ui-')) return opacityToken ? null : { role: colorToken };
     let rgb, alpha = 1, neutral = false;
     if (colorToken.startsWith('[var(')) colorToken = varAccent;
     if (colorToken.startsWith('[')) {
@@ -143,7 +145,7 @@ const VARIANTS = {
   sm: { media: 640 }, md: { media: 768 }, lg: { media: 1024 }, xl: { media: 1280 }, '2xl': { media: 1536 },
 };
 
-const COLOR = String.raw`(white|black|(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-(?:50|100|200|300|400|500|600|700|800|900|950)|\[#[0-9a-fA-F]{3,8}\]|\[var\(--(?:primary-accent|primary-accent-hover|accent-gold|accent-gold-soft)\)\])`;
+const COLOR = String.raw`(white|black|(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-(?:50|100|200|300|400|500|600|700|800|900|950)|\[#[0-9a-fA-F]{3,8}\]|ui-[a-z0-9]+(?:-[a-z0-9]+)*|\[var\(--(?:primary-accent|primary-accent-hover|accent-gold|accent-gold-soft)\)\])`;
 export const TOKEN = new RegExp(
   String.raw`(?<![\w:\-\[\]/])((?:[a-z0-9-]+:)*)(text|bg|border(?:-[trblxy])?|ring|divide|outline|from|fill|stroke|placeholder)-${COLOR}(?:/(\d{1,3}|\[[\d.]+%?\]))?(?![\w\-/\[])`,
   'g'
@@ -175,7 +177,8 @@ const PROP_ORDER = ['from', 'bg', 'text', 'fill', 'stroke', 'placeholder', 'bord
  * `scope` prefixes every rule and `notKept` excludes elements that keep their
  * own colours. Returns { css, ruleCount, skipped }.
  */
-export function buildPaletteCss({ tokens, parseColor, map, scope, notKept }) {
+export function buildPaletteCss({ tokens, parseColor, map: guess, scope, notKept }) {
+  const map = Object.fromEntries(Object.entries(guess).map(([k, fn]) => [k, c => (c.role ? `var(--${c.role})` : fn(c))]));
   const rules = new Map(); // key: media|order|declaration -> selectors
   let skipped = 0;
 

@@ -133,7 +133,7 @@ for (const token of [...tokens].sort()) {
   const m = TOKEN.exec(token);
   if (!m || m[1] || !['bg', 'from'].includes(m[2])) continue;
   const c = parseColor(m[3], m[4]);
-  if (!c) continue;
+  if (!c || c.role) continue;
   const solid = (m[2] === 'from' && isBrandFill(c)) || (!c.neutral && c.alpha >= 0.7);
   if (!solid) continue;
   // Branded gradients are all painted in the accent, whichever brand colour they start on
@@ -159,7 +159,7 @@ for (const token of [...tokens].sort()) {
   const m = TOKEN.exec(token);
   if (!m || m[1] || m[2] !== 'text') continue;
   const c = parseColor(m[3], m[4]);
-  if (!c || c.neutral) continue;
+  if (!c || c.role || c.neutral) continue;
   const hue = hueOf(c);
   if (!sameHueTexts.has(hue)) sameHueTexts.set(hue, []);
   sameHueTexts.get(hue).push(classSelector(token));
