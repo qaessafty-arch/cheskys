@@ -75,7 +75,7 @@ export const Infrastructure: React.FC = () => {
  ├─ Firebase Auth ──────────── Google sign-in, ID tokens
  ├─ Firestore ──────────────── profiles, games, chat, configuration
  │    └─ firestore.rules ──── every permission, switch and restriction
- ├─ Game API (server.ts) ───── Docker deployment only: fair-play review, rate limits, AI coach
+ ├─ Game API (server.ts) ───── fair-play review, rate limits, AI coach
  └─ Bots, puzzles, analysis ─ run inside the browser (no server)`}</pre>
       </section>
       <div className="cc-grid cc-grid-2">

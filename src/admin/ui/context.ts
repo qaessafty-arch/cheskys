@@ -6,7 +6,7 @@ import type { PlatformConfig } from '../platformConfig';
 
 export type SectionId =
   | 'overview' | 'controls' | 'users' | 'moderation' | 'security' | 'threats' | 'emergency'
-  | 'data' | 'backups' | 'infrastructure' | 'api' | 'database' | 'configuration' | 'audit' | 'locks' | 'shop' | 'content';
+  | 'data' | 'backups' | 'infrastructure' | 'api' | 'database' | 'configuration' | 'audit' | 'locks' | 'shop' | 'content' | 'fairplay';
 
 export interface SectionDef { id: SectionId; label: string; group: string; needs: Capability; keywords: string }
 
@@ -18,6 +18,7 @@ export const SECTIONS: SectionDef[] = [
   { id: 'users', label: 'Users', group: 'People', needs: 'view', keywords: 'search player account ban suspend sessions staff roles' },
   { id: 'moderation', label: 'Moderation', group: 'People', needs: 'view', keywords: 'appeals reports investigations warnings' },
   { id: 'security', label: 'Security Center', group: 'Security', needs: 'view', keywords: 'findings review integrity win trading rating' },
+  { id: 'fairplay', label: 'Fair Play', group: 'Security', needs: 'moderate', keywords: 'cheating anti cheat engine assistance review flagged games' },
   { id: 'threats', label: 'Threat Detection', group: 'Security', needs: 'view', keywords: 'events feed alerts denied coverage' },
   { id: 'locks', label: 'Chain Security', group: 'Security', needs: 'platform', keywords: 'chain lock locked padlock access grant permission close section panel' },
   { id: 'emergency', label: 'Emergency Response', group: 'Security', needs: 'view', keywords: 'lockdown incident shutdown restore' },

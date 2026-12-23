@@ -42,6 +42,7 @@ import { checkReport, reportId, reportRecord } from './server/profile/reports';
 import { checkAvatarBody, avatarPath } from './server/profile/avatarImage';
 import { resetDemoData, resetDemoWithoutReads } from './server/account/resetDemo';
 import { chainLockGuard, type ChainLockGuard } from './server/security/chainLocks';
+import { fairPlayStore } from './server/db/repo/fairPlay';
 import { shopStore, staffRoleResolver, ShopError, type ShopStore } from './server/shop/store';
 
 // Silence expected gRPC idle stream disconnect warnings
@@ -786,6 +787,8 @@ if (process.env.DATABASE_URL) {
     // Old security events and stale matchmaking rows are removed every 15 minutes.
     startRetention(pool, dbReady);
     dbRealtime.setPool(pool);
+    // Fair-play results live in the database, so a release does not wipe them.
+    fairPlay.useStore(fairPlayStore(pool, dbReady));
     app.use('/api/v2', createApiRouter({
       pool,
       resolveSession: (req) => apiSessionFromCookie(req.signedCookies?.chesskys_auth_session),
@@ -1145,21 +1148,54 @@ app.post('/api/security/telemetry-report', telemetryRateLimit, (req, res) => {
   res.json({ ok: true });
 });
 
-// Review queue for the people listed in FAIRPLAY_REVIEWER_UIDS.
-function requireReviewer(req: express.Request, res: express.Response, next: express.NextFunction) {
+// Review queue: for staff (decided on the server) and anyone listed in FAIRPLAY_REVIEWER_UIDS.
+async function requireReviewer(req: express.Request, res: express.Response, next: express.NextFunction) {
   const uid = sessionUid(req);
   if (!uid) return res.status(401).json({ error: 'Sign in first.' });
-  if (!isFairPlayReviewer(uid)) return res.status(403).json({ error: 'Not a fair-play reviewer.' });
-  next();
+  if (isFairPlayReviewer(uid)) return next();
+  try {
+    if (adminAvailable() && (await staffRoleResolver(leaderboardDb(), founderCheck)(uid)).role) return next();
+  } catch (e) {
+    console.error('[FairPlay staff]', e);
+    return res.status(503).json({ error: 'Your permissions could not be checked. Please try again.' });
+  }
+  res.status(403).json({ error: 'Not a fair-play reviewer.' });
 }
 
-app.get('/api/fairplay/review', requireReviewer, (req, res) => {
+/** Player names for the review screen; a name that cannot be read is left out. */
+async function fairPlayNames(uids: string[]): Promise<Record<string, string>> {
+  const names: Record<string, string> = {};
+  if (!uids.length || !adminAvailable()) return names;
+  try {
+    const db = leaderboardDb();
+    for (const snap of await db.getAll(...[...new Set(uids)].map(uid => db.doc(`users/${uid}`)))) {
+      const name = snap.get('displayName');
+      if (typeof name === 'string') names[snap.id] = name;
+    }
+  } catch (e: any) {
+    console.warn('[FairPlay] could not read names', e?.code || e?.name || 'error');
+  }
+  return names;
+}
+
+app.get('/api/fairplay/review', requireReviewer, async (req, res) => {
   const limit = Math.max(1, Math.min(200, Number(req.query.limit) || 50));
-  res.json({ games: fairPlay.reviewQueue(limit) });
+  try {
+    const games = await fairPlay.review(limit);
+    res.json({ games, names: await fairPlayNames(games.map(g => g.uid)), storage: fairPlay.storage });
+  } catch (e: any) {
+    console.error('[FairPlay] review queue failed', e?.code || e?.name || 'error');
+    res.status(503).json({ error: 'The review queue could not be read. Please try again.' });
+  }
 });
 
-app.get('/api/fairplay/player/:uid', requireReviewer, (req, res) => {
-  res.json({ uid: req.params.uid, games: fairPlay.historyOf(req.params.uid) });
+app.get('/api/fairplay/player/:uid', requireReviewer, async (req, res) => {
+  try {
+    res.json({ uid: req.params.uid, games: await fairPlay.player(req.params.uid) });
+  } catch (e: any) {
+    console.error('[FairPlay] player history failed', e?.code || e?.name || 'error');
+    res.status(503).json({ error: 'The history could not be read. Please try again.' });
+  }
 });
 
 // ----------------------------------------------------

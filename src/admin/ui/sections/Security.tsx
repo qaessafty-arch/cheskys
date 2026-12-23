@@ -97,7 +97,7 @@ const COVERAGE: Coverage[] = [
   { area: 'Platform integrity', signal: 'Automated account creation', status: 'active', how: 'Sign-up bursts per hour. Registration can be switched off in Global Controls.' },
   { area: 'Application security', signal: 'Privilege escalation attempts', status: 'partial', how: 'Command-center visits without a role are reported (low trust). The rules refuse the actions themselves.' },
   { area: 'Application security', signal: 'Unauthorized database writes', status: 'partial', how: 'The rules refuse them; Firestore does not log refusals to the database. Visible in Google Cloud Logging (Blaze plan).' },
-  { area: 'Platform integrity', signal: 'Engine assistance in games', status: 'partial', how: 'The fair-play review in server.ts analyses games, but runs only in the Docker deployment.' },
+  { area: 'Platform integrity', signal: 'Engine assistance in games', status: 'partial', how: 'The game server checks finished rated games against an engine. Strong results are listed under Fair Play for a person to judge; nobody is banned automatically.' },
   { area: 'Account security', signal: 'Brute force, credential stuffing, failed sign-ins', status: 'needs', how: 'Handled and rate-limited by Google sign-in. The failure log is in Cloud Logging, not readable from the app.' },
   { area: 'Account security', signal: 'Suspicious login locations, takeover indicators', status: 'needs', how: 'Needs IP addresses at sign-in, available only to a server (Cloud Functions blocking functions).' },
   { area: 'Application security', signal: 'SQL injection, XSS, path traversal, CSRF', status: 'needs', how: 'No SQL is used. Request-level attacks are seen by the host: turn on Vercel Firewall/WAF and route its logs here.' },

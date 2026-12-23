@@ -1,5 +1,6 @@
 // Server side of fair play: queues finished rated games for analysis on a
-// worker thread, keeps each player's history, and records the verdicts.
+// worker thread, keeps each player's history, and records the verdicts in the database
+// (a local file when there is none, which a release or restart of the server wipes).
 // It never bans or restricts anyone; 'review' entries are for a person.
 
 import { Worker } from 'node:worker_threads';
@@ -33,6 +34,12 @@ export interface ClientSignalRecord {
 
 type LogRecord = FairPlayRecord | ClientSignalRecord;
 
+export interface FairPlayStore {
+  save(record: FairPlayRecord): Promise<void>;
+  recent(uid: string, limit: number): Promise<FairPlayRecord[]>;
+  flagged(limit: number): Promise<FairPlayRecord[]>;
+}
+
 const MIN_PLIES = 30;
 const JOB_TIMEOUT_MS = 180_000;
 const MAX_HISTORY_PER_PLAYER = 50;
@@ -45,10 +52,30 @@ export class FairPlayService {
   private worker: Worker | null = null;
   private nextJobId = 1;
   private readonly logFile: string;
+  private store: FairPlayStore | null = null;
 
   constructor(dir = process.env.FAIRPLAY_DIR || path.join(process.cwd(), 'data')) {
     this.logFile = path.join(dir, 'fairplay.jsonl');
     this.load();
+  }
+
+  /** Keep game results in the database from now on. */
+  useStore(store: FairPlayStore): void {
+    this.store = store;
+  }
+
+  get storage(): 'database' | 'file' {
+    return this.store ? 'database' : 'file';
+  }
+
+  /** The review queue, from the database when there is one. */
+  async review(limit = 50): Promise<FairPlayRecord[]> {
+    return this.store ? this.store.flagged(limit) : this.reviewQueue(limit);
+  }
+
+  /** A player's latest analysed games, from the database when there is one. */
+  async player(uid: string): Promise<FairPlayRecord[]> {
+    return this.store ? this.store.recent(uid, MAX_HISTORY_PER_PLAYER) : this.historyOf(uid);
   }
 
   /** Queue a finished game. Safe to call from game-over handling; never throws. */
@@ -125,6 +152,14 @@ export class FairPlayService {
         const job = this.queue.shift()!;
         try {
           const analysis = await this.analyseInWorker(job.moves);
+          // Earlier games decide whether a verdict is raised, so read them back first.
+          if (this.store) {
+            for (const uid of [job.match.whiteUid, job.match.blackUid]) {
+              await this.store.recent(uid, MAX_HISTORY_PER_PLAYER)
+                .then(list => this.history.set(uid, list))
+                .catch(error => console.warn('[FairPlay] could not read history:', error instanceof Error ? error.message : error));
+            }
+          }
           this.recordGame(job.matchId, job.match, analysis);
         } catch (error) {
           console.warn(`[FairPlay] analysis of ${job.matchId} failed:`, error instanceof Error ? error.message : error);
@@ -178,7 +213,18 @@ export class FairPlayService {
       list.push(record);
       if (list.length > MAX_HISTORY_PER_PLAYER) list.shift();
       this.history.set(record.uid, list);
+      if (this.store) {
+        this.store.save(record).catch(error => {
+          console.warn('[FairPlay] could not save to the database:', error instanceof Error ? error.message : error);
+          this.appendFile(record);
+        });
+        return;
+      }
     }
+    this.appendFile(record);
+  }
+
+  private appendFile(record: LogRecord): void {
     fs.promises.mkdir(path.dirname(this.logFile), { recursive: true })
       .then(() => fs.promises.appendFile(this.logFile, JSON.stringify(record) + '\n'))
       .catch(error => console.warn('[FairPlay] could not write log:', error instanceof Error ? error.message : error));
