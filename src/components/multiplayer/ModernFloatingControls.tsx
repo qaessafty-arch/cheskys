@@ -19,6 +19,9 @@ import {
 
 interface ModernFloatingControlsProps {
   onResign: () => void;
+  /** The resign question. The screen owns it, so every Resign button there opens this one window. */
+  resignOpen: boolean;
+  onResignOpenChange: (open: boolean) => void;
   onOfferDraw: () => void;
   onRequestTakeback?: () => void;
   onClaimDraw?: () => void;
@@ -31,6 +34,8 @@ interface ModernFloatingControlsProps {
 
 export const ModernFloatingControls: React.FC<ModernFloatingControlsProps> = ({
   onResign,
+  resignOpen,
+  onResignOpenChange,
   onOfferDraw,
   onRequestTakeback,
   onClaimDraw,
@@ -40,9 +45,8 @@ export const ModernFloatingControls: React.FC<ModernFloatingControlsProps> = ({
   onFlipBoard,
   disabled = false
 }) => {
-  const resignDialogRef = useDialogRef(() => setShowResignModal(false));
+  const resignDialogRef = useDialogRef(() => onResignOpenChange(false));
   const shortcutsDialogRef = useDialogRef(() => setShowShortcuts(false));
-  const [showResignModal, setShowResignModal] = useState(false);
   const [isHandshakeAnimated, setIsHandshakeAnimated] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
   const [showShortcuts, setShowShortcuts] = useState(false);
@@ -56,7 +60,7 @@ export const ModernFloatingControls: React.FC<ModernFloatingControlsProps> = ({
       if (e.key.toLowerCase() === 'd' && !e.ctrlKey && !e.metaKey) {
         handleDrawClick();
       } else if (e.key.toLowerCase() === 'r' && !e.ctrlKey && !e.metaKey) {
-        setShowResignModal(true);
+        if (!disabled) onResignOpenChange(true);
       } else if (e.key.toLowerCase() === 'f' && !e.ctrlKey && !e.metaKey) {
         onFlipBoard();
       } else if (e.key === '3') {
@@ -68,7 +72,7 @@ export const ModernFloatingControls: React.FC<ModernFloatingControlsProps> = ({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [onFlipBoard, onToggle3dPerspective]);
+  }, [onFlipBoard, onToggle3dPerspective, onResignOpenChange, disabled]);
 
   const handleDrawClick = () => {
     setIsHandshakeAnimated(true);
@@ -147,7 +151,7 @@ export const ModernFloatingControls: React.FC<ModernFloatingControlsProps> = ({
 
         {/* Resign (Red Button with Confirmation Modal) */}
         <button
-          onClick={() => setShowResignModal(true)}
+          onClick={() => onResignOpenChange(true)}
           disabled={disabled}
           className="px-3 py-2 rounded-xl bg-ui-danger-soft hover:brightness-110 border border-ui-danger-line text-ui-danger-text text-xs font-bold flex items-center gap-1.5 transition-all active:scale-95 disabled:opacity-40"
           title="Resign Match (Shortcut: R)"
@@ -168,7 +172,7 @@ export const ModernFloatingControls: React.FC<ModernFloatingControlsProps> = ({
 
       {/* Resign Warning Modal */}
       {createPortal(<AnimatePresence>
-        {showResignModal && (
+        {resignOpen && (
           <div ref={resignDialogRef} className="fixed inset-0 z-[300] bg-ui-overlay backdrop-blur-sm flex items-center justify-center p-4">
             <motion.div
               initial={{ opacity: 0, scale: 0.95 }}
@@ -189,14 +193,14 @@ export const ModernFloatingControls: React.FC<ModernFloatingControlsProps> = ({
 
               <div className="flex items-center gap-3 pt-2">
                 <button
-                  onClick={() => setShowResignModal(false)}
+                  onClick={() => onResignOpenChange(false)}
                   className="flex-1 py-2.5 rounded-xl bg-ui-fill-2 hover:bg-ui-fill-3 text-ui-text text-xs font-bold transition-all"
                 >
                   Continue Match
                 </button>
                 <button
                   onClick={() => {
-                    setShowResignModal(false);
+                    onResignOpenChange(false);
                     onResign();
                   }}
                   className="flex-1 py-2.5 rounded-xl bg-ui-danger hover:brightness-110 text-ui-text text-xs font-black transition-all"
