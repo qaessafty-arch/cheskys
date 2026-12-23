@@ -82,6 +82,8 @@ interface MultiplayerLobbyViewProps {
   onStartMatch: (matchId: string) => void;
   onSpectateMatch?: (matchId: string) => void;
   onOpenWorldwideModal?: () => void;
+  /** Leaves the search for a game against the bot. */
+  onPlayBot?: () => void;
   /** Tab to open on, e.g. 'tournaments' when arriving from the Tournaments link. */
   initialTab?: 'quick' | 'create' | 'join' | 'my_rooms' | 'open_challenges' | 'spectate' | 'tournaments';
 }
@@ -91,6 +93,7 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
   onStartMatch,
   onSpectateMatch,
   onOpenWorldwideModal,
+  onPlayBot,
   initialTab = 'quick'
 }) => {
   const { profile, user } = useAuth();
@@ -135,7 +138,6 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
   const [searchTimer, setSearchTimer] = useState(0);
   const [searchStatus, setSearchStatus] = useState('');
   const cancelSearchRef = useRef<(() => void) | null>(null);
-  const pairWithBotRef = useRef<(() => void) | null>(null);
   const [selectedQuickTime, setSelectedQuickTime] = useState<TimeControl>(lastQuickTime);
   const [showAllTimes, setShowAllTimes] = useState(false);
   const commonTimes = TIME_CONTROLS.filter(tc => COMMON_TIME_IDS.includes(tc.id));
@@ -398,12 +400,11 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
     soundManager.playCapture();
 
     try {
-      const { cancel, pairWithBotNow } = await joinWorldwideMatchmaking(
+      const { cancel } = await joinWorldwideMatchmaking(
         buildLocalPlayer(),
         tc,
         matchId => {
           cancelSearchRef.current = null;
-          pairWithBotRef.current = null;
           setIsSearching(false);
           setSearchStatus('');
           soundManager.playMatchFound();
@@ -413,7 +414,6 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
         'human_strict'
       );
       cancelSearchRef.current = cancel;
-      pairWithBotRef.current = pairWithBotNow;
     } catch (e) {
       console.error('Quick match error:', e);
       toast.error(friendlyOnlineError(e, 'Could not start the search.'));
@@ -425,7 +425,6 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
   const handleCancelQuickMatch = () => {
     cancelSearchRef.current?.();
     cancelSearchRef.current = null;
-    pairWithBotRef.current = null;
     setIsSearching(false);
     setSearchStatus('');
   };
@@ -847,12 +846,14 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
                     >
                       {t('lobby.cancelSearch', 'Cancel search')}
                     </button>
-                    <button
-                      onClick={() => pairWithBotRef.current?.()}
-                      className="px-4 py-1.5 rounded-xl bg-[#52673A]/70 hover:bg-[#52673A] border border-[#F5C453]/40 text-[#F5C453] text-xs font-bold cursor-pointer"
-                    >
-                      {t('lobby.playBotNow', 'Play the bot now')}
-                    </button>
+                    {onPlayBot && (
+                      <button
+                        onClick={() => { handleCancelQuickMatch(); onPlayBot(); }}
+                        className="px-4 py-1.5 rounded-xl bg-[#52673A]/70 hover:bg-[#52673A] border border-[#F5C453]/40 text-[#F5C453] text-xs font-bold cursor-pointer"
+                      >
+                        {t('lobby.playBotNow', 'Play the bot now')}
+                      </button>
+                    )}
                   </div>
                 </div>
               )}
