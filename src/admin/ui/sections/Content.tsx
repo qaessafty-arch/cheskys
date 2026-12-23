@@ -3,7 +3,7 @@ import { doc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { Trash2 } from 'lucide-react';
 import { db } from '../../../utils/firebase';
 import { ABOUT_US_LIMITS, SOCIAL_KEYS, loadAboutUs, saveAboutUs } from '../../aboutUs';
-import { refreshConfig } from '../../../system/configFeed';
+import { refreshConfig, showSaved } from '../../../system/configFeed';
 import { useStickerUrls } from '../../../hooks/useStickerUrls';
 import type { AboutUsConfig } from '../../../types/chess';
 import { useCC } from '../context';
@@ -99,7 +99,7 @@ const StickerEditor: React.FC = () => {
   // Written directly so a refused save shows an error (the shared safeSetDoc swallowed them).
   const save = async (next: string[]) => {
     await setDoc(doc(db, 'system_configs', 'stickers'), { id: 'stickers', urls: next, updatedAt: serverTimestamp() }, { merge: true });
-    refreshConfig('stickers');
+    showSaved('stickers', { id: 'stickers', urls: next });
   };
 
   const add = async (e: React.FormEvent) => {

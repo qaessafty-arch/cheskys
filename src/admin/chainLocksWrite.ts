@@ -1,6 +1,6 @@
 /* Saving chain locks and grants (super admins only; every change audited). Kept out of the
  * app's startup code, which only reads locks. */
-import { refreshConfig } from '../system/configFeed';
+import { reviveTimestamps, showSaved } from '../system/configFeed';
 import { doc, getDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '../utils/firebase';
 import { auditedBatch, listAudit, type Actor, type AuditEntry } from './audit';
@@ -42,7 +42,7 @@ export async function saveLocks(actor: Actor, current: LockConfig, targets: Reco
       version, targets: stored, updatedAt: serverTimestamp(), updatedBy: actor.uid, auditId,
     });
   });
-  refreshConfig('locks');
+  showSaved('locks', reviveTimestamps({ version, targets: stored, updatedAt: { __ts: Date.now() }, updatedBy: actor.uid }) as Record<string, unknown>);
   return version;
 }
 
