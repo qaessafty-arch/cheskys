@@ -93,8 +93,8 @@ export const QuizPlayer: React.FC<QuizPlayerProps> = ({ title, questions, settin
                 return (
                   <button key={sq} type="button" aria-label={sq} disabled={answered} data-state={state}
                     className={(fi + rank) % 2 === 1 ? 'is-light' : 'is-dark'} onClick={() => submit(sq)}>
-                    {fi === 0 && <span className="absolute left-0.5 top-0.5 text-[10px] font-bold text-[var(--ac-night)] opacity-70">{rank}</span>}
-                    {rank === 1 && <span className="absolute right-0.5 bottom-0.5 text-[10px] font-bold text-[var(--ac-night)] opacity-70">{f}</span>}
+                    {fi === 0 && <span className="absolute left-0.5 top-0.5 text-[10px] font-bold text-[var(--ac-ink)] opacity-70">{rank}</span>}
+                    {rank === 1 && <span className="absolute right-0.5 bottom-0.5 text-[10px] font-bold text-[var(--ac-ink)] opacity-70">{f}</span>}
                   </button>
                 );
               }))}

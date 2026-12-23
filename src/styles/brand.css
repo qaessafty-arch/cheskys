@@ -19,6 +19,7 @@
   color: var(--ds-text, #f5f8ff);
 }
 [data-color-mode='light'] .brand-wordmark { color: #0b1426; }
+[data-color-mode='light'] .cks-arena .brand-wordmark { color: #f5f8ff; }
 
 /* Display lettering (titles on brand artwork) */
 .cks-display {

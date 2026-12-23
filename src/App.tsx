@@ -1562,7 +1562,7 @@ export default function App() {
                   <div role="status" className="max-w-md text-center p-6 rounded-2xl border border-[var(--ds-border,rgba(255,255,255,0.1))] bg-[var(--ds-elevated,rgba(255,255,255,0.03))]">
                     <h2 className="text-lg font-semibold mb-2">The game database is for the Cheskys team</h2>
                     <p className="text-sm text-[var(--ds-text-2,rgba(255,255,255,0.7))] mb-4">Sign in with a team account to open it. Your own games are in your profile.</p>
-                    <button type="button" className="px-4 py-2 rounded-xl bg-[var(--ds-accent,#0a84ff)] text-white text-sm font-semibold" onClick={() => setActiveMode('home')}>Go to Home</button>
+                    <button type="button" className="px-4 py-2 rounded-xl bg-[var(--ds-accent,#0a84ff)] text-[var(--ds-on-accent,#fff)] text-sm font-semibold" onClick={() => setActiveMode('home')}>Go to Home</button>
                   </div>
                 </div>
               )}
