@@ -17,7 +17,8 @@ import {
   isFirestoreQuotaExhaustedError,
   isFirestoreQuotaExhausted
 } from '../utils/firebase';
-import { safeSetDoc, safeUpdateDoc, safeDeleteDoc } from './liveDb';
+import { setDoc, safeSetDoc, safeUpdateDoc, safeDeleteDoc } from './liveDb';
+import { isCloudQuotaError } from '../system/errors';
 import { ensureGuestSession, guestHeaders } from './guestSession';
 import { auth as firebaseAuth } from '../utils/firebase';
 import { OnlineMatchSession, OnlineMatchPlayer, TimeControl } from '../types/chess';
@@ -58,8 +59,18 @@ export const WORLDWIDE_CHALLENGERS: OnlineMatchPlayer[] = BOT_DEFINITIONS
 
 export type MatchmakingMode = 'human_first' | 'human_strict' | 'instant_bot';
 
+/**
+ * A player who is not signed in takes part under the guest id the server signed; any other id is
+ * refused. On a first visit that id can arrive after the page was drawn, so it is awaited here.
+ */
+const withSignedGuestId = async (player: OnlineMatchPlayer): Promise<OnlineMatchPlayer> => {
+  if (firebaseAuth.currentUser) return player;
+  const guest = await ensureGuestSession();
+  return guest ? { ...player, uid: guest.uid } : player;
+};
+
 export const joinWorldwideMatchmaking = async (
-  player: OnlineMatchPlayer,
+  requestedPlayer: OnlineMatchPlayer,
   timeControl: TimeControl,
   onMatched: (matchId: string, opponent: OnlineMatchPlayer, isBot: boolean) => void,
   onStatusUpdate?: (statusText: string) => void,
@@ -67,6 +78,7 @@ export const joinWorldwideMatchmaking = async (
   fallbackTimeoutSeconds: number = 20,
   colorPreference: 'white' | 'black' | 'random' = 'random'
 ): Promise<{ ticketId: string; cancel: () => void; pairWithBotNow: () => void }> => {
+  const player = await withSignedGuestId(requestedPlayer);
   let isCancelled = false;
   let hasMatched = false;
   const ticketId = `ticket_${player.uid}_${Date.now()}`;
@@ -250,7 +262,8 @@ export const joinWorldwideMatchmaking = async (
       colorPreference
     };
 
-    await safeSetDoc(ticketDocRef, ticketData);
+    // Not the "safe" version: a refused ticket would leave the player waiting for nobody.
+    await setDoc(ticketDocRef, ticketData);
     onStatusUpdate?.('Looking for a real player…');
 
     // Heartbeat every 15 s so others know this ticket is live (a ticket counts as live
@@ -344,12 +357,10 @@ export const joinWorldwideMatchmaking = async (
   } catch (e) {
     console.error('Error in worldwide matchmaking:', e);
     if (matchmakingMode === 'human_strict') {
-      onStatusUpdate?.('Waiting for a real player...');
-      return {
-        ticketId,
-        cancel: () => { isCancelled = true; if (heartbeatTimer) clearInterval(heartbeatTimer); },
-        pairWithBotNow: () => {}
-      };
+      if (heartbeatTimer) clearInterval(heartbeatTimer);
+      if (unsubMyTicket) unsubMyTicket();
+      if (unsubQueue) unsubQueue();
+      throw isCloudQuotaError(e) ? e : new Error('Could not start the search. Check your connection and try again.');
     }
     const randomChallenger = WORLDWIDE_CHALLENGERS[0];
     const matchId = `match_${Date.now()}_local`;
@@ -576,13 +587,14 @@ const gameServerHeaders = async (): Promise<Record<string, string>> => {
 };
 
 export const createOnlineMatch = async (
-  hostPlayer: OnlineMatchPlayer,
+  requestedHost: OnlineMatchPlayer,
   timeControl: TimeControl,
   side: 'w' | 'b' | 'random' = 'random',
   customCode?: string,
   // Private rooms are joined by code only; public ones are also listed in Open Games.
   visibility: 'public' | 'private' = 'private'
 ): Promise<string> => {
+  const hostPlayer = await withSignedGuestId(requestedHost);
   const cleanCode = (customCode?.trim().toUpperCase() || generateGameRoomCode());
   const matchId = cleanCode;
   const matchDocRef = doc(db, 'online_matches', matchId);
@@ -669,8 +681,9 @@ export const createOnlineMatch = async (
  */
 export const joinOnlineMatch = async (
   codeOrId: string,
-  guestPlayer: OnlineMatchPlayer
+  requestedGuest: OnlineMatchPlayer
 ): Promise<OnlineMatchSession> => {
+  const guestPlayer = await withSignedGuestId(requestedGuest);
   const cleanCode = codeOrId.trim().toUpperCase();
   let matchDocRef = doc(db, 'online_matches', cleanCode);
   let snap = await getDoc(matchDocRef);
