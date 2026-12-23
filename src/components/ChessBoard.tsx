@@ -37,6 +37,8 @@ interface ChessBoardProps {
    * (default). Pass false where the caller draws its own switch and 3D board.
    */
   allowSpatial?: boolean;
+  /** Pass false where the caller places the 2D / 3D switch itself. */
+  showViewToggle?: boolean;
   /** Squares a coach hint points at; outlined on the board. */
   hintSquares?: string[];
 }
@@ -1359,7 +1361,7 @@ const ChessBoardInner: React.FC<ChessBoardProps> = React.memo(({
   );
 });
 
-export const ChessBoard: React.FC<ChessBoardProps> = ({ allowSpatial = true, ...props }) => {
+export const ChessBoard: React.FC<ChessBoardProps> = ({ allowSpatial = true, showViewToggle = true, ...props }) => {
   const { settings, updateSettings } = useSettings();
   if (!allowSpatial) {
     return (
@@ -1371,7 +1373,7 @@ export const ChessBoard: React.FC<ChessBoardProps> = ({ allowSpatial = true, ...
   const spatial = settings.boardView === '3d';
   return (
     <div className="w-full flex flex-col gap-2">
-      <BoardViewToggle showLabel={false} className="justify-end" />
+      {showViewToggle && <BoardViewToggle showLabel={false} className="justify-end" />}
       <ComponentErrorBoundary componentName="ChessBoard">
         {spatial ? (
           <React.Suspense fallback={<div className="w-full aspect-[4/3] rounded-[14px] ds-skeleton" aria-busy="true" />}>

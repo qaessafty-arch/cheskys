@@ -1476,7 +1476,7 @@ export default function App() {
       />
 
       {SCENERY_MODES.has(activeMode) && <Scenery />}
-      <main data-rail={railCompact ? 'compact' : 'wide'} className={`flex-1 flex flex-col justify-start overflow-y-auto relative w-full lg:w-auto min-h-0 pb-[calc(56px+env(safe-area-inset-bottom))] lg:pb-0 short-land:pb-0 lg:ms-[68px] short-land:ms-[68px] ${railCompact ? '' : 'xl:ms-[232px]'} transition-[margin] duration-200`}>
+      <main data-rail={railCompact ? 'compact' : 'wide'} className={`flex-1 flex flex-col justify-start overflow-y-auto relative w-full lg:w-auto short-land:w-auto min-h-0 pb-[calc(56px+env(safe-area-inset-bottom))] lg:pb-0 short-land:pb-0 lg:ms-[68px] short-land:ms-[68px] ${railCompact ? '' : 'xl:ms-[232px]'} transition-[margin] duration-200`}>
         <Suspense fallback={<ViewFallback variant={skeletonFor(activeMode)} />}>
         <AnimatePresence mode="wait" initial={false}>
           {modeOff ? (
