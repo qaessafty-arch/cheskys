@@ -742,11 +742,12 @@ export const DailyPuzzleView: React.FC<DailyPuzzleViewProps> = ({
                     setCalendarMonth(calendarMonth - 1);
                   }
                 }}
+                aria-label="Previous month"
                 className="p-2 rounded-xl hover:bg-ui-fill-2 text-ui-text transition-colors cursor-pointer"
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
-              <span className="font-bold text-sm text-ui-text font-ui">{monthTitle}</span>
+              <span className="font-bold text-sm text-ui-text font-ui" data-testid="calendar-month">{monthTitle}</span>
               <button
                 onClick={() => {
                   if (calendarMonth === 11) {
@@ -756,6 +757,7 @@ export const DailyPuzzleView: React.FC<DailyPuzzleViewProps> = ({
                     setCalendarMonth(calendarMonth + 1);
                   }
                 }}
+                aria-label="Next month"
                 className="p-2 rounded-xl hover:bg-ui-fill-2 text-ui-text transition-colors cursor-pointer"
               >
                 <ChevronRight className="w-4 h-4" />
@@ -770,13 +772,15 @@ export const DailyPuzzleView: React.FC<DailyPuzzleViewProps> = ({
                 </div>
               ))}
 
-              {calendarDays.map(day => {
+              {calendarDays.map((day, index) => {
                 const isSelected = selectedDateKey === day.dateKey;
                 const isSolved = (dailyProgress.solvedDates || []).includes(day.dateKey);
 
                 return (
                   <button
                     key={day.dateKey}
+                    // The 1st starts under its own weekday.
+                    style={index === 0 ? { gridColumnStart: new Date(calendarYear, calendarMonth, 1).getDay() + 1 } : undefined}
                     disabled={day.isFuture}
                     onClick={() => {
                       setSelectedDateKey(day.dateKey);

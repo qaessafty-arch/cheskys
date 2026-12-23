@@ -75,7 +75,8 @@ export const joinWorldwideMatchmaking = async (
   requestedPlayer: OnlineMatchPlayer,
   timeControl: TimeControl,
   onMatched: (matchId: string, opponent: OnlineMatchPlayer, isBot: boolean) => void,
-  onStatusUpdate?: (statusText: string) => void,
+  // The key and values let the screen say it in the player's language.
+  onStatusUpdate?: (statusText: string, key?: 'lookingReal' | 'opponentFound', values?: { name: string }) => void,
   matchmakingMode: MatchmakingMode = 'human_strict',
   fallbackTimeoutSeconds: number = 20,
   colorPreference: 'white' | 'black' | 'random' = 'random'
@@ -227,7 +228,7 @@ export const joinWorldwideMatchmaking = async (
 
       hasMatched = true;
       stopWaiting();
-      onStatusUpdate?.(`Opponent found: ${other.player.displayName}! Starting game...`);
+      onStatusUpdate?.(`Opponent found: ${other.player.displayName}! Starting game...`, 'opponentFound', { name: other.player.displayName });
       if (!together) await setDoc(matchDocRef, initialSession);
       onMatched(matchId, other.player, false);
       return true;
@@ -298,7 +299,7 @@ export const joinWorldwideMatchmaking = async (
     putTicketBack = () => { void safeSetDoc(ticketDocRef, { ...ticketData, lastPing: Date.now() }); };
     window.addEventListener('pagehide', onPageHide);
     window.addEventListener('pageshow', onPageShow);
-    onStatusUpdate?.('Looking for a real player…');
+    onStatusUpdate?.('Looking for a real player…', 'lookingReal');
 
     // Heartbeat every 15 s so others know this ticket is live (a ticket counts as live
     // for 45 s, so two missed pings are tolerated). Each ping is a write and a read for
@@ -328,7 +329,7 @@ export const joinWorldwideMatchmaking = async (
             elo: 800
           };
 
-          onStatusUpdate?.(`Opponent found: ${realOpponent.displayName}! Starting game...`);
+          onStatusUpdate?.(`Opponent found: ${realOpponent.displayName}! Starting game...`, 'opponentFound', { name: realOpponent.displayName });
           // The ticket has done its job; remove it so the queue does not fill up with finished tickets.
           safeDeleteDoc(ticketDocRef).catch(() => {});
           onMatched(data.matchId, realOpponent, false);

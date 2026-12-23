@@ -75,6 +75,16 @@ const check = (name, ok, detail = '') => { ok ? pass++ : fail++; console.log(`${
       await Promise.all(six.map(p => p.goto(APP + '/play')));
     }
 
+    // What the search is doing is told in the player's language.
+    const kurd = await open('ckb');
+    await kurd.locator('#quick-times + button').click();
+    const status = kurd.getByRole('status').filter({ hasText: /\S/ }).first();
+    await status.waitFor();
+    await kurd.waitForTimeout(1500);
+    const said = await status.innerText();
+    check('the search status is not in English for a Kurdish player', !/[A-Za-z]{4}/.test(said), said);
+    await kurd.context().close();
+
     // Someone who closes the tab, or reloads, while searching is not given to the next player.
     for (const [how, leave] of [['closes the tab', p => p.close()], ['reloads', p => p.reload()]]) {
       const [gone, ann, ben] = await Promise.all([open('en'), open('en'), open('en')]);

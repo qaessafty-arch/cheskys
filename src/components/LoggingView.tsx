@@ -311,6 +311,7 @@ export const LoggingView: React.FC<LoggingViewProps> = ({
               </div>
 
               <select
+                aria-label="Filter by result"
                 value={resultFilter}
                 onChange={e => setResultFilter(e.target.value as any)}
                 className="flex-1 sm:flex-none px-3 py-1.5 rounded-xl bg-black/60 border border-white/20 text-white text-xs cursor-pointer focus:outline-none"
@@ -324,6 +325,7 @@ export const LoggingView: React.FC<LoggingViewProps> = ({
               </select>
 
               <select
+                aria-label="Filter by mode"
                 value={modeFilter}
                 onChange={e => setModeFilter(e.target.value)}
                 className="flex-1 sm:flex-none px-3 py-1.5 rounded-xl bg-black/60 border border-white/20 text-white text-xs cursor-pointer focus:outline-none"

@@ -200,7 +200,8 @@ export const PuzzlePractice: React.FC<PuzzlePracticeProps> = ({ settings, onNavi
 
           <div className="mt-4 pt-4 border-t border-ui-line space-y-3">
             <label className="text-xs font-bold text-ui-text-2 uppercase tracking-wider block">Change Category</label>
-            <select 
+            <select
+              aria-label="Change category"
               className="w-full bg-ui-inset border border-ui-line rounded-lg p-2 text-sm text-ui-text focus:outline-none focus:border-ui-success-line"
               value={selectedCategory}
               onChange={(e) => setSelectedCategory(e.target.value as any)}

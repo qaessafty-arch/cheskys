@@ -319,6 +319,8 @@
     "fewerTimes": "عرض أقل",
     "searching": "جارٍ البحث عن خصم…",
     "elapsed": "{{sec}} ث",
+    "lookingReal": "جارٍ البحث عن لاعب حقيقي…",
+    "opponentFound": "تم العثور على خصم: {{name}}! تبدأ المباراة…",
     "cancelSearch": "إلغاء البحث",
     "playBotNow": "العب ضد البوت الآن",
     "howTitle": "كيف يعمل اللعب عبر الإنترنت",
