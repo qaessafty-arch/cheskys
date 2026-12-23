@@ -100,6 +100,11 @@
     "decline": "ڕەتکردنەوە",
     "block": "بلۆککردن"
   },
+  "stickers": {
+    "group": "ستیکەرەکان",
+    "send": "ناردنی ستیکەری {{number}}",
+    "label": "ستیکەر"
+  },
   "chat": {
     "sendMessage": "نامە بنێرە...",
     "goodGame": "یاری باش!",

@@ -1,82 +1,53 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useStickerUrls } from '../hooks/useStickerUrls';
-import { RefreshCw } from 'lucide-react';
-import { motion, AnimatePresence } from 'motion/react';
+import { reactionAllowed, stickerStatus } from '../utils/reactions';
 
-interface StickerPickerProps {
-  onSelect: (url: string) => void;
-  onClose: () => void;
-}
+/** The stickers staff added in the Command Center (Content), with the same limits as reactions. */
+export const StickerTray: React.FC<{ urls: string[]; onSelect: (url: string) => void }> = ({ urls, onSelect }) => {
+  const { t } = useTranslation();
+  const sentAt = useRef<number[]>([]);
+  const [resting, setResting] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
 
-export const StickerPicker: React.FC<StickerPickerProps> = ({ onSelect, onClose }) => {
-  const { urls: stickers, loading } = useStickerUrls();
-  const pickerRef = useRef<HTMLDivElement>(null);
-
-
-  // Close when clicking outside
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (pickerRef.current && !pickerRef.current.contains(event.target as Node)) {
-        onClose();
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-    };
-  }, [onClose]);
+  const send = (url: string) => {
+    const now = Date.now();
+    if (!reactionAllowed(sentAt.current, now).ok) return;
+    sentAt.current = [...sentAt.current.filter(at => now - at < 60_000), now];
+    onSelect(url);
+    setResting(true);
+    timer.current = setTimeout(() => setResting(false), reactionAllowed(sentAt.current, now + 1).waitMs);
+  };
 
   return (
-    <motion.div
-      ref={pickerRef}
-      initial={{ opacity: 0, y: 10, scale: 0.95 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={{ opacity: 0, y: 10, scale: 0.95 }}
-      transition={{ type: "spring", stiffness: 350, damping: 25 }}
-      className="absolute bottom-full mb-3 right-0 bg-[#0B0F19] border border-[#1F293D] rounded-2xl shadow-[0_10px_30px_rgba(0,0,0,0.5)] w-72 h-80 overflow-hidden flex flex-col z-50 backdrop-blur-xl"
-    >
-      <div className="flex items-center justify-between px-4 py-3 border-b border-[#1F293D] bg-[#111827]">
-        <span className="text-[10px] font-black text-white uppercase tracking-[0.2em] opacity-80">Sticker Arsenal</span>
-        <button 
-          type="button" 
-          onClick={onClose} 
-          className="text-[#94A3B8] hover:text-[#F59E0B] transition-all text-[10px] font-black uppercase tracking-widest px-2 py-1 rounded-lg bg-[#0B0F19] border border-[#1F293D] active:scale-95 cursor-pointer"
+    <div role="group" aria-label={t('stickers.group', 'Stickers')} className="grid grid-cols-4 gap-2 max-h-40 overflow-y-auto custom-scrollbar">
+      {urls.map((url, i) => (
+        <button
+          key={url}
+          type="button"
+          onClick={() => send(url)}
+          disabled={resting}
+          aria-label={t('stickers.send', { number: i + 1, defaultValue: 'Send sticker {{number}}' })}
+          className="h-16 p-1.5 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center hover:bg-[var(--secondary-accent)]/20 transition-all active:scale-90 disabled:opacity-35"
         >
-          Hide
+          <img src={url} alt="" loading="lazy" referrerPolicy="no-referrer" className="max-w-full max-h-full object-contain" />
         </button>
-      </div>
-      <div className="flex-1 overflow-y-auto p-3 custom-scrollbar">
-        {loading ? (
-           <div className="flex items-center justify-center h-full text-[#F59E0B] gap-2">
-             <RefreshCw className="w-5 h-5 animate-spin" />
-           </div>
-        ) : stickers.length > 0 ? (
-          <div className="grid grid-cols-3 gap-2">
-            {stickers.map((url, idx) => (
-              <button
-                key={idx}
-                type="button"
-                onClick={() => {
-                  onSelect(url);
-                  onClose();
-                }}
-                className="aspect-square p-2 rounded-xl bg-[#111827] hover:bg-[#1F293D] border border-[#1F293D] hover:border-[#F59E0B]/30 transition-all cursor-pointer active:scale-90 flex items-center justify-center group"
-              >
-                <img 
-                  src={url} 
-                  alt="Sticker" 
-                  className="w-full h-full object-contain filter group-hover:drop-shadow-[0_0_8px_rgba(245,158,11,0.4)] transition-all" 
-                  referrerPolicy="no-referrer"
-                />
-              </button>
-            ))}
-          </div>
-        ) : (
-          <div className="flex items-center justify-center h-full text-[10px] text-[#94A3B8] font-black uppercase tracking-widest text-center opacity-40 leading-relaxed">
-            Arsenal Empty.<br/>Upload in Profile.
-          </div>
-        )}
-      </div>
-    </motion.div>
+      ))}
+    </div>
   );
 };
+
+const Sticker: React.FC<{ url: string; className: string }> = ({ url, className }) => {
+  const { t } = useTranslation();
+  const { urls } = useStickerUrls();
+  const [broken, setBroken] = useState(false);
+  const label = t('stickers.label', 'Sticker');
+  // Removed by staff, never on the list, or the picture is gone: say so instead of showing an address.
+  if (broken || stickerStatus(url, urls) !== 'approved') return <span className="italic opacity-80">{label}</span>;
+  return <img src={url} alt={label} referrerPolicy="no-referrer" onError={() => setBroken(true)} className={`${className} object-contain`} />;
+};
+
+/** An emote as it should be read: a sticker picture, or the emoji itself. */
+export const EmoteContent: React.FC<{ text: string; stickerClass: string }> = ({ text, stickerClass }) =>
+  stickerStatus(text, []) === null ? <>{text}</> : <Sticker url={text} className={stickerClass} />;

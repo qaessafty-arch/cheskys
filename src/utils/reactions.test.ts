@@ -1,5 +1,5 @@
 // Run with: npx tsx src/utils/reactions.test.ts
-import { REACTIONS, REACTION_COOLDOWN_MS, REACTION_WINDOW_MAX, REACTION_WINDOW_MS, reactionAllowed, reactionLabel } from './reactions';
+import { REACTIONS, REACTION_COOLDOWN_MS, REACTION_WINDOW_MAX, REACTION_WINDOW_MS, reactionAllowed, reactionLabel, stickerStatus } from './reactions';
 
 let passed = 0;
 let failed = 0;
@@ -19,6 +19,11 @@ const afterBurst = burst[burst.length - 1] + REACTION_COOLDOWN_MS;
 check('the window cap stops a steady stream', !reactionAllowed(burst, afterBurst).ok);
 check('the cap lifts once the oldest reaction leaves the window', reactionAllowed(burst, REACTION_WINDOW_MS + 1).ok);
 check('order of earlier times does not matter', reactionAllowed([...burst].reverse(), afterBurst).ok === false);
+
+const list = ['https://cdn.example.com/a.png'];
+check('a sticker on the staff list is shown', stickerStatus('https://cdn.example.com/a.png', list) === 'approved');
+check('an address that is not on the list is never shown as a picture', stickerStatus('https://evil.example.com/x.png', list) === 'hidden' && stickerStatus('http://evil.example.com/x.png', list) === 'hidden');
+check('an emoji is not a sticker', stickerStatus('🔥', list) === null);
 
 console.log(`\nResults: ${passed} passed, ${failed} failed.`);
 process.exit(failed ? 1 : 0);

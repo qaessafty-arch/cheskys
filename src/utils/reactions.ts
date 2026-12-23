@@ -46,3 +46,12 @@ export function reactionAllowed(previous: number[], now: number): { ok: boolean;
   }
   return { ok: true, waitMs: 0 };
 }
+
+/**
+ * Stickers travel as an 'emote' whose text is the picture's address. Anyone can post any text,
+ * so the receiving side draws a picture only when the address is on the staff's own list.
+ */
+export function stickerStatus(text: string, approved: readonly string[]): 'approved' | 'hidden' | null {
+  if (!/^https?:\/\//i.test(text)) return null;
+  return approved.includes(text) ? 'approved' : 'hidden';
+}

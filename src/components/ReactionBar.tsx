@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useTranslation } from 'react-i18next';
+import { EmoteContent } from './StickerPicker';
 import { REACTIONS, reactionAllowed, reactionFor } from '../utils/reactions';
 
 interface ReactionBarProps {
@@ -89,7 +90,7 @@ export const ReactionChips: React.FC<{ reactions: ShownReaction[]; align?: 'left
           transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
           className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[13px] font-medium whitespace-nowrap bg-[var(--ds-elevated,rgba(30,30,35,0.95))] text-[var(--ds-text,#fff)] shadow-[0_4px_14px_rgba(0,0,0,0.25)] border border-[var(--ds-border,rgba(255,255,255,0.08))]"
         >
-          <span className="text-[16px] leading-none">{r.emoji}</span>
+          <span className="text-[16px] leading-none"><EmoteContent text={r.emoji} stickerClass="w-10 h-10" /></span>
           {label && <span>{label}</span>}
         </motion.div>
         );
