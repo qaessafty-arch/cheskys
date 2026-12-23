@@ -63,6 +63,7 @@ import {
 } from 'lucide-react';
 import { Tournament, TournamentPlayer } from '../types/chess';
 import { ModernWaitingRoom } from './multiplayer/ModernWaitingRoom';
+import { LiveGamesList } from './multiplayer/LiveGamesList';
 import { ModernGameCreationModal } from './multiplayer/ModernGameCreationModal';
 import { copyText } from '../utils/clipboard';
 import { useFalcon } from '../brand/useFalcon';
@@ -98,18 +99,17 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
 
   // Spectate Active Matches state
   const [activeLiveMatches, setActiveLiveMatches] = useState<OnlineMatchSession[]>([]);
-  const [spectateSearchQuery, setSpectateSearchQuery] = useState('');
-  const [spectateCategoryFilter, setSpectateCategoryFilter] = useState<'all' | 'rapid' | 'blitz' | 'gm'>('all');
-  const [isRefreshingSpectate, setIsRefreshingSpectate] = useState(false);
 
   useEffect(() => {
     const unsub = listenToActiveLiveMatches(matches => {
-      setActiveLiveMatches(matches);
+      // Your own game is reached through "Return to game", not as a spectator.
+      const me = user?.uid || getLocalPlayerUid();
+      setActiveLiveMatches(matches.filter(m => m.whitePlayer?.uid !== me && m.blackPlayer?.uid !== me));
     });
     return () => {
       if (unsub) unsub();
     };
-  }, []);
+  }, [user?.uid]);
 
   const handleSpectate = useCallback((matchId: string) => {
     soundManager.playCapture();
@@ -639,6 +639,7 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
           </button>
 
           <button
+            aria-pressed={activeTab === 'spectate'}
             onClick={() => setActiveTab('spectate')}
             className={`px-3.5 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center gap-1.5 ${
               activeTab === 'spectate'
@@ -1487,6 +1488,16 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
             </div>
           )}
         </div>
+      )}
+      {/* WATCH LIVE */}
+      {activeTab === 'spectate' && (
+        <LiveGamesList
+          matches={activeLiveMatches}
+          pieceTheme={settings.pieceTheme}
+          timeLabel={tcLabel}
+          onWatch={handleSpectate}
+          onPlay={() => setActiveTab('quick')}
+        />
       )}
       {/* TAB 5: TOURNAMENTS */}
       {activeTab === 'tournaments' && (
