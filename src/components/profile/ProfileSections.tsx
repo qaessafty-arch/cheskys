@@ -1,4 +1,5 @@
 import React, { Suspense, useMemo, useState } from 'react';
+import { EmojiText } from '../EmojiText';
 import { MilestoneBadge, TierChip } from './MilestoneBadge';
 import { Activity, Award, BarChart3, Bot, Check, ChevronRight, Clapperboard, Clock, Flame, Layers, Lock, Search, Sparkles, Swords, TrendingUp, Trophy, Users, Zap } from 'lucide-react';
 import type { ProfileStats, Category, Record3 } from '../../utils/profileStats';
@@ -677,7 +678,7 @@ export const FriendsTab: React.FC<{ friends: FriendRow[]; signedIn: boolean; onO
                 ? <img src={f.avatar} alt="" className="w-10 h-10 rounded-xl object-cover shrink-0" referrerPolicy="no-referrer" />
                 : <span aria-hidden className="w-10 h-10 rounded-xl shrink-0 inline-flex items-center justify-center font-semibold" style={{ background: 'var(--ds-fill-hover)', color: 'var(--ds-text)' }}>{f.name.trim().charAt(0).toUpperCase() || '♚'}</span>}
               <div className="min-w-0">
-                <div className="truncate font-medium">{f.name} {f.badge}</div>
+                <div className="truncate font-medium">{f.name} <EmojiText text={f.badge} /></div>
                 <div className="pf-muted pf-num">{f.rating} Elo</div>
               </div>
             </div>

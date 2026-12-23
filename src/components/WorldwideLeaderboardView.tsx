@@ -1,7 +1,8 @@
 import React, { useState, useEffect, lazy, Suspense } from 'react';
+import { EmojiText } from './EmojiText';
 import { showStat } from '../config/privilegedAccounts';
 import { PanelContainer } from './PanelContainer';
-import { Trophy, Search, Zap, ChevronLeft, ChevronRight, Flame, Snowflake, Medal, Shield, Globe, Users, Clock, Hash, Percent, History, BarChart2 } from 'lucide-react';
+import { Trophy, Search, Zap, ChevronLeft, ChevronRight, Flame, Snowflake, Medal, Shield, Globe, Flag, Users, Clock, Hash, Percent, History, BarChart2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { fetchRankedPlayers, fetchRankForScore, fetchPinnedPlayers, RankedPlayer } from '../services/leaderboardService';
 import { FriendUser } from '../types/chess';
@@ -290,7 +291,7 @@ export const WorldwideLeaderboardView: React.FC<{ onOpenChat?: (friend: FriendUs
     
     return (
       <span className={`text-[10px] font-black px-1.5 py-0.5 rounded-sm border ${bg}`}>
-        {title === 'CELESTIAL' ? '🦋 DESIGNER' : title}
+        <EmojiText text={title === 'CELESTIAL' ? '🦋 DESIGNER' : title} />
       </span>
     );
   };
@@ -369,7 +370,7 @@ export const WorldwideLeaderboardView: React.FC<{ onOpenChat?: (friend: FriendUs
           <div className="flex items-center gap-1 p-1 rounded-xl bg-black/40 border border-white/5">
             {[
               { id: 'global', label: 'Worldwide', icon: <Globe className="w-4 h-4" /> },
-              { id: 'country', label: 'My country', icon: <span className="text-sm" aria-hidden>🏳️</span> },
+              { id: 'country', label: 'My country', icon: <Flag className="w-4 h-4" /> },
               { id: 'friends', label: 'Friends', icon: <Users className="w-4 h-4" /> }
             ].map(s => (
               <button
@@ -508,7 +509,7 @@ export const WorldwideLeaderboardView: React.FC<{ onOpenChat?: (friend: FriendUs
                                   {p.displayName.charAt(0)}
                                 </div>
                               )}
-                              <span className="absolute -bottom-1 -right-1 text-[10px] bg-black rounded-full leading-none">{p.flag}</span>
+                              <span className="absolute -bottom-1 -right-1 text-[10px] bg-black rounded-full leading-none"><EmojiText text={p.flag} /></span>
                             </div>
                             <div className="flex flex-col">
                               <div className="flex items-center gap-1.5">
@@ -572,7 +573,7 @@ export const WorldwideLeaderboardView: React.FC<{ onOpenChat?: (friend: FriendUs
                     <tr>
                       <td className="p-4 text-center w-16">
                         <div className="flex justify-center text-[#F5C453] font-bold text-xs whitespace-nowrap">
-                          {myRankData.pinned === 'owner' ? '👑 Throne' : myRankData.rank ? `#${myRankData.rank}` : 'Unranked — Play a rated game to appear'}
+                          {myRankData.pinned === 'owner' ? <EmojiText text="👑 Throne" /> : myRankData.rank ? `#${myRankData.rank}` : 'Unranked — Play a rated game to appear'}
                         </div>
                       </td>
                       <td className="p-4">

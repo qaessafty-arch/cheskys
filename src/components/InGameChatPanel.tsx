@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { EmojiText } from './EmojiText';
 import { motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 import { 
@@ -178,7 +179,7 @@ export const InGameChatPanel: React.FC<InGameChatPanelProps> = ({
                       : 'bg-[var(--glass-bg)] text-white border border-white/5 rounded-bl-xs'
                   }`}
                 >
-                  {msg.type === 'emote' ? <EmoteContent text={msg.text} stickerClass="w-24 h-24" /> : msg.text}
+                  {msg.type === 'emote' ? <EmoteContent text={msg.text} stickerClass="w-24 h-24" artClass="block text-[34px] leading-none" /> : <EmojiText text={msg.text} />}
                 </div>
               </motion.div>
             );
@@ -209,9 +210,9 @@ export const InGameChatPanel: React.FC<InGameChatPanelProps> = ({
             <button
               key={emote}
               onClick={() => handleEmote(emote)}
-              className="shrink-0 w-8 h-8 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center text-sm hover:bg-[var(--secondary-accent)]/20 transition-all active:scale-90"
+              className="shrink-0 w-8 h-8 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center text-lg hover:bg-[var(--secondary-accent)]/20 transition-all active:scale-90"
             >
-              {emote}
+              <EmojiText text={emote} />
             </button>
           ))}
         </div>
@@ -224,7 +225,7 @@ export const InGameChatPanel: React.FC<InGameChatPanelProps> = ({
               onClick={() => handleCanned(phrase)}
               className="shrink-0 px-2.5 py-1 rounded-full bg-white/5 border border-white/10 text-[10px] font-black uppercase tracking-wider text-[#94A3B8] hover:text-white hover:bg-[var(--secondary-accent)]/20 transition-all"
             >
-              {phrase}
+              <EmojiText text={phrase} />
             </button>
           ))}
         </div>

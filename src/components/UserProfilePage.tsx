@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { EmojiText } from './EmojiText';
 import { Award, BarChart3, Compass, History, Lock, Users } from 'lucide-react';
 import { Chess } from 'chess.js';
 import { PanelContainer } from './PanelContainer';
@@ -217,7 +218,7 @@ export const UserProfilePage: React.FC<UserProfilePageProps> = ({ onChallenge, o
       {isSkyAccount && <span className={chip} style={{ background: 'var(--ds-accent-soft)', color: 'var(--ds-accent-text)' }}>Celestial</span>}
       {/* Special badges such as 💎 PRO (set by staff); the default "#12" numbering stays in the account panel. */}
       {profile?.customBadge && !/^#\d+$/.test(profile.customBadge.trim()) && !isOwner && (
-        <span className={chip} style={{ background: 'var(--ds-accent-soft)', color: 'var(--ds-accent-text)' }}>{profile.customBadge}</span>
+        <span className={chip} style={{ background: 'var(--ds-accent-soft)', color: 'var(--ds-accent-text)' }}><EmojiText text={profile.customBadge} /></span>
       )}
     </>
   );

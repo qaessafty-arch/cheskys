@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { EmojiText } from './EmojiText';
 import { useTranslation } from 'react-i18next';
 import { useStickerUrls } from '../hooks/useStickerUrls';
 import { reactionAllowed, stickerStatus } from '../utils/reactions';
@@ -49,5 +50,5 @@ const Sticker: React.FC<{ url: string; className: string }> = ({ url, className 
 };
 
 /** An emote as it should be read: a sticker picture, or the emoji itself. */
-export const EmoteContent: React.FC<{ text: string; stickerClass: string }> = ({ text, stickerClass }) =>
-  stickerStatus(text, []) === null ? <>{text}</> : <Sticker url={text} className={stickerClass} />;
+export const EmoteContent: React.FC<{ text: string; stickerClass: string; artClass?: string }> = ({ text, stickerClass, artClass }) =>
+  stickerStatus(text, []) === null ? <span className={artClass}><EmojiText text={text} /></span> : <Sticker url={text} className={stickerClass} />;
