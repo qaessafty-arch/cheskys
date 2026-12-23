@@ -1,7 +1,7 @@
 import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity, AlertOctagon, Archive, Database, FileClock, Gauge, LayoutDashboard, Radar, Search, Server, Settings2,
-  Shield, SlidersHorizontal, UserCog, Users, Download, LogOut, Link2, ShoppingBag, FileText,
+  Shield, SlidersHorizontal, UserCog, Users, Download, LogOut, Link2, ShoppingBag, FileText, Scale,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { can, ROLE_LABELS, type StaffRole } from '../roles';
@@ -29,17 +29,18 @@ const AuditLogs = lazy(() => import('./sections/Audit'));
 const ChainSecurity = lazy(() => import('./sections/ChainSecurity'));
 const ShopAdmin = lazy(() => import('./sections/ShopAdmin'));
 const Content = lazy(() => import('./sections/Content'));
+const FairPlay = lazy(() => import('./sections/FairPlay'));
 
 const ICONS: Record<SectionId, React.ComponentType<{ size?: number }>> = {
   overview: LayoutDashboard, controls: SlidersHorizontal, users: Users, moderation: UserCog, security: Shield,
   threats: Radar, emergency: AlertOctagon, data: Download, backups: Archive, infrastructure: Server, api: Activity,
-  database: Database, configuration: Settings2, audit: FileClock, locks: Link2, shop: ShoppingBag, content: FileText,
+  database: Database, configuration: Settings2, audit: FileClock, locks: Link2, shop: ShoppingBag, content: FileText, fairplay: Scale,
 };
 
 const VIEWS: Record<SectionId, React.LazyExoticComponent<React.ComponentType>> = {
   overview: Overview, controls: Controls, users: UsersSection, moderation: Moderation, security: SecurityCenter,
   threats: Threats, emergency: Emergency, data: DataExports, backups: Backups, infrastructure: Infrastructure,
-  api: ApiMonitor, database: DatabaseSection, configuration: Configuration, audit: AuditLogs, locks: ChainSecurity, shop: ShopAdmin, content: Content,
+  api: ApiMonitor, database: DatabaseSection, configuration: Configuration, audit: AuditLogs, locks: ChainSecurity, shop: ShopAdmin, content: Content, fairplay: FairPlay,
 };
 
 function readHash(): { section: SectionId; params: Record<string, string> } {

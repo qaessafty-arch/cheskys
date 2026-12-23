@@ -157,6 +157,7 @@ export async function deleteAccountRows(pool: { connect: () => Promise<PgClient>
   try {
     await c.query('BEGIN');
     await c.query('DELETE FROM feedbacks WHERE user_id = $1', [uid]);
+    await c.query('DELETE FROM fair_play_games WHERE uid = $1', [uid]);
     // Live games kept in Postgres (MATCH_STORE=postgres), as deleteAccountData does in Firestore:
     // queue tickets and the player's rooms (with their chat and invites) go; games stay for the
     // opponent without this player's name or picture.
