@@ -17,7 +17,7 @@ import {
   isFirestoreQuotaExhaustedError,
   isFirestoreQuotaExhausted
 } from '../utils/firebase';
-import { setDoc, safeSetDoc, safeUpdateDoc, safeDeleteDoc } from './liveDb';
+import { setDoc, safeSetDoc, safeUpdateDoc, safeDeleteDoc, isLivePath } from './liveDb';
 import { isCloudQuotaError } from '../system/errors';
 import { ensureGuestSession, guestHeaders } from './guestSession';
 import { auth as firebaseAuth } from '../utils/firebase';
@@ -27,7 +27,7 @@ import { logCompletedGame } from './loggingService';
 import { getOnlineMatchSessionLocal } from './matchService';
 import { BOT_DEFINITIONS } from '../engine/bots';
 import { FATE_SECONDS, RESPECT_FOR } from '../utils/rating';
-import { pickOpponentTicket, withinRatingWindow } from './matchRules';
+import { pickOpponentTicket } from './matchRules';
 
 export interface MatchmakingTicket {
   id: string;
@@ -38,6 +38,8 @@ export interface MatchmakingTicket {
   createdAt: number;
   colorPreference?: 'white' | 'black' | 'random';
 }
+
+type WaitingTicket = MatchmakingTicket & { docId: string };
 
 // Engine opponents for the bot fallback in matchmaking. They are the app's own
 // bots, named and labelled as engines; the 'ww_' uid prefix tells the match view
@@ -164,31 +166,23 @@ export const joinWorldwideMatchmaking = async (
 
     onStatusUpdate?.('Looking for a real player...');
 
-    // Helper to pair with a found waiting human ticket
-    const pairWithHumanTicket = async (otherTicketDoc: MatchmakingTicket, otherDocId: string) => {
-      if (isCancelled || hasMatched) return;
-      hasMatched = true;
-
-      if (heartbeatTimer) clearInterval(heartbeatTimer);
-      if (unsubMyTicket) unsubMyTicket();
-      if (unsubQueue) unsubQueue();
-      if (fallbackTimer) clearTimeout(fallbackTimer);
-
-      onStatusUpdate?.(`Opponent found: ${otherTicketDoc.player.displayName}! Starting game...`);
-
+    // Taking an opponent's ticket is one step that either happens whole or not at all: the ticket
+    // must still be waiting, and so must ours once we have one. Two players who find each other at
+    // the same moment both try; one succeeds and the other is told through their own ticket.
+    // Without this each of them started a game of their own.
+    let hasOwnTicket = false;
+    const claim = async (other: WaitingTicket): Promise<boolean> => {
       const matchId = `match_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
       const matchDocRef = doc(db, 'online_matches', matchId);
+      const otherRef = doc(db, 'matchmaking_queue', other.docId);
 
       const isHostWhite = colorPreference === 'white' ? false : colorPreference === 'black' ? true : Math.random() < 0.5;
-      const whitePlayer = isHostWhite ? otherTicketDoc.player : player;
-      const blackPlayer = isHostWhite ? player : otherTicketDoc.player;
-
       const initialSession: OnlineMatchSession = {
         id: matchId,
-        hostId: otherTicketDoc.player.uid,
+        hostId: other.player.uid,
         guestId: player.uid,
-        whitePlayer,
-        blackPlayer,
+        whitePlayer: isHostWhite ? other.player : player,
+        blackPlayer: isHostWhite ? player : other.player,
         fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
         pgn: '',
         turn: 'w',
@@ -200,21 +194,64 @@ export const joinWorldwideMatchmaking = async (
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString()
       };
+      // The game is created in the same step when it is kept in the same place as the tickets.
+      const together = isLivePath(`online_matches/${matchId}`) === isLivePath(`matchmaking_queue/${ticketId}`);
 
-      // 1. Create match session
-      await safeSetDoc(matchDocRef, initialSession);
+      let taken = false;
+      try {
+        taken = await runTransaction(db, async tx => {
+          const theirs = await tx.get(otherRef);
+          const mine = hasOwnTicket ? await tx.get(ticketDocRef) : null;
+          if (!theirs.exists() || theirs.data().status !== 'waiting') return false;
+          if (mine && (!mine.exists() || mine.data().status !== 'waiting')) return false;
+          if (together) tx.set(matchDocRef, initialSession);
+          tx.update(otherRef, { status: 'matched', matchId, matchedOpponent: player });
+          if (mine) tx.delete(ticketDocRef);
+          return true;
+        });
+      } catch (e: any) {
+        if (e?.code !== 'aborted') throw e; // 'aborted': others kept taking the same ticket
+      }
+      if (!taken) return false;
 
-      // 2. Notify the other player's ticket with our real player info
-      await safeUpdateDoc(doc(db, 'matchmaking_queue', otherDocId), {
-        status: 'matched',
-        matchId,
-        matchedOpponent: player
+      hasMatched = true;
+      if (heartbeatTimer) clearInterval(heartbeatTimer);
+      if (unsubMyTicket) unsubMyTicket();
+      if (unsubQueue) unsubQueue();
+      if (fallbackTimer) clearTimeout(fallbackTimer);
+      onStatusUpdate?.(`Opponent found: ${other.player.displayName}! Starting game...`);
+      if (!together) await setDoc(matchDocRef, initialSession);
+      onMatched(matchId, other.player, false);
+      return true;
+    };
+
+    // Live tickets from other players; only ratings within the window qualify,
+    // the same time control first, then the closest rating.
+    const waitingTickets = (snap: any): WaitingTicket[] => {
+      const list: WaitingTicket[] = [];
+      snap.forEach((docSnap: any) => {
+        const data = docSnap.data() as MatchmakingTicket;
+        if (docSnap.id !== ticketId && data?.player?.uid !== player?.uid && data?.status === 'waiting' && isTicketActive(data)) {
+          list.push({ ...data, docId: docSnap.id });
+        }
       });
-
-      // 3. Clean up our own ticket
-      await safeDeleteDoc(ticketDocRef);
-
-      onMatched(matchId, otherTicketDoc.player, false);
+      return list;
+    };
+    let candidates: WaitingTicket[] = [];
+    let isPairing = false;
+    const pairWithBest = async () => {
+      if (isPairing) return; // the running search picks up the newest list itself
+      isPairing = true;
+      try {
+        while (!isCancelled && !hasMatched) {
+          const best = pickOpponentTicket({ elo: player.elo, timeControlId: timeControl.id }, candidates);
+          if (!best) return;
+          candidates = candidates.filter(c => c !== best);
+          if (await claim(best)) return;
+        }
+      } finally {
+        isPairing = false;
+      }
     };
 
     // 1. Check existing waiting tickets from other humans
@@ -223,28 +260,13 @@ export const joinWorldwideMatchmaking = async (
       where('status', '==', 'waiting'),
       limit(10)
     );
-
-    const snapshot = await getDocs(q);
-    // Live tickets from other players; only ratings within the window qualify,
-    // the same time control first, then the closest rating
-    const waiting: (MatchmakingTicket & { docId: string })[] = [];
-    snapshot.forEach(docSnap => {
-      const data = docSnap.data() as MatchmakingTicket;
-      if (data?.player?.uid !== player?.uid && data?.status === 'waiting' && isTicketActive(data)) {
-        waiting.push({ ...data, docId: docSnap.id });
-      }
-    });
-    const picked = pickOpponentTicket({ elo: player.elo, timeControlId: timeControl.id }, waiting);
-    const candidateTicket: { data: MatchmakingTicket; id: string } | null = picked ? { data: picked, id: picked.docId } : null;
-
-    if (candidateTicket && !isCancelled) {
-      // Immediate live human found!
-      await pairWithHumanTicket((candidateTicket as any).data, (candidateTicket as any).id);
+    candidates = waitingTickets(await getDocs(q));
+    await pairWithBest();
+    if (hasMatched) {
       return {
         ticketId,
         cancel: () => {
           isCancelled = true;
-          if (heartbeatTimer) clearInterval(heartbeatTimer);
         },
         pairWithBotNow: () => {}
       };
@@ -264,6 +286,7 @@ export const joinWorldwideMatchmaking = async (
 
     // Not the "safe" version: a refused ticket would leave the player waiting for nobody.
     await setDoc(ticketDocRef, ticketData);
+    hasOwnTicket = true;
     onStatusUpdate?.('Looking for a real player…');
 
     // Heartbeat every 15 s so others know this ticket is live (a ticket counts as live
@@ -310,20 +333,8 @@ export const joinWorldwideMatchmaking = async (
     // 4. Also listen in real-time to the queue collection for incoming new players
     unsubQueue = onSnapshot(q, snap => {
       if (isCancelled || hasMatched) return;
-      snap.docChanges().forEach(change => {
-        if (change.type === 'added' || change.type === 'modified') {
-          const docData = change.doc.data() as MatchmakingTicket;
-          if (
-            change.doc.id !== ticketId &&
-            docData?.player?.uid !== player?.uid &&
-            docData?.status === 'waiting' &&
-            isTicketActive(docData) &&
-            withinRatingWindow(player.elo, docData?.player?.elo)
-          ) {
-            pairWithHumanTicket(docData, change.doc.id);
-          }
-        }
-      });
+      candidates = waitingTickets(snap);
+      pairWithBest().catch(e => console.warn('Matchmaking pairing:', e?.message));
     }, err => {
       console.warn('Matchmaking queue stream:', err.message);
     });
