@@ -1072,20 +1072,20 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
         <div className="obsidian-panel rounded-3xl p-10 flex flex-col items-center justify-center gap-4 text-center">
           {loadState === 'missing' ? (
             <>
-              <AlertTriangle className="w-10 h-10 text-[#F59E0B]" />
-              <h2 className="text-lg font-black text-white">Match not found</h2>
-              <p className="text-xs text-[#94A3B8] max-w-sm">
+              <AlertTriangle className="w-10 h-10 text-ui-accent-text" />
+              <h2 className="text-lg font-black text-ui-text">Match not found</h2>
+              <p className="text-xs text-ui-text-2 max-w-sm">
                 This match room no longer exists or has expired. Head back to the lobby and start a new match.
               </p>
             </>
           ) : (
             <>
-              <div className="w-10 h-10 rounded-full border-4 border-[#F59E0B] border-t-transparent animate-spin" />
-              <h2 className="text-lg font-black text-white">Loading Game...</h2>
-              <p className="text-xs text-[#94A3B8]">Getting the board and players ready</p>
+              <div className="w-10 h-10 rounded-full border-4 border-ui-accent-line-2 border-t-transparent animate-spin" />
+              <h2 className="text-lg font-black text-ui-text">Loading Game...</h2>
+              <p className="text-xs text-ui-text-2">Getting the board and players ready</p>
               <button
                 onClick={() => window.location.reload()}
-                className="mt-2 px-4 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-[10px] font-bold transition-colors cursor-pointer border border-white/10"
+                className="mt-2 px-4 py-1.5 rounded-lg bg-ui-fill-2 hover:bg-ui-fill-3 text-ui-text text-[10px] font-bold transition-colors cursor-pointer border border-ui-line"
               >
                 Try Again
               </button>
@@ -1093,7 +1093,7 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
           )}
           <button
             onClick={onClose}
-            className="mt-2 px-5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-black cursor-pointer"
+            className="mt-2 px-5 py-2 rounded-xl bg-ui-fill-2 hover:bg-ui-fill-3 text-ui-text text-xs font-black cursor-pointer"
           >
             Back to Lobby
           </button>
@@ -1162,19 +1162,21 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
               <ReactionChips reactions={floatingEmotes.filter(e => !e.isMe).map(e => ({ id: e.id, emoji: e.emote }))} />
             </div>
 
-            <div className={`relative w-full p-1 sm:p-3 rounded-2xl sm:rounded-3xl short-land:col-start-1 short-land:row-start-1 short-land:row-span-3 bg-[#10140e] border-2 border-[#F5C453]/30 shadow-2xl ${settings.boardTheme === 'one-piece' ? 'one-piece-board-bg' : ''}`}>
+            <div className={`relative w-full p-1 sm:p-3 rounded-2xl sm:rounded-3xl short-land:col-start-1 short-land:row-start-1 short-land:row-span-3 bg-ui-well border-2 border-ui-accent-line shadow-2xl ${settings.boardTheme === 'one-piece' ? 'one-piece-board-bg' : ''}`}>
               <AnimatePresence>
                 {socketStatus !== 'connected' && (
                   <motion.div
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0 }}
-                    className="absolute inset-0 z-[60] bg-black/60 backdrop-blur-sm flex flex-col items-center justify-center gap-3 rounded-3xl"
+                    className="absolute inset-0 z-[60] bg-ui-overlay flex items-center justify-center rounded-3xl"
                   >
-                    <div className="w-10 h-10 rounded-full border-4 border-[#F5C453] border-t-transparent animate-spin" />
-                    <span className="text-white font-black uppercase tracking-widest text-xs">
+                    <div className="flex flex-col items-center gap-3 px-6 py-5 rounded-2xl bg-ui-panel border border-ui-line">
+                    <div className="w-10 h-10 rounded-full border-4 border-ui-accent-line-2 border-t-transparent animate-spin" />
+                    <span className="text-ui-text font-black uppercase tracking-widest text-xs">
                       {socketStatus === 'reconnecting' ? 'Reconnecting...' : 'Connecting...'}
                     </span>
+                    </div>
                   </motion.div>
                 )}
                 {socketStatus === 'connected' && session?.status === 'waiting' && (
@@ -1182,32 +1184,32 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0 }}
-                    className="absolute inset-0 z-[60] bg-black/85 backdrop-blur-md flex flex-col items-center justify-center gap-4 p-6 rounded-3xl text-center shadow-2xl"
+                    className="absolute inset-0 z-[60] bg-ui-panel backdrop-blur-md flex flex-col items-center justify-center gap-4 p-6 rounded-3xl text-center shadow-2xl"
                   >
                     <div className="relative w-16 h-16 flex items-center justify-center">
-                      <div className="absolute inset-0 rounded-full bg-[#F5C453]/25 animate-ping" />
-                      <div className="w-14 h-14 rounded-full bg-gradient-to-tr from-[#52673A] to-[#F5C453] p-0.5 shadow-xl">
-                        <div className="w-full h-full bg-[#161c12] rounded-full flex items-center justify-center text-[#F5C453]">
+                      <div className="absolute inset-0 rounded-full bg-ui-accent-soft animate-ping" />
+                      <div className="w-14 h-14 rounded-full bg-ui-accent p-0.5 shadow-xl">
+                        <div className="w-full h-full bg-ui-panel rounded-full flex items-center justify-center text-ui-accent-text">
                           <Users className="w-7 h-7 animate-pulse" />
                         </div>
                       </div>
                     </div>
                     <div className="space-y-1">
-                      <span className="text-[10px] font-black uppercase text-[#F5C453] tracking-widest block">
+                      <span className="text-[10px] font-black uppercase text-ui-accent-text tracking-widest block">
                         Room Code
                       </span>
-                      <span className="font-mono text-3xl font-black text-white tracking-[0.25em] select-all">
+                      <span className="font-mono text-3xl font-black text-ui-text tracking-[0.25em] select-all">
                         {session.code || matchId}
                       </span>
                     </div>
-                    <p className="text-xs text-[#DFD0B0]/80 max-w-xs">
+                    <p className="text-xs text-ui-text-2 max-w-xs">
                       Waiting for your opponent to join. The game starts by itself when they arrive.
                     </p>
                     <button
                       onClick={handleCopyMatchId}
-                      className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#52673A] to-[#8C2425] hover:brightness-110 text-white text-xs font-black flex items-center gap-1.5 shadow-lg border border-[#F5C453]/40 cursor-pointer transition-all"
+                      className="px-4 py-2 rounded-xl bg-ui-accent hover:bg-ui-accent-hover text-ui-text text-xs font-black flex items-center gap-1.5 shadow-lg border border-ui-accent-line cursor-pointer transition-all"
                     >
-                      {copiedLink ? <Check className="w-4 h-4 text-emerald-300" /> : <Copy className="w-4 h-4" />}
+                      {copiedLink ? <Check className="w-4 h-4 text-ui-success-text" /> : <Copy className="w-4 h-4" />}
                       <span>{copiedLink ? 'Copied to Clipboard' : 'Copy Room Code'}</span>
                     </button>
                   </motion.div>
@@ -1217,19 +1219,19 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0 }}
-                    className="absolute inset-0 z-[60] bg-black/80 backdrop-blur-md flex flex-col items-center justify-center gap-6 p-6 rounded-3xl text-center shadow-2xl border-2 border-[#F5C453]/30"
+                    className="absolute inset-0 z-[60] bg-ui-panel backdrop-blur-md flex flex-col items-center justify-center gap-6 p-6 rounded-3xl text-center shadow-2xl border-2 border-ui-accent-line"
                   >
                     <div className="space-y-2">
-                      <h2 className="text-3xl font-black text-white tracking-tighter uppercase">
+                      <h2 className="text-3xl font-black text-ui-text tracking-tighter uppercase">
                         Fate Decision
                       </h2>
-                      <p className="text-xs text-[#DFD0B0]/70 font-bold uppercase tracking-widest">
+                      <p className="text-xs text-ui-text-2 font-bold uppercase tracking-widest">
                         {session.winner === myUid || (session.winner === 'w' && isWhitePlayer) || (session.winner === 'b' && !isWhitePlayer)
                           ? 'You won! Choose what happens to your opponent.'
                           : 'You lost. Your opponent is choosing what happens next...'}
                       </p>
                       {fateSecondsLeft !== null && (
-                        <p className="text-[11px] text-[#DFD0B0]/60 font-bold">
+                        <p className="text-[11px] text-ui-text-2 font-bold">
                           {fateSecondsLeft > 0 ? `Execute happens on its own in ${fateSecondsLeft}s` : 'Finishing as Execute...'}
                         </p>
                       )}
@@ -1241,7 +1243,7 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
                           onClick={async () => {
                             socketService.getSocket()?.emit('resolve_fate', { matchId, choice: 'execute' }); try { await recordFateInHistory(matchId, 'execute', myUid, { eloChange: fatePreview.execute }); } catch (e) { console.error(e); }
                           }}
-                          className="flex-1 py-4 px-6 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-black text-sm uppercase tracking-widest transition-all active:scale-95 shadow-lg shadow-rose-900/40 border border-rose-400/30 cursor-pointer"
+                          className="flex-1 py-4 px-6 rounded-2xl bg-ui-danger hover:brightness-110 text-ui-text font-black text-sm uppercase tracking-widest transition-all active:scale-95 border border-ui-danger-line cursor-pointer"
                         >
                           <span className="block">Execute</span>
                           {fatePreview.rated && <span className="block mt-1 text-[10px] font-bold normal-case tracking-normal opacity-90">+{fatePreview.execute} Elo · +{RESPECT_FOR.execute} Respect</span>}
@@ -1250,7 +1252,7 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
                           onClick={async () => {
                             socketService.getSocket()?.emit('resolve_fate', { matchId, choice: 'spare' }); try { await recordFateInHistory(matchId, 'spare', myUid, { eloChange: fatePreview.spare }); } catch (e) { console.error(e); }
                           }}
-                          className="flex-1 py-4 px-6 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-sm uppercase tracking-widest transition-all active:scale-95 shadow-lg shadow-emerald-900/40 border border-emerald-400/30 cursor-pointer"
+                          className="flex-1 py-4 px-6 rounded-2xl bg-ui-success hover:brightness-110 text-ui-text font-black text-sm uppercase tracking-widest transition-all active:scale-95 border border-ui-success-line cursor-pointer"
                         >
                           <span className="block">Spare</span>
                           {fatePreview.rated && <span className="block mt-1 text-[10px] font-bold normal-case tracking-normal opacity-90">+{fatePreview.spare} Elo · +{RESPECT_FOR.spare} Respect</span>}
@@ -1258,12 +1260,12 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
                       </div>
                     ) : (
                       <div className="flex flex-col items-center gap-3">
-                        <div className="w-12 h-12 rounded-full border-4 border-[#F5C453] border-t-transparent animate-spin" />
-                        <span className="text-xs font-black text-[#F5C453] uppercase tracking-widest">
+                        <div className="w-12 h-12 rounded-full border-4 border-ui-accent-line-2 border-t-transparent animate-spin" />
+                        <span className="text-xs font-black text-ui-accent-text uppercase tracking-widest">
                           Waiting for your opponent to choose...
                         </span>
                         {fatePreview.rated && (
-                          <span className="text-[11px] text-[#DFD0B0]/70 max-w-xs">
+                          <span className="text-[11px] text-ui-text-2 max-w-xs">
                             If they spare you, you lose {fatePreview.spare} instead of {fatePreview.execute} Elo.
                           </span>
                         )}
@@ -1358,19 +1360,19 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
 
           <div className="w-full max-w-[640px] mx-auto flex flex-col gap-2 min-w-0">
             {isSpectator ? (
-              <div className="w-full p-3 rounded-2xl bg-white/[0.04] border border-emerald-500/30 flex items-center justify-between gap-2 shadow-lg backdrop-blur-md flex-wrap">
+              <div className="w-full p-3 rounded-2xl bg-ui-fill border border-ui-success-line flex items-center justify-between gap-2 shadow-lg backdrop-blur-md flex-wrap">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center border border-emerald-500/40">
+                  <div className="w-8 h-8 rounded-xl bg-ui-success-soft text-ui-success-text flex items-center justify-center border border-ui-success-line">
                     <Eye className="w-4 h-4 animate-pulse" />
                   </div>
                   <div>
-                    <div className="text-xs font-black text-emerald-300 flex items-center gap-1.5">
+                    <div className="text-xs font-black text-ui-success-text flex items-center gap-1.5">
                       <span>You Are Watching</span>
-                      <span className="text-[10px] px-1.5 py-0.2 rounded bg-emerald-500/30 border border-emerald-500/40 font-mono font-bold text-emerald-200">
+                      <span className="text-[10px] px-1.5 py-0.2 rounded bg-ui-success-soft border border-ui-success-line font-mono font-bold text-ui-success-text">
                         READ ONLY
                       </span>
                     </div>
-                    <div className="text-[10px] text-[#DFD0B0]/70">
+                    <div className="text-[10px] text-ui-text-2">
                       Live board • You cannot make moves
                     </div>
                   </div>
@@ -1378,18 +1380,18 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
                 <div className="flex items-center gap-2 ml-auto">
                   <button
                     onClick={() => setManualFlipped(prev => prev === null ? (isWhitePlayer ? true : false) : !prev)}
-                    className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold flex items-center gap-1.5 border border-white/10 transition-colors cursor-pointer"
+                    className="px-3 py-1.5 rounded-xl bg-ui-fill-2 hover:bg-ui-fill-3 text-ui-text text-xs font-bold flex items-center gap-1.5 border border-ui-line transition-colors cursor-pointer"
                     title="Flip Board"
                   >
-                    <RotateCw className="w-3.5 h-3.5 text-emerald-400" />
+                    <RotateCw className="w-3.5 h-3.5 text-ui-success-text" />
                     <span>Flip View</span>
                   </button>
                   <button
                     onClick={onClose}
-                    className="px-3 py-1.5 rounded-xl bg-red-950/60 hover:bg-red-900/80 text-red-200 border border-red-500/40 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+                    className="px-3 py-1.5 rounded-xl bg-ui-danger-soft hover:brightness-110 text-ui-text border border-ui-danger-line text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
                     title="Stop watching"
                   >
-                    <LogOut className="w-3.5 h-3.5 text-red-400" />
+                    <LogOut className="w-3.5 h-3.5 text-ui-danger-text" />
                     <span>Exit</span>
                   </button>
                 </div>
@@ -1415,10 +1417,10 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
                 </div>
               )}
 
-              <div className="px-4 py-2 rounded-2xl bg-black/80 backdrop-blur-md border border-[#F5C453]/30 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs">
+              <div className="px-4 py-2 rounded-2xl bg-ui-well backdrop-blur-md border border-ui-accent-line flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs">
                 <div className="flex items-center gap-2 min-w-0">
-                  <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${isSpectator ? 'bg-emerald-400 animate-ping' : 'bg-[#F5C453] animate-ping'}`} />
-                  <span className="font-bold text-white truncate">
+                  <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${isSpectator ? 'bg-ui-success animate-ping' : 'bg-ui-accent animate-ping'}`} />
+                  <span className="font-bold text-ui-text truncate">
                     {isSpectator
                       ? (!isGameLive
                           ? `Match ${session?.status?.toUpperCase() || 'ENDED'}`
@@ -1432,7 +1434,7 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
                             : `${opponent?.displayName || 'Opponent'} is thinking...`)}
                   </span>
                 </div>
-                <span className="text-[#DFD0B0]/70 font-mono text-[11px] whitespace-nowrap">
+                <span className="text-ui-text-2 font-mono text-[11px] whitespace-nowrap">
                   {isSpectator
                     ? '👁️ Watching (you cannot move)'
                     : `You play as ${isWhitePlayer ? 'White' : 'Black'}`}
@@ -1442,32 +1444,32 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
           </div>
 
           <div className="w-full max-w-[640px] lg:max-w-none mx-auto lg:col-start-2 lg:row-start-1 lg:row-span-2 short-land:col-start-2 flex flex-col gap-4 min-w-0">
-        <div className="glass-panel p-3.5 sm:p-4 rounded-3xl border border-[#F5C453]/30 flex flex-col gap-3 shadow-xl">
+        <div className="glass-panel p-3.5 sm:p-4 rounded-3xl border border-ui-accent-line flex flex-col gap-3 shadow-xl">
           <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-2xl bg-gradient-to-tr from-[#8C2425] via-[#52673A] to-[#F5C453] text-white border border-[#F5C453]/40 shadow-md">
+            <div className="p-2.5 rounded-2xl bg-ui-accent text-ui-text border border-ui-accent-line shadow-md">
               <Swords className="w-6 h-6" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="text-base sm:text-lg font-black text-white tracking-tight">
+                <h2 className="text-base sm:text-lg font-black text-ui-text tracking-tight">
                   {isSpectator ? 'Watching Live' : 'Online Game'}
                 </h2>
-                <span className="px-2 py-0.5 rounded-md bg-[#8C2425]/40 text-[#F5C453] text-[10px] font-black border border-[#F5C453]/40 uppercase">
+                <span className="px-2 py-0.5 rounded-md bg-ui-danger-soft text-ui-accent-text text-[10px] font-black border border-ui-accent-line uppercase">
                   {session?.timeControl?.name || 'Rapid'}
                 </span>
                 {isSpectator ? (
-                  <span className="px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 text-[10px] font-black border border-emerald-500/40 uppercase flex items-center gap-1 shadow-sm">
-                    <Eye className="w-3 h-3 text-emerald-400 animate-pulse" />
+                  <span className="px-2 py-0.5 rounded-md bg-ui-success-soft text-ui-success-text text-[10px] font-black border border-ui-success-line uppercase flex items-center gap-1 shadow-sm">
+                    <Eye className="w-3 h-3 text-ui-success-text animate-pulse" />
                     Watching
                   </span>
                 ) : (
-                  <span className="px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 text-[10px] font-black border border-emerald-500/40 uppercase flex items-center gap-1">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                  <span className="px-2 py-0.5 rounded-md bg-ui-success-soft text-ui-success-text text-[10px] font-black border border-ui-success-line uppercase flex items-center gap-1">
+                    <span className="w-1.5 h-1.5 rounded-full bg-ui-success animate-pulse" />
                     Real Player
                   </span>
                 )}
               </div>
-              <p className="text-xs text-[#DFD0B0]/70">
+              <p className="text-xs text-ui-text-2">
                 {isSpectator
                   ? `${session?.whitePlayer?.displayName || 'White'} vs ${session?.blackPlayer?.displayName || 'Black'} • You are watching (you cannot move)`
                   : 'Play to win Elo and Respect Points'}
@@ -1480,10 +1482,10 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
               <button
                 type="button"
                 onClick={() => setManualFlipped(prev => prev === null ? (isWhitePlayer ? true : false) : !prev)}
-                className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold flex items-center gap-1.5 border border-white/10 transition-colors cursor-pointer"
+                className="px-3 py-1.5 rounded-xl bg-ui-fill-2 hover:bg-ui-fill-3 text-ui-text text-xs font-bold flex items-center gap-1.5 border border-ui-line transition-colors cursor-pointer"
                 title="Flip Board"
               >
-                <RotateCw className="w-3.5 h-3.5 text-emerald-400" />
+                <RotateCw className="w-3.5 h-3.5 text-ui-success-text" />
                 <span className="hidden sm:inline">Flip View</span>
               </button>
             )}
@@ -1493,15 +1495,15 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
               onClick={() => setActiveTab(activeTab === 'moves' ? 'chat' : 'moves')}
               className={`min-h-[38px] px-3 py-1.5 rounded-xl border text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer relative ${
                 activeTab === 'chat'
-                  ? 'bg-[#52673A] text-white border-[#F5C453] shadow-md'
-                  : 'bg-white/5 hover:bg-white/10 text-white/80 hover:text-white border-white/10'
+                  ? 'bg-ui-accent text-ui-text border-ui-accent-line-2 shadow-md'
+                  : 'bg-ui-fill hover:bg-ui-fill-2 text-ui-text-2 hover:text-ui-text border-ui-line'
               }`}
               title="Show or hide chat"
             >
-              <MessageSquare className="w-4 h-4 text-[#F59E0B]" />
+              <MessageSquare className="w-4 h-4 text-ui-accent-text" />
               <span>{activeTab === 'chat' ? 'Show Moves' : 'Show Chat'}</span>
               {unreadChatCount > 0 && activeTab !== 'chat' && (
-                <span className="absolute -top-1.5 -right-1.5 min-w-5 h-5 px-1.5 rounded-full bg-rose-500 text-white text-[10px] font-black flex items-center justify-center shadow-lg border-2 border-[var(--app-bg)] animate-bounce">
+                <span className="absolute -top-1.5 -right-1.5 min-w-5 h-5 px-1.5 rounded-full bg-ui-danger text-ui-text text-[10px] font-black flex items-center justify-center shadow-lg border-2 border-ui-panel animate-bounce">
                   {unreadChatCount > 9 ? '9+' : unreadChatCount}
                 </span>
               )}
@@ -1510,38 +1512,38 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
             <button
               type="button"
               onClick={handleCopyMatchId}
-              className="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-white/80 hover:text-white text-xs font-bold flex items-center gap-1.5 border border-white/10 transition-colors cursor-pointer"
+              className="px-3 py-1.5 rounded-xl bg-ui-fill hover:bg-ui-fill-2 text-ui-text-2 hover:text-ui-text text-xs font-bold flex items-center gap-1.5 border border-ui-line transition-colors cursor-pointer"
               title="Copy Match ID"
             >
-              {copiedLink ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+              {copiedLink ? <Check className="w-3.5 h-3.5 text-ui-success-text" /> : <Copy className="w-3.5 h-3.5" />}
               <span className="font-mono text-[11px]">{copiedLink ? 'Copied ID' : 'Match ID'}</span>
             </button>
 
             <button
               type="button"
               onClick={onClose}
-              className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold flex items-center gap-1 transition-colors cursor-pointer"
+              className="px-3 py-1.5 rounded-xl bg-ui-fill-2 hover:bg-ui-fill-3 text-ui-text text-xs font-bold flex items-center gap-1 transition-colors cursor-pointer"
             >
-              {isSpectator ? <LogOut className="w-4 h-4 text-rose-400" /> : <X className="w-4 h-4" />}
+              {isSpectator ? <LogOut className="w-4 h-4 text-ui-danger-text" /> : <X className="w-4 h-4" />}
               <span>{isSpectator ? 'Exit' : 'Leave'}</span>
             </button>
           </div>
           <ConnectionStatus status={socketStatus === 'connected' ? 'online' : socketStatus === 'reconnecting' ? 'syncing' : 'offline'} />
         </div>
-            <div className="glass-panel rounded-3xl border border-white/10 flex-1 flex flex-col overflow-hidden shadow-2xl relative min-h-[400px]">
-              <div className="flex items-center p-1.5 bg-black/40 border-b border-white/10 shrink-0">
+            <div className="glass-panel rounded-3xl border border-ui-line flex-1 flex flex-col overflow-hidden shadow-2xl relative min-h-[400px]">
+              <div className="flex items-center p-1.5 bg-ui-inset border-b border-ui-line shrink-0">
                 <button
                   onClick={() => setActiveTab('moves')}
                   className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-2xl text-xs font-black uppercase tracking-wider transition-all relative whitespace-nowrap min-w-0 ${
                     activeTab === 'moves'
-                      ? 'text-black'
-                      : 'text-[#94A3B8] hover:text-white'
+                      ? 'ui-on-accent text-ui-text'
+                      : 'text-ui-text-2 hover:text-ui-text'
                   }`}
                 >
                   {activeTab === 'moves' && (
                     <motion.div
                       layoutId="match-tab-bg"
-                      className="absolute inset-0 bg-[#F5C453] rounded-2xl shadow-lg shadow-[#F5C453]/20"
+                      className="absolute inset-0 bg-ui-accent rounded-2xl"
                       transition={{ type: 'spring', bounce: 0.2, duration: 0.6 }}
                     />
                   )}
@@ -1552,21 +1554,21 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
                   onClick={() => setActiveTab('chat')}
                   className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-2xl text-xs font-black uppercase tracking-wider transition-all relative whitespace-nowrap min-w-0 ${
                     activeTab === 'chat'
-                      ? 'text-black'
-                      : 'text-[#94A3B8] hover:text-white'
+                      ? 'ui-on-accent text-ui-text'
+                      : 'text-ui-text-2 hover:text-ui-text'
                   }`}
                 >
                   {activeTab === 'chat' && (
                     <motion.div
                       layoutId="match-tab-bg"
-                      className="absolute inset-0 bg-[#F5C453] rounded-2xl shadow-lg shadow-[#F5C453]/20"
+                      className="absolute inset-0 bg-ui-accent rounded-2xl"
                       transition={{ type: 'spring', bounce: 0.2, duration: 0.6 }}
                     />
                   )}
                   <MessageSquare className="w-3.5 h-3.5 relative z-10" />
                   <span className="relative z-10">Chat</span>
                   {unreadChatCount > 0 && activeTab !== 'chat' && (
-                    <span className="absolute top-1 right-2 w-4 h-4 rounded-full bg-rose-500 text-white text-[10px] font-black flex items-center justify-center animate-bounce shadow-lg border-2 border-[var(--app-bg)] relative z-20">
+                    <span className="absolute top-1 right-2 w-4 h-4 rounded-full bg-ui-danger text-ui-text text-[10px] font-black flex items-center justify-center animate-bounce shadow-lg border-2 border-ui-panel relative z-20">
                       {unreadChatCount}
                     </span>
                   )}
@@ -1583,30 +1585,30 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
                       exit={{ opacity: 0, x: 10 }}
                       className="h-full flex flex-col"
                     >
-                      <div className="flex items-center justify-between p-3 border-b border-white/5 bg-black/20">
-                        <h4 className="text-[10px] font-black text-[#DFD0B0]/50 uppercase tracking-widest">
+                      <div className="flex items-center justify-between p-3 border-b border-ui-line bg-ui-inset">
+                        <h4 className="text-[10px] font-black text-ui-text-2 uppercase tracking-widest">
                           Moves
                         </h4>
-                        <span className="px-2 py-0.5 rounded bg-white/5 text-[10px] text-white/60 font-mono">
+                        <span className="px-2 py-0.5 rounded bg-ui-fill text-[10px] text-ui-text-2 font-mono">
                           {moveHistory.length} Moves
                         </span>
                       </div>
                       <div className="flex-1 overflow-y-auto space-y-1 p-3 custom-scrollbar">
                         {Array.from({ length: Math.ceil(moveHistory.length / 2) }).map((_, i) => (
-                          <div key={i} className="grid grid-cols-6 items-center gap-2 py-1 border-b border-white/5 last:border-0 font-mono">
-                            <span className="col-span-1 text-[10px] text-white/30 font-black">{i + 1}.</span>
-                            <span role="button" tabIndex={0} onClick={() => showPly(i * 2 + 1)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); showPly(i * 2 + 1); } }} className={`col-span-2 text-xs font-bold cursor-pointer hover:text-[#F5C453] transition-colors ${shownPly === i * 2 + 1 ? 'text-[#F5C453]' : 'text-white/80'}`}>
+                          <div key={i} className="grid grid-cols-6 items-center gap-2 py-1 border-b border-ui-line last:border-0 font-mono">
+                            <span className="col-span-1 text-[10px] text-ui-text-3 font-black">{i + 1}.</span>
+                            <span role="button" tabIndex={0} onClick={() => showPly(i * 2 + 1)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); showPly(i * 2 + 1); } }} className={`col-span-2 text-xs font-bold cursor-pointer hover:text-ui-accent-text transition-colors ${shownPly === i * 2 + 1 ? 'text-ui-accent-text' : 'text-ui-text-2'}`}>
                               {moveHistory[i * 2]}
                             </span>
                             {moveHistory[i * 2 + 1] && (
-                              <span role="button" tabIndex={0} onClick={() => showPly(i * 2 + 2)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); showPly(i * 2 + 2); } }} className={`col-span-3 text-xs font-bold cursor-pointer hover:text-[#F5C453] transition-colors ${shownPly === i * 2 + 2 ? 'text-[#F5C453]' : 'text-white/80'}`}>
+                              <span role="button" tabIndex={0} onClick={() => showPly(i * 2 + 2)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); showPly(i * 2 + 2); } }} className={`col-span-3 text-xs font-bold cursor-pointer hover:text-ui-accent-text transition-colors ${shownPly === i * 2 + 2 ? 'text-ui-accent-text' : 'text-ui-text-2'}`}>
                                 {moveHistory[i * 2 + 1]}
                               </span>
                             )}
                           </div>
                         ))}
                         {moveHistory.length === 0 && (
-                          <div className="h-full flex flex-col items-center justify-center text-[#DFD0B0]/20 gap-3 py-10">
+                          <div className="h-full flex flex-col items-center justify-center text-ui-text-2 gap-3 py-10">
                             <Layers className="w-10 h-10 opacity-20" />
                             <span className="text-[10px] font-black uppercase tracking-widest">No moves yet</span>
                           </div>
@@ -1642,31 +1644,31 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
               session?.status === 'aborted' ||
               (session?.status === 'abandoned' && !hasMovesPlayed)
             ) && createPortal(
-              <div ref={endedDialogRef} className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4">
+              <div ref={endedDialogRef} className="fixed inset-0 z-50 flex items-center justify-center bg-ui-overlay backdrop-blur-md p-4">
                 <motion.div
                   initial={{ scale: 0.9, opacity: 0, y: 20 }}
                   animate={{ scale: 1, opacity: 1, y: 0 }}
                   transition={{ type: 'spring', stiffness: 350, damping: 25 }}
-                  className="relative obsidian-panel rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl text-center border-[#1F293D]"
+                  className="relative obsidian-panel rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl text-center border-ui-line-2"
                 >
                   <button
                     onClick={onClose}
-                    className="absolute top-4 right-4 text-[#94A3B8] hover:text-white p-1.5 rounded-xl hover:bg-[#1F293D] transition-colors cursor-pointer"
+                    className="absolute top-4 right-4 text-ui-text-2 hover:text-ui-text p-1.5 rounded-xl hover:bg-ui-fill-2 transition-colors cursor-pointer"
                   >
                     <X className="w-5 h-5" />
                   </button>
-                  <div className="w-20 h-20 mx-auto mb-6 rounded-2xl bg-[#0B0F19] border border-amber-500/40 text-amber-400 flex items-center justify-center shadow-2xl">
+                  <div className="w-20 h-20 mx-auto mb-6 rounded-2xl bg-ui-warning-soft border border-ui-warning-line text-ui-warning-text flex items-center justify-center shadow-2xl">
                     <AlertTriangle className="w-10 h-10" />
                   </div>
-                  <h2 className="text-2xl sm:text-3xl font-black text-white mb-2 tracking-tight uppercase">
+                  <h2 className="text-2xl sm:text-3xl font-black text-ui-text mb-2 tracking-tight uppercase">
                     Match Cancelled
                   </h2>
-                  <p className="text-xs font-black text-[#94A3B8] uppercase tracking-[0.2em] mb-6 opacity-80">
+                  <p className="text-xs font-black text-ui-text-2 uppercase tracking-[0.2em] mb-6 opacity-80">
                     {session?.reason ? translateReason(session.reason, t) : 'The match was cancelled before it started. Your rating did not change.'}
                   </p>
                   <button
                     onClick={onClose}
-                    className="w-full flex items-center justify-center gap-2 py-4 px-4 rounded-2xl bg-[#52673A] hover:bg-[#627c45] text-white font-black text-sm transition-all shadow-xl active:scale-95 cursor-pointer uppercase tracking-widest"
+                    className="w-full flex items-center justify-center gap-2 py-4 px-4 rounded-2xl bg-ui-accent hover:bg-ui-accent-hover text-ui-text font-black text-sm transition-all shadow-xl active:scale-95 cursor-pointer uppercase tracking-widest"
                   >
                     <span>Return to Lobby</span>
                   </button>
@@ -1706,17 +1708,17 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
               />
             )}
 
-            <div className="glass-panel p-4 rounded-3xl border border-white/10 space-y-4">
-              <h4 className="text-xs font-bold text-[#DFD0B0]/70 uppercase tracking-wider">
+            <div className="glass-panel p-4 rounded-3xl border border-ui-line space-y-4">
+              <h4 className="text-xs font-bold text-ui-text-2 uppercase tracking-wider">
                 Match Controls
               </h4>
               {session?.drawOfferFrom && session.drawOfferFrom !== profile?.uid && (
-                <div className="p-3 rounded-2xl bg-amber-500/20 border border-amber-500/40 text-amber-200 text-xs flex items-center justify-between gap-2">
+                <div className="p-3 rounded-2xl bg-ui-warning-soft border border-ui-warning-line text-ui-warning-text text-xs flex items-center justify-between gap-2">
                   <span>Opponent offered a draw!</span>
                   <button
                     type="button"
                     onClick={handleOfferDraw}
-                    className="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-black font-black text-xs transition-colors cursor-pointer"
+                    className="px-3 py-1.5 rounded-xl bg-ui-warning hover:brightness-110 text-ui-text font-black text-xs transition-colors cursor-pointer"
                   >
                     Accept Draw
                   </button>
@@ -1728,24 +1730,24 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
                 disabled={!isMyTurn || !isGameLive}
               />
               <LiveHypeMeter matchId={matchId} />
-              <div className="grid grid-cols-2 gap-2 pt-2 border-t border-white/10">
+              <div className="grid grid-cols-2 gap-2 pt-2 border-t border-ui-line">
                 <label className="flex items-center gap-2 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={showWeather}
                     onChange={e => setShowWeather(e.target.checked)}
-                    className="form-checkbox text-amber-500 rounded bg-black/40 border-white/20"
+                    className="form-checkbox text-ui-warning-text rounded bg-ui-inset border-ui-line"
                   />
-                  <span className="text-xs text-white/80 font-bold">Weather Effects</span>
+                  <span className="text-xs text-ui-text-2 font-bold">Weather Effects</span>
                 </label>
                 <label className="flex items-center gap-2 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={showTerritory}
                     onChange={e => setShowTerritory(e.target.checked)}
-                    className="form-checkbox text-emerald-500 rounded bg-black/40 border-white/20"
+                    className="form-checkbox text-ui-success-text rounded bg-ui-inset border-ui-line"
                   />
-                  <span className="text-xs text-white/80 font-bold">Square Control</span>
+                  <span className="text-xs text-ui-text-2 font-bold">Square Control</span>
                 </label>
               </div>
               <div className="grid grid-cols-2 gap-2">
@@ -1753,18 +1755,18 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
                   type="button"
                   onClick={handleOfferDraw}
                   disabled={!isGameLive}
-                  className="py-2.5 px-3 rounded-xl bg-white/5 hover:bg-white/10 disabled:opacity-40 text-white font-bold text-xs flex items-center justify-center gap-1.5 border border-white/10 transition-colors cursor-pointer"
+                  className="py-2.5 px-3 rounded-xl bg-ui-fill hover:bg-ui-fill-2 disabled:opacity-40 text-ui-text font-bold text-xs flex items-center justify-center gap-1.5 border border-ui-line transition-colors cursor-pointer"
                 >
-                  <Handshake className="w-4 h-4 text-amber-400" />
+                  <Handshake className="w-4 h-4 text-ui-warning-text" />
                   <span>Offer Draw</span>
                 </button>
                 <button
                   type="button"
                   onClick={handleResign}
                   disabled={!isGameLive}
-                  className="py-2.5 px-3 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 disabled:opacity-40 text-rose-300 font-bold text-xs flex items-center justify-center gap-1.5 border border-rose-500/30 transition-colors cursor-pointer"
+                  className="py-2.5 px-3 rounded-xl bg-ui-danger-soft hover:brightness-110 disabled:opacity-40 text-ui-danger-text font-bold text-xs flex items-center justify-center gap-1.5 border border-ui-danger-line transition-colors cursor-pointer"
                 >
-                  <Flag className="w-4 h-4 text-rose-400" />
+                  <Flag className="w-4 h-4 text-ui-danger-text" />
                   <span>Resign</span>
                 </button>
               </div>
@@ -1773,16 +1775,16 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
         </div>
 
       {pendingPromotion && createPortal(
-        <div ref={promotionDialogRef} className="fixed inset-0 z-[200] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in">
-          <div className="glass-panel p-6 rounded-3xl border-2 border-[#F5C453] shadow-2xl max-w-xs w-full text-center space-y-4 animate-in zoom-in-95">
-            <h3 className="text-lg font-black text-white">Promote Pawn</h3>
-            <p className="text-xs text-[#DFD0B0]/70">
+        <div ref={promotionDialogRef} className="fixed inset-0 z-[200] bg-ui-overlay backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in">
+          <div className="glass-panel p-6 rounded-3xl border-2 border-ui-accent-line-2 shadow-2xl max-w-xs w-full text-center space-y-4 animate-in zoom-in-95">
+            <h3 className="text-lg font-black text-ui-text">Promote Pawn</h3>
+            <p className="text-xs text-ui-text-2">
               Select piece for promotion:
             </p>
             <div className="grid grid-cols-4 gap-2 pt-1">
               <button
                 onClick={() => handleConfirmPromotion('q')}
-                className="p-3 rounded-2xl bg-white/10 hover:bg-[#52673A] border border-[#F5C453]/40 text-white hover:text-[#F5C453] flex flex-col items-center gap-1 transition-all cursor-pointer group"
+                className="p-3 rounded-2xl bg-ui-fill-2 hover:bg-ui-accent-soft-2 border border-ui-accent-line text-ui-text flex flex-col items-center gap-1 transition-all cursor-pointer group"
                 title="Queen"
               >
                 <span className="text-3xl group-hover:scale-110 transition-transform">♛</span>
@@ -1790,7 +1792,7 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
               </button>
               <button
                 onClick={() => handleConfirmPromotion('r')}
-                className="p-3 rounded-2xl bg-white/10 hover:bg-[#52673A] border border-[#F5C453]/40 text-white hover:text-[#F5C453] flex flex-col items-center gap-1 transition-all cursor-pointer group"
+                className="p-3 rounded-2xl bg-ui-fill-2 hover:bg-ui-accent-soft-2 border border-ui-accent-line text-ui-text flex flex-col items-center gap-1 transition-all cursor-pointer group"
                 title="Rook"
               >
                 <span className="text-3xl group-hover:scale-110 transition-transform">♜</span>
@@ -1798,7 +1800,7 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
               </button>
               <button
                 onClick={() => handleConfirmPromotion('b')}
-                className="p-3 rounded-2xl bg-white/10 hover:bg-[#52673A] border border-[#F5C453]/40 text-white hover:text-[#F5C453] flex flex-col items-center gap-1 transition-all cursor-pointer group"
+                className="p-3 rounded-2xl bg-ui-fill-2 hover:bg-ui-accent-soft-2 border border-ui-accent-line text-ui-text flex flex-col items-center gap-1 transition-all cursor-pointer group"
                 title="Bishop"
               >
                 <span className="text-3xl group-hover:scale-110 transition-transform">♝</span>
@@ -1806,7 +1808,7 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
               </button>
               <button
                 onClick={() => handleConfirmPromotion('n')}
-                className="p-3 rounded-2xl bg-white/10 hover:bg-[#52673A] border border-[#F5C453]/40 text-white hover:text-[#F5C453] flex flex-col items-center gap-1 transition-all cursor-pointer group"
+                className="p-3 rounded-2xl bg-ui-fill-2 hover:bg-ui-accent-soft-2 border border-ui-accent-line text-ui-text flex flex-col items-center gap-1 transition-all cursor-pointer group"
                 title="Knight"
               >
                 <span className="text-3xl group-hover:scale-110 transition-transform">♞</span>
@@ -1815,7 +1817,7 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
             </div>
             <button
               onClick={() => setPendingPromotion(null)}
-              className="w-full py-2 rounded-xl bg-white/5 hover:bg-white/10 text-white/70 text-xs font-bold transition-all cursor-pointer"
+              className="w-full py-2 rounded-xl bg-ui-fill hover:bg-ui-fill-2 text-ui-text-2 text-xs font-bold transition-all cursor-pointer"
             >
               Cancel Move
             </button>

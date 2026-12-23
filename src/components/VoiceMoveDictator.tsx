@@ -99,8 +99,8 @@ export const VoiceMoveDictator: React.FC<VoiceMoveDictatorProps> = ({ game, onVo
         disabled={disabled}
         className={`px-4 py-2 w-full rounded-xl font-bold flex items-center justify-center gap-2 transition-colors border ${
           isListening 
-            ? 'bg-rose-500/20 text-rose-300 border-rose-500/40 animate-pulse'
-            : 'bg-white/5 hover:bg-white/10 text-white/80 border-white/10'
+            ? 'bg-ui-danger-soft text-ui-danger-text border-ui-danger-line animate-pulse'
+            : 'bg-ui-fill hover:bg-ui-fill-2 text-ui-text-2 border-ui-line'
         } disabled:opacity-50 disabled:cursor-not-allowed`}
       >
         {isListening ? <Mic className="w-4 h-4" /> : <MicOff className="w-4 h-4" />}
@@ -108,10 +108,10 @@ export const VoiceMoveDictator: React.FC<VoiceMoveDictatorProps> = ({ game, onVo
       </button>
       
       {transcript && !errorMsg && (
-        <span className="text-xs text-emerald-400 font-mono text-center">"{transcript}"</span>
+        <span className="text-xs text-ui-success-text font-mono text-center">"{transcript}"</span>
       )}
       {errorMsg && (
-        <div className="text-xs text-rose-400 flex items-center justify-center gap-1">
+        <div className="text-xs text-ui-danger-text flex items-center justify-center gap-1">
           <AlertCircle className="w-3 h-3" />
           <span>{errorMsg}</span>
         </div>

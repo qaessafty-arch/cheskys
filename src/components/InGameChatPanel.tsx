@@ -116,12 +116,12 @@ export const InGameChatPanel: React.FC<InGameChatPanelProps> = ({
   const isOpponentTyping = opponentUid ? typingMap[opponentUid] : false;
 
   return (
-    <div className="flex flex-col h-full obsidian-panel rounded-3xl border border-white/5 overflow-hidden">
+    <div className="flex flex-col h-full obsidian-panel rounded-3xl border border-ui-line overflow-hidden">
       {/* Mini Header */}
-      <div className="px-4 py-3 border-b border-white/5 flex items-center justify-between bg-black/20">
+      <div className="px-4 py-3 border-b border-ui-line flex items-center justify-between bg-ui-inset">
         <div className="flex items-center gap-2">
-          <MessageSquare className="w-4 h-4 text-[var(--secondary-accent)]" />
-          <span className="text-[10px] font-black uppercase tracking-widest text-white">Live Transmission</span>
+          <MessageSquare className="w-4 h-4 text-ui-accent-text" />
+          <span className="text-[10px] font-black uppercase tracking-widest text-ui-text">Live Transmission</span>
         </div>
         <button
           type="button"
@@ -129,7 +129,7 @@ export const InGameChatPanel: React.FC<InGameChatPanelProps> = ({
           aria-label={isMuted ? 'Unmute chat' : 'Mute chat'}
           aria-pressed={isMuted}
           title={isMuted ? 'Unmute chat' : 'Mute chat'}
-          className={`p-1.5 rounded-lg transition-colors ${isMuted ? 'text-rose-400 bg-rose-500/10' : 'text-[#94A3B8] hover:text-white'}`}
+          className={`p-1.5 rounded-lg transition-colors ${isMuted ? 'text-ui-danger-text bg-ui-danger-soft' : 'text-ui-text-2 hover:text-ui-text'}`}
         >
           {isMuted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
         </button>
@@ -142,7 +142,7 @@ export const InGameChatPanel: React.FC<InGameChatPanelProps> = ({
       >
         {messages.length === 0 ? (
           <div className="h-full flex flex-col items-center justify-center text-center opacity-30 space-y-2">
-            <Smile className="w-8 h-8 text-[var(--secondary-accent)]" />
+            <Smile className="w-8 h-8 text-ui-accent-text" />
             <p className="text-[10px] font-black uppercase tracking-widest">Quiet in the Arena</p>
           </div>
         ) : (
@@ -153,7 +153,7 @@ export const InGameChatPanel: React.FC<InGameChatPanelProps> = ({
             if (isSystem) {
               return (
                 <div key={msg.id || idx} className="flex justify-center">
-                  <span className="px-2 py-0.5 rounded-full bg-white/5 text-[10px] font-bold text-[#94A3B8] uppercase">
+                  <span className="px-2 py-0.5 rounded-full bg-ui-fill text-[10px] font-bold text-ui-text-2 uppercase">
                     {msg.text}
                   </span>
                 </div>
@@ -168,15 +168,15 @@ export const InGameChatPanel: React.FC<InGameChatPanelProps> = ({
                 className={`flex flex-col ${isMe ? 'items-end' : 'items-start'} space-y-1`}
               >
                 {!isMe && (
-                  <span className="text-[10px] font-black uppercase tracking-widest text-[#64748B] px-1">
+                  <span className="text-[10px] font-black uppercase tracking-widest text-ui-text-3 px-1">
                     {msg.senderName}
                   </span>
                 )}
                 <div
                   className={`max-w-[90%] px-3 py-2 rounded-2xl text-[11px] font-medium leading-tight shadow-md ${
                     isMe
-                      ? 'bg-[var(--secondary-accent)] text-black rounded-br-xs'
-                      : 'bg-[var(--glass-bg)] text-white border border-white/5 rounded-bl-xs'
+                      ? 'bg-ui-accent text-ui-text rounded-br-xs'
+                      : 'bg-ui-panel text-ui-text border border-ui-line rounded-bl-xs'
                   }`}
                 >
                   {msg.type === 'emote' ? <EmoteContent text={msg.text} stickerClass="w-24 h-24" artClass="block text-[34px] leading-none" /> : <EmojiText text={msg.text} />}
@@ -192,16 +192,16 @@ export const InGameChatPanel: React.FC<InGameChatPanelProps> = ({
       {isOpponentTyping && (
         <div className="px-4 py-1 flex items-center gap-1.5">
           <div className="flex gap-0.5">
-            <span className="w-1 h-1 rounded-full bg-[var(--secondary-accent)] animate-bounce" />
-            <span className="w-1 h-1 rounded-full bg-[var(--secondary-accent)] animate-bounce [animation-delay:0.2s]" />
-            <span className="w-1 h-1 rounded-full bg-[var(--secondary-accent)] animate-bounce [animation-delay:0.4s]" />
+            <span className="w-1 h-1 rounded-full bg-ui-accent animate-bounce" />
+            <span className="w-1 h-1 rounded-full bg-ui-accent animate-bounce [animation-delay:0.2s]" />
+            <span className="w-1 h-1 rounded-full bg-ui-accent animate-bounce [animation-delay:0.4s]" />
           </div>
-          <span className="text-[10px] font-black uppercase text-[var(--secondary-accent)]">{opponentName} is transmitting...</span>
+          <span className="text-[10px] font-black uppercase text-ui-accent-text">{opponentName} is transmitting...</span>
         </div>
       )}
 
       {/* Quick Actions & Input */}
-      <div className="p-3 bg-black/40 border-t border-white/5 space-y-3">
+      <div className="p-3 bg-ui-inset border-t border-ui-line space-y-3">
         {showStickers && stickers.length > 0 && <StickerTray urls={stickers} onSelect={handleEmote} />}
 
         {/* Emotes */}
@@ -210,7 +210,7 @@ export const InGameChatPanel: React.FC<InGameChatPanelProps> = ({
             <button
               key={emote}
               onClick={() => handleEmote(emote)}
-              className="shrink-0 w-8 h-8 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center text-lg hover:bg-[var(--secondary-accent)]/20 transition-all active:scale-90"
+              className="shrink-0 w-8 h-8 rounded-lg bg-ui-fill border border-ui-line flex items-center justify-center text-lg hover:bg-ui-accent-soft transition-all active:scale-90"
             >
               <EmojiText text={emote} />
             </button>
@@ -223,7 +223,7 @@ export const InGameChatPanel: React.FC<InGameChatPanelProps> = ({
             <button
               key={phrase}
               onClick={() => handleCanned(phrase)}
-              className="shrink-0 px-2.5 py-1 rounded-full bg-white/5 border border-white/10 text-[10px] font-black uppercase tracking-wider text-[#94A3B8] hover:text-white hover:bg-[var(--secondary-accent)]/20 transition-all"
+              className="shrink-0 px-2.5 py-1 rounded-full bg-ui-fill border border-ui-line text-[10px] font-black uppercase tracking-wider text-ui-text-2 hover:text-ui-text hover:bg-ui-accent-soft transition-all"
             >
               <EmojiText text={phrase} />
             </button>
@@ -237,7 +237,7 @@ export const InGameChatPanel: React.FC<InGameChatPanelProps> = ({
             value={inputText}
             onChange={(e) => handleInputChange(e.target.value)}
             placeholder="Tactical msg..."
-            className="flex-1 min-w-0 bg-black/40 border border-white/10 focus:border-[var(--secondary-accent)]/50 rounded-xl px-3 py-2 text-[11px] text-white outline-none transition-all"
+            className="flex-1 min-w-0 bg-ui-inset border border-ui-line focus:border-ui-accent-line rounded-xl px-3 py-2 text-[11px] text-ui-text outline-none transition-all"
             maxLength={100}
           />
           {stickers.length > 0 && (
@@ -247,7 +247,7 @@ export const InGameChatPanel: React.FC<InGameChatPanelProps> = ({
               aria-expanded={showStickers}
               aria-label={t('stickers.group', 'Stickers')}
               title={t('stickers.group', 'Stickers')}
-              className={`shrink-0 w-9 h-9 rounded-xl border border-white/10 flex items-center justify-center transition-colors ${showStickers ? 'bg-[var(--secondary-accent)]/20 text-[var(--secondary-accent)]' : 'bg-white/5 text-[#94A3B8] hover:text-white'}`}
+              className={`shrink-0 w-9 h-9 rounded-xl border border-ui-line flex items-center justify-center transition-colors ${showStickers ? 'bg-ui-accent-soft text-ui-accent-text' : 'bg-ui-fill text-ui-text-2 hover:text-ui-text'}`}
             >
               <Sticker className="w-4 h-4" />
             </button>

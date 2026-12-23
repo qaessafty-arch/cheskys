@@ -52,22 +52,22 @@ export const LiveHypeMeter: React.FC<LiveHypeMeterProps> = ({ matchId }) => {
 
   return (
     <div className="w-full flex flex-col gap-2 relative">
-      <div className="flex items-center justify-between text-[10px] uppercase font-black text-[#F5C453]/70">
+      <div className="flex items-center justify-between text-[10px] uppercase font-black text-ui-accent-text">
         <span className="flex items-center gap-1"><Zap className="w-3 h-3" /> Spectator Hype</span>
         <span>{isNaN(hype) ? 0 : hype}%</span>
       </div>
       <button 
         onClick={handleClick}
-        className="relative w-full h-8 rounded-full bg-black/40 border border-white/10 overflow-hidden cursor-pointer group hover:border-[#F5C453]/50 transition-colors"
+        className="relative w-full h-8 rounded-full bg-ui-inset border border-ui-line overflow-hidden cursor-pointer group hover:border-ui-accent-line transition-colors"
       >
         <div 
-          className="absolute top-0 left-0 h-full bg-gradient-to-r from-orange-500 via-rose-500 to-purple-500 transition-all duration-300"
+          className="absolute top-0 left-0 h-full bg-ui-warning transition-all duration-300"
           style={{ width: `${isNaN(hype) ? 0 : hype}%` }}
         >
-          <div className="absolute inset-0 bg-white/20 animate-pulse mix-blend-overlay" />
+          <div className="absolute inset-0 bg-ui-fill-3 animate-pulse mix-blend-overlay" />
         </div>
         <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-          <span className="text-[10px] font-black text-white drop-shadow-md tracking-widest uppercase">Click to Hype!</span>
+          <span className="text-[10px] font-black text-ui-text drop-shadow-md tracking-widest uppercase">Click to Hype!</span>
         </div>
       </button>
     </div>

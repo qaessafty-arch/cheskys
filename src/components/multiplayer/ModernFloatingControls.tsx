@@ -79,12 +79,12 @@ export const ModernFloatingControls: React.FC<ModernFloatingControlsProps> = ({
   return (
     <>
       {/* Floating Action Controls Bar (FAB) */}
-      <div className="flex items-center justify-center gap-2 p-2 rounded-2xl bg-black/60 backdrop-blur-xl border border-white/15 shadow-2xl flex-wrap">
+      <div className="flex items-center justify-center gap-2 p-2 rounded-2xl bg-ui-inset backdrop-blur-xl border border-ui-line shadow-2xl flex-wrap">
         
         {/* Flip Board */}
         <button
           onClick={onFlipBoard}
-          className="p-2.5 rounded-xl bg-white/5 hover:bg-white/15 text-white/80 hover:text-white transition-all active:scale-95 group relative"
+          className="p-2.5 rounded-xl bg-ui-fill hover:bg-ui-fill-3 text-ui-text-2 hover:text-ui-text transition-all active:scale-95 group relative"
           title="Flip Board Orientation (Shortcut: F)"
         >
           <RotateCw className="w-4 h-4 group-hover:rotate-180 transition-transform duration-500" />
@@ -96,8 +96,8 @@ export const ModernFloatingControls: React.FC<ModernFloatingControlsProps> = ({
           onClick={onToggle3dPerspective}
           className={`p-2.5 rounded-xl transition-all active:scale-95 relative group ${
             is3dPerspective 
-              ? 'bg-[var(--secondary-accent)]/20 text-[var(--secondary-accent)] border border-[var(--secondary-accent)]/50 shadow-sm' 
-              : 'bg-white/5 hover:bg-white/15 text-white/80 hover:text-white'
+              ? 'bg-ui-accent-soft text-ui-accent-text border border-ui-accent-line shadow-sm' 
+              : 'bg-ui-fill hover:bg-ui-fill-3 text-ui-text-2 hover:text-ui-text'
           }`}
           title="Toggle 3D Board Tilt (Shortcut: 3)"
         >
@@ -109,14 +109,14 @@ export const ModernFloatingControls: React.FC<ModernFloatingControlsProps> = ({
         <button
           onClick={handleDrawClick}
           disabled={disabled}
-          className="px-3 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-300 text-xs font-bold flex items-center gap-1.5 transition-all active:scale-95 disabled:opacity-40"
+          className="px-3 py-2 rounded-xl bg-ui-warning-soft hover:brightness-110 border border-ui-warning-line text-ui-warning-text text-xs font-bold flex items-center gap-1.5 transition-all active:scale-95 disabled:opacity-40"
           title="Offer Draw (Shortcut: D)"
         >
           <motion.div
             animate={isHandshakeAnimated ? { scale: [1, 1.4, 1], rotate: [0, -15, 15, 0] } : {}}
             transition={{ duration: 0.8 }}
           >
-            <Handshake className="w-4 h-4 text-amber-400" />
+            <Handshake className="w-4 h-4 text-ui-warning-text" />
           </motion.div>
           <span className="hidden sm:inline">Offer Draw</span>
         </button>
@@ -125,10 +125,10 @@ export const ModernFloatingControls: React.FC<ModernFloatingControlsProps> = ({
         {canClaimDraw && (
           <button
             onClick={onClaimDraw}
-            className="px-3 py-2 rounded-xl bg-emerald-500/25 border border-emerald-400/60 text-emerald-300 text-xs font-black flex items-center gap-1.5 animate-pulse shadow-md active:scale-95"
+            className="px-3 py-2 rounded-xl bg-ui-success-soft border border-ui-success-line text-ui-success-text text-xs font-black flex items-center gap-1.5 animate-pulse shadow-md active:scale-95"
             title="Claim Draw (Threefold Repetition / 50-Move Rule)"
           >
-            <Gavel className="w-4 h-4 text-emerald-400" />
+            <Gavel className="w-4 h-4 text-ui-success-text" />
             <span>Claim Draw</span>
           </button>
         )}
@@ -138,7 +138,7 @@ export const ModernFloatingControls: React.FC<ModernFloatingControlsProps> = ({
           <button
             onClick={onRequestTakeback}
             disabled={disabled}
-            className="p-2.5 rounded-xl bg-white/5 hover:bg-white/15 text-white/80 hover:text-white transition-all active:scale-95 disabled:opacity-40"
+            className="p-2.5 rounded-xl bg-ui-fill hover:bg-ui-fill-3 text-ui-text-2 hover:text-ui-text transition-all active:scale-95 disabled:opacity-40"
             title="Request Move Takeback"
           >
             <RotateCcw className="w-4 h-4" />
@@ -149,17 +149,17 @@ export const ModernFloatingControls: React.FC<ModernFloatingControlsProps> = ({
         <button
           onClick={() => setShowResignModal(true)}
           disabled={disabled}
-          className="px-3 py-2 rounded-xl bg-red-500/15 hover:bg-red-500/25 border border-red-500/40 text-red-400 text-xs font-bold flex items-center gap-1.5 transition-all active:scale-95 disabled:opacity-40"
+          className="px-3 py-2 rounded-xl bg-ui-danger-soft hover:brightness-110 border border-ui-danger-line text-ui-danger-text text-xs font-bold flex items-center gap-1.5 transition-all active:scale-95 disabled:opacity-40"
           title="Resign Match (Shortcut: R)"
         >
-          <Flag className="w-4 h-4 text-red-400" />
+          <Flag className="w-4 h-4 text-ui-danger-text" />
           <span className="hidden sm:inline">Resign</span>
         </button>
 
         {/* Shortcuts Info Toggle */}
         <button
           onClick={() => setShowShortcuts(prev => !prev)}
-          className="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-white/50 hover:text-white text-xs font-mono"
+          className="p-2 rounded-xl bg-ui-fill hover:bg-ui-fill-2 text-ui-text-2 hover:text-ui-text text-xs font-mono"
           title="Keyboard Shortcuts (?)"
         >
           <Command className="w-3.5 h-3.5" />
@@ -169,20 +169,20 @@ export const ModernFloatingControls: React.FC<ModernFloatingControlsProps> = ({
       {/* Resign Warning Modal */}
       {createPortal(<AnimatePresence>
         {showResignModal && (
-          <div ref={resignDialogRef} className="fixed inset-0 z-[300] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div ref={resignDialogRef} className="fixed inset-0 z-[300] bg-ui-overlay backdrop-blur-sm flex items-center justify-center p-4">
             <motion.div
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
-              className="w-full max-w-sm rounded-3xl bg-[#141416] border border-red-500/40 p-6 shadow-2xl text-center space-y-4"
+              className="w-full max-w-sm rounded-3xl bg-ui-panel border border-ui-danger-line p-6 shadow-2xl text-center space-y-4"
             >
-              <div className="w-12 h-12 rounded-2xl bg-red-500/15 border border-red-500/30 flex items-center justify-center text-red-400 mx-auto">
+              <div className="w-12 h-12 rounded-2xl bg-ui-danger-soft border border-ui-danger-line flex items-center justify-center text-ui-danger-text mx-auto">
                 <AlertTriangle className="w-6 h-6" />
               </div>
 
               <div className="space-y-1">
-                <h3 className="text-lg font-black text-white">Resign Match?</h3>
-                <p className="text-xs text-white/60">
+                <h3 className="text-lg font-black text-ui-text">Resign Match?</h3>
+                <p className="text-xs text-ui-text-2">
                   Are you sure you want to forfeit? This will count as a loss and deduct rating points.
                 </p>
               </div>
@@ -190,7 +190,7 @@ export const ModernFloatingControls: React.FC<ModernFloatingControlsProps> = ({
               <div className="flex items-center gap-3 pt-2">
                 <button
                   onClick={() => setShowResignModal(false)}
-                  className="flex-1 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold transition-all"
+                  className="flex-1 py-2.5 rounded-xl bg-ui-fill-2 hover:bg-ui-fill-3 text-ui-text text-xs font-bold transition-all"
                 >
                   Continue Match
                 </button>
@@ -199,7 +199,7 @@ export const ModernFloatingControls: React.FC<ModernFloatingControlsProps> = ({
                     setShowResignModal(false);
                     onResign();
                   }}
-                  className="flex-1 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-black shadow-lg shadow-red-600/30 transition-all"
+                  className="flex-1 py-2.5 rounded-xl bg-ui-danger hover:brightness-110 text-ui-text text-xs font-black transition-all"
                 >
                   Yes, Resign
                 </button>
@@ -212,40 +212,40 @@ export const ModernFloatingControls: React.FC<ModernFloatingControlsProps> = ({
       {/* Keyboard Shortcuts Dialog */}
       {createPortal(<AnimatePresence>
         {showShortcuts && (
-          <div ref={shortcutsDialogRef} className="fixed inset-0 z-[300] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4" onClick={() => setShowShortcuts(false)}>
+          <div ref={shortcutsDialogRef} className="fixed inset-0 z-[300] bg-ui-overlay backdrop-blur-sm flex items-center justify-center p-4" onClick={() => setShowShortcuts(false)}>
             <motion.div
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 10 }}
               onClick={e => e.stopPropagation()}
-              className="w-full max-w-xs rounded-3xl bg-[#141416] border border-white/15 p-5 shadow-2xl space-y-3"
+              className="w-full max-w-xs rounded-3xl bg-ui-panel border border-ui-line p-5 shadow-2xl space-y-3"
             >
-              <div className="flex items-center justify-between border-b border-white/10 pb-2">
-                <span className="text-xs font-black text-white flex items-center gap-1.5">
-                  <Command className="w-4 h-4 text-amber-400" />
+              <div className="flex items-center justify-between border-b border-ui-line pb-2">
+                <span className="text-xs font-black text-ui-text flex items-center gap-1.5">
+                  <Command className="w-4 h-4 text-ui-warning-text" />
                   <span>Keyboard Shortcuts</span>
                 </span>
-                <button onClick={() => setShowShortcuts(false)} className="text-white/50 hover:text-white">
+                <button onClick={() => setShowShortcuts(false)} className="text-ui-text-2 hover:text-ui-text">
                   <X className="w-4 h-4" />
                 </button>
               </div>
 
               <div className="space-y-2 text-xs font-mono">
-                <div className="flex items-center justify-between py-1 border-b border-white/5">
-                  <span className="text-white/60">Flip Board</span>
-                  <kbd className="px-2 py-0.5 rounded bg-white/10 text-white font-bold">F</kbd>
+                <div className="flex items-center justify-between py-1 border-b border-ui-line">
+                  <span className="text-ui-text-2">Flip Board</span>
+                  <kbd className="px-2 py-0.5 rounded bg-ui-fill-2 text-ui-text font-bold">F</kbd>
                 </div>
-                <div className="flex items-center justify-between py-1 border-b border-white/5">
-                  <span className="text-white/60">3D Board Tilt</span>
-                  <kbd className="px-2 py-0.5 rounded bg-white/10 text-white font-bold">3</kbd>
+                <div className="flex items-center justify-between py-1 border-b border-ui-line">
+                  <span className="text-ui-text-2">3D Board Tilt</span>
+                  <kbd className="px-2 py-0.5 rounded bg-ui-fill-2 text-ui-text font-bold">3</kbd>
                 </div>
-                <div className="flex items-center justify-between py-1 border-b border-white/5">
-                  <span className="text-white/60">Offer Draw</span>
-                  <kbd className="px-2 py-0.5 rounded bg-white/10 text-white font-bold">D</kbd>
+                <div className="flex items-center justify-between py-1 border-b border-ui-line">
+                  <span className="text-ui-text-2">Offer Draw</span>
+                  <kbd className="px-2 py-0.5 rounded bg-ui-fill-2 text-ui-text font-bold">D</kbd>
                 </div>
                 <div className="flex items-center justify-between py-1">
-                  <span className="text-white/60">Resign Match</span>
-                  <kbd className="px-2 py-0.5 rounded bg-white/10 text-white font-bold">R</kbd>
+                  <span className="text-ui-text-2">Resign Match</span>
+                  <kbd className="px-2 py-0.5 rounded bg-ui-fill-2 text-ui-text font-bold">R</kbd>
                 </div>
               </div>
             </motion.div>

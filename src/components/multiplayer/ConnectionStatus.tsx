@@ -16,17 +16,17 @@ export const ConnectionStatus: React.FC<ConnectionStatusProps> = ({
 }) => {
   const getStatusColor = () => {
     switch (status) {
-      case 'online': return 'text-green-400';
-      case 'syncing': return 'text-yellow-400';
-      case 'offline': return 'text-red-400';
+      case 'online': return 'text-ui-success-text';
+      case 'syncing': return 'text-ui-warning-text';
+      case 'offline': return 'text-ui-danger-text';
     }
   };
 
   const getStatusBg = () => {
     switch (status) {
-      case 'online': return 'bg-green-400';
-      case 'syncing': return 'bg-yellow-400';
-      case 'offline': return 'bg-red-400';
+      case 'online': return 'bg-ui-success';
+      case 'syncing': return 'bg-ui-warning';
+      case 'offline': return 'bg-ui-danger';
     }
   };
 
@@ -39,17 +39,17 @@ export const ConnectionStatus: React.FC<ConnectionStatusProps> = ({
       
       {latency !== undefined && (
         <>
-          <div className="h-3 w-[1px] bg-white/10" />
-          <div className="flex items-center gap-1.5 text-white/50">
-            <Signal size={12} className={latency > 150 ? 'text-red-400' : 'text-green-400'} />
+          <div className="h-3 w-[1px] bg-ui-fill-2" />
+          <div className="flex items-center gap-1.5 text-ui-text-2">
+            <Signal size={12} className={latency > 150 ? 'text-ui-danger-text' : 'text-ui-success-text'} />
             <span>{latency}ms</span>
           </div>
         </>
       )}
 
-      <div className="h-3 w-[1px] bg-white/10" />
+      <div className="h-3 w-[1px] bg-ui-fill-2" />
 
-      <div className="flex items-center gap-1.5 text-white/50">
+      <div className="flex items-center gap-1.5 text-ui-text-2">
         <Activity size={12} className={status === 'syncing' ? 'animate-spin' : ''} />
         <span>{syncMessage}</span>
       </div>
