@@ -10,6 +10,7 @@
 | 2026-12-23 | 3 Platform: Analysis | Built: free board, engine, PGN and FEN, review of one side's moves, a link that holds the game. Finished games and the history open in it. |
 | 2026-12-23 | 3 Platform: Academy | Built: 33 lessons, level quizzes, puzzle of the day, practice puzzles. An account's progress is the server's; a visitor's stays on the device. Boards now show their file letters and rank numbers. |
 | 2026-12-23 | 3 Platform: Command | Built. All seven destinations now work. Fixed for both apps: games that both players left before the first move were listed as live for good. |
+| 2026-12-23 | 4 PWA | Built. 2.0 can be installed, opens offline, offers new versions without forcing them, and has an off switch. |
 
 ## Verified in Phase 0
 
@@ -71,3 +72,16 @@
 - Found: a game that both players left before the first move stays "in progress" in the database, so Watch in both apps kept listing it. The list now leaves out a game that nobody can still be playing (`src/utils/liveGames.ts`, 8/8). The records themselves are not changed.
 - Offline, nothing is shown as live.
 - Browser suite 16/16, with two players and a visitor; the tournament link is covered by the Competition suite (23/23).
+
+## Phase 4: installing and offline
+
+- **Files:** `next/manifest.webmanifest`, `next/icons/`, `next/sw.js`, and `next/pwa.ts`, the build step that lists the files of this version (36 files, about 580 KB compressed). Nothing is added to a build without `VITE_NEXT=1`. No new dependency.
+- **Kept on the device:** the app's own files only. Never `/api`, the live connection, accounts or games. Pages come from the network whenever there is one.
+- **Offline:** lessons, practice, the board and the engine work. Searching for a match is off, and nothing is shown as live. No move is ever queued.
+- **Updates:** a new version is downloaded, then "Update now" is offered. It never appears on the game page and never reloads another tab.
+- **Off switch:** build with `VITE_NEXT_SW=off`. Every device that opens 2.0 then removes the worker and its files.
+- **Installing:** a button on Identity where the browser offers it; on iPhone and iPad, the Share menu instruction.
+- **Icons:** the plain board knight, because the current icons carry the flag (decision: no cultural branding in the new interface).
+- **Found:** offline, browsers ask for a background worker's file outside the installed app's folder without the kept copy, so the engine did not start. `src/engine/client.ts` now starts it from the kept copy.
+- **Found:** the current app's worker deleted every saved cache of the site when it activated, which would have included 2.0's. It now removes only its own.
+- Browser suite 17/17 on a real build. **Not tested:** installing on real phones.

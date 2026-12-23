@@ -2,6 +2,7 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
 import { defineConfig } from 'vite';
+import { nextPwa } from './next/pwa';
 
 export default defineConfig(({ mode }) => ({
   // Support GitHub Pages subdirectory and custom domain deployments seamlessly
@@ -9,6 +10,7 @@ export default defineConfig(({ mode }) => ({
   plugins: [
     react(),
     tailwindcss(),
+    ...(process.env.VITE_NEXT === '1' ? [nextPwa()] : []),
     // The app is also served at deeper addresses (/developer/command-center), on Render and Vercel.
     // The build links its files with relative paths (./assets/…), which from there
     // would point under /developer/ and load the page instead of the code. A

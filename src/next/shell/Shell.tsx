@@ -3,6 +3,7 @@ import type { PageId } from '../router';
 import type { Connection } from '../adapters/socket';
 import type { Session } from '../adapters/session';
 import { BottomNav } from './BottomNav';
+import { UpdateNotice } from '../pwa/notices';
 import { OfflineNotice } from './OfflineNotice';
 import { PageHeader } from './PageHeader';
 import { Rail } from './Rail';
@@ -19,6 +20,8 @@ export function Shell({ page, inGame, title, session, connection, contentRef, ch
       <Rail page={page} />
       <div className="flex min-w-0 flex-1 flex-col">
         <OfflineNotice />
+        {/* Never during a game: updating reloads the page. */}
+        {!inGame && <UpdateNotice />}
         <PageHeader title={title} session={session} connection={connection} />
         <main id="content" ref={contentRef} tabIndex={-1} className={`flex-1 ${inGame ? 'p-2 lg:p-4' : 'p-4 lg:p-8'}`}>{children}</main>
         {/* On a phone the board needs the room; the game screen has its own way back. */}
