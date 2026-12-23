@@ -1,5 +1,6 @@
-import { useEffect, useRef } from 'react';
+import { Suspense, lazy, useEffect, useRef } from 'react';
 import { DESTINATIONS, useRoute } from './router';
+import { Notice } from './design/states';
 import { Shell } from './shell/Shell';
 import { Placeholder } from './pages/Placeholder';
 import { Identity } from './pages/Identity';
@@ -10,8 +11,11 @@ import { Watch } from './pages/Watch';
 import { useSession } from './adapters/session';
 import { useConnection } from './adapters/socket';
 
+// Loaded when opened: the engine and the game review are not needed to play.
+const Analysis = lazy(() => import('./pages/Analysis'));
+
 export function App() {
-  const { page, id, watch } = useRoute();
+  const { page, id, watch, visit } = useRoute();
   const session = useSession();
   const connection = useConnection(session.uid);
   const title = page === 'match' ? (watch ? 'Watching' : 'Game') : DESTINATIONS.find(d => d.id === page)?.title ?? 'Page not found';
@@ -30,6 +34,7 @@ export function App() {
       {page === 'identity' ? <Identity session={session} />
         : page === 'play' ? <Play />
         : page === 'watch' ? <Watch />
+        : page === 'analysis' ? <Suspense fallback={<Notice title="Opening the board…" />}><Analysis key={visit} /></Suspense>
         : page === 'competition' ? <Competition session={session} tournamentId={id} />
         : page === 'match' ? <Match key={id} matchId={id} watching={watch} ready={!session.loading} />
         : <Placeholder page={page} />}

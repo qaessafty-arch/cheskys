@@ -13,11 +13,13 @@ const PROMOTIONS = ['q', 'r', 'b', 'n'] as const;
  * The chess board: tap or click two squares, drag with a mouse, or use the arrow keys and Enter.
  * It only proposes legal moves; the caller sends them.
  */
-export function Board({ fen, last, side, canMove, onMove, label = 'Chess board' }: {
+export function Board({ fen, last, side, mover = side, canMove, onMove, label = 'Chess board' }: {
   fen: string;
   last?: { from: string; to: string } | null;
   /** Shown at the bottom. */
   side: PieceColor;
+  /** Whose pieces may be picked up, when it is not the side at the bottom. */
+  mover?: PieceColor;
   canMove: boolean;
   onMove?: (from: string, to: string, promotion?: string) => void;
   label?: string;
@@ -45,7 +47,7 @@ export function Board({ fen, last, side, canMove, onMove, label = 'Chess board' 
     setCursor(square);
     if (!canMove) return;
     if (from && targets.has(square)) return play(from, square);
-    setFrom(from !== square && game.get(square as Square)?.color === side ? square : null);
+    setFrom(from !== square && game.get(square as Square)?.color === mover ? square : null);
   };
   const keys = (e: KeyboardEvent) => {
     const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key];
@@ -75,7 +77,7 @@ export function Board({ fen, last, side, canMove, onMove, label = 'Chess board' 
               return (
                 <button key={square} type="button" role="gridcell" data-square={square} aria-label={about} aria-selected={from === square}
                   tabIndex={cursor === square ? 0 : -1} onClick={() => press(square)}
-                  draggable={canMove && piece?.color === side}
+                  draggable={canMove && piece?.color === mover}
                   onDragStart={e => { e.dataTransfer.setData('text/plain', square); e.dataTransfer.effectAllowed = 'move'; setFrom(square); }}
                   onDragOver={e => { if (target) e.preventDefault(); }}
                   onDrop={e => { e.preventDefault(); const a = e.dataTransfer.getData('text/plain'); if (canMove && /^[a-h][1-8]$/.test(a)) play(a, square); }}
@@ -95,7 +97,7 @@ export function Board({ fen, last, side, canMove, onMove, label = 'Chess board' 
           <div className="grid grid-cols-4 gap-2">
             {PROMOTIONS.map((p, i) => (
               <Button key={p} look="secondary" autoFocus={i === 0} aria-label={NAMES[p]} className="aspect-square !px-1" onClick={() => { onMove?.(promote.from, promote.to, p); setPromote(null); setFrom(null); }}>
-                <ChessPiece type={p} color={side} theme="classic" />
+                <ChessPiece type={p} color={mover} theme="classic" />
               </Button>
             ))}
           </div>

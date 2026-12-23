@@ -39,12 +39,13 @@ export function navigate(path: string): void {
   window.dispatchEvent(new Event(CHANGE));
 }
 
-/** `id` is the game or tournament in the address. */
-export interface Route { page: RouteId | null; id: string; watch: boolean }
+/** `id` is the game or tournament in the address; `visit` changes with every navigation. */
+export interface Route { page: RouteId | null; id: string; watch: boolean; visit: number }
 
+let visits = 0;
 function readRoute(): Route {
   const params = new URLSearchParams(window.location.search);
-  return { page: pageFromPath(window.location.pathname), id: params.get('id') ?? '', watch: params.get('watch') === '1' };
+  return { page: pageFromPath(window.location.pathname), id: params.get('id') ?? '', watch: params.get('watch') === '1', visit: ++visits };
 }
 
 export function useRoute(): Route {
