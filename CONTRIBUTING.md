@@ -8,7 +8,6 @@ Thank you for contributing to the Chess Platform! Please follow these standards 
 1. **Clone and install dependencies**:
    ```bash
    npm install
-   cd backend && npm install && cd ..
    ```
 
 2. **Run Dev Environment**:

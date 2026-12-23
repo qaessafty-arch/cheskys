@@ -1049,7 +1049,7 @@ export default function App() {
   }, [setSettings]);
 
   // Rating change for a finished bot game, using the same rules as rated games in
-  // backend/elo.js: K by experience, capped at 50 per game.
+  // src/utils/rating.ts: K by experience, capped at 50 per game.
   // Games against the computer move the practice rating (it starts where the main rating stands);
   // the main rating comes only from online games, saved by the game server.
   const botGameOutcome = (score: 0 | 0.5 | 1, ending: GameEnding) => gameOutcome({
