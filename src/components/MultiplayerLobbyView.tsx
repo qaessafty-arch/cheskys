@@ -68,6 +68,15 @@ import { ModernGameCreationModal } from './multiplayer/ModernGameCreationModal';
 import { copyText } from '../utils/clipboard';
 import { useFalcon } from '../brand/useFalcon';
 
+/** Shown first in Quick Match; the rest open under "More times". */
+const COMMON_TIME_IDS = ['blitz-3-2', 'blitz-5-3', 'rapid-10', 'rapid-15-10'];
+const QUICK_TIME_KEY = 'cheskys_quick_time';
+const lastQuickTime = (): TimeControl => {
+  let id: string | null = null;
+  try { id = localStorage.getItem(QUICK_TIME_KEY); } catch { /* storage blocked: use the default */ }
+  return TIME_CONTROLS.find(tc => tc.id === id) ?? TIME_CONTROLS.find(tc => tc.id === 'blitz-5-3')!;
+};
+
 interface MultiplayerLobbyViewProps {
   settings: AppSettings;
   onStartMatch: (matchId: string) => void;
@@ -127,7 +136,16 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
   const [searchStatus, setSearchStatus] = useState('');
   const cancelSearchRef = useRef<(() => void) | null>(null);
   const pairWithBotRef = useRef<(() => void) | null>(null);
-  const [selectedQuickTime, setSelectedQuickTime] = useState<TimeControl>(TIME_CONTROLS[5]); // Rapid 10m
+  const [selectedQuickTime, setSelectedQuickTime] = useState<TimeControl>(lastQuickTime);
+  const [showAllTimes, setShowAllTimes] = useState(false);
+  const commonTimes = TIME_CONTROLS.filter(tc => COMMON_TIME_IDS.includes(tc.id));
+  const quickTimes = showAllTimes
+    ? TIME_CONTROLS
+    : commonTimes.includes(selectedQuickTime) ? commonTimes : [selectedQuickTime, ...commonTimes.slice(0, 3)];
+  const chooseQuickTime = (tc: TimeControl) => {
+    setSelectedQuickTime(tc);
+    try { localStorage.setItem(QUICK_TIME_KEY, tc.id); } catch { /* storage blocked: kept for this visit */ }
+  };
 
   // Create Room state
   const [selectedTimeControl, setSelectedTimeControl] = useState<TimeControl>(TIME_CONTROLS[5]);
@@ -541,11 +559,11 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
   }
 
   return (
-    <PanelContainer>
+    <PanelContainer className="short-land:!p-2 short-land:!gap-2">
       {/* Hero Header */}
-      <div className="glass-panel p-4 sm:p-5 rounded-3xl border border-[#F5C453]/30 shadow-2xl flex flex-col md:flex-row items-center justify-between gap-4">
+      <div className="glass-panel p-3 sm:p-5 short-land:!p-2 rounded-3xl border border-[#F5C453]/30 shadow-2xl flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4 min-w-0">
         <div className="flex items-center gap-3.5">
-          <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-[#8C2425] via-[#52673A] to-[#F5C453] p-0.5 shadow-lg shadow-[#F5C453]/25 flex-shrink-0">
+          <div className="max-sm:hidden short-land:hidden w-12 h-12 rounded-2xl bg-gradient-to-tr from-[#8C2425] via-[#52673A] to-[#F5C453] p-0.5 shadow-lg shadow-[#F5C453]/25 flex-shrink-0">
             <div className="w-full h-full bg-[#161c12] rounded-[14px] flex items-center justify-center text-[#F5C453]">
               <Swords className="w-6 h-6" />
             </div>
@@ -560,14 +578,14 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
                 {t('lobby.live', 'Live')}
               </span>
             </div>
-            <p className="text-xs text-[#DFD0B0]/75">
+            <p className="max-sm:hidden short-land:hidden text-xs text-[#DFD0B0]/75">
               {t('lobby.subtitle', 'Play live against people around the world, invite a friend with a room code, or join an open game.')}
             </p>
           </div>
         </div>
 
         {/* Tab Switcher */}
-        <div className="flex items-center gap-1.5 bg-[#161c12] p-1.5 rounded-2xl border border-white/10 flex-wrap">
+        <div className="flex items-center gap-1.5 bg-[#161c12] p-1.5 rounded-2xl border border-white/10 max-w-full overflow-x-auto no-scrollbar [&>button]:shrink-0 lg:flex-wrap">
           <button
             aria-pressed={activeTab === 'quick'}
             onClick={() => setActiveTab('quick')}
@@ -676,7 +694,7 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
       </div>
 
       {/* User Stats Ribbon */}
-      <div className="glass-panel p-3.5 rounded-2xl border border-white/10 flex items-center justify-between gap-4 flex-wrap">
+      <div className="max-md:order-last short-land:order-last glass-panel p-3.5 rounded-2xl border border-white/10 flex items-center justify-between gap-4 flex-wrap">
         <div className="flex items-center gap-3">
           <div className="w-9 h-9 rounded-full bg-[#52673A] border border-[#F5C453] flex items-center justify-center font-black text-white text-xs">
             {(profile?.displayName || 'Guest').charAt(0).toUpperCase()}
@@ -758,21 +776,22 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           {/* Quick Match Time Controls */}
           <div className="lg:col-span-8 space-y-4">
-            <div className="glass-panel p-5 rounded-3xl border border-[#F5C453]/30 shadow-xl space-y-4">
+            <div className="glass-panel p-4 sm:p-5 short-land:!p-3 rounded-3xl border border-[#F5C453]/30 shadow-xl space-y-4 short-land:space-y-2">
               <h3 className="text-base font-black text-white flex items-center gap-2">
                 <Zap className="w-5 h-5 text-[#F5C453]" />
                 <span>{t('lobby.chooseTime', 'Choose a Time Control')}</span>
               </h3>
 
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                {TIME_CONTROLS.map(tc => {
+              <div id="quick-times" className={`grid grid-cols-2 gap-3 ${showAllTimes ? 'sm:grid-cols-3' : 'sm:grid-cols-4'}`}>
+                {quickTimes.map(tc => {
                   const isSelected = selectedQuickTime.id === tc.id;
                   return (
                     <button
                       key={tc.id}
                       disabled={isSearching}
-                      onClick={() => setSelectedQuickTime(tc)}
-                      className={`p-3.5 rounded-2xl border text-left transition-all cursor-pointer ${
+                      aria-pressed={isSelected}
+                      onClick={() => chooseQuickTime(tc)}
+                      className={`p-3.5 rounded-2xl border text-start transition-all cursor-pointer ${
                         isSelected
                           ? 'bg-[#52673A]/15 border-[#F5C453] shadow-lg shadow-[#F5C453]/15'
                           : 'bg-transparent border-white/15 hover:border-white/35 hover:bg-white/5'
@@ -795,6 +814,7 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
 
               {/* Start Searching Button or Active Searching Spinner */}
               {!isSearching ? (
+                <>
                 <button
                   onClick={() => handleQuickMatch(selectedQuickTime)}
                   className="w-full py-4 rounded-2xl bg-gradient-to-r from-[#8C2425] via-[#52673A] to-[#F5C453] hover:brightness-110 text-white font-black text-base flex items-center justify-center gap-2 shadow-xl shadow-[#F5C453]/20 border border-[#F5C453]/50 transition-all hover:scale-[1.01] active:scale-[0.99] cursor-pointer"
@@ -802,26 +822,36 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
                   <Swords className="w-5 h-5" />
                   <span>{t('lobby.findMatch', { tc: tcLabel(selectedQuickTime), defaultValue: 'Find Match ({{tc}})' })}</span>
                 </button>
+                <button
+                  type="button"
+                  aria-expanded={showAllTimes}
+                  aria-controls="quick-times"
+                  onClick={() => setShowAllTimes(open => !open)}
+                  className="w-full min-h-11 rounded-xl text-xs font-bold text-[#DFD0B0]/80 hover:text-white cursor-pointer"
+                >
+                  {showAllTimes ? t('lobby.fewerTimes', 'Show fewer times') : t('lobby.moreTimes', 'More times')}
+                </button>
+                </>
               ) : (
                 <div className="p-6 rounded-2xl bg-black/80 border-2 border-[#F5C453] text-center space-y-3">
                   <div className="w-12 h-12 rounded-full border-4 border-[#F5C453] border-t-transparent animate-spin mx-auto" />
-                  <h4 className="text-base font-black text-white">Looking for an Opponent...</h4>
-                  <p className="text-xs text-white/80">{searchStatus}</p>
+                  <h4 className="text-base font-black text-white">{t('lobby.searching', 'Looking for an opponent…')}</h4>
+                  <p role="status" className="text-xs text-white/80">{searchStatus}</p>
                   <p className="text-xs text-[#DFD0B0]/70 font-mono">
-                    {selectedQuickTime.name} • {searchTimer}s elapsed
+                    {tcLabel(selectedQuickTime)} • {t('lobby.elapsed', { sec: searchTimer, defaultValue: '{{sec}}s' })}
                   </p>
                   <div className="flex items-center justify-center gap-2">
                     <button
                       onClick={handleCancelQuickMatch}
                       className="px-4 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold cursor-pointer"
                     >
-                      Cancel Queue
+                      {t('lobby.cancelSearch', 'Cancel search')}
                     </button>
                     <button
                       onClick={() => pairWithBotRef.current?.()}
                       className="px-4 py-1.5 rounded-xl bg-[#52673A]/70 hover:bg-[#52673A] border border-[#F5C453]/40 text-[#F5C453] text-xs font-bold cursor-pointer"
                     >
-                      Play Bot Now
+                      {t('lobby.playBotNow', 'Play the bot now')}
                     </button>
                   </div>
                 </div>
