@@ -50,7 +50,7 @@ Problems found since then are listed under "New findings".
 
 ### CHESS-02 Online board (PR #137)
 - **Before:** the board ended at 870 px on a 360x800 phone. **Now:** 458 px, with both clocks visible, at all seven sizes.
-- **Files:** `OnlineMatchView.tsx`, `ChessBoard.tsx`, `ConnectionStatus.tsx`, `ChessClock.tsx`, `App.tsx`; `ModernSpectatorWidget.tsx` removed because nothing used it.
+- **Files:** `OnlineMatchView.tsx`, `ChessBoard.tsx`, `ConnectionStatus.tsx`, `App.tsx`; `ModernSpectatorWidget.tsx` removed because nothing used it.
 - **Tests:** `online-board.e2e.cjs`, 43 of 43.
 - **Remaining:** not tried on a real phone.
 - **Risk:** medium; the match screen was rearranged. The game rules and server code were not touched.
