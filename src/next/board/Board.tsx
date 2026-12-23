@@ -13,7 +13,7 @@ const PROMOTIONS = ['q', 'r', 'b', 'n'] as const;
  * The chess board: tap or click two squares, drag with a mouse, or use the arrow keys and Enter.
  * It only proposes legal moves; the caller sends them.
  */
-export function Board({ fen, last, side, mover = side, canMove, onMove, label = 'Chess board' }: {
+export function Board({ fen, last, side, mover = side, canMove, onMove, onPick, marks, label = 'Chess board' }: {
   fen: string;
   last?: { from: string; to: string } | null;
   /** Shown at the bottom. */
@@ -22,6 +22,10 @@ export function Board({ fen, last, side, mover = side, canMove, onMove, label = 
   mover?: PieceColor;
   canMove: boolean;
   onMove?: (from: string, to: string, promotion?: string) => void;
+  /** A question about a square: any square can be chosen. */
+  onPick?: (square: string) => void;
+  /** Squares to point out. */
+  marks?: string[];
   label?: string;
 }) {
   const game = useMemo(() => new Chess(fen), [fen]);
@@ -45,6 +49,7 @@ export function Board({ fen, last, side, mover = side, canMove, onMove, label = 
   };
   const press = (square: string) => {
     setCursor(square);
+    if (onPick) return onPick(square);
     if (!canMove) return;
     if (from && targets.has(square)) return play(from, square);
     setFrom(from !== square && game.get(square as Square)?.color === mover ? square : null);
@@ -65,15 +70,16 @@ export function Board({ fen, last, side, mover = side, canMove, onMove, label = 
   return (
     <div className="relative" dir="ltr">
       <div ref={grid} role="grid" aria-label={label} onKeyDown={keys} className="aspect-square w-full touch-manipulation select-none overflow-hidden rounded-md border border-border-strong">
-        {order.map(r => (
+        {order.map((r, row) => (
           <div key={r} role="row" className="grid h-[12.5%] grid-cols-8">
-            {order.map(f => {
+            {order.map((f, col) => {
               const square = `${FILES[f]}${8 - r}`;
               const piece = game.get(square as Square);
               const dark = (r + f) % 2 === 1;
               const target = targets.has(square);
               const mark = from === square ? 'bg-board-picked' : last && (last.from === square || last.to === square) ? 'bg-board-last' : dark ? 'bg-board-dark' : 'bg-board-light';
-              const about = [square, piece ? `${COLOURS[piece.color]} ${NAMES[piece.type]}` : 'empty', target && 'can move here', from === square && 'picked up', check && piece?.type === 'k' && piece.color === check && 'in check'].filter(Boolean).join(', ');
+              const name = `absolute text-[0.625rem] font-semibold leading-none ${mark === 'bg-board-dark' ? 'text-white' : 'text-background'}`;
+              const about = [square, piece ? `${COLOURS[piece.color]} ${NAMES[piece.type]}` : 'empty', target && 'can move here', marks?.includes(square) && 'marked', from === square && 'picked up', check && piece?.type === 'k' && piece.color === check && 'in check'].filter(Boolean).join(', ');
               return (
                 <button key={square} type="button" role="gridcell" data-square={square} aria-label={about} aria-selected={from === square}
                   tabIndex={cursor === square ? 0 : -1} onClick={() => press(square)}
@@ -84,6 +90,9 @@ export function Board({ fen, last, side, mover = side, canMove, onMove, label = 
                   className={`relative min-w-0 ${mark} focus-visible:z-10 focus-visible:outline-offset-[-3px]`}>
                   {check && piece?.type === 'k' && piece.color === check && <span aria-hidden className="absolute inset-0 bg-board-check" />}
                   {piece && <span aria-hidden className="absolute inset-[4%]"><ChessPiece type={piece.type} color={piece.color} theme="classic" /></span>}
+                  {marks?.includes(square) && <span aria-hidden className="absolute inset-0 border-4 border-accent-strong" />}
+                  {col === 0 && <span aria-hidden className={`${name} start-0.5 top-0.5`}>{8 - r}</span>}
+                  {row === 7 && <span aria-hidden className={`${name} bottom-0.5 end-0.5`}>{FILES[f]}</span>}
                   {target && <span aria-hidden className={`absolute rounded-full ${piece ? 'inset-[4%] border-4 border-board-target' : 'inset-[36%] bg-board-target'}`} />}
                 </button>
               );

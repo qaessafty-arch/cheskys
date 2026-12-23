@@ -8,6 +8,7 @@
 | 2026-12-23 | 3 Platform: Identity | Built: the account's saved rating and record, its games, sign-out. Fixed for both apps: every finished online game now reaches both players' histories. |
 | 2026-12-23 | 3 Platform: Competition | Built: leaderboard, tournaments (create, join, bracket, play, watch). Fixed for both apps: tournament games could not be played since games moved to Postgres. |
 | 2026-12-23 | 3 Platform: Analysis | Built: free board, engine, PGN and FEN, review of one side's moves, a link that holds the game. Finished games and the history open in it. |
+| 2026-12-23 | 3 Platform: Academy | Built: 33 lessons, level quizzes, puzzle of the day, practice puzzles. An account's progress is the server's; a visitor's stays on the device. Boards now show their file letters and rank numbers. |
 
 ## Verified in Phase 0
 
@@ -53,3 +54,12 @@
 - The game is kept in the address, so a refresh or a shared link opens the same one. A damaged address opens what it can.
 - Line rules 11/11; browser suite 19/19 at every test size; history and result links covered by the Identity suite (19/19); Play 63/63; shell 26/26.
 - Not in 2.0: side lines (a new move replaces what followed), several engine lines at once, coach characters.
+
+## Phase 3 checks: Academy
+
+- Uses the current app's lessons, quiz bank, puzzles and server ledger. For an account the server replays every lesson and grades every answer before it records or pays anything.
+- The server's coins are called "coins" here (KÛRO in the current app): same balance, no new name stored.
+- Browser suite 22/22: a visitor, an account, a whole quiz, the daily puzzle, every test size.
+- Opening it on a phone-size screen with the processor slowed four times: longest task 105 to 136 ms (limit 200). Development build; to be measured again on the production build in Phase 5.
+- Different from the current app: the daily puzzle does not add 25 respect, because the browser itself would write that reward; practice puzzles show no rating, because the current one is made up per visit.
+- Not in 2.0: the Shop and wallet, the coach, the archive of past daily puzzles.
