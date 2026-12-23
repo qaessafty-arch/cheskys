@@ -4,13 +4,14 @@ import { Activity, Signal, Zap } from 'lucide-react';
 
 interface ConnectionStatusProps {
   status: 'online' | 'syncing' | 'offline';
+  /** Measured delay in ms; shown only when it is really known. */
   latency?: number;
   syncMessage?: string;
 }
 
 export const ConnectionStatus: React.FC<ConnectionStatusProps> = ({ 
   status, 
-  latency = 0,
+  latency,
   syncMessage = "Everything is up to date" 
 }) => {
   const getStatusColor = () => {
@@ -36,12 +37,15 @@ export const ConnectionStatus: React.FC<ConnectionStatusProps> = ({
         <span className={getStatusColor()}>{status}</span>
       </div>
       
-      <div className="h-3 w-[1px] bg-white/10" />
-      
-      <div className="flex items-center gap-1.5 text-white/50">
-        <Signal size={12} className={latency > 150 ? 'text-red-400' : 'text-green-400'} />
-        <span>{isNaN(latency) ? 0 : latency}ms</span>
-      </div>
+      {latency !== undefined && (
+        <>
+          <div className="h-3 w-[1px] bg-white/10" />
+          <div className="flex items-center gap-1.5 text-white/50">
+            <Signal size={12} className={latency > 150 ? 'text-red-400' : 'text-green-400'} />
+            <span>{latency}ms</span>
+          </div>
+        </>
+      )}
 
       <div className="h-3 w-[1px] bg-white/10" />
 

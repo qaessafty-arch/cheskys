@@ -58,7 +58,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { ConnectionStatus } from './multiplayer/ConnectionStatus';
 import { InGameChatPanel } from './InGameChatPanel';
 import { ModernFloatingControls } from './multiplayer/ModernFloatingControls';
-import { ModernSpectatorWidget } from './multiplayer/ModernSpectatorWidget';
+import { BoardViewToggle } from './BoardViewToggle';
 import { ReactionBar, ReactionChips } from './ReactionBar';
 import { reactionAllowed } from '../utils/reactions';
 import { translateReason } from '../utils/resultReasons';
@@ -1103,112 +1103,12 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
   }
 
   return (
-    <PanelContainer>
-      {/* In the page flow, above the match card, so it never covers the header's buttons. */}
-      <div className="relative z-[100] w-full max-w-7xl mx-auto px-4 pt-4 flex flex-col items-stretch sm:items-end pointer-events-none">
-        <ConnectionStatus
-          status={socketStatus === 'connected' ? 'online' : socketStatus === 'reconnecting' ? 'syncing' : 'offline'}
-          latency={24}
-        />
-      </div>
-
-      <div className="relative z-10 w-full max-w-7xl mx-auto px-4 py-8 space-y-8">
-        <div className="glass-panel p-3.5 sm:p-4 rounded-3xl border border-[#F5C453]/30 flex flex-col sm:flex-row items-center justify-between gap-3 shadow-xl">
-          <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-2xl bg-gradient-to-tr from-[#8C2425] via-[#52673A] to-[#F5C453] text-white border border-[#F5C453]/40 shadow-md">
-              <Swords className="w-6 h-6" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-base sm:text-lg font-black text-white tracking-tight">
-                  {isSpectator ? 'Watching Live' : 'Online Game'}
-                </h2>
-                <span className="px-2 py-0.5 rounded-md bg-[#8C2425]/40 text-[#F5C453] text-[10px] font-black border border-[#F5C453]/40 uppercase">
-                  {session?.timeControl?.name || 'Rapid'}
-                </span>
-                {isSpectator ? (
-                  <span className="px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 text-[10px] font-black border border-emerald-500/40 uppercase flex items-center gap-1 shadow-sm">
-                    <Eye className="w-3 h-3 text-emerald-400 animate-pulse" />
-                    Watching
-                  </span>
-                ) : (
-                  <span className="px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 text-[10px] font-black border border-emerald-500/40 uppercase flex items-center gap-1">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                    Real Player
-                  </span>
-                )}
-              </div>
-              <p className="text-xs text-[#DFD0B0]/70">
-                {isSpectator
-                  ? `${session?.whitePlayer?.displayName || 'White'} vs ${session?.blackPlayer?.displayName || 'Black'} • You are watching (you cannot move)`
-                  : 'Play to win Elo and Respect Points'}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2">
-            {isSpectator && (
-              <button
-                type="button"
-                onClick={() => setManualFlipped(prev => prev === null ? (isWhitePlayer ? true : false) : !prev)}
-                className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold flex items-center gap-1.5 border border-white/10 transition-colors cursor-pointer"
-                title="Flip Board"
-              >
-                <RotateCw className="w-3.5 h-3.5 text-emerald-400" />
-                <span className="hidden sm:inline">Flip View</span>
-              </button>
-            )}
-
-            <button
-              type="button"
-              onClick={() => setActiveTab(activeTab === 'moves' ? 'chat' : 'moves')}
-              className={`min-h-[38px] px-3 py-1.5 rounded-xl border text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer relative ${
-                activeTab === 'chat'
-                  ? 'bg-[#52673A] text-white border-[#F5C453] shadow-md'
-                  : 'bg-white/5 hover:bg-white/10 text-white/80 hover:text-white border-white/10'
-              }`}
-              title="Show or hide chat"
-            >
-              <MessageSquare className="w-4 h-4 text-[#F59E0B]" />
-              <span>{activeTab === 'chat' ? 'Show Moves' : 'Show Chat'}</span>
-              {unreadChatCount > 0 && activeTab !== 'chat' && (
-                <span className="absolute -top-1.5 -right-1.5 min-w-5 h-5 px-1.5 rounded-full bg-rose-500 text-white text-[10px] font-black flex items-center justify-center shadow-lg border-2 border-[var(--app-bg)] animate-bounce">
-                  {unreadChatCount > 9 ? '9+' : unreadChatCount}
-                </span>
-              )}
-            </button>
-
-            <button
-              type="button"
-              onClick={handleCopyMatchId}
-              className="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-white/80 hover:text-white text-xs font-bold flex items-center gap-1.5 border border-white/10 transition-colors cursor-pointer"
-              title="Copy Match ID"
-            >
-              {copiedLink ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-              <span className="font-mono text-[11px]">{copiedLink ? 'Copied ID' : 'Match ID'}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold flex items-center gap-1 transition-colors cursor-pointer"
-            >
-              {isSpectator ? <LogOut className="w-4 h-4 text-rose-400" /> : <X className="w-4 h-4" />}
-              <span>{isSpectator ? 'Exit' : 'Leave'}</span>
-            </button>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          <div className="lg:col-span-8 flex flex-col items-center relative">
-            <div className="w-full max-w-[560px] mb-2.5">
-              <ModernSpectatorWidget
-                playerName={me?.displayName || 'Player'}
-                onOpenSpectatorChat={() => setActiveTab('chat')}
-              />
-            </div>
-
-            <div className="w-full max-w-[560px] mb-2 flex flex-col gap-1.5 relative">
+    <PanelContainer className="max-sm:!p-2 short-land:!p-2">
+      {/* Both players and the whole board share the first screen at every size, as in bot games.
+          Actions, match details, moves and chat follow below, or beside the board where there is room. */}
+      <div className="relative z-10 w-full max-w-7xl mx-auto px-1 sm:px-4 lg:py-3 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(320px,400px)] short-land:grid-cols-[auto_minmax(0,1fr)] gap-x-6 short-land:gap-x-3 gap-y-3 items-start">
+          <section aria-label="Game board" className="w-full mx-auto max-w-[min(640px,max(250px,calc(100svh-320px)))] lg:max-w-[min(640px,calc(100svh-230px))] flex flex-col gap-2 short-land:mx-0 short-land:w-auto short-land:max-w-none short-land:grid short-land:grid-cols-[calc(100svh-90px)_130px] short-land:grid-rows-[auto_1fr_auto] short-land:gap-x-2 short-land:row-span-2">
+            <div className="relative min-w-0 short-land:col-start-2 short-land:row-start-1">
               <ChessClock
                 timeSeconds={
                   isSpectator
@@ -1242,9 +1142,7 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
                     ? (manualFlipped ? session?.whitePlayer?.elo || 800 : session?.blackPlayer?.elo || 800)
                     : (opponent?.elo || 800)
                 }
-              />
-              <ReactionChips reactions={floatingEmotes.filter(e => !e.isMe).map(e => ({ id: e.id, emoji: e.emote }))} />
-              <div className="px-2 flex items-center justify-between">
+                detail={
                 <CapturedPieces
                   pieces={isWhitePlayer ? capturedMaterial.capturedByBlack : capturedMaterial.capturedByWhite}
                   pieceTheme={settings.pieceTheme}
@@ -1259,10 +1157,12 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
                         : 0
                   }
                 />
-              </div>
+                }
+              />
+              <ReactionChips reactions={floatingEmotes.filter(e => !e.isMe).map(e => ({ id: e.id, emoji: e.emote }))} />
             </div>
 
-            <div className={`relative w-full max-w-[560px] p-2.5 sm:p-3.5 rounded-3xl bg-[#10140e] border-2 border-[#F5C453]/30 shadow-2xl ${settings.boardTheme === 'one-piece' ? 'one-piece-board-bg' : ''}`}>
+            <div className={`relative w-full p-1 sm:p-3 rounded-2xl sm:rounded-3xl short-land:col-start-1 short-land:row-start-1 short-land:row-span-3 bg-[#10140e] border-2 border-[#F5C453]/30 shadow-2xl ${settings.boardTheme === 'one-piece' ? 'one-piece-board-bg' : ''}`}>
               <AnimatePresence>
                 {socketStatus !== 'connected' && (
                   <motion.div
@@ -1391,41 +1291,74 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
                 showTerritory={showTerritory}
                 is3dPerspective={is3dPerspective}
                 showGameOverOverlay={false}
+                showViewToggle={false}
               />
-
-              {liveHistory.length > 0 && (
-                <div className="mt-2.5">
-                  <MoveStepper ply={shownPly} total={liveHistory.length} onChange={showPly} keyboard={activeTab !== 'chat'} />
-                </div>
-              )}
-
-              <div className="mt-2.5 px-4 py-2 rounded-2xl bg-black/80 backdrop-blur-md border border-[#F5C453]/30 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs">
-                <div className="flex items-center gap-2 min-w-0">
-                  <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${isSpectator ? 'bg-emerald-400 animate-ping' : 'bg-[#F5C453] animate-ping'}`} />
-                  <span className="font-bold text-white truncate">
-                    {isSpectator
-                      ? (!isGameLive
-                          ? `Match ${session?.status?.toUpperCase() || 'ENDED'}`
-                          : session?.turn === 'w'
-                            ? `${session?.whitePlayer?.displayName || 'White'} to Move`
-                            : `${session?.blackPlayer?.displayName || 'Black'} to Move`)
-                      : (!isGameLive
-                          ? `Match ${session?.status?.toUpperCase() || 'CONNECTING'}`
-                          : isMyTurn
-                            ? 'Your Turn'
-                            : `${opponent?.displayName || 'Opponent'} is thinking...`)}
-                  </span>
-                </div>
-                <span className="text-[#DFD0B0]/70 font-mono text-[11px] whitespace-nowrap">
-                  {isSpectator
-                    ? '👁️ Watching (you cannot move)'
-                    : `You play as ${isWhitePlayer ? 'White' : 'Black'}`}
-                </span>
-              </div>
             </div>
 
+            <div className="relative min-w-0 short-land:col-start-2 short-land:row-start-3">
+              <ChessClock
+                timeSeconds={
+                  isSpectator
+                    ? (manualFlipped ? blackTime : whiteTime)
+                    : (isWhitePlayer ? whiteTime : blackTime)
+                }
+                totalTimeSeconds={session?.timeControl?.initialSeconds || 600}
+                isActive={
+                  isSpectator
+                    ? (isGameLive && session?.turn === (manualFlipped ? 'b' : 'w'))
+                    : (isMyTurn && isGameLive)
+                }
+                isWhite={isSpectator ? !Boolean(manualFlipped) : isWhitePlayer}
+                playerName={
+                  isSpectator
+                    ? (manualFlipped ? session?.blackPlayer?.displayName || 'Black' : session?.whitePlayer?.displayName || 'White')
+                    : (profile?.displayName || 'You')
+                }
+                playerTitle={
+                  isSpectator
+                    ? (manualFlipped ? session?.blackPlayer?.honorRank : session?.whitePlayer?.honorRank)
+                    : profile?.honorRank
+                }
+                avatar={
+                  isSpectator
+                    ? (manualFlipped ? session?.blackPlayer?.avatar || '♚' : session?.whitePlayer?.avatar || '♔')
+                    : (profile?.photoURL || (isWhitePlayer ? '♔' : '♚'))
+                }
+                elo={
+                  isSpectator
+                    ? (manualFlipped ? session?.blackPlayer?.elo || 800 : session?.whitePlayer?.elo || 800)
+                    : (Number(profile?.elo) || 800)
+                }
+                detail={
+                <CapturedPieces
+                  pieces={
+                    isSpectator
+                      ? (manualFlipped ? capturedMaterial.capturedByBlack : capturedMaterial.capturedByWhite)
+                      : (isWhitePlayer ? capturedMaterial.capturedByWhite : capturedMaterial.capturedByBlack)
+                  }
+                  pieceTheme={settings.pieceTheme}
+                  colorOfCapturedPieces={isSpectator ? (manualFlipped ? 'w' : 'b') : (isWhitePlayer ? 'b' : 'w')}
+                  materialAdvantage={
+                    isSpectator
+                      ? (capturedMaterial.materialDifference > 0 ? capturedMaterial.materialDifference : 0)
+                      : (isWhitePlayer
+                          ? capturedMaterial.materialDifference > 0
+                            ? capturedMaterial.materialDifference
+                            : 0
+                          : capturedMaterial.materialDifference < 0
+                            ? Math.abs(capturedMaterial.materialDifference)
+                            : 0)
+                  }
+                />
+                }
+              />
+              <ReactionChips reactions={floatingEmotes.filter(e => e.isMe).map(e => ({ id: e.id, emoji: e.emote }))} />
+            </div>
+          </section>
+
+          <div className="w-full max-w-[640px] mx-auto flex flex-col gap-2 min-w-0">
             {isSpectator ? (
-              <div className="w-full max-w-[560px] my-2 p-3 rounded-2xl bg-white/[0.04] border border-emerald-500/30 flex items-center justify-between gap-2 shadow-lg backdrop-blur-md flex-wrap">
+              <div className="w-full p-3 rounded-2xl bg-white/[0.04] border border-emerald-500/30 flex items-center justify-between gap-2 shadow-lg backdrop-blur-md flex-wrap">
                 <div className="flex items-center gap-2.5">
                   <div className="w-8 h-8 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center border border-emerald-500/40">
                     <Eye className="w-4 h-4 animate-pulse" />
@@ -1462,7 +1395,7 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
                 </div>
               </div>
             ) : (
-              <div className="w-full max-w-[560px] my-2">
+              <div className="w-full">
                 <ModernFloatingControls
                   onResign={handleResign}
                   onOfferDraw={handleOfferDraw}
@@ -1475,74 +1408,126 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
                 />
               </div>
             )}
-
-            <div className="w-full max-w-[560px] mt-2 flex flex-col gap-1.5 relative">
-              <div className="px-2 flex items-center justify-between">
-                <CapturedPieces
-                  pieces={
-                    isSpectator
-                      ? (manualFlipped ? capturedMaterial.capturedByBlack : capturedMaterial.capturedByWhite)
-                      : (isWhitePlayer ? capturedMaterial.capturedByWhite : capturedMaterial.capturedByBlack)
-                  }
-                  pieceTheme={settings.pieceTheme}
-                  colorOfCapturedPieces={isSpectator ? (manualFlipped ? 'w' : 'b') : (isWhitePlayer ? 'b' : 'w')}
-                  materialAdvantage={
-                    isSpectator
-                      ? (capturedMaterial.materialDifference > 0 ? capturedMaterial.materialDifference : 0)
-                      : (isWhitePlayer
-                          ? capturedMaterial.materialDifference > 0
-                            ? capturedMaterial.materialDifference
-                            : 0
-                          : capturedMaterial.materialDifference < 0
-                            ? Math.abs(capturedMaterial.materialDifference)
-                            : 0)
-                  }
-                />
-              </div>
-              <ChessClock
-                timeSeconds={
-                  isSpectator
-                    ? (manualFlipped ? blackTime : whiteTime)
-                    : (isWhitePlayer ? whiteTime : blackTime)
-                }
-                totalTimeSeconds={session?.timeControl?.initialSeconds || 600}
-                isActive={
-                  isSpectator
-                    ? (isGameLive && session?.turn === (manualFlipped ? 'b' : 'w'))
-                    : (isMyTurn && isGameLive)
-                }
-                isWhite={isSpectator ? !Boolean(manualFlipped) : isWhitePlayer}
-                playerName={
-                  isSpectator
-                    ? (manualFlipped ? session?.blackPlayer?.displayName || 'Black' : session?.whitePlayer?.displayName || 'White')
-                    : (profile?.displayName || 'You')
-                }
-                playerTitle={
-                  isSpectator
-                    ? (manualFlipped ? session?.blackPlayer?.honorRank : session?.whitePlayer?.honorRank)
-                    : profile?.honorRank
-                }
-                avatar={
-                  isSpectator
-                    ? (manualFlipped ? session?.blackPlayer?.avatar || '♚' : session?.whitePlayer?.avatar || '♔')
-                    : (profile?.photoURL || (isWhitePlayer ? '♔' : '♚'))
-                }
-                elo={
-                  isSpectator
-                    ? (manualFlipped ? session?.blackPlayer?.elo || 800 : session?.whitePlayer?.elo || 800)
-                    : (Number(profile?.elo) || 800)
-                }
-              />
-              <ReactionChips reactions={floatingEmotes.filter(e => e.isMe).map(e => ({ id: e.id, emoji: e.emote }))} />
-              {!isSpectator && (
-                <div className="mt-1.5">
-                  <ReactionBar onSend={emoji => handleSendMessage(emoji, 'emote')} disabled={!myUid} />
+            {!isSpectator && <ReactionBar onSend={emoji => handleSendMessage(emoji, 'emote')} disabled={!myUid} />}
+              {liveHistory.length > 0 && (
+                <div>
+                  <MoveStepper ply={shownPly} total={liveHistory.length} onChange={showPly} keyboard={activeTab !== 'chat'} />
                 </div>
               )}
+
+              <div className="px-4 py-2 rounded-2xl bg-black/80 backdrop-blur-md border border-[#F5C453]/30 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${isSpectator ? 'bg-emerald-400 animate-ping' : 'bg-[#F5C453] animate-ping'}`} />
+                  <span className="font-bold text-white truncate">
+                    {isSpectator
+                      ? (!isGameLive
+                          ? `Match ${session?.status?.toUpperCase() || 'ENDED'}`
+                          : session?.turn === 'w'
+                            ? `${session?.whitePlayer?.displayName || 'White'} to Move`
+                            : `${session?.blackPlayer?.displayName || 'Black'} to Move`)
+                      : (!isGameLive
+                          ? `Match ${session?.status?.toUpperCase() || 'CONNECTING'}`
+                          : isMyTurn
+                            ? 'Your Turn'
+                            : `${opponent?.displayName || 'Opponent'} is thinking...`)}
+                  </span>
+                </div>
+                <span className="text-[#DFD0B0]/70 font-mono text-[11px] whitespace-nowrap">
+                  {isSpectator
+                    ? '👁️ Watching (you cannot move)'
+                    : `You play as ${isWhitePlayer ? 'White' : 'Black'}`}
+                </span>
+              </div>
+            <BoardViewToggle className="px-1" />
+          </div>
+
+          <div className="w-full max-w-[640px] lg:max-w-none mx-auto lg:col-start-2 lg:row-start-1 lg:row-span-2 short-land:col-start-2 flex flex-col gap-4 min-w-0">
+        <div className="glass-panel p-3.5 sm:p-4 rounded-3xl border border-[#F5C453]/30 flex flex-col gap-3 shadow-xl">
+          <div className="flex items-center gap-3">
+            <div className="p-2.5 rounded-2xl bg-gradient-to-tr from-[#8C2425] via-[#52673A] to-[#F5C453] text-white border border-[#F5C453]/40 shadow-md">
+              <Swords className="w-6 h-6" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <h2 className="text-base sm:text-lg font-black text-white tracking-tight">
+                  {isSpectator ? 'Watching Live' : 'Online Game'}
+                </h2>
+                <span className="px-2 py-0.5 rounded-md bg-[#8C2425]/40 text-[#F5C453] text-[10px] font-black border border-[#F5C453]/40 uppercase">
+                  {session?.timeControl?.name || 'Rapid'}
+                </span>
+                {isSpectator ? (
+                  <span className="px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 text-[10px] font-black border border-emerald-500/40 uppercase flex items-center gap-1 shadow-sm">
+                    <Eye className="w-3 h-3 text-emerald-400 animate-pulse" />
+                    Watching
+                  </span>
+                ) : (
+                  <span className="px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 text-[10px] font-black border border-emerald-500/40 uppercase flex items-center gap-1">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                    Real Player
+                  </span>
+                )}
+              </div>
+              <p className="text-xs text-[#DFD0B0]/70">
+                {isSpectator
+                  ? `${session?.whitePlayer?.displayName || 'White'} vs ${session?.blackPlayer?.displayName || 'Black'} • You are watching (you cannot move)`
+                  : 'Play to win Elo and Respect Points'}
+              </p>
             </div>
           </div>
 
-          <div className="lg:col-span-4 flex flex-col gap-4 h-full min-h-0 overflow-hidden">
+          <div className="flex items-center gap-2 flex-wrap">
+            {isSpectator && (
+              <button
+                type="button"
+                onClick={() => setManualFlipped(prev => prev === null ? (isWhitePlayer ? true : false) : !prev)}
+                className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold flex items-center gap-1.5 border border-white/10 transition-colors cursor-pointer"
+                title="Flip Board"
+              >
+                <RotateCw className="w-3.5 h-3.5 text-emerald-400" />
+                <span className="hidden sm:inline">Flip View</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setActiveTab(activeTab === 'moves' ? 'chat' : 'moves')}
+              className={`min-h-[38px] px-3 py-1.5 rounded-xl border text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer relative ${
+                activeTab === 'chat'
+                  ? 'bg-[#52673A] text-white border-[#F5C453] shadow-md'
+                  : 'bg-white/5 hover:bg-white/10 text-white/80 hover:text-white border-white/10'
+              }`}
+              title="Show or hide chat"
+            >
+              <MessageSquare className="w-4 h-4 text-[#F59E0B]" />
+              <span>{activeTab === 'chat' ? 'Show Moves' : 'Show Chat'}</span>
+              {unreadChatCount > 0 && activeTab !== 'chat' && (
+                <span className="absolute -top-1.5 -right-1.5 min-w-5 h-5 px-1.5 rounded-full bg-rose-500 text-white text-[10px] font-black flex items-center justify-center shadow-lg border-2 border-[var(--app-bg)] animate-bounce">
+                  {unreadChatCount > 9 ? '9+' : unreadChatCount}
+                </span>
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={handleCopyMatchId}
+              className="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-white/80 hover:text-white text-xs font-bold flex items-center gap-1.5 border border-white/10 transition-colors cursor-pointer"
+              title="Copy Match ID"
+            >
+              {copiedLink ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+              <span className="font-mono text-[11px]">{copiedLink ? 'Copied ID' : 'Match ID'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold flex items-center gap-1 transition-colors cursor-pointer"
+            >
+              {isSpectator ? <LogOut className="w-4 h-4 text-rose-400" /> : <X className="w-4 h-4" />}
+              <span>{isSpectator ? 'Exit' : 'Leave'}</span>
+            </button>
+          </div>
+          <ConnectionStatus status={socketStatus === 'connected' ? 'online' : socketStatus === 'reconnecting' ? 'syncing' : 'offline'} />
+        </div>
             <div className="glass-panel rounded-3xl border border-white/10 flex-1 flex flex-col overflow-hidden shadow-2xl relative min-h-[400px]">
               <div className="flex items-center p-1.5 bg-black/40 border-b border-white/10 shrink-0">
                 <button
@@ -1786,7 +1771,6 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
             </div>
           </div>
         </div>
-      </div>
 
       {pendingPromotion && createPortal(
         <div ref={promotionDialogRef} className="fixed inset-0 z-[200] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in">

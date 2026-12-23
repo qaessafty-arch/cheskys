@@ -1,0 +1,61 @@
+/*
+ * An online game on every screen size: the whole board and both clocks are visible without
+ * scrolling, for both players and for someone watching, and no button is cut off at the side.
+ * Needs a running app with the Firebase emulators.
+ * E2E_APP=http://127.0.0.1:3200 node tests/online-board.e2e.cjs
+ */
+const { chromium } = require('playwright');
+const APP = process.env.E2E_APP || 'http://127.0.0.1:3000';
+const SIZES = [[320, 640], [360, 800], [412, 915], [844, 390], [768, 1024], [1366, 768], [1920, 1080]];
+let pass = 0, fail = 0;
+const check = (name, ok, detail = '') => { ok ? pass++ : fail++; console.log(`${ok ? 'PASS' : 'FAIL'} ${name}${ok ? '' : ` ${detail}`}`); };
+
+const measure = page => page.evaluate(() => {
+  const box = e => e.getBoundingClientRect();
+  // Seen means inside the window and not under the header or the bottom menu.
+  const seen = r => [[r.left + 4, r.top + 4], [r.right - 4, r.bottom - 4]].every(([x, y]) => {
+    const e = document.elementFromPoint(x, y);
+    return !!e && !e.closest('nav, header');
+  });
+  const corners = ['a1', 'h1', 'a8', 'h8'].map(s => box(document.querySelector(`[aria-label^="${s}"]`)));
+  const clocks = [...document.querySelectorAll('[aria-label*="seconds left"]')].map(box);
+  const cut = [...document.querySelectorAll('main button')].filter(e => { const r = box(e); return r.width > 0 && (r.right > innerWidth + 1 || r.left < -1); }).length;
+  return { board: corners.every(seen), clocks: clocks.length === 2 && clocks.every(seen), square: Math.round(corners[0].width), cut };
+});
+
+(async () => {
+  const browser = await chromium.launch({ args: ['--no-sandbox'] });
+  const run = Date.now().toString(36);
+  const player = async (uid, name) => {
+    const context = await browser.newContext({ viewport: { width: 360, height: 800 }, hasTouch: true, bypassCSP: true, reducedMotion: 'reduce' });
+    await context.route(/^https?:\/\/(?!127\.0\.0\.1|localhost)/, r => r.abort());
+    await context.addInitScript(() => sessionStorage.setItem('chess_username_later', '1'));
+    const page = await context.newPage();
+    await page.goto(APP + '/');
+    await page.waitForFunction(() => window.__emulatorGoogleSignIn);
+    await page.evaluate(([u, n]) => window.__emulatorGoogleSignIn(u, n, `${u}@example.com`).then(() => 1), [uid + run, name]);
+    await page.waitForTimeout(2000);
+    return page;
+  };
+  try {
+    const [ann, ben, cat] = await Promise.all([player('oba', 'Ann'), player('obb', 'Benjamin With A Long Name'), player('obc', 'Cat')]);
+    for (const p of [ann, ben]) { await p.goto(APP + '/play'); await p.getByRole('button', { name: /find match/i }).first().click(); }
+    await ann.waitForURL(/\/match/, { timeout: 20000, waitUntil: 'commit' });
+    await cat.goto(ann.url() + '&watch=1');
+    for (const p of [ann, ben, cat]) await p.locator('[aria-label^="a1"]').first().waitFor({ timeout: 15000 });
+    await Promise.all([['Ann', ann], ['Ben', ben], ['Cat, watching', cat]].map(async ([who, p]) => {
+      for (const [width, height] of SIZES) {
+        await p.setViewportSize({ width, height });
+        await p.waitForTimeout(500);
+        const m = await measure(p);
+        check(`${who} at ${width}x${height}: whole board and both clocks`, m.board && m.clocks && m.square >= 30, JSON.stringify(m));
+        check(`${who} at ${width}x${height}: no button cut off`, m.cut === 0, JSON.stringify(m));
+      }
+    }));
+    await ann.setViewportSize({ width: 360, height: 800 });
+    check('chat, match ID, leave, draw and the 2D / 3D switch are still there', (await Promise.all([/Show Chat/, /Match ID/, /Leave/, /Resign/, /Draw/].map(n => ann.getByRole('button', { name: n }).count()))).every(Boolean) && await ann.getByText('Board view').count() > 0);
+  } catch (e) { check('finished', false, e.message); }
+  await browser.close();
+  console.log(`${pass} passed, ${fail} failed`);
+  process.exit(fail ? 1 : 0);
+})();
