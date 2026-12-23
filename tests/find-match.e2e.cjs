@@ -1,6 +1,8 @@
 /*
  * The Play page: Find Match is on the first screen at every size, the last time control is
- * remembered, and the bot button in the search panel opens a bot game.
+ * remembered, and the bot button in the search panel opens a bot game. Six people who press
+ * Find Match at the same moment end up in three games of two.
+ * Needs a running app with the Firebase emulators.
  * E2E_APP=http://127.0.0.1:3200 node tests/find-match.e2e.cjs
  */
 const { chromium } = require('playwright');
@@ -57,6 +59,21 @@ const check = (name, ok, detail = '') => { ok ? pass++ : fail++; console.log(`${
     await page.getByRole('button', { name: /^Find Match/ }).click();
     await page.getByRole('button', { name: 'Play the bot now' }).click();
     check('the bot button opens a bot game', await page.waitForURL(/\/ai/, { timeout: 8000, waitUntil: 'commit' }).then(() => true, () => false), page.url());
+    await page.context().close();
+
+    const six = await Promise.all(Array.from({ length: 6 }, () => open('en')));
+    for (let round = 1; round <= 3; round++) {
+      await Promise.all(six.map(p => p.locator('#quick-times').waitFor()));
+      await six[0].waitForTimeout(1500);
+      await Promise.all(six.map(p => p.getByRole('button', { name: /^Find Match/ }).click()));
+      const ids = await Promise.all(six.map(p => p.waitForURL(/\/match\?/, { timeout: 15000, waitUntil: 'commit' })
+        .then(() => new URL(p.url()).searchParams.get('id'), () => 'still searching')));
+      const games = {};
+      for (const id of ids) games[id] = (games[id] || 0) + 1;
+      check(`six people press Find Match together: three games of two, round ${round}`,
+        Object.keys(games).length === 3 && Object.values(games).every(n => n === 2), JSON.stringify(games));
+      await Promise.all(six.map(p => p.goto(APP + '/play')));
+    }
   } catch (e) { check('finished', false, e.message); }
   await browser.close();
   console.log(`${pass} passed, ${fail} failed`);
