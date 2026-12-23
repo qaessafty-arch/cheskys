@@ -41,7 +41,8 @@ class SocketService {
         },
         autoConnect: true,
         reconnection: true,
-        reconnectionAttempts: 10,
+        // Never give up: after a long tunnel or a slow release the game must come back by itself.
+        reconnectionAttempts: Infinity,
         reconnectionDelay: 1000,
         transports: ['polling', 'websocket'],
       });

@@ -65,6 +65,18 @@ async function player(browser, uid, name, email) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, bypassCSP: true, reducedMotion: 'reduce' });
   await ctx.route(FIREBASE_REAL, r => r.abort());
   await ctx.addInitScript(() => sessionStorage.setItem('chess_username_later', '1'));
+  // The dev tool (Vite) reloads the page when its server returns; the live site has no such thing.
+  // Without this, the restart below tests that reload instead of the game's own reconnect.
+  await ctx.addInitScript(() => {
+    const Real = window.WebSocket;
+    window.WebSocket = new Proxy(Real, {
+      construct(target, args) {
+        if (![].concat(args[1] || []).some(p => /^vite/.test(p))) return new target(...args);
+        const idle = new EventTarget(); // looks open, never closes
+        return Object.assign(idle, { readyState: 1, send() {}, close() {} });
+      },
+    });
+  });
   const page = await ctx.newPage();
   page.errors = []; page.on('pageerror', e => page.errors.push(e.message));
   page.on('dialog', d => d.accept());
@@ -208,6 +220,8 @@ const liveWrite = (page, ops) => page.evaluate(async (o) => {
       [`online_matches/${ACT}`, ACT, { status: 'in_progress', whitePlayer: p(A, 'Alice'), blackPlayer: p(B, 'Bob'), createdAt: { __ts: Date.now() } }]);
     await pool.query("INSERT INTO live_docs (path, parent, id, data) VALUES ('matchmaking_queue/QT' || $1, 'matchmaking_queue', 'QT' || $1, $2)",
       [run, { status: 'waiting', player: { uid: B } }]);
+    // The emulator may hold games from other suites; they are copied in when the server starts.
+    const activeNow = Number((await pool.query("SELECT count(*) FROM live_docs WHERE parent = 'online_matches' AND data->>'status' IN ('in_progress', 'active')")).rows[0].count);
     const total = Number((await pool.query("SELECT count(*) FROM live_docs WHERE parent = 'online_matches'")).rows[0].count);
     const dev = await player(browser, 'pg-founder-' + run, 'Founder', process.env.E2E_FOUNDER_EMAIL || 'qaessafty@gmail.com');
     const adm = await dev.page.evaluate(async ([a, id]) => {
@@ -224,7 +238,7 @@ const liveWrite = (page, ops) => page.evaluate(async (o) => {
       const browse = await dbs.getCollectionDocuments('online_matches', 50);
       return { active: counts.activeMatches, waiting: counts.waitingInQueue, mine: mine.map(m => m.id + ':' + m.status), scan: scan.matches.map(m => m.id), n, browse: browse.map(d => d.id), browseFen: browse.find(d => d.id === id)?.data?.fen };
     }, [A, id]);
-    check('admin overview counts live games and the queue from Postgres', adm.active === 1 && adm.waiting === 1, JSON.stringify(adm));
+    check('admin overview counts live games and the queue from Postgres', activeNow >= 1 && adm.active === activeNow && adm.waiting === 1, JSON.stringify({ activeNow, ...adm }));
     check('admin player page lists the player\'s games', adm.mine.includes(id + ':resigned') && adm.mine.some(x => x.startsWith(ACT)), JSON.stringify(adm.mine));
     check('admin security scan reads the games', adm.scan.includes(id) && adm.scan.includes(ACT), JSON.stringify(adm.scan));
     check('admin export counts every game', adm.n === total, JSON.stringify({ n: adm.n, total }));
