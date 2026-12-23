@@ -11,6 +11,8 @@
 | 2026-12-23 | 3 Platform: Academy | Built: 33 lessons, level quizzes, puzzle of the day, practice puzzles. An account's progress is the server's; a visitor's stays on the device. Boards now show their file letters and rank numbers. |
 | 2026-12-23 | 3 Platform: Command | Built. All seven destinations now work. Fixed for both apps: games that both players left before the first move were listed as live for good. |
 | 2026-12-23 | 4 PWA | Built. 2.0 can be installed, opens offline, offers new versions without forcing them, and has an off switch. |
+| 2026-12-23 | 5 Quality | Measured and improved: every target met on an emulated slow phone. |
+| 2026-12-23 | 6 Release | Plan written (`CHESKYS_2_RELEASE_PLAN.md`). Real devices and the launch wait for the owner. |
 
 ## Verified in Phase 0
 
@@ -85,3 +87,23 @@
 - **Found:** offline, browsers ask for a background worker's file outside the installed app's folder without the kept copy, so the engine did not start. `src/engine/client.ts` now starts it from the kept copy.
 - **Found:** the current app's worker deleted every saved cache of the site when it activated, which would have included 2.0's. It now removes only its own.
 - Browser suite 17/17 on a real build. **Not tested:** installing on real phones.
+
+## Phase 5: quality
+
+Production build, compressed as on the live site, emulated phone 360x800: 1.6 Mbit/s, 150 ms, processor slowed four times. Visitor, Google's servers not reachable from the test. One or two runs each, so read them as about right, not exact.
+
+| | Before | After | Target |
+|---|---|---|---|
+| Home (Command) main content | 3.2 s | 2.8 s | 3.5 s |
+| Academy main content | 3.7 s | 3.3 s | |
+| Longest Academy task | 167 ms | 134 ms | 200 ms |
+| Styles, compressed | 5 KB | 5 KB | 40 KB |
+| Script at start, compressed | 469 KB | 408 KB | |
+| Layout shift, any page | up to 0.020 | up to 0.008 | 0.05 |
+
+- The other pages show their main content in 3.0 to 3.2 s. Watch took 5.0 s with no games running: its list waits for the server's answer.
+- Pages are now separate files, fetched once the open page is idle. React's JSX helper sat in the animation library's file, so 2.0 loaded that library without using it.
+- **Shop layout shift** does not apply: 2.0 has no Shop.
+- **Accessibility:** axe-core on 11 pages, visitor and guest, 360 and 1366 wide. Two kinds of report, both looked at and not real faults: the board's hidden rank and file letters, and links that were behind the bottom bar at that scroll position. A tool finds only part of the problems; no screen reader user has tried it.
+- **Security:** `npm audit` finds no known fault in the shipped packages. No new endpoint, rule or permission.
+- Suites: shell 26, play 63, identity 19, competition 23, analysis 19, academy 22, command 16, pwa 17. All pass. Competition timed out once while two builds ran beside it, then passed three times.

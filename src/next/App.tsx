@@ -4,20 +4,43 @@ import { Notice } from './design/states';
 import { InstallApp } from './pwa/notices';
 import { Shell } from './shell/Shell';
 import { NotFound } from './pages/NotFound';
-import { Identity } from './pages/Identity';
 import { Command } from './pages/Command';
-import { Competition } from './pages/Competition';
-import { Match } from './pages/Match';
-import { Play } from './pages/Play';
-import { Watch } from './pages/Watch';
 import { useSession } from './adapters/session';
 import { useConnection } from './adapters/socket';
 
-// Loaded when opened: the engine and the game review are not needed to play.
-const Analysis = lazy(() => import('./pages/Analysis'));
-const Academy = lazy(() => import('./pages/Academy'));
+/**
+ * Every page but the first is a file of its own. The rest are fetched once the open page is idle,
+ * so moving around stays immediate and the first page does not wait for them.
+ */
+const pages = {
+  play: () => import('./pages/Play'),
+  match: () => import('./pages/Match'),
+  watch: () => import('./pages/Watch'),
+  analysis: () => import('./pages/Analysis'),
+  academy: () => import('./pages/Academy'),
+  competition: () => import('./pages/Competition'),
+  identity: () => import('./pages/Identity'),
+};
+const Play = lazy(() => pages.play().then(m => ({ default: m.Play })));
+const Match = lazy(() => pages.match().then(m => ({ default: m.Match })));
+const Watch = lazy(() => pages.watch().then(m => ({ default: m.Watch })));
+const Analysis = lazy(pages.analysis);
+const Academy = lazy(pages.academy);
+const Competition = lazy(() => pages.competition().then(m => ({ default: m.Competition })));
+const Identity = lazy(() => pages.identity().then(m => ({ default: m.Identity })));
+
+function useOtherPages() {
+  useEffect(() => {
+    const later = setTimeout(() => {
+      // The Academy's question bank is large; it is fetched when opened.
+      for (const [name, load] of Object.entries(pages)) if (name !== 'academy') load().catch(() => { /* asked for again when opened */ });
+    }, 4000);
+    return () => clearTimeout(later);
+  }, []);
+}
 
 export function App() {
+  useOtherPages();
   const { page, id, watch, visit } = useRoute();
   const session = useSession();
   const connection = useConnection(session.uid);
@@ -34,15 +57,17 @@ export function App() {
 
   return (
     <Shell page={page === 'match' ? (watch ? 'watch' : 'play') : page} inGame={page === 'match'} title={title} session={session} connection={connection} contentRef={content}>
+      <Suspense fallback={<Notice title={`Opening ${title}…`} />}>
       {page === 'command' ? <Command session={session} />
         : page === 'identity' ? <><Identity session={session} /><InstallApp /></>
         : page === 'play' ? <Play />
         : page === 'watch' ? <Watch />
-        : page === 'analysis' ? <Suspense fallback={<Notice title="Opening the board…" />}><Analysis key={visit} /></Suspense>
-        : page === 'academy' ? <Suspense fallback={<Notice title="Opening the Academy…" />}><Academy key={visit} session={session} /></Suspense>
+        : page === 'analysis' ? <Analysis key={visit} />
+        : page === 'academy' ? <Academy key={visit} session={session} />
         : page === 'competition' ? <Competition session={session} tournamentId={id} />
         : page === 'match' ? <Match key={id} matchId={id} watching={watch} ready={!session.loading} />
         : <NotFound />}
+      </Suspense>
     </Shell>
   );
 }
