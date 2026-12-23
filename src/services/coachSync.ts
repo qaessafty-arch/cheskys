@@ -26,11 +26,12 @@ export async function syncCoachOnce(uid: string): Promise<{ pulled: boolean; pus
   let pulled = false, pushed = false;
   if (!sameJson(mem, localMem)) { saveMemory(uid, mem, { quiet: true }); pulled = true; }
   if (!sameJson(mis, localMis)) { saveMistakes(uid, mis, { quiet: true }); pulled = true; }
+  // Show what arrived before uploading: a slow or lost connection must not hold it back.
+  if (pulled && typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(COACH_MERGED_EVENT, { detail: { accountId: uid } }));
   const writes: Promise<void>[] = [];
   if (!sameJson(mem, cloudMem)) writes.push(safeSetDoc(memRef, { ...mem, updatedAt: serverTimestamp() }));
   if (!sameJson(mis, cloudMis)) writes.push(safeSetDoc(misRef, { items: mis, updatedAt: serverTimestamp() }));
   if (writes.length) { await Promise.all(writes); pushed = true; }
-  if (pulled && typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(COACH_MERGED_EVENT, { detail: { accountId: uid } }));
   return { pulled, pushed };
 }
 
