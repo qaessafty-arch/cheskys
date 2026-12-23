@@ -320,6 +320,8 @@
     "fewerTimes": "Show fewer times",
     "searching": "Looking for an opponent…",
     "elapsed": "{{sec}}s",
+    "lookingReal": "Looking for a real player…",
+    "opponentFound": "Opponent found: {{name}}! Starting game…",
     "cancelSearch": "Cancel search",
     "playBotNow": "Play the bot now",
     "howTitle": "How Online Play Works",

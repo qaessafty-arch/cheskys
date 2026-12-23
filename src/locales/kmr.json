@@ -319,6 +319,8 @@
     "fewerTimes": "Kêmtir nîşan bide",
     "searching": "Li hevrikekî digere…",
     "elapsed": "{{sec}} çirke",
+    "lookingReal": "Li lîstikvanekî rastîn digere…",
+    "opponentFound": "Hevrik hat dîtin: {{name}}! Lîstik dest pê dike…",
     "cancelSearch": "Lêgerînê betal bike",
     "playBotNow": "Niha bi botê re bilîze",
     "howTitle": "Lîstika serhêl çawa dixebite",

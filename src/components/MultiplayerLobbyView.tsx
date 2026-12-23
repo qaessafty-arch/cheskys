@@ -137,7 +137,7 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
   // Quick matchmaking
   const [isSearching, setIsSearching] = useState(false);
   const [searchTimer, setSearchTimer] = useState(0);
-  const [searchStatus, setSearchStatus] = useState('');
+  const [searchStatus, setSearchStatus] = useState<{ key: 'lookingReal' | 'opponentFound'; name?: string } | null>(null);
   const cancelSearchRef = useRef<(() => void) | null>(null);
   const [selectedQuickTime, setSelectedQuickTime] = useState<TimeControl>(lastQuickTime);
   const [showAllTimes, setShowAllTimes] = useState(false);
@@ -397,7 +397,7 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
   const handleQuickMatch = async (tc: TimeControl) => {
     if (isSearching) return;
     setIsSearching(true);
-    setSearchStatus('Looking for an opponent…');
+    setSearchStatus(null);
     soundManager.playCapture();
 
     try {
@@ -407,11 +407,11 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
         matchId => {
           cancelSearchRef.current = null;
           setIsSearching(false);
-          setSearchStatus('');
+          setSearchStatus(null);
           soundManager.playMatchFound();
           onStartMatch(matchId);
         },
-        setSearchStatus,
+        (_text, key, values) => { if (key) setSearchStatus({ key, ...values }); },
         'human_strict'
       );
       cancelSearchRef.current = cancel;
@@ -419,7 +419,7 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
       console.error('Quick match error:', e);
       toast.error(friendlyOnlineError(e, 'Could not start the search.'));
       setIsSearching(false);
-      setSearchStatus('');
+      setSearchStatus(null);
     }
   };
 
@@ -427,7 +427,7 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
     cancelSearchRef.current?.();
     cancelSearchRef.current = null;
     setIsSearching(false);
-    setSearchStatus('');
+    setSearchStatus(null);
   };
 
   const handleCreateRoom = async () => {
@@ -837,7 +837,11 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
                 <div className="p-6 rounded-2xl bg-ui-well border-2 border-ui-accent-line-2 text-center space-y-3">
                   <div className="w-12 h-12 rounded-full border-4 border-ui-accent-line-2 border-t-transparent animate-spin mx-auto" />
                   <h4 className="text-base font-black text-ui-text">{t('lobby.searching', 'Looking for an opponent…')}</h4>
-                  <p role="status" className="text-xs text-ui-text-2">{searchStatus}</p>
+                  <p role="status" className="text-xs text-ui-text-2">
+                    {searchStatus?.key === 'opponentFound'
+                      ? t('lobby.opponentFound', { name: searchStatus.name, defaultValue: 'Opponent found: {{name}}! Starting game…' })
+                      : searchStatus && t('lobby.lookingReal', 'Looking for a real player…')}
+                  </p>
                   <p className="text-xs text-ui-text-2 font-mono">
                     {tcLabel(selectedQuickTime)} • {t('lobby.elapsed', { sec: searchTimer, defaultValue: '{{sec}}s' })}
                   </p>
@@ -1583,8 +1587,9 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
                 </div>
                 
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-ui-text-2">Max Players</label>
+                  <label htmlFor="tournament-max-players" className="text-xs font-bold text-ui-text-2">Max Players</label>
                   <select 
+                    id="tournament-max-players"
                     value={tournamentMaxPlayers} 
                     onChange={e => setTournamentMaxPlayers(Number(e.target.value))}
                     className="w-full px-3 py-2.5 rounded-xl bg-ui-inset border border-ui-line text-ui-text text-xs font-bold focus:border-ui-accent-line-2 focus:outline-none"

@@ -1767,7 +1767,10 @@ export default function App() {
         <KeyboardShortcutsModal isOpen={isShortcutsModalOpen} onClose={() => setIsShortcutsModalOpen(false)} />
       )}
       </Suspense>
-      <Watermark onClick={() => setIsAboutUsModalOpen(true)} />
+      {/* The fixed badge would sit on top of controls on the board screens. */}
+      {activeMode !== 'ai' && activeMode !== 'pass_and_play' && activeMode !== 'authoring' && activeMode !== 'online_match' && (
+        <Watermark onClick={() => setIsAboutUsModalOpen(true)} />
+      )}
     </div>
   );
 }
