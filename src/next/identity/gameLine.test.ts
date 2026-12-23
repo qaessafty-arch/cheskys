@@ -1,0 +1,12 @@
+import { gameLine, gamesOf, winRate } from './gameLine';
+let pass = 0, fail = 0;
+const check = (name: string, ok: boolean, got?: unknown) => { ok ? pass++ : fail++; console.log(`${ok ? 'PASS' : 'FAIL'} ${name}${ok ? '' : ` ${JSON.stringify(got)}`}`); };
+const log = (over: object): any => ({ id: '1', date: '2026-01-01T00:00:00.000Z', mode: 'online_match', result: 'win', reason: 'Resigned.', movesCount: 5, timeControlName: '5 min', eloChange: 8, ...over });
+const list = gamesOf([log({ id: 'a' }), log({ id: 'b', date: '2026-02-01T00:00:00.000Z' }), log({ id: 'p', mode: 'daily_puzzle' }), log({ id: 'i', mode: 'analysis' })]);
+check('newest first, without puzzles and imported games', list.map(l => l.id).join() === 'b,a', list);
+check('an online win', JSON.stringify(gameLine(log({}))) === JSON.stringify({ result: 'Won', details: 'Online, 5 min, Resigned, 3 moves', change: '+8' }), gameLine(log({})));
+check('spared and executed are wins, a loss is a loss', gameLine(log({ result: 'mercied' })).result === 'Won' && gameLine(log({ result: 'loss', eloChange: -8 })).change === '-8');
+check('a bot game shows no rating change', gameLine(log({ mode: 'ai' })).change === null);
+check('no games, no win rate', winRate(0, 0) === null && winRate(1, 3) === 33);
+console.log(`${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);

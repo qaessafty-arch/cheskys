@@ -41,10 +41,13 @@ export function saveLocalGameLogs(logs: MatchLogRecord[]): void {
   }
 }
 
-export async function logCompletedGame(record: Omit<MatchLogRecord, 'id' | 'date'> & { userId?: string }): Promise<MatchLogRecord> {
+export async function logCompletedGame(record: Omit<MatchLogRecord, 'id' | 'date'> & { id?: string; userId?: string }): Promise<MatchLogRecord> {
+  // A game with its own id is kept once.
+  const kept = record.id ? getLocalGameLogs().find(l => l.id === record.id) : undefined;
+  if (kept) return kept;
   const newLog: MatchLogRecord = {
     ...record,
-    id: `log-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
+    id: record.id ?? `log-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
     date: new Date().toISOString()
   };
 

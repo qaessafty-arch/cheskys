@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { useDialogRef } from '../system/useDialogRef';
+import { useOnlineHistory } from '../hooks/useOnlineHistory';
 import { baseRatingChange, SPARE_STAKE, RESPECT_FOR, FATE_SECONDS } from '../utils/rating';
 import { GameOverModal } from "./GameOverModal";
 import { chessEvents } from "../fx/manager";
@@ -10,8 +11,7 @@ import { PanelContainer } from './PanelContainer';
 import { Chess, Square, Move } from 'chess.js';
 import { AppSettings, OnlineMatchSession, PieceColor, PieceType } from '../types/chess';
 import {
-  listenToOnlineMatchSession,
-  recordFateInHistory
+  listenToOnlineMatchSession
 } from '../services/onlineMatchService';
 import {
   sendInGameMessage,
@@ -264,6 +264,9 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
   useEffect(() => { onLiveChangeRef.current?.(playingLive); }, [playingLive]);
   useEffect(() => () => onLiveChangeRef.current?.(false), []);
 
+  const savedRatings = useMemo(() => (ratingChanges ? { white: ratingChanges.whiteDelta, black: ratingChanges.blackDelta } : null), [ratingChanges]);
+  useOnlineHistory(matchId, session, isSpectator ? null : myColor, savedRatings, user?.uid);
+
   // Execute or Spare after a checkmate: what each choice is worth, and the time left to choose.
   const fatePreview = useMemo(() => {
     const winnerColor = session?.winner === 'w' || session?.winner === 'b' ? session.winner : null;
@@ -293,19 +296,17 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
     const tick = () => {
       const left = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
       setFateSecondsLeft(left);
-      // Past the deadline the game server ends it as Execute; the winner's history records it.
+      // Past the deadline the game server ends it as Execute.
       const iWon = session.winner === myColor;
       if (!isSpectator && iWon && !fateAutoSentRef.current && Date.now() >= deadline) {
         fateAutoSentRef.current = true;
         socketService.getSocket()?.emit('resolve_fate', { matchId, choice: 'execute' });
-        recordFateInHistory(matchId, 'execute', myUid, { eloChange: fatePreview.execute })
-          .catch(() => { fateAutoSentRef.current = false; });
       }
     };
     tick();
     const t = setInterval(tick, 1000);
     return () => clearInterval(t);
-  }, [session?.status, (session as any)?.fateDeadline, session?.winner, matchId, myColor, myUid, isSpectator, fatePreview.execute]);
+  }, [session?.status, (session as any)?.fateDeadline, session?.winner, matchId, myColor, isSpectator]);
 
   playersRef.current = {
     white: session?.whitePlayer?.uid || session?.whiteId,
@@ -1239,7 +1240,7 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
                       <div className="flex flex-col sm:flex-row gap-4 w-full max-w-sm">
                         <button
                           onClick={async () => {
-                            socketService.getSocket()?.emit('resolve_fate', { matchId, choice: 'execute' }); try { await recordFateInHistory(matchId, 'execute', myUid, { eloChange: fatePreview.execute }); } catch (e) { console.error(e); }
+                            socketService.getSocket()?.emit('resolve_fate', { matchId, choice: 'execute' });
                           }}
                           className="flex-1 py-4 px-6 rounded-2xl bg-ui-danger hover:brightness-110 text-ui-text font-black text-sm uppercase tracking-widest transition-all active:scale-95 border border-ui-danger-line cursor-pointer"
                         >
@@ -1248,7 +1249,7 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
                         </button>
                         <button
                           onClick={async () => {
-                            socketService.getSocket()?.emit('resolve_fate', { matchId, choice: 'spare' }); try { await recordFateInHistory(matchId, 'spare', myUid, { eloChange: fatePreview.spare }); } catch (e) { console.error(e); }
+                            socketService.getSocket()?.emit('resolve_fate', { matchId, choice: 'spare' });
                           }}
                           className="flex-1 py-4 px-6 rounded-2xl bg-ui-success hover:brightness-110 text-ui-text font-black text-sm uppercase tracking-widest transition-all active:scale-95 border border-ui-success-line cursor-pointer"
                         >

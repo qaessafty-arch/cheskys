@@ -70,8 +70,8 @@ export function categoryOf(timeControlName: string, controls: TimeControl[]): Ca
   return 'other';
 }
 
-/** Puzzles are logged too, but they are not games against a player. */
-export const isGameLog = (l: MatchLogRecord) => l.mode !== 'daily_puzzle' && l.mode !== 'puzzle' && l.mode !== 'puzzle_practice';
+/** Puzzles and imported games are logged too, but they are not games this player played. */
+export const isGameLog = (l: MatchLogRecord) => l.mode !== 'analysis' && l.mode !== 'daily_puzzle' && l.mode !== 'puzzle' && l.mode !== 'puzzle_practice';
 
 const dayKey = (t: number) => {
   const d = new Date(t);

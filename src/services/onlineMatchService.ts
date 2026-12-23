@@ -23,10 +23,8 @@ import { ensureGuestSession, guestHeaders } from './guestSession';
 import { auth as firebaseAuth } from '../utils/firebase';
 import { OnlineMatchSession, OnlineMatchPlayer, TimeControl } from '../types/chess';
 import { Chess } from 'chess.js';
-import { logCompletedGame } from './loggingService';
 import { getOnlineMatchSessionLocal } from './matchService';
 import { BOT_DEFINITIONS } from '../engine/bots';
-import { FATE_SECONDS, RESPECT_FOR } from '../utils/rating';
 import { pickOpponentTicket } from './matchRules';
 
 export interface MatchmakingTicket {
@@ -509,42 +507,6 @@ export type MoveWriteResult =
  * offer_rematch, accept_rematch). The server is the only writer of a match's game state in
  * online_matches; firestore.rules refuses those fields from browsers.
  */
-
-/**
- * After the winner chooses Execute or Spare (on the server), the winner's own game history
- * records it. Only the history is written here; the match record is the server's.
- */
-export const recordFateInHistory = async (
-  matchId: string,
-  choice: 'execute' | 'spare',
-  actingUid: string,
-  opts: { eloChange?: number } = {},
-) => {
-  const snap = await getDoc(doc(db, 'online_matches', matchId));
-  if (!snap.exists()) return false;
-  const session = snap.data() as OnlineMatchSession;
-  const winnerColor = session.winner;
-  if (winnerColor !== 'w' && winnerColor !== 'b') return false;
-  const winnerUid = winnerColor === 'w' ? session.whitePlayer?.uid : session.blackPlayer?.uid;
-  if (!winnerUid || winnerUid !== actingUid) return false;
-  await logCompletedGame({
-    mode: 'online_match',
-    opponentName: winnerColor === 'w' ? session.blackPlayer?.displayName || 'Opponent' : session.whitePlayer?.displayName || 'Opponent',
-    opponentAvatar: winnerColor === 'w' ? session.blackPlayer?.avatar : session.whitePlayer?.avatar,
-    opponentElo: winnerColor === 'w' ? session.blackPlayer?.elo : session.whitePlayer?.elo,
-    playerColor: winnerColor,
-    result: choice === 'execute' ? 'executed' : 'mercied',
-    reason: choice === 'execute' ? 'Executed' : 'Spared',
-    movesCount: session.moves?.length || 0,
-    timeControlName: session.timeControl?.name || 'Rapid',
-    pgn: session.pgn || '',
-    finalFen: session.fen,
-    respectChange: choice === 'execute' ? RESPECT_FOR.execute : RESPECT_FOR.spare,
-    eloChange: typeof opts.eloChange === 'number' ? opts.eloChange : 0,
-    userId: winnerUid,
-  });
-  return true;
-};
 
 export const listenToOnlineMatchSession = (
   matchId: string,
