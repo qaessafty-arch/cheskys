@@ -33,7 +33,7 @@ export const PIECE_LOOKS_3D: Record<PieceThemeId, { w: PieceFinish; b: PieceFini
   // carved wood: boxwood against walnut
   vintage:      { w: { color: '#d9b98a', roughness: 0.65, metalness: 0, clearcoat: 0.2 }, b: { color: '#5a3820', roughness: 0.6, metalness: 0, clearcoat: 0.2 } },
   // Kurdish figures: carved ivory-boxwood against dark walnut
-  kurdish:      { w: { color: '#dcc49a', roughness: 0.55, metalness: 0, clearcoat: 0.35 }, b: { color: '#4a3324', roughness: 0.5, metalness: 0, clearcoat: 0.4 } },
+  kurdish:      { w: { color: '#d8ba89', roughness: 0.52, metalness: 0, clearcoat: 0.25 }, b: { color: '#5a3823', roughness: 0.46, metalness: 0, clearcoat: 0.4 } },
   // pixel: flat, matte, bright
   pixel:        { w: { color: '#ffffff', roughness: 0.9, metalness: 0, clearcoat: 0 }, b: { color: '#2b2f45', roughness: 0.9, metalness: 0, clearcoat: 0 } },
 };
@@ -42,9 +42,17 @@ export const PIECE_LOOKS_3D: Record<PieceThemeId, { w: PieceFinish; b: PieceFini
 export type PieceShape = 'staunton' | 'kurdish';
 export const pieceShapeFor = (theme: PieceThemeId | undefined): PieceShape => (theme === 'kurdish' ? 'kurdish' : 'staunton');
 
-/** Trim colours per shape: the Staunton inlays contrast with the side; the figures are gilded. */
-export function pieceTrim(shape: PieceShape, color: 'w' | 'b') {
-  if (shape === 'kurdish') return { accent: '#b8913f', felt: '#1d1611' };
+/** What the figures add to their side's wood: gilding, and how strongly the grain shows. */
+export const FIGURE_FINISH = { w: { gold: '#b57a1e', grain: 0.12 }, b: { gold: '#d6a344', grain: 0.3 } };
+
+/** The figures fill more of their square than the slim Staunton pieces. */
+export const pieceScale = (shape: PieceShape): number => (shape === 'kurdish' ? 1 : 0.88);
+
+/** The room a player gets until they choose one: the Kurdish set belongs on the Zagros terrace. */
+export const defaultRoom = (theme: PieceThemeId | undefined) => (theme === 'kurdish' ? 'terrace' : 'library') as 'terrace' | 'library';
+
+/** Staunton inlays contrast with the side. */
+export function pieceTrim(color: 'w' | 'b') {
   return { accent: color === 'w' ? '#3a3128' : '#d2c5a4', felt: '#2a241e' };
 }
 

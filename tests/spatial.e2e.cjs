@@ -10,9 +10,10 @@ let pass = 0, fail = 0;
 const ok = (name, cond, extra = '') => { cond ? pass++ : fail++; console.log((cond ? 'PASS: ' : 'FAIL: ') + name + (extra ? '  ' + extra : '')); };
 const dist = (a, t) => Math.hypot(a[0] - t[0], a[1] - t[1], a[2] - t[2]);
 
-async function open(b, { vp, touch = false, settings = {}, reduced = false } = {}) {
+async function open(b, { vp, touch = false, settings = {}, reduced = false, before } = {}) {
   const ctx = await b.newContext({ viewport: vp, hasTouch: touch, isMobile: touch, reducedMotion: reduced ? 'reduce' : 'no-preference' }); await ctx.route(FIREBASE_REAL, r => r.abort());
   await ctx.addInitScript(s => localStorage.setItem('chess_settings', JSON.stringify({ boardView: '3d', spatialRoom: 'library', spatialLight: 'night', sound: false, ...s })), settings);
+  await before?.(ctx);
   const p = await ctx.newPage();
   const errs = [];
   p.on('pageerror', e => errs.push(e.message));
@@ -150,6 +151,36 @@ const hasMove = (p, san) => p.locator(`text=/^${san}$/`).count().then(n => n > 0
     for (let i = 0; i < 3; i++) for (const r of rooms) { await p.getByRole('radio', { name: r === 'Hall' ? /Grand hall/ : r }).click(); await p.waitForTimeout(350); }
     const m1 = await mem();
     ok('no GPU leak across 12 room switches', m1.g <= m0.g + 2 && m1.t <= m0.t + 2, `(geometries ${m0.g}->${m1.g}, textures ${m0.t}->${m1.t})`);
+    await ctx.close();
+  }
+
+  // --- the Kurdish set: its figures are downloaded, it starts on the terrace, and it can always be played
+  {
+    const kurdish = { pieceTheme: 'kurdish', boardTheme: 'kurdish', spatialRoom: null };
+    const asked = [];
+    const watch = async ctx => { ctx.on('request', r => { const m = /\/kurdish\/(figures\/[\w-]+\.bin|zagros-[\w-]+\.webp)/.exec(r.url()); if (m) asked.push(m[1]); }); };
+    let { ctx, p, errs } = await open(b, { vp: { width: 1200, height: 850 }, settings: { ...kurdish, spatialQuality: 'high' }, before: watch });
+    await p.waitForFunction(() => window.__spatial.pieceCount === 32, null, { timeout: 15000 }).catch(() => {});
+    ok('kurdish: all 32 figures stand on the board', await p.evaluate(() => window.__spatial.pieceCount) === 32);
+    ok('kurdish: high quality loads the full figures and the full view', asked.includes('figures/k.bin') && asked.includes('zagros-night.webp') && !asked.some(a => a.includes('-light') || a.includes('-small')), asked.join(' '));
+    // f3 is behind the f2 spearman: its dot shows through him, and a tap on it plays the move
+    const g1 = await at(p, 'g1', 0.6), f3 = await at(p, 'f3', 0), f2 = await at(p, 'f2', 1.1);
+    await p.mouse.click(g1.x, g1.y); await p.waitForTimeout(300); await p.mouse.click(f2.x, f2.y); await p.waitForTimeout(600);
+    ok('kurdish: tapping the head of a figure selects it, it never plays a move behind it', await has(p, 'g1') && !(await has(p, 'f3')));
+    await p.mouse.click(g1.x, g1.y); await p.waitForTimeout(300); await p.mouse.click(f3.x, f3.y); await p.waitForTimeout(1500);
+    ok('kurdish: a rider can be moved', await has(p, 'f3') && !(await has(p, 'g1')));
+    ok('kurdish: no errors', errs.length === 0, JSON.stringify(errs.slice(0, 2)));
+    await ctx.close();
+
+    asked.length = 0;
+    ({ ctx, p } = await open(b, { vp: { width: 390, height: 844 }, touch: true, settings: { ...kurdish, spatialQuality: 'medium' }, before: watch }));
+    ok('kurdish: below high quality only the light figures and the small view are loaded', asked.length === 7 && asked.every(a => a.includes('-light') || a.includes('-small')), asked.join(' '));
+    await ctx.close();
+
+    ({ ctx, p } = await open(b, { vp: { width: 1200, height: 850 }, settings: kurdish, before: ctx => ctx.route(/\/kurdish\/(figures|zagros)/, r => r.abort()) }));
+    ok('kurdish: Staunton pieces stand in when the figures cannot be downloaded', await p.evaluate(() => window.__spatial.pieceCount) === 32);
+    await moveClick(p, 'g1', 'f3'); await p.waitForTimeout(1500);
+    ok('kurdish: and the game can still be played', await has(p, 'f3'));
     await ctx.close();
   }
 
