@@ -1,6 +1,6 @@
 # Cheskys: implementation progress
 
-Follows `CHESKYS_COMPLETE_WEBSITE_AUDIT.md`. Updated 2026-12-23. Batch B and PERF-01 were merged and went live on 2026-12-23 (PRs #133 to #138). A11Y-04 and UI-03 from Batch C were merged the same day (PRs #139 and #140).
+Follows `CHESKYS_COMPLETE_WEBSITE_AUDIT.md`. Updated 2026-12-23. Batch B and PERF-01 were merged and went live on 2026-12-23 (PRs #133 to #138). A11Y-04 and UI-03 from Batch C were merged the same day (PRs #139 and #140), as were UI-01 part 1 and the Find Match pairing fix (PRs #141 and #142).
 
 ## Verification of the audit
 
@@ -13,7 +13,7 @@ Problems found since then are listed under "New findings".
 |---|---|---|---|
 | 1 | A. Critical reliability | OPS-01, OPS-02, backups | Waits for the owner |
 | 2 | B. Core experience | CHESS-01, CHESS-02, CHESS-03, UX-01, UX-05, UX-06 | Merged and live |
-| 3 | C. Visual consistency | A11Y-04, UI-03, UI-01, UI-02, UI-04 | A11Y-04 and UI-03 merged and live. The rest waits for approval |
+| 3 | C. Visual consistency | A11Y-04, UI-03, UI-01, UI-02, UI-04 | A11Y-04, UI-03 and UI-01 part 1 merged. UI-01 part 2 is draft PR #144. The other screens, UI-02 and UI-04 wait for approval |
 | 4 | D. Performance | PERF-04, PERF-03, PERF-02 | PERF-01 done early, merged and live |
 | 5 | E. Accessibility and languages | I18N-01, A11Y-01, A11Y-02, A11Y-03, A11Y-05 | Not started |
 
@@ -80,6 +80,15 @@ Problems found since then are listed under "New findings".
 - **Remaining:** pop-up notices and push notifications still use the device's emojis.
 - **Risk:** low; messages are sent and stored as before.
 
+### UI-01 One table of colours (PR #141 merged, PR #144 draft)
+
+- **Before:** screens wrote their own colour codes, and generated style sheets repainted them per theme.
+- **Now:** 33 named colours in `src/styles/colours.css`. Home and Play (#141) and the online game (#144) use only those names. `npm run colours:check` stops a finished screen from going back to its own colours.
+- **Fixed on the way:** main buttons on Play turned white on hover with a white label (light mode); dark text on dark artwork in the tournament banner (Brutalist); dark-on-blue chat message and active tab in the game, and a nearly invisible captured-pieces score (light mode, Collage).
+- **Tests:** contrast 60, dialogs 24, themes 96, online board 43, game chat 10, 19 unit suites. A running game measured in 14 themes, and at seven screen sizes in light and dark.
+- **Remaining:** every other screen. The clock, reaction bar, move stepper and 2D/3D switch use theme variables directly.
+- **Risk:** the generated style sheets stay until all screens are moved. The "Match cancelled" window and real phones are not checked.
+
 ## Batch D, done early
 
 ### PERF-01 Academy freeze (PR #134)
@@ -99,6 +108,9 @@ Problems found since then are listed under "New findings".
 | "Play the bot now" did nothing during a search | Fixed in PR #136 |
 | The match screen showed an invented 24 ms connection time | Fixed in PR #137 |
 | Changes to an example puzzle were lost silently | Fixed in PR #138 |
+| Two people pressing Find Match at the same moment got two separate games (8 of 8 tries) | Fixed in PR #142 |
+| A searcher who closes the tab stays in the queue up to 45 s, and the next player is seated against nobody | Draft PR #143. A lost connection still leaves the ticket for up to 45 s |
+| Resigning from the button under the board asks twice | Open |
 
 ## Checks on all six branches together
 
