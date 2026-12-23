@@ -1055,9 +1055,11 @@ const adminRateLimit = createRateLimiter('admin', 20, 60 * 1000, Date.now, req =
 // TOURNAMENTS: bracket games are started here and moved on by the game server
 // ----------------------------------------------------
 let tournamentsStore: TournamentStore | null = null;
+/** The game server's own match store, once it has started. */
+let tournamentGames: MatchStore | null = null;
 function tournamentsFor(): TournamentStore | null {
   if (!adminAvailable()) return null;
-  return tournamentsStore ??= tournamentStore(leaderboardDb());
+  return tournamentsStore ??= tournamentStore(leaderboardDb(), () => tournamentGames ?? firestoreMatchStore(leaderboardDb()));
 }
 const tournamentRateLimit = createRateLimiter('tournaments', 20, 60 * 1000, Date.now, req => { const uid = sessionUid(req); return uid ? `uid:${uid}` : `ip:${clientKey(req)}`; });
 app.post('/api/tournaments/join', tournamentRateLimit, requireOpen(['tournaments']), async (req, res) => {
@@ -1232,7 +1234,7 @@ app.post('/api/friends/rate-limit-check', friendRateLimit, (req, res) => {
 import { Server as SocketIOServer } from 'socket.io';
 import http from 'http';
 import { MatchmakingEngine } from './server/matchmaking';
-import { firestoreMatchStore, memoryMatchStore, postgresMatchStore } from './server/matchmaking/matchStore';
+import { firestoreMatchStore, memoryMatchStore, postgresMatchStore, type MatchStore } from './server/matchmaking/matchStore';
 import { copyMatchesToPostgres, firestoreMatchesSource } from './server/db/copy/matchesCopy';
 import { tournamentStore, TournamentError, type TournamentStore } from './server/tournaments/bracket';
 import { mountMcp } from './mcp/chesskys-server';
@@ -1542,6 +1544,7 @@ async function startServer() {
       ? '[Matches] DEGRADED: no database access; new online games are refused until FIREBASE_SERVICE_ACCOUNT_JSON is fixed.'
       : '[Matches] No database access: games are kept in memory only (development only).');
   }
+  tournamentGames = matchStore;
   const tournaments = tournamentsFor();
   const matchmaking = new MatchmakingEngine(io, {
     ratings: ratingsWithCopy(onlineRatings()),

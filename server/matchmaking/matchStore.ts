@@ -18,6 +18,8 @@ export interface MatchStore {
   load(matchId: string): Promise<StoredMatch | null>;
   /** Merges these fields into the stored match. */
   save(matchId: string, fields: StoredMatch): Promise<void>;
+  /** Stores a new match, or leaves the stored one alone when the id is taken. */
+  create(matchId: string, record: StoredMatch): Promise<void>;
   /** Matches the server was playing when it stopped (in progress or waiting for the winner's choice). */
   listLive(): Promise<Array<{ id: string; data: StoredMatch }>>;
   /** False for a store that does not survive a restart (memory). Durable when absent. */
@@ -43,6 +45,11 @@ export function firestoreMatchStore(db: Firestore): MatchStore {
     },
     async save(matchId, fields) {
       await col().doc(matchId).set({ ...fields, serverUpdatedAt: FieldValue.serverTimestamp() }, { merge: true });
+    },
+    async create(matchId, record) {
+      await col().doc(matchId).create(record).catch((e: any) => {
+        if (e?.code !== 6 && e?.code !== 'already-exists') throw e;
+      });
     },
     async listLive() {
       const snap = await col().where('status', 'in', LIVE_STORED_STATUSES).limit(500).get();
@@ -93,6 +100,19 @@ export function postgresMatchStore(
       opts.publish?.(`livedoc:${r.path}`, 'live:doc', { path: r.path, data: r.data, version: r.version });
       opts.publish?.(`live:${r.parent}`, 'live:col', { parent: r.parent }); // no path: room codes stay private
     },
+    async create(matchId, record) {
+      if (!valid(matchId)) throw new Error('bad match id');
+      await ready();
+      const path = `${MATCH_COLLECTION}/${matchId}`;
+      const data = JSON.parse(JSON.stringify(record));
+      const { rows } = await pool.query(
+        'INSERT INTO live_docs (path, parent, id, data) VALUES ($1, $2, $3, $4) ON CONFLICT (path) DO NOTHING RETURNING version',
+        [path, MATCH_COLLECTION, matchId, data],
+      );
+      if (!rows.length) return;
+      opts.publish?.(`livedoc:${path}`, 'live:doc', { path, data, version: Number(rows[0].version) });
+      opts.publish?.(`live:${MATCH_COLLECTION}`, 'live:col', { parent: MATCH_COLLECTION });
+    },
     async listLive() {
       await ready();
       const { rows } = await pool.query(
@@ -125,6 +145,9 @@ export function memoryMatchStore(initial: Record<string, StoredMatch> = {}): Mat
     async save(matchId, fields) {
       saves.push({ id: matchId, fields: JSON.parse(JSON.stringify(fields)) });
       docs.set(matchId, { ...(docs.get(matchId) ?? {}), ...JSON.parse(JSON.stringify(fields)), serverUpdatedAt: Date.now() });
+    },
+    async create(matchId, record) {
+      if (!docs.has(matchId)) docs.set(matchId, JSON.parse(JSON.stringify(record)));
     },
     async listLive() {
       return [...docs.entries()]

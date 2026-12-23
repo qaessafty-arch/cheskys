@@ -3,6 +3,7 @@ import {
   doc, 
   query,
   limit,
+  orderBy,
   onSnapshot,
   safeSetDoc
 } from './liveDb';
@@ -14,7 +15,8 @@ import { refreshSession } from './pgApi';
 export const listenToTournaments = (
   callback: (tournaments: Tournament[]) => void
 ) => {
-  const q = query(collection(db, 'tournaments'), limit(50));
+  // Newest first: in id order a full list would keep the oldest and never show new ones.
+  const q = query(collection(db, 'tournaments'), orderBy('createdAt', 'desc'), limit(50));
   return onSnapshot(q, snap => {
     const t: Tournament[] = [];
     snap.forEach(d => t.push(d.data() as Tournament));

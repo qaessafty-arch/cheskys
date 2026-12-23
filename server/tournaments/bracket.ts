@@ -10,6 +10,7 @@
 import type { Firestore } from 'firebase-admin/firestore';
 import { FieldValue } from 'firebase-admin/firestore';
 import { generateBracket } from '../../src/utils/tournamentBracket';
+import type { MatchStore, StoredMatch } from '../matchmaking/matchStore';
 
 export interface BracketPlayer { uid: string; displayName?: string; elo?: number; [k: string]: unknown }
 export interface BracketNode {
@@ -163,7 +164,16 @@ export function planJoin(t: (BracketDoc & { maxPlayers?: number }) | undefined, 
 
 const text = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 
-export function tournamentStore(db: Firestore, newMatchId: () => string = () => `match_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`) {
+/** How a stored bracket game stands. A draw or a cancelled game has no winner: it is played again. */
+export function gameStanding(m: StoredMatch | null): 'missing' | 'playing' | 'no winner' | { winner: string } {
+  if (!m) return 'missing';
+  if (['waiting', 'ready', 'active', 'in_progress', 'awaiting_fate'].includes(m.status)) return 'playing';
+  const winner = m.status === 'aborted' ? null : m.winner === 'w' ? m.whiteId : m.winner === 'b' ? m.blackId : null;
+  return typeof winner === 'string' ? { winner } : 'no winner';
+}
+
+/** `games` is where the game server keeps its matches: players and the engine read them there. */
+export function tournamentStore(db: Firestore, games: () => Pick<MatchStore, 'load' | 'create'>, newMatchId: () => string = () => `match_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`) {
   return {
     async join(tournamentId: string, uid: string, shown: { displayName?: unknown; avatar?: unknown; rankBadge?: unknown }): Promise<{ started: boolean }> {
       if (!ID.test(tournamentId)) throw new TournamentError(400, 'Invalid tournament.');
@@ -193,19 +203,39 @@ export function tournamentStore(db: Firestore, newMatchId: () => string = () => 
       const tRef = db.doc(`tournaments/${tournamentId}`);
       const me = await db.doc(`users/${uid}`).get();
       if (blockedFromTournaments(me.get('restriction'))) throw new TournamentError(403, 'Your account cannot play in tournaments right now.');
-      return db.runTransaction(async (tx) => {
+      /** The game of this node, after replacing `ended` (a game that ended with no winner) if given. */
+      const claim = (ended?: string) => db.runTransaction(async (tx) => {
         const snap = await tx.get(tRef);
         const t = snap.exists ? (snap.data() as BracketDoc) : undefined;
         const plan = planStart(t, nodeId, uid);
-        if (plan.kind === 'existing') return plan.matchId;
-        const matchId = newMatchId();
-        const record = bracketMatchRecord(matchId, tournamentId, plan.node, bracketTimeControl(t!.timeControl), Math.random() < 0.5, new Date().toISOString());
-        tx.create(db.doc(`online_matches/${matchId}`), record);
-        const matches = t!.matches.map((m) => ({ ...m }));
-        matches[plan.index] = { ...plan.node, matchSessionId: matchId, status: 'in_progress' };
-        tx.update(tRef, { matches, updatedAt: FieldValue.serverTimestamp() });
-        return matchId;
+        const index = t!.matches.findIndex((m) => m.id === nodeId);
+        const node = t!.matches[index];
+        let matchId = plan.kind === 'existing' ? plan.matchId : null;
+        if (!matchId || matchId === ended) {
+          matchId = newMatchId();
+          const matches = t!.matches.map((m) => ({ ...m }));
+          matches[index] = { ...node, matchSessionId: matchId, status: 'in_progress' };
+          tx.update(tRef, { matches, updatedAt: FieldValue.serverTimestamp() });
+        }
+        return { matchId, node, timeControl: bracketTimeControl(t!.timeControl) };
       });
+      const open = async (c: Awaited<ReturnType<typeof claim>>) => {
+        // The bracket and the games may be in different databases, so the game is stored after the
+        // bracket names it. If that fails, opening the game again stores it. Both players may do
+        // this at once: the colours come from the id, and only the first one is kept.
+        const whiteFirst = [...c.matchId].reduce((n, ch) => n + ch.charCodeAt(0), 0) % 2 === 0;
+        await games().create(c.matchId, bracketMatchRecord(c.matchId, tournamentId, c.node, c.timeControl, whiteFirst, new Date().toISOString()));
+        return c.matchId;
+      };
+      const first = await claim();
+      const record = await games().load(first.matchId);
+      const standing = gameStanding(record);
+      if (standing === 'playing') return first.matchId;
+      if (standing === 'missing') return open(first);
+      if (standing === 'no winner') return open(await claim(first.matchId));
+      // Decided, but the bracket was not moved on (the server stopped in between): do it now.
+      await this.recordResult(first.matchId, standing.winner);
+      throw new TournamentError(409, 'This game has already been played.');
     },
 
     /**
@@ -215,9 +245,9 @@ export function tournamentStore(db: Firestore, newMatchId: () => string = () => 
      */
     async recordResult(matchId: string, winnerUid: string): Promise<boolean> {
       if (!ID.test(matchId)) return false;
-      const m = await db.doc(`online_matches/${matchId}`).get();
-      const tournamentId = m.get('tournamentId');
-      const nodeId = m.get('tournamentMatchId');
+      const m = await games().load(matchId);
+      const tournamentId = m?.tournamentId;
+      const nodeId = m?.tournamentMatchId;
       if (typeof tournamentId !== 'string' || typeof nodeId !== 'string' || !ID.test(tournamentId)) return false;
       const tRef = db.doc(`tournaments/${tournamentId}`);
       return db.runTransaction(async (tx) => {

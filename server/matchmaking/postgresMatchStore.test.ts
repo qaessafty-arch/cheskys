@@ -90,6 +90,11 @@ async function run(pool: Pool) {
   assert.ok(published.some((p) => p.room === 'livedoc:online_matches/S1' && p.event === 'live:doc' && p.payload.version === 2), 'watchers of the game are told');
   assert.ok(published.some((p) => p.room === 'live:online_matches' && p.event === 'live:col'), 'watchers of the list are told');
 
+  await store.create('N1', { status: 'in_progress', fen: 'start' });
+  await store.save('N1', { fen: 'after e4', status: 'completed' });
+  await store.create('N1', { status: 'in_progress', fen: 'start' });
+  assert.equal((await store.load('N1'))?.fen, 'after e4', 'creating a match again leaves the stored one alone');
+
   await store.save('S2', { status: 'completed', serverVersion: 1 });
   await store.save('S3', { status: 'awaiting_fate', serverVersion: 1 });
   const live = (await store.listLive()).map((m) => m.id).sort();

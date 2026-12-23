@@ -1,6 +1,7 @@
 // Tournament brackets moved on by the game server: who may start a game, what a result changes,
 // who may join, and that a record cannot claim a bracket game it is not.
-import { applyResult, planStart, planJoin, blockedFromTournaments, bracketMatchRecord, bracketTimeControl, TournamentError, type BracketDoc } from './bracket';
+import { applyResult, planStart, planJoin, blockedFromTournaments, bracketMatchRecord, bracketTimeControl, TournamentError, tournamentStore, type BracketDoc } from './bracket';
+import { memoryMatchStore } from '../matchmaking/matchStore';
 import { generateBracket } from '../../src/utils/tournamentBracket';
 
 let passed = 0;
@@ -66,6 +67,37 @@ const started = (): BracketDoc & { maxPlayers: number } => ({ status: 'in_progre
   const r3 = applyResult(t, 'm_3', 'match_3', 'c')!;
   check('winning the final ends the tournament', r3.status === 'completed' && r3.winnerId === 'c');
   check('nothing changes in a finished tournament', applyResult({ ...t, status: 'completed' }, 'm_3', 'match_3', 'c') === null);
+}
+
+// ---- The store: the bracket in one database, the games in the game server's own ----
+{
+  const docs = new Map<string, any>([['tournaments/T1', { ...started(), players: four }]]);
+  const snap = (path: string) => ({ exists: docs.has(path), data: () => docs.get(path), get: (f: string) => docs.get(path)?.[f] });
+  const db: any = {
+    doc: (path: string) => ({ path, get: async () => snap(path) }),
+    runTransaction: async (fn: any) => fn({ get: async (r: any) => snap(r.path), update: (r: any, patch: any) => docs.set(r.path, { ...docs.get(r.path), ...patch }) }),
+  };
+  const games = memoryMatchStore();
+  let n = 0;
+  const store = tournamentStore(db, () => games, () => `g${++n}`);
+  const node = (i: number) => docs.get('tournaments/T1').matches[i];
+  const finish = (id: string, over: object) => games.save(id, { status: 'completed', ...over });
+
+  const [one, two] = await Promise.all([store.startMatch('T1', 'm_1', 'a'), store.startMatch('T1', 'm_1', 'b')]);
+  check('the game is stored where the game server reads it, one for both players', one === 'g1' && two === 'g1' && games.docs.get('g1')?.status === 'in_progress' && games.docs.size === 1);
+  games.docs.delete('g1');
+  check('a bracket game that is missing is made when it is opened', await store.startMatch('T1', 'm_1', 'a') === 'g1' && !!games.docs.get('g1'));
+  await finish('g1', { status: 'draw', winner: 'draw' });
+  check('after a draw the two play again', await store.startMatch('T1', 'm_1', 'b') === 'g2' && node(0).matchSessionId === 'g2');
+  await finish('g2', { status: 'aborted', winner: null });
+  check('after a cancelled game too', await store.startMatch('T1', 'm_1', 'a') === 'g3');
+  await finish('g3', { winner: 'w' });
+  const winner = games.docs.get('g3')!.whiteId;
+  check('a result moves the bracket on', await store.recordResult('g3', winner) === true && node(0).winnerId === winner && node(2).player1.uid === winner);
+  const g4 = await store.startMatch('T1', 'm_2', 'c');
+  await finish(g4, { winner: 'b' });
+  const refused = await store.startMatch('T1', 'm_2', 'd').then(() => 0, (e) => e.status);
+  check('a decided game whose bracket was not moved on is recorded when opened', refused === 409 && node(1).winnerId === games.docs.get(g4)!.blackId && node(2).status === 'ready');
 }
 
 // ---- Restrictions ----
