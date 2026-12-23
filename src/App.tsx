@@ -1548,6 +1548,7 @@ export default function App() {
           ) : (activeMode === 'multiplayer' || activeMode === 'tournament' || activeMode === 'watch' || (activeMode === 'online_match' && !activeOnlineMatchId)) ? (
             <motion.div key={activeMode === 'tournament' ? 'tournament-lobby' : activeMode === 'watch' ? 'watch-lobby' : 'multiplayer-lobby'} className="w-full h-full">
               <MultiplayerLobbyView
+                onPlayBot={() => goToMode('ai')}
                 settings={settings}
                 initialTab={activeMode === 'tournament' ? 'tournaments' : activeMode === 'watch' ? 'spectate' : 'quick'}
                 onStartMatch={matchId => {
