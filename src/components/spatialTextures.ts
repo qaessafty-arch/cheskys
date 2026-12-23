@@ -238,3 +238,78 @@ export function glowTexture(color: string): THREE.CanvasTexture {
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
+
+const KILIM = { red: '#7d1f22', dark: '#2a1a1c', indigo: '#22345a', cream: '#e6d3a8', ochre: '#c98a2e', green: '#3d5a3a' };
+
+/** A row of stepped diamonds, the kilim motif, filling a band from y to y + h. */
+function diamonds(ctx: Ctx, w: number, y: number, h: number, n: number, colours: string[], ground: string) {
+  ctx.fillStyle = ground;
+  ctx.fillRect(0, y, w, h);
+  const step = w / n;
+  const rows = 9;
+  for (let i = 0; i < n; i++) {
+    colours.forEach((c, k) => {
+      const s = 1 - k / colours.length;
+      ctx.fillStyle = c;
+      for (let r = 0; r < rows; r++) {
+        const half = (1 - Math.abs((r + 0.5) / rows - 0.5) * 2) * s;
+        ctx.fillRect((i + 0.5) * step - (half * step) / 2, y + h / 2 + (r / rows - 0.5) * h * s, half * step, (h * s) / rows + 1);
+      }
+    });
+  }
+}
+
+/** The weave: fine threads over everything, so flat colour reads as wool. */
+function weave(ctx: Ctx, size: number, seed: number) {
+  const rand = seeded(seed);
+  for (let y = 0; y < size; y += 2) {
+    ctx.fillStyle = rand() > 0.5 ? `rgba(0,0,0,${0.05 + rand() * 0.12})` : `rgba(255,240,210,${rand() * 0.07})`;
+    ctx.fillRect(0, y, size, 1);
+  }
+}
+
+/** A flat-woven Kurdish kilim: bands of stepped diamonds between narrow stripes. */
+export function kilimTexture(repeat: [number, number] = [1, 1], seed = 4): THREE.CanvasTexture {
+  const size = 512;
+  const [c, ctx] = canvas(size);
+  const { red, dark, indigo, cream, ochre, green } = KILIM;
+  ctx.fillStyle = red;
+  ctx.fillRect(0, 0, size, size);
+  diamonds(ctx, size, 26, 132, 4, [cream, indigo, ochre], red);
+  diamonds(ctx, size, 190, 132, 4, [dark, ochre, red, cream], indigo);
+  diamonds(ctx, size, 354, 132, 4, [cream, green, ochre], red);
+  for (const y of [0, 164, 328, 492]) {
+    ctx.fillStyle = dark; ctx.fillRect(0, y, size, 20);
+    ctx.fillStyle = cream;
+    for (let x = 0; x < size; x += 32) { ctx.beginPath(); ctx.moveTo(x, y + 20); ctx.lineTo(x + 16, y); ctx.lineTo(x + 32, y + 20); ctx.fill(); }
+  }
+  weave(ctx, size, seed);
+  return toTexture(c, ...repeat);
+}
+
+/** The round cloth under the board: rings of triangles and diamonds round a madder-red field. */
+export function roundKilimTexture(): THREE.CanvasTexture {
+  const size = 1024;
+  const [c, ctx] = canvas(size);
+  const { red, dark, indigo, cream, ochre } = KILIM;
+  ctx.fillStyle = red;
+  ctx.fillRect(0, 0, size, size);
+  weave(ctx, size, 9);
+  ctx.translate(size / 2, size / 2);
+  const ring = (r0: number, r1: number, colour: string) => { ctx.fillStyle = colour; ctx.beginPath(); ctx.arc(0, 0, r1, 0, Math.PI * 2); ctx.arc(0, 0, r0, 0, Math.PI * 2, true); ctx.fill(); };
+  const teeth = (n: number, r0: number, r1: number, colour: string, shift = 0) => {
+    ctx.fillStyle = colour;
+    for (let i = 0; i < n; i++) {
+      const a = ((i + shift) / n) * Math.PI * 2; const d = Math.PI / n;
+      ctx.beginPath(); ctx.moveTo(Math.cos(a - d) * r0, Math.sin(a - d) * r0); ctx.lineTo(Math.cos(a) * r1, Math.sin(a) * r1); ctx.lineTo(Math.cos(a + d) * r0, Math.sin(a + d) * r0); ctx.fill();
+    }
+  };
+  ring(404, 512, dark);
+  teeth(84, 500, 478, cream);
+  ring(410, 470, indigo);
+  for (const [k, colour] of [[1, cream], [0.62, red], [0.3, ochre]] as const) {
+    teeth(42, 440, 440 + 27 * k, colour); teeth(42, 440, 440 - 27 * k, colour);
+  }
+  teeth(84, 404, 386, ochre);
+  return toTexture(c);
+}
