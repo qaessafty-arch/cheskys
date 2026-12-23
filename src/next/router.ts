@@ -24,6 +24,9 @@ export const matchPath = (id: string, watch = false): string => `${BASE}/match?i
 
 export const tournamentPath = (id: string): string => `${pathFor('competition')}?id=${encodeURIComponent(id)}`;
 
+/** A lesson, the quiz of a level, or puzzles (`daily`, `practice`). */
+export const academyPath = (kind: 'lesson' | 'quiz' | 'puzzle', id: string): string => `${pathFor('academy')}?${kind}=${encodeURIComponent(id)}`;
+
 export function pageFromPath(pathname: string): RouteId | null {
   const path = pathname.toLowerCase().replace(/\/index\.html$/, '').replace(/\/+$/, '');
   if (path === BASE) return 'command';

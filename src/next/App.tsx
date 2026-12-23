@@ -13,6 +13,7 @@ import { useConnection } from './adapters/socket';
 
 // Loaded when opened: the engine and the game review are not needed to play.
 const Analysis = lazy(() => import('./pages/Analysis'));
+const Academy = lazy(() => import('./pages/Academy'));
 
 export function App() {
   const { page, id, watch, visit } = useRoute();
@@ -35,6 +36,7 @@ export function App() {
         : page === 'play' ? <Play />
         : page === 'watch' ? <Watch />
         : page === 'analysis' ? <Suspense fallback={<Notice title="Opening the board…" />}><Analysis key={visit} /></Suspense>
+        : page === 'academy' ? <Suspense fallback={<Notice title="Opening the Academy…" />}><Academy key={visit} session={session} /></Suspense>
         : page === 'competition' ? <Competition session={session} tournamentId={id} />
         : page === 'match' ? <Match key={id} matchId={id} watching={watch} ready={!session.loading} />
         : <Placeholder page={page} />}

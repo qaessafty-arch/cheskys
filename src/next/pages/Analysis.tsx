@@ -7,6 +7,7 @@ import { copyText } from '../../utils/clipboard';
 import { detectOpening } from '../../utils/openings';
 import { START, emptyLine, fromParams, playMove, positionAt, readGame, scoreText, toParams, type Line } from '../analysis/line';
 import { Board } from '../board/Board';
+import { boardColumn, boardPage } from '../board/layout';
 import { Button } from '../design/Button';
 import { pathFor } from '../router';
 
@@ -72,8 +73,8 @@ export default function Analysis() {
   const open = (l: Line) => { setLine(l); };
 
   return (
-    <div className="mx-auto grid max-w-6xl grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-6 short:grid-cols-[calc(100dvh-9rem)_minmax(0,1fr)]">
-      <section aria-label="Position" className="mx-auto w-full max-w-[calc(100dvh-15rem)] space-y-3 lg:max-w-[min(42rem,calc(100dvh-11rem))] short:max-w-none">
+    <div className={boardPage}>
+      <section aria-label="Position" className={boardColumn}>
         <Board fen={game.fen()} last={lastUci ? { from: lastUci.slice(0, 2), to: lastUci.slice(2, 4) } : null} side={side} mover={turn} canMove onMove={move} />
         <div className="grid grid-cols-4 gap-2">
           <Button look="secondary" className="!px-1" disabled={line.at === 0} onClick={() => go(0)}>Start</Button>
