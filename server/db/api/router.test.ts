@@ -153,6 +153,8 @@ async function run(pool: Pool, base: string) {
   await call(base, 'POST', '/live/write', 'bob', lobby('PUBB', 'bob', 'public'));
   await new Promise((r) => setTimeout(r, 1050));
   assert.deepEqual((await browsed('carol')).sort(), ['PUBA', 'PUBB'], 'a new game shows after at most a second');
+  const one = await call(base, 'POST', '/live/query', 'carol', { ...browse, limit: 1 });
+  assert.deepEqual(one.body.map((d: { id: string }) => d.id), ['PUBB'], 'a full list keeps the newest games, not the first ids');
   const byCode = await call(base, 'POST', '/live/query', 'carol', { collection: 'online_matches', where: [['code', '==', 'GST1']] });
   assert.deepEqual(byCode.body.map((d: { id: string }) => d.id), ['GST1']);
   assert.equal((await call(base, 'GET', '/live/doc?path=online_matches/GST1', 'carol')).body.exists, true);

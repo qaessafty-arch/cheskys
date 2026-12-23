@@ -2,6 +2,9 @@
 @import "tailwindcss" source(none);
 @source "..";
 
+/* A phone held sideways. */
+@custom-variant short (@media (max-height: 500px) and (orientation: landscape));
+
 @theme {
   --color-*: initial;
   --color-white: #fff;
@@ -23,6 +26,12 @@
   --color-warning: #E0A83A;
   --color-danger: #F0716B;
   --color-reward: #D9B25C;
+  --color-board-light: #B8C4D2;
+  --color-board-dark: #5E7690;
+  --color-board-last: #D9B25C;
+  --color-board-picked: #4C95E8;
+  --color-board-target: rgb(8 13 23 / 0.45);
+  --color-board-check: rgb(214 60 54 / 0.65);
   --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --text-*: initial;
   --text-xs: 0.75rem;   --text-xs--line-height: 1rem;

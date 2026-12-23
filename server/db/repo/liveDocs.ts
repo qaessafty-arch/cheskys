@@ -456,8 +456,11 @@ function privateRoomFilter(q: LiveQuery, viewer: LiveViewer | undefined, arg: (v
 // Fields with an index of their own (migration 0013).
 const INDEXED_FIELDS = new Set(['status', 'code', 'roomCode', 'hostId', 'creatorId']);
 
-/** Runs a Firestore-style query over one collection. */
-export async function queryLiveDocs(pool: Pool, q: LiveQuery, viewer?: LiveViewer): Promise<LiveDoc[]> {
+/**
+ * Runs a Firestore-style query over one collection. `newestFirst` is for the lists people browse:
+ * in id order a full list would keep the oldest games and never show a new one.
+ */
+export async function queryLiveDocs(pool: Pool, q: LiveQuery, viewer?: LiveViewer, newestFirst = false): Promise<LiveDoc[]> {
   const { conds, params, arg } = whereSql(q);
   const hidePrivate = privateRoomFilter(q, viewer, arg);
   if (hidePrivate) conds.push(hidePrivate);
@@ -472,6 +475,7 @@ export async function queryLiveDocs(pool: Pool, q: LiveQuery, viewer?: LiveViewe
     conds.push(`${f} IS NOT NULL`); // Firestore leaves out documents without the field
     order.push(`${f} ${o[1] === 'desc' ? 'DESC' : 'ASC'}`);
   }
+  if (newestFirst && !order.length && q.afterPath === undefined) order.push('updated_at DESC');
   // Ties and id pages in byte order, like Firestore. When a filter names an indexed field the
   // order is written so that the id index cannot serve it: for a short list Postgres would
   // otherwise walk every stored game in id order, looking for the few that match.

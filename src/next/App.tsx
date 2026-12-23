@@ -1,16 +1,19 @@
 import { useEffect, useRef } from 'react';
-import { DESTINATIONS, usePage } from './router';
+import { DESTINATIONS, useRoute } from './router';
 import { Shell } from './shell/Shell';
 import { Placeholder } from './pages/Placeholder';
 import { Identity } from './pages/Identity';
+import { Match } from './pages/Match';
+import { Play } from './pages/Play';
+import { Watch } from './pages/Watch';
 import { useSession } from './adapters/session';
 import { useConnection } from './adapters/socket';
 
 export function App() {
-  const page = usePage();
+  const { page, matchId, watch } = useRoute();
   const session = useSession();
   const connection = useConnection(session.uid);
-  const title = DESTINATIONS.find(d => d.id === page)?.title ?? 'Page not found';
+  const title = page === 'match' ? (watch ? 'Watching' : 'Game') : DESTINATIONS.find(d => d.id === page)?.title ?? 'Page not found';
   const content = useRef<HTMLElement>(null);
   const shown = useRef(title);
 
@@ -22,8 +25,12 @@ export function App() {
   }, [title]);
 
   return (
-    <Shell page={page} title={title} session={session} connection={connection} contentRef={content}>
-      {page === 'identity' ? <Identity session={session} /> : <Placeholder page={page} />}
+    <Shell page={page === 'match' ? (watch ? 'watch' : 'play') : page} inGame={page === 'match'} title={title} session={session} connection={connection} contentRef={content}>
+      {page === 'identity' ? <Identity session={session} />
+        : page === 'play' ? <Play />
+        : page === 'watch' ? <Watch />
+        : page === 'match' ? <Match key={matchId} matchId={matchId} watching={watch} ready={!session.loading} />
+        : <Placeholder page={page} />}
     </Shell>
   );
 }

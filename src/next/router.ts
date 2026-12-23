@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 
+/** The seven destinations of the navigation, and the game screen that Play and Watch open. */
+export type RouteId = PageId | 'match';
 export type PageId = 'command' | 'play' | 'watch' | 'analysis' | 'academy' | 'competition' | 'identity';
 
 export const BASE = '/next';
@@ -17,27 +19,38 @@ export const DESTINATIONS: { id: PageId; title: string; current: string }[] = [
 
 export const pathFor = (id: PageId): string => (id === 'command' ? `${BASE}/` : `${BASE}/${id}`);
 
-export function pageFromPath(pathname: string): PageId | null {
+/** An online game, to play or (`watch`) to look at. */
+export const matchPath = (id: string, watch = false): string => `${BASE}/match?id=${encodeURIComponent(id)}${watch ? '&watch=1' : ''}`;
+
+export function pageFromPath(pathname: string): RouteId | null {
   const path = pathname.toLowerCase().replace(/\/index\.html$/, '').replace(/\/+$/, '');
   if (path === BASE) return 'command';
+  if (path === `${BASE}/match`) return 'match';
   return DESTINATIONS.find(d => d.id !== 'command' && path === `${BASE}/${d.id}`)?.id ?? null;
 }
 
 const CHANGE = 'cheskys:next-navigate';
 
 export function navigate(path: string): void {
-  if (path === window.location.pathname) return;
+  if (path === window.location.pathname + window.location.search) return;
   window.history.pushState(null, '', path);
   window.dispatchEvent(new Event(CHANGE));
 }
 
-export function usePage(): PageId | null {
-  const [page, setPage] = useState(() => pageFromPath(window.location.pathname));
+export interface Route { page: RouteId | null; matchId: string; watch: boolean }
+
+function readRoute(): Route {
+  const params = new URLSearchParams(window.location.search);
+  return { page: pageFromPath(window.location.pathname), matchId: params.get('id') ?? '', watch: params.get('watch') === '1' };
+}
+
+export function useRoute(): Route {
+  const [route, setRoute] = useState(readRoute);
   useEffect(() => {
-    const read = () => setPage(pageFromPath(window.location.pathname));
+    const read = () => setRoute(readRoute());
     window.addEventListener('popstate', read);
     window.addEventListener(CHANGE, read);
     return () => { window.removeEventListener('popstate', read); window.removeEventListener(CHANGE, read); };
   }, []);
-  return page;
+  return route;
 }

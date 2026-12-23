@@ -135,7 +135,7 @@ export function createApiRouter(opts: {
     const kept = lists.get(key);
     if (kept && kept.until > now) return kept.body;
     for (const [k, v] of lists) if (v.until <= now) lists.delete(k);
-    const body = live.queryLiveDocs(pool, q, { caller: null, guestUid: null }).then((d) => JSON.stringify(d));
+    const body = live.queryLiveDocs(pool, q, { caller: null, guestUid: null }, true).then((d) => JSON.stringify(d));
     if (lists.size < 50) lists.set(key, { until: now + LIST_SHARED_MS, body });
     body.catch(() => { if (lists.get(key)?.body === body) lists.delete(key); });
     return body;
