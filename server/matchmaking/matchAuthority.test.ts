@@ -8,6 +8,7 @@ import { Server } from 'socket.io';
 import { io as connect, type Socket } from 'socket.io-client';
 import { MatchmakingEngine } from './engine';
 import { memoryMatchStore } from './matchStore';
+import { startMatchTimers } from './matchState';
 import { matchFromStored, snapshotOf, START_FEN } from './persist';
 
 let passed = 0;
@@ -76,6 +77,21 @@ const move = (s: Socket, matchId: string, from: string, to: string, extra: objec
 const ask = (s: Socket, event: string, data: object) => new Promise<any>(r => s.emit(event, data, r));
 
 async function main() {
+  // ---- Out of time on a busy server: whichever timer notices first, the game ends once ----
+  {
+    const r = matchFromStored('FLAG11', lobby({ ...seats('a', 'b') }));
+    if (r.kind !== 'live') throw new Error('expected a live match');
+    const m: any = r.match;
+    m.status = 'active';
+    m.whiteSecondsRemaining = 0.7;
+    const flags: string[] = [];
+    startMatchTimers(m, () => {}, () => {}, (c) => flags.push(c));
+    const until = Date.now() + 1300;
+    while (Date.now() < until) { /* the server is busy past both timers */ }
+    await wait(700);
+    check('a player out of time on a busy server loses, once', flags.join() === 'w' && m.status === 'timeout', JSON.stringify([flags, m.status]));
+  }
+
   // ---- Pure record conversion ----
   {
     const r = matchFromStored('X1', lobby({ ...seats('a', 'b'), fen: MATE_FEN }));

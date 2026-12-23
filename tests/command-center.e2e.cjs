@@ -372,6 +372,8 @@ async function tryWrite(page, kind) {
   await viewer.page.waitForTimeout(2500);
   const navText = await viewer.page.locator('nav[aria-label="Main"]').first().innerText().catch(() => '');
   check('hidden panel disappears from the app navigation', !/Puzzles/.test(navText) && /Analysis/.test(navText), navText.replace(/\n/g, ' '));
+  // A signed-out visitor hears on the next settings check, at most 30 seconds later.
+  await viewer.page.waitForSelector('#sys-announcement', { timeout: 40000 }).catch(() => {});
   check('announcement shown to visitors', /Club night on Friday/.test(await viewer.page.locator('#sys-announcement').innerText().catch(() => '')));
   await viewer.page.screenshot({ path: `${OUT}/app-announcement.png` });
   await openSection(dev.page, 'Global Controls');

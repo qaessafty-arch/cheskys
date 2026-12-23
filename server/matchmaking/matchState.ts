@@ -62,26 +62,21 @@ export function startMatchTimers(
   const initialSec = tc.initialSeconds ?? 600;
   const incSec = tc.incrementSeconds ?? 0;
 
-  // Initialize PrecisionMatchClock with callback for authoritative flag drop
-  const precisionClock = new PrecisionMatchClock(
-    initialSec,
-    incSec,
-    (flaggedColor) => {
-      match.status = 'timeout';
-      stopMatchTimers(match);
-      emitTimerUpdate({
-        whiteTime: Math.round(match.whiteSecondsRemaining),
-        blackTime: Math.round(match.blackSecondsRemaining),
-        white: Math.round(match.whiteSecondsRemaining),
-        black: Math.round(match.blackSecondsRemaining),
-      });
-      emitClockSync({
-        white: Math.round(match.whiteSecondsRemaining),
-        black: Math.round(match.blackSecondsRemaining),
-      });
-      onFlag?.(flaggedColor);
-    }
-  );
+  // Two timers watch the clocks: the precise one and the twice-a-second check below. On a busy server
+  // either can notice first, and whichever does must end the game, or its result is never saved.
+  let flagged = false;
+  const flag = (color: 'w' | 'b') => {
+    if (flagged) return;
+    flagged = true;
+    match.status = 'timeout';
+    stopMatchTimers(match);
+    const white = Math.max(0, Math.round(match.whiteSecondsRemaining));
+    const black = Math.max(0, Math.round(match.blackSecondsRemaining));
+    emitTimerUpdate({ whiteTime: white, blackTime: black, white, black });
+    emitClockSync({ white, black });
+    onFlag?.(color);
+  };
+  const precisionClock = new PrecisionMatchClock(initialSec, incSec, flag);
 
   // Sync remaining time if already partway into game
   if (match.whiteSecondsRemaining !== undefined && match.blackSecondsRemaining !== undefined) {
@@ -111,18 +106,7 @@ export function startMatchTimers(
 
     // Timeout check
     if (match.whiteSecondsRemaining <= 0 || match.blackSecondsRemaining <= 0) {
-      match.status = 'timeout';
-      stopMatchTimers(match);
-      emitTimerUpdate({
-        whiteTime: 0,
-        blackTime: 0,
-        white: 0,
-        black: 0,
-      });
-      emitClockSync({
-        white: 0,
-        black: 0,
-      });
+      flag(match.whiteSecondsRemaining <= 0 ? 'w' : 'b');
       return;
     }
 
