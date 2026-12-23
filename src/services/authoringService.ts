@@ -33,10 +33,13 @@ export const DEFAULT_AUTHORED_TEMPLATES: AuthoredPuzzle[] = TEMPLATE_SOURCE_IDS
     isPublished: true
   }));
 
+/** An example that comes with the app, not something the player made. */
+export const isExamplePuzzle = (p: Pick<AuthoredPuzzle, 'id'>) => String(p.id).startsWith('template-');
+
 /** Built-in templates always come from the current list; the player's own puzzles are kept. */
 const withCurrentTemplates = (stored: AuthoredPuzzle[]): AuthoredPuzzle[] => [
   ...DEFAULT_AUTHORED_TEMPLATES,
-  ...stored.filter(p => !String(p.id).startsWith('template-'))
+  ...stored.filter(p => !isExamplePuzzle(p))
 ];
 
 export function getLocalAuthoredPuzzles(): AuthoredPuzzle[] {

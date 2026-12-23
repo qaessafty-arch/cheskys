@@ -30,7 +30,7 @@ import { normalizeRoomCode } from './utils/roomResolver';
 import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'motion/react';
 
-import { MessageSquare, Layers, Lightbulb, FlipVertical2, Flag, Crown, X } from 'lucide-react';
+import { Layers, Lightbulb, FlipVertical2, Flag, Crown, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { Header } from './components/Header';
 import { Sidebar } from './components/Sidebar';
@@ -45,7 +45,6 @@ import { MoveHistory } from './components/MoveHistory';
 import { StrategicVisionPanel } from './components/StrategicVisionPanel';
 import { GameControls } from './components/GameControls';
 import { GlassButton } from './components/GlassButton';
-import { InGameChatPanel } from './components/InGameChatPanel';
 import { PromotionModal } from './components/PromotionModal';
 import { Watermark } from './components/Watermark';
 import { AppRail, AppTabBar, NavId, navIdForMode, RAIL_COMPACT_MODES, readRailPreference, writeRailPreference } from './components/AppNav';
@@ -78,7 +77,6 @@ function skeletonFor(mode: string): SkeletonVariant {
   }
 }
 import type { SettingsTab } from './components/SettingsModal';
-import { InGameMessage } from './services/chatService';
 import { usePresence } from './hooks/usePresence';
 import { logCompletedGame } from './services/loggingService';
 import { FriendUser } from './types/chess';
@@ -469,9 +467,6 @@ export default function App() {
   const [isJudgmentModalOpen, setIsJudgmentModalOpen] = useState(false);
   const [pendingCheckmateResult, setPendingCheckmateResult] = useState<GameResult | null>(null);
   const [hintMessage, setHintMessage] = useState<string | null>(null);
-  const [activeTacticalTab, setActiveTacticalTab] = useState<'moves' | 'chat'>('moves');
-  const [localMessages, setLocalMessages] = useState<InGameMessage[]>([]);
-  const [unreadChatCount, setUnreadChatCount] = useState(0);
   // Dialogs belong to the screen they were opened on. A change of screen (Back,
   // Forward, a tab) closes them, so no dialog is left over the next screen.
   const closeTransientUi = () => {
@@ -488,26 +483,6 @@ export default function App() {
     setActiveChatFriend(null);
     setIsSidebarOpen(false);
   };
-
-  const handleSendLocalMessage = useCallback((text: string, type: 'text' | 'canned' | 'emote') => {
-    const isAiMode = activeMode === 'ai';
-    const currentTurn = game.turn();
-    const senderUid = isAiMode ? 'local_white' : currentTurn === 'w' ? 'local_white' : 'local_black';
-    const senderName = isAiMode ? 'You' : currentTurn === 'w' ? 'White' : 'Black';
-    const newMessage: InGameMessage = {
-      id: `local_${Date.now()}_${Math.random().toString(36).slice(2)}`,
-      senderUid, senderName, text, type, timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-    };
-    setLocalMessages(prev => [...prev, newMessage]);
-  }, [activeMode, game]);
-
-  useEffect(() => {
-    if (activeTacticalTab === 'chat') setUnreadChatCount(0);
-    else if (localMessages.length > 0) {
-      const lastMsg = localMessages[localMessages.length - 1];
-      if (lastMsg.senderUid !== 'local_white') setUnreadChatCount(prev => prev + 1);
-    }
-  }, [localMessages.length, activeTacticalTab]);
 
   useEffect(() => {
     const handleVisibilityChange = () => {
@@ -1675,7 +1650,7 @@ export default function App() {
               <aside aria-label="Game panel" className="flex flex-col gap-4 w-full max-w-[760px] mx-auto lg:max-w-none min-w-0">
                 {moveLogs.length > 0 && (
                   <div className="order-0 px-1">
-                    <MoveStepper ply={viewPly} total={moveLogs.length} onChange={setViewPly} keyboard={activeTacticalTab !== 'chat'} />
+                    <MoveStepper ply={viewPly} total={moveLogs.length} onChange={setViewPly} />
                   </div>
                 )}
                 <BoardViewToggle className="px-1 order-2 lg:order-1" />
@@ -1684,35 +1659,12 @@ export default function App() {
                 </div>
                 <div className="flex flex-col gap-4 h-full order-3">
                   <GlassCard className="flex-1 !rounded-[2rem] border-white/10 shadow-2xl overflow-hidden flex flex-col">
-                    <div role="tablist" aria-label="Game panel" className="segmented flex items-center gap-0.5 m-2 p-0.5 rounded-[10px] bg-[var(--ds-fill,rgba(255,255,255,0.05))] shrink-0">
-                      <button role="tab" aria-selected={activeTacticalTab === 'moves'} onClick={() => setActiveTacticalTab('moves')} className={`flex-1 flex items-center justify-center gap-2 py-1.5 rounded-[8px] text-[13px] font-medium transition-colors relative min-w-0 ${activeTacticalTab === 'moves' ? 'text-[var(--ds-text,#000)]' : 'text-[var(--ds-text-2,#94A3B8)] hover:text-[var(--ds-text,#fff)]'}`}>
-                        {activeTacticalTab === 'moves' && <motion.div layoutId="tactical-tab-bg" layoutDependency={activeTacticalTab} className="absolute inset-0 rounded-[8px] bg-[var(--ds-elevated,var(--secondary-accent))] shadow-[0_1px_3px_rgba(0,0,0,0.25)]" transition={{ type: 'spring', bounce: 0, duration: 0.3 }} />}
-                        <Layers className="w-3.5 h-3.5 relative z-10" />
-                        <span className="relative z-10">{t('controls.moves', 'Moves')}</span>
-                      </button>
-                      <button role="tab" aria-selected={activeTacticalTab === 'chat'} onClick={() => setActiveTacticalTab('chat')} className={`flex-1 flex items-center justify-center gap-2 py-1.5 rounded-[8px] text-[13px] font-medium transition-colors relative min-w-0 ${activeTacticalTab === 'chat' ? 'text-[var(--ds-text,#000)]' : 'text-[var(--ds-text-2,#94A3B8)] hover:text-[var(--ds-text,#fff)]'}`}>
-                        {activeTacticalTab === 'chat' && <motion.div layoutId="tactical-tab-bg" layoutDependency={activeTacticalTab} className="absolute inset-0 rounded-[8px] bg-[var(--ds-elevated,var(--secondary-accent))] shadow-[0_1px_3px_rgba(0,0,0,0.25)]" transition={{ type: 'spring', bounce: 0, duration: 0.3 }} />}
-                        <MessageSquare className="w-3.5 h-3.5 relative z-10" />
-                        <span className="relative z-10">{t('controls.chat', 'Chat')}</span>
-                        {unreadChatCount > 0 && activeTacticalTab !== 'chat' && (
-                          <span className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-rose-500 text-white text-[10px] font-black flex items-center justify-center animate-bounce shadow-lg border-2 border-[var(--app-bg)] relative z-20">{unreadChatCount}</span>
-                        )}
-                      </button>
-                    </div>
-                    <div className="flex-1 min-h-0 overflow-hidden relative">
-                      <AnimatePresence mode="wait">
-                        {activeTacticalTab === 'moves' ? (
-                          <motion.div key="tab-moves" initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 10 }} className="h-full flex flex-col">
-                            <div className="flex-1 min-h-0 flex flex-col p-1">
-                              <MoveHistory moveLogs={moveLogs} currentMoveIndex={viewingMoveIndex >= 0 ? viewingMoveIndex : viewingMoveIndex === -2 ? -1 : moveLogs.length - 1} onSelectMoveIndex={idx => { if (idx === moveLogs.length - 1) setViewingMoveIndex(-1); else setViewingMoveIndex(idx); }} openingInfo={openingInfo} pgn={exportPgn} fen={displayGame.fen()} />
-                            </div>
-                          </motion.div>
-                        ) : (
-                          <motion.div key="tab-chat" initial={{ opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -10 }} className="h-full">
-                            <InGameChatPanel messages={localMessages} onSendMessage={handleSendLocalMessage} myUid="local_white" opponentName={activeMode === 'ai' ? currentBot.name : 'Black'} isMuted={!settings.sound} onToggleMute={() => setSettings(s => ({ ...s, sound: !s.sound }))} />
-                          </motion.div>
-                        )}
-                      </AnimatePresence>
+                    <h2 className="flex items-center gap-2 px-4 pt-3 pb-1 text-[13px] font-medium text-[var(--ds-text,#fff)] shrink-0">
+                      <Layers className="w-3.5 h-3.5" aria-hidden="true" />
+                      {t('controls.moves', 'Moves')}
+                    </h2>
+                    <div className="flex-1 min-h-0 flex flex-col p-1">
+                      <MoveHistory moveLogs={moveLogs} currentMoveIndex={viewingMoveIndex >= 0 ? viewingMoveIndex : viewingMoveIndex === -2 ? -1 : moveLogs.length - 1} onSelectMoveIndex={idx => { if (idx === moveLogs.length - 1) setViewingMoveIndex(-1); else setViewingMoveIndex(idx); }} openingInfo={openingInfo} pgn={exportPgn} fen={displayGame.fen()} />
                     </div>
                   </GlassCard>
                   <GlassCard className="p-4 !rounded-[2rem] border-white/10 shadow-2xl">
