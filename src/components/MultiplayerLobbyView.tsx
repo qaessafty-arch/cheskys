@@ -97,14 +97,14 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
   initialTab = 'quick'
 }) => {
   const { profile, user } = useAuth();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const falcon = useFalcon();
-  // "5 | 3" stays as written; plain minutes and "Unlimited" are translated
+  // "5 | 3" keeps its order in right-to-left languages, where it would read "3 | 5"; plain minutes and "Unlimited" are translated
   const tcLabel = (tc: { name: string; initialSeconds: number; incrementSeconds: number }) =>
     tc.initialSeconds === 0
       ? t('lobby.unlimited', 'Unlimited')
       : tc.incrementSeconds > 0
-        ? tc.name
+        ? (i18n.dir() === 'rtl' ? `\u2066${tc.name}\u2069` : tc.name)
         : t('lobby.minShort', { min: tc.initialSeconds / 60, defaultValue: '{{min}} min' });
 
   const [activeTab, setActiveTab] = useState<'quick' | 'create' | 'join' | 'my_rooms' | 'open_challenges' | 'spectate' | 'tournaments'>(initialTab);
@@ -569,7 +569,7 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h2 className="text-xl sm:text-2xl font-black font-heading text-white tracking-tight">
+              <h2 className="text-xl sm:text-2xl font-black font-heading text-white tracking-tight whitespace-nowrap">
                 {t('lobby.title', 'Play Online')}
               </h2>
               <span className="inline-flex items-center gap-1.5 text-[10px] font-black px-2 py-0.5 rounded-full text-[#DFD0B0] border border-white/10 uppercase tracking-wider">

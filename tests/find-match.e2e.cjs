@@ -23,6 +23,15 @@ const check = (name, ok, detail = '') => { ok ? pass++ : fail++; console.log(`${
       const page = await open(lang);
       const find = page.locator('#quick-times + button');
       await find.waitFor();
+      const reads = await find.evaluate(b => {
+        // Where each digit of "5 | 3" is drawn: 5 must be left of 3 in every language.
+        const walk = document.createTreeWalker(b, NodeFilter.SHOW_TEXT); let n;
+        while ((n = walk.nextNode())) { const i = n.data.indexOf('5 | 3'); if (i < 0) continue;
+          const at = k => { const r = document.createRange(); r.setStart(n, i + k); r.setEnd(n, i + k + 1); return r.getBoundingClientRect().left; };
+          return at(0) < at(4); }
+        return false;
+      });
+      check(`the time control reads 5 | 3, ${lang}`, reads);
       for (const [width, height] of SIZES) {
         await page.setViewportSize({ width, height });
         await page.waitForTimeout(500);
