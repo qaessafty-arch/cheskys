@@ -1,6 +1,6 @@
 # Cheskys: implementation progress
 
-Follows `CHESKYS_COMPLETE_WEBSITE_AUDIT.md`. Updated 2026-12-23. Batch B and PERF-01 were merged and went live on 2026-12-23 (PRs #133 to #138). The first part of Batch C is in draft PRs.
+Follows `CHESKYS_COMPLETE_WEBSITE_AUDIT.md`. Updated 2026-12-23. Batch B and PERF-01 were merged and went live on 2026-12-23 (PRs #133 to #138). A11Y-04 and UI-03 from Batch C were merged the same day (PRs #139 and #140).
 
 ## Verification of the audit
 
@@ -13,7 +13,7 @@ Problems found since then are listed under "New findings".
 |---|---|---|---|
 | 1 | A. Critical reliability | OPS-01, OPS-02, backups | Waits for the owner |
 | 2 | B. Core experience | CHESS-01, CHESS-02, CHESS-03, UX-01, UX-05, UX-06 | Merged and live |
-| 3 | C. Visual consistency | A11Y-04, UI-03, UI-01, UI-02, UI-04 | A11Y-04 and UI-03 built, in draft PRs. The rest waits for approval |
+| 3 | C. Visual consistency | A11Y-04, UI-03, UI-01, UI-02, UI-04 | A11Y-04 and UI-03 merged and live. The rest waits for approval |
 | 4 | D. Performance | PERF-04, PERF-03, PERF-02 | PERF-01 done early, merged and live |
 | 5 | E. Accessibility and languages | I18N-01, A11Y-01, A11Y-02, A11Y-03, A11Y-05 | Not started |
 
