@@ -144,8 +144,36 @@ async function run(pool: Pool) {
   }
 }
 
+/** However many moves are played, a list watcher hears of the games collection at a steady pace. */
+async function noticesAreMerged() {
+  const hub = new RealtimeHub(40);
+  const fio = fakeIo();
+  hub.attach(fio.io as any);
+  const sent = (room: string) => fio.emitted.filter((e) => e.room === room).length;
+  for (let i = 0; i < 500; i++) hub.publish('live:online_matches', 'live:col', { parent: 'online_matches' });
+  assert.equal(sent('live:online_matches'), 1, 'the first change goes out at once');
+  await new Promise((r) => setTimeout(r, 60));
+  assert.equal(sent('live:online_matches'), 2, 'the other 499 become one more, so the last change is never lost');
+  await new Promise((r) => setTimeout(r, 90));
+  assert.equal(sent('live:online_matches'), 2, 'nothing more is sent without a change');
+  hub.publish('live:online_matches', 'live:col', {});
+  assert.equal(sent('live:online_matches'), 3, 'after a quiet time a change goes out at once again');
+  for (let i = 0; i < 3; i++) hub.publish('livedoc:online_matches/ABCD', 'live:doc', { version: i });
+  assert.equal(sent('livedoc:online_matches/ABCD'), 3, 'a game being watched gets every change');
+  for (let i = 0; i < 3; i++) hub.publish('live:online_matches/ABCD/chat', 'live:col', {});
+  assert.equal(sent('live:online_matches/ABCD/chat'), 3, 'chat is never held back');
+
+  const s = fakeSocket(null);
+  hub.setPool({} as any);
+  fio.connect(s);
+  for (let i = 0; i < 100; i++) assert.equal((await subscribe(s, `livedoc:rooms/R${i}`)).ok, true);
+  assert.equal((await subscribe(s, 'livedoc:rooms/R100')).ok, false, 'one page cannot subscribe without end');
+  s.handlers['db:unsubscribe']('livedoc:rooms/R0');
+  assert.equal((await subscribe(s, 'livedoc:rooms/R100')).ok, true);
+}
+
 async function main() {
-  assert.ok(true);
+  await noticesAreMerged();
   const url = process.env.TEST_DATABASE_URL;
   if (!url) { console.log('realtime unit checks passed; set TEST_DATABASE_URL for database checks'); return; }
   const pool = new Pool({ connectionString: url, ssl: false, max: 5 });

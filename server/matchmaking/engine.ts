@@ -32,7 +32,7 @@ import { FATE_SECONDS } from '../../src/utils/rating';
 import { sanitizeQueueClaims } from './queueClaims.js';
 import type { MatchStore } from './matchStore.js';
 import { RESTORE_MAX_AGE_MS } from './matchStore.js';
-import { snapshotOf, matchFromStored, isBotUid } from './persist.js';
+import { pgnOf, snapshotOf, matchFromStored, isBotUid } from './persist.js';
 import { getBotMoveForElo } from '../../src/utils/chessEngine';
 
 /** Set of statuses that are still "live" for disconnect / reconnect
@@ -149,28 +149,11 @@ export class MatchmakingEngine {
   // ---- Socket.IO wiring ----
 
   private onConnect(socket: Socket): void {
-    console.log(`[Socket] Connection: ${socket.id}`);
-
     const authUid = socket.data.uid || socket.handshake.auth?.uid;
     if (authUid) {
-      socket.join(authUid); // Join personal room for invites
+      socket.join(authUid); // personal room
       this.handleIdentify(socket, authUid);
     }
-
-    // Direct Invite Routing
-    socket.on('send_invite', (data) => {
-      if (!authUid) return;
-      const { friendUid, roomCode, inviterName, inviterPhoto } = data;
-      if (friendUid) {
-        this.io.to(friendUid).emit('receive_invite', {
-          inviteId: `inv_${Date.now()}`,
-          roomCode,
-          inviterName,
-          inviterPhoto,
-          friendUid
-        });
-      }
-    });
 
     socket.on('ping', (cb) => {
       if (typeof cb === 'function') cb(Date.now());
@@ -700,6 +683,7 @@ export class MatchmakingEngine {
       .then(attempt)
       .catch((e) => console.error(`[Matches] Could not save ${match.matchId} (version ${fields.serverVersion}) after retries:`, e?.message ?? e));
     this.saveChains.set(match.matchId, next);
+    void next.then(() => { if (this.saveChains.get(match.matchId) === next) this.saveChains.delete(match.matchId); });
     return next;
   }
 
@@ -1497,9 +1481,11 @@ export class MatchmakingEngine {
       );
     }
 
-    const legalMoves = match.chess
-      .moves({ verbose: true })
-      .map((m) => ({ from: m.from, to: m.to, san: m.san }));
+    const fen = match.chess.fen();
+    const pgn = pgnOf(match, fen);
+    // Asked once: each of these lists every legal move again.
+    const checkmate = match.chess.isCheckmate();
+    const stalemate = !checkmate && match.chess.isStalemate();
 
     const movePayload = {
       gameId: match.matchId,
@@ -1507,8 +1493,8 @@ export class MatchmakingEngine {
       from,
       to,
       san: moveResult.san,
-      fen: match.chess.fen(),
-      pgn: match.chess.pgn(),
+      fen,
+      pgn,
       turn: match.chess.turn(),
       captured: {
         white: match.capturedByWhite,
@@ -1516,27 +1502,16 @@ export class MatchmakingEngine {
       },
       lastMove: { from, to },
       check: match.chess.inCheck(),
-      checkmate: match.chess.isCheckmate(),
-      stalemate: match.chess.isStalemate(),
-      legalMoves,
+      checkmate,
+      stalemate,
       whiteSecondsRemaining: Math.round(match.whiteSecondsRemaining),
       blackSecondsRemaining: Math.round(match.blackSecondsRemaining),
       moveIndex: match.movesCount,
     };
 
-    this.io.to(match.matchId).emit('moveMade', movePayload);
-    this.io.to(match.matchId).emit('move_made', movePayload);
-    this.io.to(match.matchId).emit('opponent_move', movePayload);
-    this.io.to(match.matchId).emit('opponentMove', movePayload);
-    if (
-      match.gameCode &&
-      match.gameCode !== match.matchId
-    ) {
-      this.io.to(match.gameCode).emit('moveMade', movePayload);
-      this.io.to(match.gameCode).emit('move_made', movePayload);
-      this.io.to(match.gameCode).emit('opponent_move', movePayload);
-      this.io.to(match.gameCode).emit('opponentMove', movePayload);
-    }
+    // Sent once per player: the rooms are joined into one send, so a player in both gets one copy.
+    const rooms = match.gameCode && match.gameCode !== match.matchId ? [match.matchId, match.gameCode] : [match.matchId];
+    this.io.to(rooms).emit('move_made', movePayload);
     if (typeof cb === 'function')
       cb({ success: true, ...movePayload });
 
@@ -1544,11 +1519,11 @@ export class MatchmakingEngine {
     match.drawOfferedBy = null;
 
     // Check termination conditions (the result is saved by finishGameOver).
-    if (match.chess.isCheckmate()) {
+    if (checkmate) {
       this.finishGameOver(match, 'checkmate', activeTurn);
-    } else if (match.chess.isStalemate()) {
+    } else if (stalemate) {
       this.finishGameOver(match, 'stalemate', 'draw');
-    } else if (match.chess.isDraw()) {
+    } else if (match.chess.isDrawByFiftyMoves() || match.chess.isInsufficientMaterial() || match.chess.isThreefoldRepetition()) {
       this.finishGameOver(match, 'draw', 'draw');
     } else {
       void this.persist(match);
@@ -1873,6 +1848,16 @@ export class MatchmakingEngine {
     return newMatch;
   }
 
+  /**
+   * The code of a room the app keeps in the saved games, when this server plays from them.
+   * Such a room is opened from its record (loadMatch); the server must not make another one.
+   */
+  public savedRoomCode(code: unknown): string | null {
+    if (!this.store || typeof code !== 'string') return null;
+    const check = validateGameCodeFormat(code);
+    return check.valid ? check.cleanCode : null;
+  }
+
   public createCustomRoom(params: {
     hostUid: string;
     hostName?: string;
@@ -2012,6 +1997,10 @@ export class MatchmakingEngine {
     }
 
     const match = this.getMatch(cleanInput);
+    // Joining a saved room is a change to its record; the server reads the seats from there. Doing it
+    // here too would seat the guest without the record and start the 45-second abort on the real game.
+    if (match && this.savedRoomCode(match.matchId))
+      throw new Error('This room is joined through its saved game.');
     if (!match)
       throw new Error(
         `Match room "${cleanInput}" not found or code has expired.`,

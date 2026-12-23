@@ -3,7 +3,7 @@ import path from 'node:path';
 import { Pool } from 'pg';
 import { loadMigrations, migrate } from '../migrate';
 import { AccessDenied, InvalidInput, type Caller } from './access';
-import { applyWrite, Conflict, getLiveDoc, NotFoundDoc, parseDocPath, queryLiveDocs, writeLiveDocs, cleanupLiveDocs, countLiveDocs } from './liveDocs';
+import { applyWrite, Conflict, getLiveDoc, NotFoundDoc, parseDocPath, queryLiveDocs, type LiveQuery, writeLiveDocs, cleanupLiveDocs, countLiveDocs } from './liveDocs';
 
 const alice: Caller = { uid: 'alice' };
 const bob: Caller = { uid: 'bob' };
@@ -204,6 +204,30 @@ async function run(pool: Pool) {
   assert.deepEqual(all, [...all].sort(), 'one query lists ids in byte order');
   assert.deepEqual(paged, all, 'pages cover every game once, in the same order as one query');
   await assert.rejects(queryLiveDocs(pool, { collection: 'online_matches', afterPath: 'online_matches/a', orderBy: [['createdAt', 'asc']] }), InvalidInput);
+
+  // ---- The app's lists stay quick when many games are stored: they use an index ----
+  await pool.query(`INSERT INTO live_docs (path, parent, id, data) SELECT 'online_matches/zz' || g, 'online_matches', 'zz' || g,
+    jsonb_build_object('status', 'completed', 'code', 'ZZ' || g, 'hostId', 'h' || g) FROM generate_series(1, 5000) g`);
+  await pool.query(`INSERT INTO live_docs (path, parent, id, data) SELECT 'online_matches/zzlive' || g, 'online_matches', 'zzlive' || g,
+    jsonb_build_object('status', 'in_progress', 'code', 'ZL' || g) FROM generate_series(1, 200) g`);
+  await pool.query('ANALYZE live_docs');
+  const watchable = await queryLiveDocs(pool, { collection: 'online_matches', where: [['status', 'in', ['in_progress', 'active', 'ready']]], limit: 500 }, { caller: carol, guestUid: null });
+  assert.equal(watchable.filter((d) => d.id.startsWith('zzlive')).length, 200, 'games paired by the server (no visibility) can be watched');
+  for (const [where, index] of [
+    [[['status', 'in', ['in_progress', 'active', 'ready']]], /live_docs_status_json_idx/],
+    [[['status', '==', 'waiting'], ['visibility', '==', 'public']], /live_docs_status_json_idx/],
+    [[['hostId', '==', 'h77']], /live_docs_host_idx/],
+    [[['code', '==', 'ZZ77']], /live_docs_code_idx/],
+  ] as [LiveQuery['where'], RegExp][]) {
+    let plan = '';
+    const explaining = { query: async (sql: string, params: unknown[]) => {
+      plan = (await pool.query('EXPLAIN ' + sql, params)).rows.map((r) => r['QUERY PLAN']).join('\n');
+      return pool.query(sql, params);
+    } } as unknown as Pool;
+    await queryLiveDocs(explaining, { collection: 'online_matches', where, limit: 30 }, { caller: carol, guestUid: null });
+    assert.match(plan, index, `${JSON.stringify(where)} reads through an index:\n${plan}`);
+  }
+  await pool.query("DELETE FROM live_docs WHERE id LIKE 'zz%'");
 
   // ---- Cleanup: old tickets and rooms go; games stay ----
   await writeLiveDocs(pool, alice, set('rooms/OLD', { creatorId: 'alice' }));

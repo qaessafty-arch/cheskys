@@ -24,7 +24,8 @@ const Controls: React.FC = () => {
   const [maintEnd, setMaintEnd] = useState('');
   const [ann, setAnn] = useState({ text: platform.announcement.text, tone: platform.announcement.tone as AnnouncementTone });
   useEffect(() => subscribeMaintenance(setMaint), []);
-  useEffect(() => { setAnn({ text: platform.announcement.text, tone: platform.announcement.tone }); }, [platform.version]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Only when the announcement itself changes: any other save used to wipe the text being typed.
+  useEffect(() => { setAnn({ text: platform.announcement.text, tone: platform.announcement.tone }); }, [platform.announcement.text, platform.announcement.tone]);
   useEffect(() => { if (params.focus === 'maintenance') document.getElementById('cc-maint')?.scrollIntoView({ behavior: 'smooth' }); }, [params.focus]);
 
   const change = (next: ConfigBody, title: string, impact: React.ReactNode, critical: boolean, action: string) => {

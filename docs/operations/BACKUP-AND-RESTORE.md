@@ -2,7 +2,7 @@
 
 ## What exists
 
-| | Firestore (main data) | Render Postgres (copy, unused by players) |
+| | Firestore (profiles, KÛRO, shop, settings) | Render Postgres (live games, ratings history, friends, messages) |
 |---|---|---|
 | Provider backups | None. Managed backups and point-in-time recovery need Blaze (not available in Iraq). | None on the free plan. The database expires on 2027-01-08. |
 | Our backup | `.github/workflows/backup.yml`: weekly export of every document through the Admin SDK (`scripts/backup/firestore-backup.ts`) | Same workflow: `pg_dump --format=custom` with the Postgres 18 client |

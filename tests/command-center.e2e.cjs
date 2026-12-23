@@ -372,6 +372,8 @@ async function tryWrite(page, kind) {
   await viewer.page.waitForTimeout(2500);
   const navText = await viewer.page.locator('nav[aria-label="Main"]').first().innerText().catch(() => '');
   check('hidden panel disappears from the app navigation', !/Puzzles/.test(navText) && /Analysis/.test(navText), navText.replace(/\n/g, ' '));
+  // A signed-out visitor hears on the next settings check, at most 30 seconds later.
+  await viewer.page.waitForSelector('#sys-announcement', { timeout: 40000 }).catch(() => {});
   check('announcement shown to visitors', /Club night on Friday/.test(await viewer.page.locator('#sys-announcement').innerText().catch(() => '')));
   await viewer.page.screenshot({ path: `${OUT}/app-announcement.png` });
   await openSection(dev.page, 'Global Controls');
@@ -379,7 +381,9 @@ async function tryWrite(page, kind) {
   await confirmDialog(dev.page, { reason: 'e2e show puzzles' });
   await dev.page.getByRole('button', { name: 'Remove' }).click();
   await confirmDialog(dev.page, { reason: 'e2e remove announcement' });
-  await viewer.page.waitForTimeout(2500);
+  // Removed on the visitor's next settings check, at most 30 seconds later.
+  await viewer.page.waitForSelector('#sys-announcement', { state: 'detached', timeout: 40000 }).catch(() => {});
+  await viewer.page.waitForTimeout(500);
   check('panel comes back live', /Puzzles/.test(await viewer.page.locator('nav[aria-label="Main"]').first().innerText().catch(() => '')));
   check('announcement removed live', !(await viewer.page.$('#sys-announcement')));
   check('no page errors in the app (viewer)', viewer.errors.length === 0, viewer.errors.slice(0, 3).join(' | '));

@@ -396,11 +396,15 @@ function whereSql(q: LiveQuery): { conds: string[]; params: unknown[]; arg: (v: 
     if (opName === 'in' || opName === 'not-in' || opName === 'array-contains-any') {
       if (!Array.isArray(value) || value.length > 30) throw new InvalidInput('bad where list');
     }
+    // One parameter per value, so an index on the field can be used (a subquery would read every row).
+    if (opName === 'in') {
+      conds.push(`${f} = ANY(ARRAY[${(value as unknown[]).map((x) => `${arg(JSON.stringify(x ?? null))}::jsonb`).join(', ')}]::jsonb[])`);
+      continue;
+    }
     const v = arg(JSON.stringify(value));
     switch (opName) {
       case '==': conds.push(`${f} = ${v}::jsonb`); break;
       case '!=': conds.push(`${f} IS NOT NULL AND ${f} <> ${v}::jsonb`); break;
-      case 'in': conds.push(`${f} IN (SELECT jsonb_array_elements(${v}::jsonb))`); break;
       case 'not-in': conds.push(`${f} IS NOT NULL AND ${f} NOT IN (SELECT jsonb_array_elements(${v}::jsonb))`); break;
       case 'array-contains': conds.push(`jsonb_typeof(${f}) = 'array' AND ${f} @> jsonb_build_array(${v}::jsonb)`); break;
       case 'array-contains-any': conds.push(`jsonb_typeof(${f}) = 'array' AND EXISTS (SELECT 1 FROM jsonb_array_elements(${v}::jsonb) x WHERE ${f} @> jsonb_build_array(x))`); break;
@@ -444,9 +448,13 @@ function privateRoomFilter(q: LiveQuery, viewer: LiveViewer | undefined, arg: (v
   const me = viewer.caller?.uid ?? viewer.guestUid ?? null;
   const fields = parent === 'rooms' ? ROOM_SEAT_FIELDS : MATCH_SEAT_FIELDS;
   const mine = me ? fields.map((f) => `(data #>> ${arg(f)}::text[]) = ${arg(me)}`).join(' OR ') : 'false';
-  const isPrivate = parent === 'rooms' ? 'true' : `(data ->> 'visibility') = 'private'`;
-  return `(NOT ${isPrivate} OR ${mine})`;
+  if (parent === 'rooms') return `(${mine})`;
+  // A game paired by the server has no visibility at all: only the word "private" hides one.
+  return `((data ->> 'visibility') IS DISTINCT FROM 'private' OR ${mine})`;
 }
+
+// Fields with an index of their own (migration 0013).
+const INDEXED_FIELDS = new Set(['status', 'code', 'roomCode', 'hostId', 'creatorId']);
 
 /** Runs a Firestore-style query over one collection. */
 export async function queryLiveDocs(pool: Pool, q: LiveQuery, viewer?: LiveViewer): Promise<LiveDoc[]> {
@@ -464,7 +472,11 @@ export async function queryLiveDocs(pool: Pool, q: LiveQuery, viewer?: LiveViewe
     conds.push(`${f} IS NOT NULL`); // Firestore leaves out documents without the field
     order.push(`${f} ${o[1] === 'desc' ? 'DESC' : 'ASC'}`);
   }
-  order.push('(path COLLATE "C")'); // ties and id pages in byte order, like Firestore
+  // Ties and id pages in byte order, like Firestore. When a filter names an indexed field the
+  // order is written so that the id index cannot serve it: for a short list Postgres would
+  // otherwise walk every stored game in id order, looking for the few that match.
+  const narrowed = q.afterPath === undefined && (q.where ?? []).some((w) => (w[1] === '==' || w[1] === 'in') && INDEXED_FIELDS.has(w[0]));
+  order.push(narrowed ? `(path || '') COLLATE "C"` : '(path COLLATE "C")');
   const lim = Math.min(Math.max(Math.trunc(Number(q.limit ?? 100)) || 100, 1), 500);
   const { rows } = await pool.query(
     `SELECT path, id, data, version FROM live_docs WHERE ${conds.join(' AND ')} ORDER BY ${order.join(', ')} LIMIT ${lim}`,

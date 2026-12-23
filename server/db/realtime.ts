@@ -17,6 +17,13 @@ import { parseCollectionPath, parseDocPath } from './repo/liveDocs';
 export type RoomKind = 'user' | 'dm' | 'match' | 'live' | 'livedoc';
 const PUBLIC_KINDS: RoomKind[] = ['live', 'livedoc'];
 const MAX_ROOM = 200;
+// More rooms than any screen watches; a page asking for more is refused, not served.
+const MAX_ROOMS_PER_SOCKET = 100;
+// Collection listeners (the open-games and live-games lists) are told of a change at most this
+// often. Every move in every game changes the games collection, so without this each list
+// watcher would get one message per move played anywhere: players times watchers.
+export const COLLECTION_NOTICE_MS = 2000;
+const TOP_COLLECTION = /^live:[^/]+$/;
 
 export interface ParsedRoom { kind: RoomKind; id: string }
 
@@ -69,6 +76,9 @@ type Ack = (result: { ok: boolean; error?: string }) => void;
 export class RealtimeHub {
   private io?: IoLike;
   private pool?: Pool;
+  private held = new Map<string, { payload: unknown; event: string } | null>();
+
+  constructor(private noticeMs = COLLECTION_NOTICE_MS) {}
 
   setPool(pool: Pool): void {
     this.pool = pool;
@@ -82,17 +92,43 @@ export class RealtimeHub {
 
   /** Sends an event to everyone subscribed to a room. Does nothing before attach(). */
   publish(room: string, event: string, payload: unknown): void {
-    this.io?.to(room).emit(event, payload);
+    if (!this.io) return;
+    if (!TOP_COLLECTION.test(room) || this.noticeMs <= 0) {
+      this.io.to(room).emit(event, payload);
+      return;
+    }
+    // The first change goes out at once; the ones that follow within the window become one more.
+    if (this.held.has(room)) {
+      this.held.set(room, { event, payload });
+      return;
+    }
+    this.io.to(room).emit(event, payload);
+    this.hold(room);
+  }
+
+  private hold(room: string): void {
+    this.held.set(room, null);
+    const timer = setTimeout(() => {
+      const waiting = this.held.get(room);
+      this.held.delete(room);
+      if (!waiting) return;
+      this.io?.to(room).emit(waiting.event, waiting.payload);
+      this.hold(room);
+    }, this.noticeMs);
+    (timer as { unref?: () => void }).unref?.();
   }
 
   handleSocket(socket: SocketLike): void {
+    const rooms = new Set<string>();
     socket.on('db:subscribe', async (room: unknown, ack?: Ack) => {
       const reply: Ack = (r) => { if (typeof ack === 'function') ack(r); };
       const uid = socket.data.verifiedUid;
       const parsed = parseRoom(room);
       if (!parsed || !this.pool || (!uid && !PUBLIC_KINDS.includes(parsed.kind))) return reply({ ok: false, error: 'not allowed' });
+      if (!rooms.has(String(room)) && rooms.size >= MAX_ROOMS_PER_SOCKET) return reply({ ok: false, error: 'too many' });
       try {
         if (!(await maySubscribe(this.pool, uid ?? null, parsed))) return reply({ ok: false, error: 'not allowed' });
+        rooms.add(String(room));
         await socket.join(String(room));
         reply({ ok: true });
       } catch {
@@ -100,7 +136,9 @@ export class RealtimeHub {
       }
     });
     socket.on('db:unsubscribe', (room: unknown) => {
-      if (typeof room === 'string' && parseRoom(room)) socket.leave(room);
+      if (typeof room !== 'string' || !parseRoom(room)) return;
+      rooms.delete(room);
+      socket.leave(room);
     });
   }
 }

@@ -77,13 +77,49 @@ export function resultText(match: MatchSession): string | null {
   }
 }
 
+/** How many moves led to a position from the normal starting position. */
+function pliesAt(fen: string): number {
+  const [, turn, , , , fullmove] = fen.split(' ');
+  return (Number(fullmove) - 1) * 2 + (turn === 'b' ? 1 : 0);
+}
+
+/**
+ * The moves so far. The match keeps its own list; asking chess.js means replaying the whole game,
+ * which is only done when the list does not cover it (a game that began from a set position).
+ */
+function playedMoves(match: MatchSession, fen: string): Array<{ from: string; to: string; san: string }> {
+  return match.movesList.length === pliesAt(fen) ? match.movesList : match.chess.history({ verbose: true });
+}
+
+/**
+ * The game's PGN. chess.js writes it by replaying the whole game, once per move for every game on
+ * the server; here the newest move is added to the text of the position before it. The result is
+ * the same text (persist.test.ts), and anything unusual is still written by chess.js.
+ */
+export function pgnOf(match: MatchSession, fen: string = match.chess.fen()): string {
+  const kept = match.pgnAt;
+  if (kept?.fen === fen) return kept.pgn;
+  const plies = pliesAt(fen);
+  const newest = match.movesList[plies - 1];
+  let pgn: string;
+  if (kept && newest && plies === match.movesList.length && pliesAt(kept.fen) === plies - 1 && kept.pgn.endsWith(' *')) {
+    const number = plies % 2 === 1 ? `${plies === 1 ? '\n' : ' '}${(plies + 1) / 2}.` : '';
+    pgn = `${kept.pgn.slice(0, -2)}${number} ${newest.san} *`;
+  } else {
+    pgn = match.chess.pgn();
+  }
+  match.pgnAt = { fen, pgn };
+  return pgn;
+}
+
 /** The fields the server saves for a match. */
 export function snapshotOf(match: MatchSession): StoredMatch {
-  const history = match.chess.history({ verbose: true });
+  const fen = match.chess.fen();
+  const history = playedMoves(match, fen);
   const last = history[history.length - 1];
   return {
-    fen: match.chess.fen(),
-    pgn: match.chess.pgn(),
+    fen,
+    pgn: pgnOf(match, fen),
     turn: match.chess.turn(),
     moves: history.map((m) => m.san),
     moveCount: history.length,

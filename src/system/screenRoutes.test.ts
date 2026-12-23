@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 // Run with: npx tsx src/system/screenRoutes.test.ts
 import { pathForScreen, screenFromLocation, screenFromPath, sameScreen, SCREEN_PATHS, SCREEN_SEGMENTS } from './screenRoutes';
 import { resolveRoute } from './routes';
@@ -110,6 +111,12 @@ check('profile of another player by uid', screenFromPath('profile', '?player=AbC
 check('a bad player key opens your own profile', screenFromPath('profile', '?player=../x')?.player === undefined && screenFromPath('profile', '?player=../x')?.mode === 'profile_page');
 check('player profile path round-trips', screenFromPath('profile', pathForScreen({ mode: 'profile_page', player: '@ana_1' }).split('?')[1] ? '?' + pathForScreen({ mode: 'profile_page', player: '@ana_1' }).split('?')[1] : '')?.player === '@ana_1');
 check('own profile path has no query', pathForScreen({ mode: 'profile_page' }) === 'profile');
+
+// A screen missing from this list answers 404 on Vercel when its address is opened directly.
+const vercel = JSON.parse(readFileSync(new URL('../../vercel.json', import.meta.url), 'utf8')) as { rewrites: { source: string; destination: string }[] };
+const served = new Set(vercel.rewrites.flatMap(r => /\(([a-z|_-]+)\)/.exec(r.source)?.[1].split('|') ?? []));
+const unserved = SCREEN_SEGMENTS.filter(s => s && !served.has(s));
+check('vercel.json opens every screen', unserved.length === 0, unserved.join(', '));
 
 console.log(`\n${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);

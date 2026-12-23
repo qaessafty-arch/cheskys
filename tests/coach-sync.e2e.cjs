@@ -31,6 +31,12 @@ async function signIn(page, uid, name) {
   return page.evaluate(async () => (await import('/src/utils/firebase.ts')).auth.currentUser?.uid);
 }
 const memoryOn = (page, uid) => page.evaluate(u => JSON.parse(localStorage.getItem('chess_coach_memory_' + u) || 'null'), uid);
+// Waits for a result instead of guessing how long the sync takes on this machine.
+async function until(read, ok, ms = 45000) {
+  const end = Date.now() + ms; let v = await read();
+  while (!ok(v) && Date.now() < end) { await new Promise(r => setTimeout(r, 500)); v = await read(); }
+  return v;
+}
 async function solveBackRank(page) {
   await page.goto(APP + '/learn', { waitUntil: 'load' }); await page.waitForTimeout(3000);
   const card = page.getByRole('button', { name: /Back Rank Mate/ }).first();
@@ -49,16 +55,17 @@ async function solveBackRank(page) {
     await solveBackRank(a.page);
     const localA = await memoryOn(a.page, uid);
     check('device A records the solve', localA?.exercises?.mate_back_rank?.solved >= 1);
-    await a.page.waitForTimeout(7000); // the sync writes a few seconds after a change
-    const cloud = await readRaw(`users/${uid}/coach/memory`);
+    // The sync writes a few seconds after a change.
+    const cloud = await until(() => readRaw(`users/${uid}/coach/memory`), c => !!c?.fields?.exercises?.mapValue?.fields?.mate_back_rank);
     const solved = cloud?.fields?.exercises?.mapValue?.fields?.mate_back_rank?.mapValue?.fields?.solved;
     check('the account copy has the solve', Number(solved?.integerValue ?? solved?.doubleValue) >= 1, JSON.stringify(cloud?.fields?.exercises ?? null).slice(0, 160));
 
     const b = await device(browser);
     const uidB = await signIn(b.page, name, 'Sync Tester');
     check('device B is the same account', uidB === uid);
-    await b.page.goto(APP + '/learn', { waitUntil: 'load' }); await b.page.waitForTimeout(5000);
-    const localB = await memoryOn(b.page, uid);
+    await b.page.goto(APP + '/learn', { waitUntil: 'load' });
+    const localB = await until(() => memoryOn(b.page, uid), m => !!m?.exercises?.mate_back_rank);
+    await b.page.waitForTimeout(800);
     check('device B receives the solve', localB?.exercises?.mate_back_rank?.solved >= 1, JSON.stringify(localB?.exercises ?? null).slice(0, 160));
     const txt = await b.page.locator('main').innerText();
     check('device B shows fewer exercises left', /(\d+) left of (\d+)/.test(txt) && Number(txt.match(/(\d+) left of (\d+)/)[1]) < Number(txt.match(/(\d+) left of (\d+)/)[2]), (txt.match(/\d+ left of \d+|All solved/) || [''])[0]);
@@ -69,7 +76,7 @@ async function solveBackRank(page) {
     const g = await device(browser);
     await g.page.goto(APP + '/learn', { waitUntil: 'load' }); await g.page.waitForTimeout(2500);
     await solveBackRank(g.page);
-    await g.page.waitForTimeout(6000);
+    await g.page.waitForTimeout(20000);
     const guestUid = await g.page.evaluate(async () => (await import('/src/utils/firebase.ts')).auth.currentUser?.uid ?? null);
     check('a guest keeps coach records on the device only', !guestUid || !(await readRaw(`users/${guestUid}/coach/memory`)));
     await g.ctx.close();

@@ -20,6 +20,27 @@ export function refreshConfig(name: RelayedConfig): void {
   for (const ms of [200, 700, 1500, 4000]) setTimeout(() => active.get(name)?.forEach(read => read()), ms);
 }
 
+// What this page saved last. The server hears of a save a moment later, so until then its
+// older copy must not come back: the next save would start from it and be refused, or undo this one.
+const saved = new Map<RelayedConfig, { data: Record<string, unknown>; at: number }>();
+const shows = new Map<RelayedConfig, Set<(data: Record<string, unknown>) => void>>();
+
+/** Shows settings this page just saved at once, then re-reads them from the server. */
+export function showSaved(name: RelayedConfig, data: Record<string, unknown>): void {
+  saved.set(name, { data, at: Date.now() });
+  shows.get(name)?.forEach(show => show(data));
+  refreshConfig(name);
+}
+
+/** True when `data` from the server is older than what this page just saved. */
+export function isStale(name: RelayedConfig, data: Record<string, unknown> | null, now = Date.now()): boolean {
+  const mine = saved.get(name);
+  if (!mine) return false;
+  const age = now - mine.at;
+  if (typeof mine.data.version === 'number') return age < 10_000 && Number(data?.version ?? 0) < mine.data.version;
+  return age < 3_500; // no version to compare: wait for the server to catch up
+}
+
 /** Turns { __ts: ms } back into something that reads like a Firestore timestamp. */
 export function reviveTimestamps(value: unknown): unknown {
   if (value === null || typeof value !== 'object') return value;
@@ -69,11 +90,13 @@ export function subscribeConfig(
       fallback = firestore();
       return;
     }
+    if (isStale(name, data)) return;
     const key = JSON.stringify(data);
     if (key === last) return;
     last = key;
     onData(data);
   };
+  const show = (data: Record<string, unknown>) => { if (!stopped && !fallback) { last = JSON.stringify(data); onData(data); } };
   const onNudge = (msg: { name?: string } | undefined) => { if (msg?.name === name) read(); };
   const onVisible = () => { if (!document.hidden) read(); };
   // The app opens its socket when it needs one; hear change notices once it exists.
@@ -86,10 +109,13 @@ export function subscribeConfig(
   const timer = setInterval(read, POLL_MS);
   if (!active.has(name)) active.set(name, new Set());
   active.get(name)!.add(read);
+  if (!shows.has(name)) shows.set(name, new Set());
+  shows.get(name)!.add(show);
   read();
   return () => {
     stopped = true;
     active.get(name)?.delete(read);
+    shows.get(name)?.delete(show);
     stopWatchingSocket();
     clearInterval(timer);
     socket?.off('system:config', onNudge);

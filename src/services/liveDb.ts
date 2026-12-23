@@ -425,7 +425,12 @@ function listenerArgs(args: any[]): { next: Next; error?: Fail } {
   return { next: (s) => rest[0]?.next?.(s), error: (e) => rest[0]?.error?.(e) };
 }
 
-const POLL_MS = 15_000;
+// A check for events missed while the connection was down; changes themselves arrive as events.
+const POLL_MS = 45_000;
+// A list is read again at most this often, plus a random part so that everyone watching the
+// same list does not ask at the same moment.
+const LIST_GAP_MS = 2_000;
+const LIST_JITTER_MS = 1_500;
 
 function watchDoc(ref: LiveDocRef, next: Next, error?: Fail): () => void {
   let stopped = false;
@@ -491,16 +496,29 @@ function watchQuery(q: LiveQuery | LiveCollectionRef, next: Next, error?: Fail):
       if (!failed && !stopped) { failed = true; error?.(e); }
     } finally {
       running = false;
+      lastRun = Date.now();
       if (again && !stopped) { again = false; soon(); }
     }
   };
-  const soon = () => {
-    if (timer) clearTimeout(timer);
-    timer = setTimeout(() => { timer = null; void run(); }, 120);
+  // A change waits its turn but never puts the read off: restarting the wait on each change
+  // would leave the list frozen whenever games are being played somewhere all the time.
+  let lastRun = 0;
+  const schedule = (ms: number) => {
+    if (stopped) return;
+    const at = Date.now() + ms;
+    if (timer) {
+      if (at >= dueAt) return;
+      clearTimeout(timer);
+    }
+    dueAt = at;
+    timer = setTimeout(() => { timer = null; void run(); }, ms);
   };
+  let dueAt = 0;
+  const soon = () => schedule(120); // this page's own write, or a new connection
+  const onNotice = () => schedule(Math.max(120, lastRun + LIST_GAP_MS - Date.now()) + Math.random() * LIST_JITTER_MS);
 
   const offEvent = listenRoomEvent<{ parent: string; path: string }>(`live:${ref.path}`, 'live:col', (p) => {
-    if (p?.parent === ref.path) soon();
+    if (p?.parent === ref.path) onNotice();
   });
   const offConnect = onSocketConnect(soon);
   const offNudge = addNudger(`col:${ref.path}`, soon);

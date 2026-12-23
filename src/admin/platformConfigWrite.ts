@@ -1,4 +1,4 @@
-import { refreshConfig } from '../system/configFeed';
+import { reviveTimestamps, showSaved } from '../system/configFeed';
 import { collection, doc, getDocs, limit, orderBy, query, serverTimestamp } from 'firebase/firestore';
 import { db } from '../utils/firebase';
 import { auditedBatch, type Actor } from './audit';
@@ -43,7 +43,10 @@ export async function savePlatformConfig(
       savedBy: actor.uid, savedByEmail: actor.email, savedAt: serverTimestamp(), reason: opts.reason.slice(0, 500), auditId,
     });
   });
-  refreshConfig('platform');
+  showSaved('platform', reviveTimestamps({
+    version, ...body, emergency: { active: emergency.active, since: emergency.since, restore: emergency.restore },
+    updatedAt: { __ts: Date.now() }, updatedBy: actor.uid, reason: opts.reason.slice(0, 500),
+  }) as Record<string, unknown>);
   return version;
 }
 

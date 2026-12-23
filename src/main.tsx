@@ -35,8 +35,9 @@ const DevCrash = () => {
   return null;
 };
 
-// Suppress benign Vite dev server HMR websocket connection errors in the sandbox environment
-if (typeof window !== 'undefined') {
+// Development only: quiet Vite's own reconnect errors. Never in the live app, where this would
+// hide real faults (the test for "vite" also matches every message with "invite" in it).
+if (import.meta.env.DEV) {
   window.addEventListener('unhandledrejection', (event) => {
     const reason = event.reason;
     const msg = reason?.message || String(reason);
@@ -72,6 +73,9 @@ const APP_BASE = appBase();
 // boot.js holds back deeper paths restored from 404.html until the page is parsed.
 const requestedPath = (window as Window & { __chesskysRequestedPath?: string }).__chesskysRequestedPath;
 const route = resolveRoute(requestedPath || window.location.pathname, APP_BASE);
+
+// The visit counter's script exists only on Vercel; elsewhere each visit asked for a missing file.
+const ON_VERCEL = window.location.hostname.endsWith('.vercel.app');
 
 const root = createRoot(document.getElementById('root')!);
 
@@ -129,7 +133,7 @@ if (import.meta.env.DEV && window.location.pathname.endsWith('/__states')) {
                   </PlatformProvider>
                 </MotionConfig>
                 <Toaster richColors position="top-center" expand={true} />
-                <Analytics />
+                {ON_VERCEL && <Analytics />}
               </I18nextProvider>
             </SettingsProvider>
           </RoomProvider>
