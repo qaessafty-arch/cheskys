@@ -17,7 +17,7 @@ import {
   isFirestoreQuotaExhaustedError,
   isFirestoreQuotaExhausted
 } from '../utils/firebase';
-import { setDoc, safeSetDoc, safeUpdateDoc, safeDeleteDoc, isLivePath } from './liveDb';
+import { setDoc, safeSetDoc, safeUpdateDoc, safeDeleteDoc, deleteDocOnLeave, isLivePath } from './liveDb';
 import { isCloudQuotaError } from '../system/errors';
 import { ensureGuestSession, guestHeaders } from './guestSession';
 import { auth as firebaseAuth } from '../utils/firebase';
@@ -90,6 +90,20 @@ export const joinWorldwideMatchmaking = async (
   let unsubQueue: (() => void) | null = null;
   let fallbackTimer: NodeJS.Timeout | null = null;
   let heartbeatTimer: NodeJS.Timeout | null = null;
+  // Closing or reloading the page withdraws the ticket. Left behind, it would pair the next
+  // player with nobody for as long as it still counts as live.
+  const onPageHide = () => deleteDocOnLeave(ticketDocRef);
+  // The browser may bring the same page back (Back button) with the search still running.
+  let putTicketBack = () => {};
+  const onPageShow = (e: PageTransitionEvent) => { if (e.persisted) putTicketBack(); };
+  const stopWaiting = () => {
+    if (heartbeatTimer) clearInterval(heartbeatTimer);
+    if (unsubMyTicket) unsubMyTicket();
+    if (unsubQueue) unsubQueue();
+    if (fallbackTimer) clearTimeout(fallbackTimer);
+    window.removeEventListener('pagehide', onPageHide);
+    window.removeEventListener('pageshow', onPageShow);
+  };
 
   const isTicketActive = (d: any): boolean => {
     if (!d) return false;
@@ -104,10 +118,7 @@ export const joinWorldwideMatchmaking = async (
     if (isCancelled || hasMatched) return;
     hasMatched = true;
 
-    if (heartbeatTimer) clearInterval(heartbeatTimer);
-    if (unsubMyTicket) unsubMyTicket();
-    if (unsubQueue) unsubQueue();
-    if (fallbackTimer) clearTimeout(fallbackTimer);
+    stopWaiting();
 
     onStatusUpdate?.(reason);
 
@@ -215,10 +226,7 @@ export const joinWorldwideMatchmaking = async (
       if (!taken) return false;
 
       hasMatched = true;
-      if (heartbeatTimer) clearInterval(heartbeatTimer);
-      if (unsubMyTicket) unsubMyTicket();
-      if (unsubQueue) unsubQueue();
-      if (fallbackTimer) clearTimeout(fallbackTimer);
+      stopWaiting();
       onStatusUpdate?.(`Opponent found: ${other.player.displayName}! Starting game...`);
       if (!together) await setDoc(matchDocRef, initialSession);
       onMatched(matchId, other.player, false);
@@ -287,6 +295,9 @@ export const joinWorldwideMatchmaking = async (
     // Not the "safe" version: a refused ticket would leave the player waiting for nobody.
     await setDoc(ticketDocRef, ticketData);
     hasOwnTicket = true;
+    putTicketBack = () => { void safeSetDoc(ticketDocRef, { ...ticketData, lastPing: Date.now() }); };
+    window.addEventListener('pagehide', onPageHide);
+    window.addEventListener('pageshow', onPageShow);
     onStatusUpdate?.('Looking for a real player…');
 
     // Heartbeat every 15 s so others know this ticket is live (a ticket counts as live
@@ -307,10 +318,7 @@ export const joinWorldwideMatchmaking = async (
         const data = snap.data() as MatchmakingTicket & { matchedOpponent?: OnlineMatchPlayer };
         if (data.status === 'matched' && data.matchId) {
           hasMatched = true;
-          if (heartbeatTimer) clearInterval(heartbeatTimer);
-          if (unsubMyTicket) unsubMyTicket();
-          if (unsubQueue) unsubQueue();
-          if (fallbackTimer) clearTimeout(fallbackTimer);
+          stopWaiting();
 
           const realOpponent = data.matchedOpponent || {
             uid: `human_${Date.now()}`,
@@ -350,10 +358,7 @@ export const joinWorldwideMatchmaking = async (
 
     const cancel = async () => {
       isCancelled = true;
-      if (heartbeatTimer) clearInterval(heartbeatTimer);
-      if (fallbackTimer) clearTimeout(fallbackTimer);
-      if (unsubMyTicket) unsubMyTicket();
-      if (unsubQueue) unsubQueue();
+      stopWaiting();
       await safeDeleteDoc(ticketDocRef);
     };
 
@@ -368,9 +373,7 @@ export const joinWorldwideMatchmaking = async (
   } catch (e) {
     console.error('Error in worldwide matchmaking:', e);
     if (matchmakingMode === 'human_strict') {
-      if (heartbeatTimer) clearInterval(heartbeatTimer);
-      if (unsubMyTicket) unsubMyTicket();
-      if (unsubQueue) unsubQueue();
+      stopWaiting();
       throw isCloudQuotaError(e) ? e : new Error('Could not start the search. Check your connection and try again.');
     }
     const randomChallenger = WORLDWIDE_CHALLENGERS[0];
