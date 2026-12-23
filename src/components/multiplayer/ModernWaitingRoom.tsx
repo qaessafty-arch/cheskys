@@ -104,7 +104,7 @@ export const ModernWaitingRoom: React.FC<ModernWaitingRoomProps> = ({
   };
 
   return (
-    <div className="relative w-full max-w-lg mx-auto rounded-3xl overflow-hidden bg-white/[0.04] border border-white/15 backdrop-blur-2xl shadow-2xl p-6 sm:p-8 text-center select-none">
+    <div className="relative w-full max-w-lg mx-auto rounded-3xl overflow-hidden bg-ui-fill border border-ui-line backdrop-blur-2xl shadow-2xl p-6 sm:p-8 text-center select-none">
       
       {/* Background Animated Chess Grid Pattern */}
       <div 
@@ -126,56 +126,56 @@ export const ModernWaitingRoom: React.FC<ModernWaitingRoomProps> = ({
         initial={{ opacity: 0, y: -10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.24, ease: [0.2, 0, 0, 1] }}
-        className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-white/10 border border-white/20 flex items-center justify-center text-4xl"
+        className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-ui-fill-2 border border-ui-line flex items-center justify-center text-4xl"
       >
         ♞
       </motion.div>
 
       {/* Header Info */}
       <div className="space-y-1.5 mb-6">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-xs font-semibold text-white/90">
-          <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
+        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-ui-fill-2 border border-ui-line text-xs font-semibold text-ui-text">
+          <span className="w-2 h-2 rounded-full bg-ui-success animate-ping" />
           {opponentJoined ? (
-            <span className="text-emerald-400">Opponent joined! Starting game...</span>
+            <span className="text-ui-success-text">Opponent joined! Starting game...</span>
           ) : (
             <span>Waiting For Opponent...</span>
           )}
         </div>
-        <h3 className="text-2xl font-black tracking-tight text-white">
+        <h3 className="text-2xl font-black tracking-tight text-ui-text">
           Your Room Is Open
         </h3>
-        <p className="text-xs text-white/60 max-w-sm mx-auto">
+        <p className="text-xs text-ui-text-2 max-w-sm mx-auto">
           {timeControlName} • {isRated ? 'Rated Match' : 'Casual Match'} • Playing as {playerSide === 'w' ? 'White ⚪' : playerSide === 'b' ? 'Black ⚫' : 'Random 🎲'}
         </p>
       </div>
 
       {/* GIANT GAME CODE DISPLAY WITH GRADIENT */}
-      <div className="p-5 rounded-2xl bg-black/40 border border-white/15 shadow-inner mb-6 relative group">
-        <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-white/50 block mb-1">
+      <div className="p-5 rounded-2xl bg-ui-inset border border-ui-line shadow-inner mb-6 relative group">
+        <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-ui-text-2 block mb-1">
           Share This Code
         </span>
-        <div className="font-mono text-4xl sm:text-5xl font-black tracking-[0.25em] bg-gradient-to-r from-[var(--secondary-accent)] via-purple-300 to-[var(--primary-accent)] bg-clip-text text-transparent my-2 select-all">
+        <div className="font-mono text-4xl sm:text-5xl font-black tracking-[0.25em] text-ui-text my-2 select-all">
           {gameCode}
         </div>
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-2 mt-4 w-full">
           <button
             onClick={handleCopyCode}
-            className="flex-1 px-4 py-3 sm:py-2 rounded-xl bg-white/10 hover:bg-white/20 active:scale-95 transition-all text-sm sm:text-xs font-bold text-white flex items-center justify-center gap-2 border border-white/15 shadow-md min-h-[44px]"
+            className="flex-1 px-4 py-3 sm:py-2 rounded-xl bg-ui-fill-2 hover:bg-ui-fill-3 active:scale-95 transition-all text-sm sm:text-xs font-bold text-ui-text flex items-center justify-center gap-2 border border-ui-line shadow-md min-h-[44px]"
           >
-            {copied ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4 text-amber-300" />}
+            {copied ? <Check className="w-4 h-4 text-ui-success-text" /> : <Copy className="w-4 h-4 text-ui-warning-text" />}
             <span>{copied ? 'Code Copied!' : 'Copy Code'}</span>
           </button>
           <button
             onClick={handleCopyLink}
-            className="flex-1 px-4 py-3 sm:py-2 rounded-xl bg-white/10 hover:bg-white/20 active:scale-95 transition-all text-sm sm:text-xs font-bold text-white flex items-center justify-center gap-2 border border-white/15 shadow-md min-h-[44px]"
+            className="flex-1 px-4 py-3 sm:py-2 rounded-xl bg-ui-fill-2 hover:bg-ui-fill-3 active:scale-95 transition-all text-sm sm:text-xs font-bold text-ui-text flex items-center justify-center gap-2 border border-ui-line shadow-md min-h-[44px]"
           >
-            <Share2 className="w-4 h-4 text-cyan-300" />
+            <Share2 className="w-4 h-4 text-ui-accent-text" />
             <span>Copy Join Link</span>
           </button>
           <button
             onClick={() => setShowQr(!showQr)}
             className={`px-4 py-3 sm:py-2 sm:px-3 rounded-xl border text-sm sm:text-xs font-bold transition-all flex items-center justify-center min-h-[44px] ${
-              showQr ? 'bg-white/25 border-white/40 text-white' : 'bg-white/10 hover:bg-white/20 border-white/15 text-white/80'
+              showQr ? 'bg-ui-fill-3 border-ui-line-2 text-ui-text' : 'bg-ui-fill-2 hover:bg-ui-fill-3 border-ui-line text-ui-text-2'
             }`}
             title="Toggle QR Code"
           >
@@ -193,9 +193,9 @@ export const ModernWaitingRoom: React.FC<ModernWaitingRoomProps> = ({
             exit={{ opacity: 0, height: 0 }}
             className="mb-6 overflow-hidden"
           >
-            <div className="p-4 rounded-2xl bg-white text-black max-w-[200px] mx-auto shadow-2xl flex flex-col items-center">
+            <div className="p-4 rounded-2xl qr-card max-w-[200px] mx-auto shadow-2xl flex flex-col items-center">
               {/* Clean SVG QR Matrix */}
-              <div className="w-36 h-36 border-4 border-black p-1 bg-white flex items-center justify-center">
+              <div className="w-36 h-36 border-4 border-current p-1 flex items-center justify-center">
                 <svg className="w-full h-full" viewBox="0 0 29 29" fill="black">
                   {/* Outer corner squares */}
                   <rect x="0" y="0" width="7" height="7" />
@@ -224,7 +224,7 @@ export const ModernWaitingRoom: React.FC<ModernWaitingRoomProps> = ({
                   <rect x="18" y="22" width="3" height="3" />
                 </svg>
               </div>
-              <span className="text-[10px] font-mono font-bold mt-2 text-neutral-800">
+              <span className="text-[10px] font-mono font-bold mt-2">
                 Scan with phone camera
               </span>
             </div>
@@ -233,52 +233,52 @@ export const ModernWaitingRoom: React.FC<ModernWaitingRoomProps> = ({
       </AnimatePresence>
 
       {/* TICKING CLOCK & ESTIMATED TIME */}
-      <div className="flex items-center justify-around py-3 px-4 rounded-xl bg-white/[0.03] border border-white/10 mb-6 text-xs font-mono">
-        <div className="flex items-center gap-2 text-white/80">
-          <Clock className="w-4 h-4 text-amber-400 animate-spin" style={{ animationDuration: '6s' }} />
+      <div className="flex items-center justify-around py-3 px-4 rounded-xl bg-ui-fill border border-ui-line mb-6 text-xs font-mono">
+        <div className="flex items-center gap-2 text-ui-text-2">
+          <Clock className="w-4 h-4 text-ui-warning-text animate-spin" style={{ animationDuration: '6s' }} />
           <span>Waiting: <strong>{Math.floor(secondsElapsed / 60)}:{(secondsElapsed % 60).toString().padStart(2, '0')}</strong></span>
         </div>
-        <div className="w-[1px] h-4 bg-white/10" />
-        <div className="text-white/60">
-          Est. Wait: <strong className="text-emerald-400">~{estimatedWait}s</strong>
+        <div className="w-[1px] h-4 bg-ui-fill-2" />
+        <div className="text-ui-text-2">
+          Est. Wait: <strong className="text-ui-success-text">~{estimatedWait}s</strong>
         </div>
       </div>
 
       {/* SOCIAL SHARE BUTTONS */}
       <div className="space-y-2 mb-6">
-        <span className="text-[10px] font-bold uppercase tracking-wider text-white/50 block">
+        <span className="text-[10px] font-bold uppercase tracking-wider text-ui-text-2 block">
           Invite Opponent Via
         </span>
         <div className="flex items-center justify-center gap-2">
           <button
             onClick={handleShareTwitter}
-            className="flex-1 py-2 px-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold text-white/90 flex items-center justify-center gap-1.5 transition-all"
+            className="flex-1 py-2 px-3 rounded-xl bg-ui-fill hover:bg-ui-fill-2 border border-ui-line text-xs font-semibold text-ui-text flex items-center justify-center gap-1.5 transition-all"
           >
-            <Twitter className="w-3.5 h-3.5 text-sky-400" />
+            <Twitter className="w-3.5 h-3.5 text-ui-accent-text" />
             <span>X / Twitter</span>
           </button>
           <button
             onClick={handleShareWhatsApp}
-            className="flex-1 py-2 px-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold text-white/90 flex items-center justify-center gap-1.5 transition-all"
+            className="flex-1 py-2 px-3 rounded-xl bg-ui-fill hover:bg-ui-fill-2 border border-ui-line text-xs font-semibold text-ui-text flex items-center justify-center gap-1.5 transition-all"
           >
-            <MessageCircle className="w-3.5 h-3.5 text-emerald-400" />
+            <MessageCircle className="w-3.5 h-3.5 text-ui-success-text" />
             <span>WhatsApp</span>
           </button>
           <button
             onClick={handleShareDiscord}
-            className="flex-1 py-2 px-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold text-white/90 flex items-center justify-center gap-1.5 transition-all"
+            className="flex-1 py-2 px-3 rounded-xl bg-ui-fill hover:bg-ui-fill-2 border border-ui-line text-xs font-semibold text-ui-text flex items-center justify-center gap-1.5 transition-all"
           >
-            <Users className="w-3.5 h-3.5 text-indigo-400" />
+            <Users className="w-3.5 h-3.5 text-ui-accent-text" />
             <span>Discord</span>
           </button>
         </div>
       </div>
 
       {/* ACTION CONTROLS */}
-      <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-4 sm:gap-3 pt-4 border-t border-white/10 mt-2">
+      <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-4 sm:gap-3 pt-4 border-t border-ui-line mt-2">
         <button
           onClick={onCancel}
-          className="px-4 py-4 sm:py-2.5 rounded-xl bg-red-500/15 hover:bg-red-500/25 text-red-400 border border-red-500/30 text-sm sm:text-xs font-bold transition-all flex items-center justify-center gap-2 active:scale-95 min-h-[44px]"
+          className="px-4 py-4 sm:py-2.5 rounded-xl bg-ui-danger-soft hover:brightness-110 text-ui-danger-text border border-ui-danger-line text-sm sm:text-xs font-bold transition-all flex items-center justify-center gap-2 active:scale-95 min-h-[44px]"
         >
           <X className="w-4 h-4" />
           <span>Cancel Room</span>
@@ -286,7 +286,7 @@ export const ModernWaitingRoom: React.FC<ModernWaitingRoomProps> = ({
 
         <button
           onClick={onEnterBoard}
-          className="px-6 py-4 sm:py-2.5 rounded-xl bg-gradient-to-r from-[var(--primary-accent)] to-[var(--secondary-accent)] hover:brightness-110 text-white text-sm sm:text-xs font-black transition-all flex items-center justify-center gap-2 shadow-lg active:scale-95 min-h-[44px]"
+          className="px-6 py-4 sm:py-2.5 rounded-xl bg-ui-accent hover:bg-ui-accent-hover text-ui-text text-sm sm:text-xs font-black transition-all flex items-center justify-center gap-2 shadow-lg active:scale-95 min-h-[44px]"
         >
           <Play className="w-4 h-4 fill-current" />
           <span>Go to Board</span>

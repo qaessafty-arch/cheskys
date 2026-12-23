@@ -19,7 +19,14 @@
   color: var(--ds-text, #f5f8ff);
 }
 [data-color-mode='light'] .brand-wordmark { color: #0b1426; }
-[data-color-mode='light'] .cks-arena .brand-wordmark { color: #f5f8ff; }
+/* The arena artwork is dark in every theme, so the text on it is always light */
+:root .cks-arena {
+  background: #05070d; border-color: rgba(114, 213, 255, 0.18);
+  --ui-text: #f5f8ff; --ui-text-2: #b8c3d2; --ui-line: rgba(255, 255, 255, 0.2);
+}
+:root .cks-arena .brand-wordmark { color: #f5f8ff; }
+/* Keeps the words readable over the artwork, in Brutalist too */
+.cks-arena-fade { background: linear-gradient(90deg, #05070d 0%, rgba(5, 7, 13, 0.92) 38%, rgba(5, 7, 13, 0.35) 75%, rgba(5, 7, 13, 0.1) 100%); }
 
 /* Display lettering (titles on brand artwork) */
 .cks-display {
@@ -124,14 +131,14 @@ html[data-brand='obsidian-blue'][data-ui-style='apple'] .cks-view > .glass-panel
   font-weight: 600 !important;
 }
 /* The screen's icon: a small engraved plate instead of a glowing gradient tile */
-html[data-brand='obsidian-blue'][data-ui-style='apple'] .cks-view > .glass-panel:first-child :is([class*='bg-gradient-to-tr'], [class*='bg-gradient-to-br']) {
+html[data-brand='obsidian-blue'][data-ui-style='apple'] .cks-view > .glass-panel:first-child :is([class*='bg-gradient-to-tr'], [class*='bg-gradient-to-br'], .ui-icon-tile) {
   background: var(--cks-plate) !important;
   border: 1px solid var(--cks-line-strong) !important;
   box-shadow: none !important;
   border-radius: 10px !important;
   color: var(--ds-accent) !important;
 }
-html[data-brand='obsidian-blue'][data-ui-style='apple'] .cks-view > .glass-panel:first-child :is([class*='bg-gradient-to-tr'], [class*='bg-gradient-to-br']) > div {
+html[data-brand='obsidian-blue'][data-ui-style='apple'] .cks-view > .glass-panel:first-child :is([class*='bg-gradient-to-tr'], [class*='bg-gradient-to-br'], .ui-icon-tile) > div {
   background: transparent !important;
   color: var(--ds-accent) !important;
 }

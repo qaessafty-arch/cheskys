@@ -1,0 +1,174 @@
+/* The shared colours. One table for the whole app: screens name the job a colour does
+ * (text-ui-text, bg-ui-panel, border-ui-line) and never write a colour of their own.
+ * The values come from the active theme (--ds-*, src/utils/themeTokens.ts); Brutalist has its own column.
+ * Screens that already use only these names are listed in scripts/check-shared-colours.mjs. */
+@theme inline {
+  /* text */
+  --color-ui-text: var(--ui-text);
+  --color-ui-text-2: var(--ui-text-2);
+  --color-ui-text-3: var(--ui-text-3);
+  --color-ui-accent-text: var(--ui-accent-text);
+  --color-ui-success-text: var(--ui-success-text);
+  --color-ui-warning-text: var(--ui-warning-text);
+  --color-ui-danger-text: var(--ui-danger-text);
+  /* surfaces */
+  --color-ui-panel: var(--ui-panel);
+  --color-ui-raised: var(--ui-raised);
+  --color-ui-well: var(--ui-well);
+  --color-ui-inset: var(--ui-inset);
+  --color-ui-fill: var(--ui-fill);
+  --color-ui-fill-2: var(--ui-fill-2);
+  --color-ui-fill-3: var(--ui-fill-3);
+  --color-ui-chip: var(--ui-chip);
+  --color-ui-overlay: var(--ui-overlay);
+  /* solid colours and their faint tints */
+  --color-ui-accent: var(--ui-accent);
+  --color-ui-accent-hover: var(--ui-accent-hover);
+  --color-ui-accent-soft: var(--ui-accent-soft);
+  --color-ui-accent-soft-2: var(--ui-accent-soft-2);
+  --color-ui-success: var(--ui-success);
+  --color-ui-success-soft: var(--ui-success-soft);
+  --color-ui-warning: var(--ui-warning);
+  --color-ui-warning-soft: var(--ui-warning-soft);
+  --color-ui-danger: var(--ui-danger);
+  --color-ui-danger-soft: var(--ui-danger-soft);
+  /* lines */
+  --color-ui-line: var(--ui-line);
+  --color-ui-line-2: var(--ui-line-2);
+  --color-ui-accent-line: var(--ui-accent-line);
+  --color-ui-accent-line-2: var(--ui-accent-line-2);
+  --color-ui-success-line: var(--ui-success-line);
+  --color-ui-warning-line: var(--ui-warning-line);
+  --color-ui-danger-line: var(--ui-danger-line);
+}
+
+/* Text on the page and on panels. Repeated on every opaque surface, so a panel inside a
+ * coloured button or badge gets its normal text back, and on Collage's paper cards, which carry
+ * their own --ds-* values (src/themes/identities/collage.css). */
+:root,
+:root[data-identity='collage'] :is(.glass-premium, .glass-panel, .glass-card, .glass-interactive, .glass-frost, .glass-platform, .room-glass-card, .obsidian-panel, .pf-card, .home-panel),
+.bg-ui-panel, .bg-ui-raised, .bg-ui-well {
+  --ui-text: var(--ds-text, #f2f5fa);
+  --ui-text-2: var(--ds-text-2, #9baac0);
+  --ui-text-3: var(--ds-text-3, #8796aa);
+  --ui-accent-text: var(--ds-accent-text, #36a4ff);
+  --ui-success-text: var(--ds-success-text, #20c77a);
+  --ui-warning-text: var(--ds-warning-text, #e5b34f);
+  --ui-danger-text: var(--ds-danger-text, #f05260);
+}
+:root,
+:root[data-identity='collage'] :is(.glass-premium, .glass-panel, .glass-card, .glass-interactive, .glass-frost, .glass-platform, .room-glass-card, .obsidian-panel, .pf-card, .home-panel) {
+  --ui-panel: var(--ds-surface, #0c1929);
+  --ui-raised: var(--ds-elevated, #16263a);
+  --ui-well: rgb(0 0 0 / 0.8);
+  --ui-inset: rgb(0 0 0 / 0.4);
+  --ui-fill: color-mix(in srgb, var(--ds-text, #f2f5fa) 5%, transparent);
+  --ui-fill-2: color-mix(in srgb, var(--ds-text, #f2f5fa) 10%, transparent);
+  --ui-fill-3: color-mix(in srgb, var(--ds-text, #f2f5fa) 16%, transparent);
+  --ui-chip: var(--ds-text, #f2f5fa);
+  --ui-on-chip: var(--ds-ink, #0b0f16);
+  --ui-overlay: var(--ds-overlay, rgb(0 0 0 / 0.62));
+
+  --ui-accent: var(--ds-accent, #2789e8);
+  --ui-on-accent: var(--ds-on-accent, #ffffff);
+  --ui-accent-hover: var(--ds-accent-hover, #4a9dec);
+  --ui-accent-soft: color-mix(in srgb, var(--ui-accent) 20%, transparent);
+  --ui-accent-soft-2: color-mix(in srgb, var(--ui-accent) 30%, transparent);
+  --ui-success: var(--ds-c-green, #20c77a);
+  --ui-on-success: var(--ds-c-green-on, #0b0f16);
+  --ui-success-soft: color-mix(in srgb, var(--ui-success) 20%, transparent);
+  --ui-warning: var(--ds-c-orange, #e5b34f);
+  --ui-on-warning: var(--ds-c-orange-on, #0b0f16);
+  --ui-warning-soft: color-mix(in srgb, var(--ui-warning) 20%, transparent);
+  --ui-danger: var(--ds-c-red, #f05260);
+  --ui-on-danger: var(--ds-c-red-on, #0b0f16);
+  --ui-danger-soft: color-mix(in srgb, var(--ui-danger) 20%, transparent);
+
+  --ui-line: color-mix(in srgb, var(--ds-text, #f2f5fa) 10%, transparent);
+  --ui-line-2: color-mix(in srgb, var(--ds-text, #f2f5fa) 16%, transparent);
+  --ui-accent-line: color-mix(in srgb, var(--ui-accent) 40%, transparent);
+  --ui-accent-line-2: color-mix(in srgb, var(--ui-accent) 65%, transparent);
+  --ui-success-line: color-mix(in srgb, var(--ui-success) 40%, transparent);
+  --ui-warning-line: color-mix(in srgb, var(--ui-warning) 40%, transparent);
+  --ui-danger-line: color-mix(in srgb, var(--ui-danger) 40%, transparent);
+}
+
+/* Light themes: dark wells become cards, insets a faint tint of the text colour */
+:root[data-color-mode='light'],
+:root[data-identity='collage'] :is(.glass-premium, .glass-panel, .glass-card, .glass-interactive, .glass-frost, .glass-platform, .room-glass-card, .obsidian-panel, .pf-card, .home-panel) {
+  --ui-well: var(--ds-surface);
+  --ui-inset: color-mix(in srgb, var(--ds-text) 5%, transparent);
+  --ui-fill: color-mix(in srgb, var(--ds-text) 3%, transparent);
+  --ui-fill-2: color-mix(in srgb, var(--ds-text) 6%, transparent);
+  --ui-fill-3: color-mix(in srgb, var(--ds-text) 9%, transparent);
+  --ui-chip: var(--ds-surface);
+  --ui-on-chip: var(--ds-text);
+}
+
+/* Brutalist: ink, cream and flat colours */
+:root[data-ui-style='brutalist'],
+[data-ui-style='brutalist'] :is(.bg-ui-panel, .bg-ui-raised, .bg-ui-well) {
+  --ui-text: #0b0b0b;
+  --ui-text-2: #333333;
+  --ui-text-3: #595959;
+  --ui-accent-text: #7a4f00;
+  --ui-success-text: #0f5a3e;
+  --ui-warning-text: #6b5006;
+  --ui-danger-text: #9b0826;
+}
+:root[data-ui-style='brutalist'] {
+  --ui-panel: #ffffff;
+  --ui-raised: #e4dccb;
+  --ui-well: #ffffff;
+  --ui-inset: #fbf4e6;
+  --ui-fill: #fbf4e6;
+  --ui-fill-2: #fbf4e6;
+  --ui-fill-3: #f3e9d2;
+  --ui-chip: #ffffff;
+  --ui-on-chip: #0b0b0b;
+  --ui-overlay: rgba(11, 11, 11, 0.55);
+  --ui-accent: #ffd23f;
+  --ui-on-accent: #0b0b0b;
+  --ui-accent-hover: #ffdf73;
+  --ui-accent-soft: #fff0b8;
+  --ui-accent-soft-2: #ffe48a;
+  --ui-success: #42fabd;
+  --ui-on-success: #0b0b0b;
+  --ui-success-soft: #c5fcea;
+  --ui-warning: #fa9e42;
+  --ui-on-warning: #0b0b0b;
+  --ui-warning-soft: #fce5c5;
+  --ui-danger: #fa4260;
+  --ui-on-danger: #0b0b0b;
+  --ui-danger-soft: #fcc5ce;
+  --ui-line: #0b0b0b;
+  --ui-line-2: #0b0b0b;
+  --ui-accent-line: #0b0b0b;
+  --ui-accent-line-2: #0b0b0b;
+  --ui-success-line: #0b0b0b;
+  --ui-warning-line: #0b0b0b;
+  --ui-danger-line: #0b0b0b;
+}
+
+/* A solid colour decides the text on it: every text-ui-* inside takes the label colour that reads there. */
+:root .bg-ui-accent { --ui-label: var(--ui-on-accent); }
+:root .bg-ui-success { --ui-label: var(--ui-on-success); }
+:root .bg-ui-warning { --ui-label: var(--ui-on-warning); }
+:root .bg-ui-danger { --ui-label: var(--ui-on-danger); }
+:root .bg-ui-chip { --ui-label: var(--ui-on-chip); }
+:root :is(.bg-ui-accent, .bg-ui-success, .bg-ui-warning, .bg-ui-danger, .bg-ui-chip) {
+  --ui-text: var(--ui-label);
+  --ui-text-2: var(--ui-label);
+  --ui-text-3: var(--ui-label);
+  --ui-accent-text: var(--ui-label);
+  --ui-success-text: var(--ui-label);
+  --ui-warning-text: var(--ui-label);
+  --ui-danger-text: var(--ui-label);
+}
+
+/* A code to scan must stay black on white in every theme. */
+.qr-card { background: #ffffff; color: #1a1a1a; }
+/* The two sides of a game are white and black in every theme; the ring keeps each visible on any card. */
+.side-dot { border: 1px solid #7d8897; }
+.side-dot--w { background: #f4f7fb; }
+.side-dot--b { background: #0a0f1a; }
