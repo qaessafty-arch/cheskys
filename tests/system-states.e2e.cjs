@@ -309,41 +309,55 @@ suites.staff = async browser => {
   // Maintenance and platform settings are developer-only, so this suite acts as a founder.
   // (The admin account is checked separately below: it is refused.)
   await signIn(page, 'e2efounder', 'Founder Tester', 'qaessafty@gmail.com');
-  const openConsole = async () => {
-    // A new account is asked to choose a username first; "Later" is the player's way past it.
-    const later = page.getByRole('dialog').getByRole('button', { name: /^later$/i });
-    if (await later.count()) { await later.first().click(); await page.waitForTimeout(600); }
-    await page.locator('#header-user-avatar-btn').click(); await page.waitForTimeout(1500);
-    const edit = page.locator('main [data-testid=profile-edit]').first(); // the profile's own Edit profile button, not the rail's Settings
-    await edit.click(); await page.waitForTimeout(1200);
-    await page.getByRole('button', { name: /open console/i }).first().click(); await page.waitForTimeout(1500);
+  const CC = APP + '/developer/command-center';
+  const confirmStep = async (type) => {
+    const dlg = page.locator('.cc-dialog[role=dialog]');
+    await dlg.waitFor({ timeout: 8000 });
+    const reason = dlg.getByPlaceholder('Why are you doing this?');
+    if (await reason.count()) await reason.fill('e2e test');
+    if (type) await dlg.locator('input.mono').fill(type);
+    await dlg.locator('button').last().click();
+    await dlg.waitFor({ state: 'detached', timeout: 15000 }).catch(() => {});
+    await page.waitForTimeout(1500);
   };
-  try { await openConsole(); } catch (e) { await shot(page, 'staff-nav-fail'); throw e; }
+  const openControls = async () => {
+    await page.waitForSelector('.cc-nav', { timeout: 20000 });
+    await page.locator('.cc-nav button', { hasText: 'Global Controls' }).first().click();
+    await page.waitForSelector('#cc-maint', { timeout: 10000 });
+  };
+
+  // The way in is the profile's Command Center card.
+  await page.locator('#header-user-avatar-btn').click(); await page.waitForTimeout(1500);
+  await page.locator('main [data-testid=profile-edit]').first().click(); await page.waitForTimeout(1200);
+  await page.getByText('Staff tools', { exact: true }).locator('xpath=ancestor::div[.//button][1]').getByRole('button', { name: 'Open' }).click();
+  try { await openControls(); } catch (e) { await shot(page, 'staff-nav-fail'); throw e; }
+  check('staff: the profile opens the Command Center', page.url().startsWith(CC));
 
   // Maintenance switch.
-  await page.getByRole('button', { name: /3\. Tools/ }).click(); await page.waitForTimeout(500);
-  await page.getByRole('button', { name: /site status/i }).click(); await page.waitForTimeout(500);
   await page.getByLabel('Message for players').fill('Back shortly after a database upgrade.');
-  await page.getByRole('button', { name: /^turn on$/i }).click(); await page.waitForTimeout(1500);
+  await page.locator('#cc-maint').getByRole('button', { name: /^turn on/i }).click();
+  await confirmStep('MAINTENANCE');
   const m = await getDocREST('system_configs/maintenance');
   check('staff: maintenance switch writes config', m?.enabled === true && /database upgrade/.test(m?.message || ''), JSON.stringify(m));
+  await page.goto(APP + '/', { waitUntil: 'load' });
+  await page.waitForSelector('#sys-maint-staff', { timeout: 20000 }).catch(() => {});
   check('staff: staff still sees the app with a banner', !!(await page.$('#sys-maint-staff')) && !(await page.$('.sys-root[data-state="maintenance"]')));
   await shot(page, 'staff-maintenance-on');
-  await page.getByRole('button', { name: /^turn off$/i }).click(); await page.waitForTimeout(1500);
+  await page.goto(CC, { waitUntil: 'load' }); await openControls();
+  await page.locator('#cc-maint').getByRole('button', { name: /^turn off/i }).click();
+  await confirmStep();
   check('staff: maintenance switch turns off', (await getDocREST('system_configs/maintenance'))?.enabled === false);
 
   // Restriction editor.
-  await page.getByRole('button', { name: /1\. Users and Roles/ }).click(); await page.waitForTimeout(1500);
-  const search = page.locator('input[placeholder*="earch"]').first();
-  if (await search.count()) { await search.fill('Target Player'); await page.waitForTimeout(800); }
-  const row = page.locator('tr', { hasText: 'Target Player' }).getByRole('button', { name: /edit/i }).first();
-  try { await row.click({ timeout: 8000 }); } catch (e) { await shot(page, 'staff-row-fail'); throw e; } await page.waitForTimeout(800);
-  const editor = page.getByRole('region', { name: 'Account restriction' });
+  await page.goto(CC + '#users?uid=' + puid, { waitUntil: 'load' }); await page.reload({ waitUntil: 'load' });
+  await page.waitForSelector('#pd-name', { timeout: 20000 }).catch(() => {});
+  const editor = page.locator('.cc-panel', { hasText: 'Enforcement' }).last();
   check('staff: restriction editor shown for user', await editor.count() > 0);
-  await editor.getByLabel('Restriction type').selectOption('suspension');
-  await editor.getByLabel('Duration').selectOption({ label: '7 days' });
-  await editor.getByLabel('Reason shown to the player').fill('Abusive chat messages');
-  await editor.getByRole('button', { name: /apply suspension/i }).click(); await page.waitForTimeout(1500);
+  await editor.locator('select').first().selectOption('suspension');
+  await editor.locator('select').nth(2).selectOption({ label: '7 days' });
+  await editor.locator('textarea').first().fill('Abusive chat messages');
+  await editor.getByRole('button', { name: /Review and apply/ }).click();
+  await confirmStep();
   const t = await getDocREST(`users/${puid}`);
   const days = t?.restriction ? Math.round((t.restriction.expiresAtMs - Date.parse(t.restriction.issuedAt)) / 86400e3) : null;
   check('staff: suspension written with real 7-day end', t?.restriction?.type === 'suspension' && days === 7, JSON.stringify(t?.restriction));

@@ -116,7 +116,7 @@ const balance = async page => Number((await page.locator('[data-testid=shop-bala
   check('get kuro: shows the online games way to earn', await page.locator('[data-testid=shop-earn-multiplayer]').isVisible());
   check('get kuro: no sign-in prompt when signed in', await page.locator('[data-testid=shop-earn-signin]').count() === 0);
   await page.locator('[data-testid=shop-earn-academy] button').click();
-  await page.waitForTimeout(1500);
+  await page.waitForSelector('[data-testid=academy]', { timeout: 15000 }).catch(() => {});
   check('get kuro: Open Academy goes to the Academy', await page.locator('[data-testid=academy]').isVisible().catch(() => false));
   await page.goto(APP + '/shop', { waitUntil: 'load' });
   await page.waitForSelector('[data-testid=shop-balance]', { timeout: 30000 });
