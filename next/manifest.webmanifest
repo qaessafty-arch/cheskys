@@ -1,0 +1,22 @@
+{
+  "id": "/next/",
+  "name": "Cheskys",
+  "short_name": "Cheskys",
+  "description": "Play, watch, analyse and learn chess.",
+  "lang": "en",
+  "start_url": "/next/",
+  "scope": "/next/",
+  "display": "standalone",
+  "background_color": "#080D17",
+  "theme_color": "#080D17",
+  "categories": ["games"],
+  "icons": [
+    { "src": "/next/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/next/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/next/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Play", "url": "/next/play" },
+    { "name": "Puzzle of the day", "url": "/next/academy?puzzle=daily" }
+  ]
+}

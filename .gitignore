@@ -12,6 +12,7 @@ test_*.js
 *.png
 # Brand images are real assets (icons, share image): keep them
 !public/brand/*.png
+!next/icons/*.png
 bun.lock
 
 data/

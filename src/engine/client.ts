@@ -20,6 +20,7 @@ type DistributiveOmit<T, K extends keyof never> = T extends unknown ? Omit<T, K>
 type EngineRequestBody = DistributiveOmit<EngineRequest, 'id'>;
 
 type Pending = {
+  message: EngineRequest;
   resolve: (value: never) => void;
   reject: (reason: Error) => void;
 };
@@ -29,6 +30,8 @@ class EngineClient {
   private pending = new Map<number, Pending>();
   private nextId = 1;
   private workerFailed = false;
+  private answered = false;
+  private usedCopy = false;
 
   private ensureWorker(): Worker | null {
     if (this.workerFailed) return null;
@@ -38,28 +41,54 @@ class EngineClient {
       return null;
     }
     try {
-      this.worker = new Worker(new URL('./engine.worker.ts', import.meta.url), { type: 'module' });
-      this.worker.onmessage = (event: MessageEvent<EngineResponse>) => {
-        const message = event.data;
-        const pending = this.pending.get(message.id);
-        if (!pending) return;
-        this.pending.delete(message.id);
-        if (message.type === 'error') pending.reject(new Error(message.error));
-        else pending.resolve(message.result as never);
-      };
-      this.worker.onerror = () => {
-        // Fall back to in-thread execution for every subsequent request.
-        this.workerFailed = true;
-        for (const [, pending] of this.pending) pending.reject(new Error('Engine worker crashed'));
-        this.pending.clear();
-        this.worker?.terminate();
-        this.worker = null;
-      };
+      this.attach(new Worker(new URL('./engine.worker.ts', import.meta.url), { type: 'module' }));
       return this.worker;
     } catch {
       this.workerFailed = true;
       return null;
     }
+  }
+
+  private attach(worker: Worker): void {
+    this.worker = worker;
+    worker.onmessage = (event: MessageEvent<EngineResponse>) => {
+      this.answered = true;
+      const message = event.data;
+      const pending = this.pending.get(message.id);
+      if (!pending) return;
+      this.pending.delete(message.id);
+      if (message.type === 'error') pending.reject(new Error(message.error));
+      else pending.resolve(message.result as never);
+    };
+    worker.onerror = () => {
+      worker.terminate();
+      if (!this.answered && !this.usedCopy) {
+        this.usedCopy = true;
+        this.attachCopy().catch(() => this.giveUp());
+      } else this.giveUp();
+    };
+  }
+
+  /**
+   * Offline, the browser asks for a worker's file without the installed app's service worker when
+   * the file is outside its folder (/next/). An ordinary request does reach the kept copy, so the
+   * worker is started from that, and what was asked meanwhile is asked again.
+   */
+  private async attachCopy(): Promise<void> {
+    const { default: url } = await import('./engine.worker.ts?worker&url');
+    const res = await fetch(url);
+    if (!res.ok) throw new Error('Engine file unavailable');
+    const copy = URL.createObjectURL(new Blob([await res.text()], { type: 'text/javascript' }));
+    this.attach(new Worker(copy, { type: 'module' }));
+    for (const [, { message }] of this.pending) this.worker?.postMessage(message);
+  }
+
+  private giveUp(): void {
+    // Fall back to in-thread execution for every subsequent request.
+    this.workerFailed = true;
+    for (const [, pending] of this.pending) pending.reject(new Error('Engine worker crashed'));
+    this.pending.clear();
+    this.worker = null;
   }
 
   private async send<T>(request: EngineRequestBody): Promise<T> {
@@ -77,7 +106,7 @@ class EngineClient {
     }
 
     return new Promise<T>((resolve, reject) => {
-      this.pending.set(id, { resolve: resolve as (value: never) => void, reject });
+      this.pending.set(id, { message, resolve: resolve as (value: never) => void, reject });
       worker.postMessage(message);
     });
   }

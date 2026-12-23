@@ -5,7 +5,11 @@ import i18n from '../i18n';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { AuthProvider } from '../context/AuthContext';
 import { App } from './App';
+import { listenForInstall, startWorker } from './pwa/worker';
 import './design/tokens.css';
+
+listenForInstall();
+startWorker();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

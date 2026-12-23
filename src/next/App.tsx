@@ -1,6 +1,7 @@
 import { Suspense, lazy, useEffect, useRef } from 'react';
 import { DESTINATIONS, useRoute } from './router';
 import { Notice } from './design/states';
+import { InstallApp } from './pwa/notices';
 import { Shell } from './shell/Shell';
 import { NotFound } from './pages/NotFound';
 import { Identity } from './pages/Identity';
@@ -34,7 +35,7 @@ export function App() {
   return (
     <Shell page={page === 'match' ? (watch ? 'watch' : 'play') : page} inGame={page === 'match'} title={title} session={session} connection={connection} contentRef={content}>
       {page === 'command' ? <Command session={session} />
-        : page === 'identity' ? <Identity session={session} />
+        : page === 'identity' ? <><Identity session={session} /><InstallApp /></>
         : page === 'play' ? <Play />
         : page === 'watch' ? <Watch />
         : page === 'analysis' ? <Suspense fallback={<Notice title="Opening the board…" />}><Analysis key={visit} /></Suspense>
