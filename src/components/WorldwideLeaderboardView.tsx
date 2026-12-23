@@ -2,7 +2,7 @@ import React, { useState, useEffect, lazy, Suspense } from 'react';
 import { EmojiText } from './EmojiText';
 import { showStat } from '../config/privilegedAccounts';
 import { PanelContainer } from './PanelContainer';
-import { Trophy, Search, Zap, ChevronLeft, ChevronRight, Flame, Snowflake, Medal, Shield, Globe, Users, Clock, Hash, Percent, History, BarChart2 } from 'lucide-react';
+import { Trophy, Search, Zap, ChevronLeft, ChevronRight, Flame, Snowflake, Medal, Shield, Globe, Flag, Users, Clock, Hash, Percent, History, BarChart2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { fetchRankedPlayers, fetchRankForScore, fetchPinnedPlayers, RankedPlayer } from '../services/leaderboardService';
 import { FriendUser } from '../types/chess';
@@ -372,7 +372,7 @@ export const WorldwideLeaderboardView: React.FC<{ onOpenChat?: (friend: FriendUs
           <div className="flex items-center gap-1 p-1 rounded-xl bg-black/40 border border-white/5">
             {[
               { id: 'global', label: 'Worldwide', icon: <Globe className="w-4 h-4" /> },
-              { id: 'country', label: 'My country', icon: <span className="text-sm" aria-hidden><EmojiText text="🏳️" /></span> },
+              { id: 'country', label: 'My country', icon: <Flag className="w-4 h-4" /> },
               { id: 'friends', label: 'Friends', icon: <Users className="w-4 h-4" /> }
             ].map(s => (
               <button
