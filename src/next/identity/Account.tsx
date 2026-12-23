@@ -7,6 +7,7 @@ import { Button } from '../design/Button';
 import { Notice } from '../design/states';
 import { pathFor } from '../router';
 import { Link } from '../shell/Link';
+import { readGame, toParams } from '../analysis/line';
 import { gameLine, gamesOf, winRate } from './gameLine';
 
 const link = 'inline-flex min-h-11 items-center font-semibold text-accent-text';
@@ -55,6 +56,11 @@ export function Account({ session, busy, onSignOut }: { session: Session; busy: 
   );
 }
 
+function analyse(g: MatchLogRecord) {
+  const game = g.pgn ? readGame(g.pgn) : null;
+  return game?.uci.length ? <Link href={`${pathFor('analysis')}?${toParams(game, g.playerColor)}`} className={link} aria-label={`Analyse the game with ${g.opponentName}`}>Analyse</Link> : null;
+}
+
 function Games({ uid }: { uid: string }) {
   const [games, setGames] = useState<MatchLogRecord[] | 'failed' | null>(null);
   const [all, setAll] = useState(false);
@@ -80,7 +86,7 @@ function Games({ uid }: { uid: string }) {
                 <li key={g.id} className="grid grid-cols-[3.5rem_minmax(0,1fr)_auto] items-baseline gap-x-3 px-4 py-3 text-sm">
                   <span className={`font-semibold ${line.result === 'Won' ? 'text-success' : line.result === 'Lost' ? 'text-danger' : 'text-text-secondary'}`}>{line.result}</span>
                   <span className="min-w-0"><span className="block truncate font-semibold">{g.opponentName}{g.opponentElo ? <span className="font-normal text-text-secondary"> {g.opponentElo}</span> : null}</span>
-                    <span className="block text-text-secondary">{line.details}</span></span>
+                    <span className="block text-text-secondary">{line.details}</span>{analyse(g)}</span>
                   <span className="text-end tabular-nums"><span dir="ltr" className="block font-semibold">{line.change}</span>
                     <time dateTime={g.date} className="block text-text-secondary">{new Date(g.date).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}</time></span>
                 </li>

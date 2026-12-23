@@ -4,6 +4,7 @@ import { useOnlineHistory } from '../../hooks/useOnlineHistory';
 import type { PieceColor } from '../../types/chess';
 import { soundManager } from '../../utils/audio';
 import { usePlayer } from '../adapters/player';
+import { readGame, toParams } from '../analysis/line';
 import { Board } from '../board/Board';
 import { Button } from '../design/Button';
 import { Notice } from '../design/states';
@@ -79,6 +80,7 @@ function Game({ matchId, watching }: { matchId: string; watching: boolean }) {
   const rematch = r.rematchOfferFrom ? (r.rematchOfferFrom === player.uid ? 'mine' : 'theirs') : null;
   const change = seat && m.rating ? (seat === 'w' ? m.rating.white : m.rating.black) : null;
   const claim = !!seat && live && gameOf(state.pgn, state.fen).isThreefoldRepetition();
+  const review = result ? readGame(state.pgn) : null;
   const lastSan = state.moves[moves - 1];
 
   const row = (side: PieceColor) => {
@@ -120,7 +122,8 @@ function Game({ matchId, watching }: { matchId: string; watching: boolean }) {
                   : <Button disabled={rematch === 'mine'} onClick={() => m.send('offer_rematch')}>{rematch === 'mine' ? 'Rematch offered' : 'Rematch'}</Button>}
               </div>
             )}
-            <p><Link href={pathFor(seat ? 'play' : 'watch')} className={link}>{seat ? 'Back to Play' : 'Back to Watch'}</Link></p>
+            <p className="flex flex-wrap gap-x-4"><Link href={pathFor(seat ? 'play' : 'watch')} className={link}>{seat ? 'Back to Play' : 'Back to Watch'}</Link>
+              {review?.uci.length ? <Link href={`${pathFor('analysis')}?${toParams(review, bottom)}`} className={link}>Analyse this game</Link> : null}</p>
           </section>
         )}
 

@@ -52,6 +52,7 @@ const check = (name, ok, detail = '') => { ok ? pass++ : fail++; console.log(`${
     await loser.getByRole('button', { name: 'Resign' }).click();
     await loser.getByRole('button', { name: 'Yes, resign' }).click();
     await Promise.all([winner, loser].map(p => p.getByText(/^Rating \d+/).waitFor({ timeout: 15000 })));
+    check('the finished game offers Analysis', await loser.getByRole('link', { name: 'Analyse this game' }).isVisible());
     for (const [p, word, sign, record] of [[winner, 'Won', '+', '1, 0, 0'], [loser, 'Lost', '-', '0, 1, 0']]) {
       await p.waitForTimeout(800);
       await p.goto(APP + '/next/identity');
@@ -70,6 +71,11 @@ const check = (name, ok, detail = '') => { ok ? pass++ : fail++; console.log(`${
       check(`${width}x${height}: no sideways scroll`, await winner.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       if (width === 360 && process.env.E2E_SHOTS) await winner.screenshot({ path: `${process.env.E2E_SHOTS}/identity-360.png` });
     }
+
+    await games(winner).getByRole('link', { name: /^Analyse the game with/ }).click();
+    await winner.locator('[data-square="f3"]').waitFor({ timeout: 15000 });
+    await winner.getByRole('button', { name: 'End' }).click();
+    check('a game in the history opens in Analysis', /white knight/.test(await winner.locator('[data-square="f3"]').getAttribute('aria-label')) && /black knight/.test(await winner.locator('[data-square="c6"]').getAttribute('aria-label')));
 
     // The current app, the same game: both players' histories get it there too.
     const old = await Promise.all([signIn('Cara'), signIn('Dan')]);

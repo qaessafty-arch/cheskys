@@ -7,6 +7,7 @@
 | 2026-12-23 | 2 Core chess | Built: matchmaking, rooms, open games, the online game, Watch. Uses the current services and game server; `OnlineMatchView` was not changed. |
 | 2026-12-23 | 3 Platform: Identity | Built: the account's saved rating and record, its games, sign-out. Fixed for both apps: every finished online game now reaches both players' histories. |
 | 2026-12-23 | 3 Platform: Competition | Built: leaderboard, tournaments (create, join, bracket, play, watch). Fixed for both apps: tournament games could not be played since games moved to Postgres. |
+| 2026-12-23 | 3 Platform: Analysis | Built: free board, engine, PGN and FEN, review of one side's moves, a link that holds the game. Finished games and the history open in it. |
 
 ## Verified in Phase 0
 
@@ -45,3 +46,10 @@
 - The leaderboard leaves out the pinned founder rows, which have no real rating. They stay in the current app.
 - Four-account browser suite 22/22 (a whole tournament), bracket rules and store 30/30, competition rules 6/6, database suites.
 - Not in 2.0: deleting a tournament, public player profiles.
+
+## Phase 3 checks: Analysis
+
+- The engine and the game review are the current app's own (`src/engine`, `src/coach/review`), run in a web worker. Nothing is sent to the server.
+- The game is kept in the address, so a refresh or a shared link opens the same one. A damaged address opens what it can.
+- Line rules 11/11; browser suite 19/19 at every test size; history and result links covered by the Identity suite (19/19); Play 63/63; shell 26/26.
+- Not in 2.0: side lines (a new move replaces what followed), several engine lines at once, coach characters.
