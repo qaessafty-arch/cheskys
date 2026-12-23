@@ -7,8 +7,8 @@ import { OfflineNotice } from './OfflineNotice';
 import { PageHeader } from './PageHeader';
 import { Rail } from './Rail';
 
-export function Shell({ page, title, session, connection, contentRef, children }: {
-  page: PageId | null; title: string; session: Session; connection: Connection; contentRef: Ref<HTMLElement>; children: ReactNode;
+export function Shell({ page, inGame, title, session, connection, contentRef, children }: {
+  page: PageId | null; inGame: boolean; title: string; session: Session; connection: Connection; contentRef: Ref<HTMLElement>; children: ReactNode;
 }) {
   return (
     <div className="flex min-h-dvh">
@@ -20,8 +20,9 @@ export function Shell({ page, title, session, connection, contentRef, children }
       <div className="flex min-w-0 flex-1 flex-col">
         <OfflineNotice />
         <PageHeader title={title} session={session} connection={connection} />
-        <main id="content" ref={contentRef} tabIndex={-1} className="flex-1 p-4 lg:p-8">{children}</main>
-        <BottomNav page={page} />
+        <main id="content" ref={contentRef} tabIndex={-1} className={`flex-1 ${inGame ? 'p-2 lg:p-4' : 'p-4 lg:p-8'}`}>{children}</main>
+        {/* On a phone the board needs the room; the game screen has its own way back. */}
+        {!inGame && <BottomNav page={page} />}
       </div>
     </div>
   );

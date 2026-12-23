@@ -4,6 +4,7 @@
 |---|---|---|
 | 2026-12-23 | 0 Discovery | Documents written and approved. |
 | 2026-12-23 | 1 Foundation | Built: shell, seven destinations, sign-in, one socket, offline notice. Only built with `VITE_NEXT=1`, so not on the live site. |
+| 2026-12-23 | 2 Core chess | Built: matchmaking, rooms, open games, the online game, Watch. Uses the current services and game server; `OnlineMatchView` was not changed. |
 
 ## Verified in Phase 0
 
@@ -20,3 +21,10 @@
 - New: router 6/6, shell browser suite 26/26.
 - Current app unchanged: unit suites, Themes 96/96, Home 169/169, online board 48/48, Find Match 27/27.
 - Not done: translations of the new shell (English only), real phones, Google sign-in on the new page.
+
+## Phase 2 checks
+
+- New: game rules 19/19, two-player browser suite 63/63 with the live switches (`MATCH_STORE=postgres VITE_MATCH_STORE=postgres VITE_PG_GAMES=1 VITE_PG_SOCIAL=1`).
+- Fixed on the way, also for the current app: the live and open game lists were in id order, so a full list kept the oldest games and never showed new ones. They are now newest first.
+- Not in 2.0 yet: emoji reactions and stickers, looking back through moves, the 3D board, board and piece themes, bot games, tournaments.
+- Not done: translations (English only), real phones, "online" status for friends while in 2.0.

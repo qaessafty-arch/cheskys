@@ -39,7 +39,9 @@ const check = (name, ok, detail = '') => { ok ? pass++ : fail++; console.log(`${
     await h1().waitFor();
     check('an unknown address says so', await h1().innerText() === 'Page not found');
 
+    // Counted from the last full page load.
     await page.goto(APP + '/next/');
+    sockets.length = 0;
     await h1().waitFor();
     await page.keyboard.press('Tab');
     check('the first Tab is a skip link', await page.evaluate(() => document.activeElement.textContent) === 'Skip to content');

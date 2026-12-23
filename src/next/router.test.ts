@@ -1,4 +1,4 @@
-import { DESTINATIONS, pageFromPath, pathFor } from './router';
+import { DESTINATIONS, matchPath, pageFromPath, pathFor } from './router';
 
 let passed = 0, failed = 0;
 const check = (name: string, ok: boolean) => { if (ok) passed++; else { failed++; console.log(`FAIL ${name}`); } };
@@ -9,6 +9,8 @@ check('every destination round-trips', DESTINATIONS.every(d => pageFromPath(path
 check('a trailing slash and capitals are forgiven', pageFromPath('/next/Play/') === 'play');
 check('an unknown address is not a page', pageFromPath('/next/nothing') === null && pageFromPath('/next/play/extra') === null);
 check('an address outside /next is not a page', pageFromPath('/play') === null && pageFromPath('/nextdoor') === null);
+
+check('a game has its own address', pageFromPath('/next/match') === 'match' && matchPath('A B', true) === '/next/match?id=A%20B&watch=1');
 
 console.log(`${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);
