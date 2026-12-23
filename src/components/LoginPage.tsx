@@ -240,7 +240,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onCancel, onNav
               >
                 <Zap className="w-5 h-5 text-[var(--ds-accent)]" /> Play as Guest
               </button>
-              <p className="text-[11px] text-[var(--ds-text-3)] text-center -mt-1">Guests can play the bots. Friends, chat and the leaderboard need a Google account.</p>
+              <p className="text-[11px] text-[var(--ds-text-3)] text-center -mt-1">Guests can play the bots and other people online. Friends and the leaderboard need a Google account.</p>
 
               <button
                 onClick={() => { setAuthMode('login'); setScreen('auth'); setError(null); }}

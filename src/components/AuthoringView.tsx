@@ -6,6 +6,7 @@ import { ChessBoard } from './ChessBoard';
 import { useAuth } from '../context/AuthContext';
 import { 
   getLocalAuthoredPuzzles, 
+  isExamplePuzzle,
   saveAuthoredPuzzle, 
   deleteAuthoredPuzzle, 
   likeAuthoredPuzzle, 
@@ -301,7 +302,8 @@ export const AuthoringView: React.FC<AuthoringViewProps> = ({
   };
 
   const handleLoadPuzzleForEdit = (p: AuthoredPuzzle) => {
-    setEditingId(p.id);
+    // An example is a starting point: saving it makes a new puzzle of the player's own.
+    setEditingId(isExamplePuzzle(p) ? null : p.id);
     setTitle(p.title);
     setDescription(p.description);
     setTheme(p.theme);
@@ -317,7 +319,7 @@ export const AuthoringView: React.FC<AuthoringViewProps> = ({
     } catch {}
     setTab('create');
     setTestSolving(false);
-    setBannerMessage({ type: 'info', text: `Loaded "${p.title}" for editing.` });
+    setBannerMessage({ type: 'info', text: isExamplePuzzle(p) ? `Started from "${p.title}". Saving makes your own copy.` : `Loaded "${p.title}" for editing.` });
   };
 
   const handleDeletePuzzle = async (id: string) => {
@@ -347,6 +349,74 @@ export const AuthoringView: React.FC<AuthoringViewProps> = ({
     setTestSolving(false);
   };
 
+  const ownPuzzles = puzzles.filter(p => !isExamplePuzzle(p));
+
+  const renderPuzzleCard = (p: AuthoredPuzzle) => (
+    <div
+      key={p.id}
+      className="glass-panel p-4 rounded-3xl border border-[#F5C453]/25 hover:border-[#F5C453]/60 transition-all shadow-lg flex flex-col justify-between space-y-3"
+    >
+      <div>
+        <div className="flex items-start justify-between gap-2 mb-2">
+          <div>
+            <span className="text-[10px] font-black uppercase tracking-wider text-[#F5C453] bg-[#F5C453]/15 px-2 py-0.5 rounded-md border border-[#F5C453]/30">
+              {p.theme}
+            </span>
+            <h4 className="text-base font-black text-white mt-1.5 leading-snug">
+              {p.title}
+            </h4>
+          </div>
+          <div className="text-right">
+            <span className="text-xs font-black text-amber-400 font-mono">{p.rating} Elo</span>
+            <div className="text-[10px] text-white/50">{p.difficulty}</div>
+          </div>
+        </div>
+
+        <p className="text-xs text-[#DFD0B0]/75 line-clamp-2">
+          {p.description}
+        </p>
+
+        <div className="mt-3 flex items-center gap-3 text-[11px] text-[#DFD0B0]/60">
+          <span>By {p.authorName}</span>
+          <span>•</span>
+          <span>{p.solutionMoves.length} moves</span>
+        </div>
+      </div>
+
+      <div className="pt-2 border-t border-white/10 flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => handleLike(p)}
+            className="px-2.5 py-1 rounded-xl bg-white/5 hover:bg-white/10 text-rose-300 text-xs font-bold flex items-center gap-1 cursor-pointer"
+          >
+            <Heart className="w-3 h-3 fill-rose-400 text-rose-400" />
+            <span>{p.likesCount || 0}</span>
+          </button>
+          <span className="text-[11px] text-white/50">{p.solvesCount || 0} solves</span>
+        </div>
+
+        <div className="flex items-center gap-1.5">
+          <button
+            onClick={() => handleLoadPuzzleForEdit(p)}
+            className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs cursor-pointer"
+          >
+            {isExamplePuzzle(p) ? 'Use as a start' : 'Edit'}
+          </button>
+
+          {!isExamplePuzzle(p) && (
+            <button
+              onClick={() => handleDeletePuzzle(p.id)}
+              className="p-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 cursor-pointer"
+              title="Delete"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+
   return (
     <PanelContainer>
       {/* Top Header Card */}
@@ -360,11 +430,8 @@ export const AuthoringView: React.FC<AuthoringViewProps> = ({
           <div>
             <div className="flex items-center gap-2">
               <h2 className="text-xl sm:text-2xl font-black font-heading text-white tracking-tight">
-                Cheskys Theme Editor
+                Puzzle Creator
               </h2>
-              <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-[#8C2425] text-white border border-[#F5C453]/40 uppercase tracking-wider">
-                Authoring Hub
-              </span>
             </div>
             <p className="text-xs text-[#DFD0B0]/75">
               Design, test, and publish tactical chess puzzles and historical Kurdish battle scenarios.
@@ -383,7 +450,7 @@ export const AuthoringView: React.FC<AuthoringViewProps> = ({
             }`}
           >
             <PenTool className="w-3.5 h-3.5" />
-            <span>Puzzle Creator</span>
+            <span>Create</span>
           </button>
 
           <button
@@ -395,7 +462,7 @@ export const AuthoringView: React.FC<AuthoringViewProps> = ({
             }`}
           >
             <BookOpen className="w-3.5 h-3.5" />
-            <span>My Creations ({puzzles.length})</span>
+            <span>My Creations ({ownPuzzles.length})</span>
           </button>
         </div>
       </div>
@@ -790,7 +857,7 @@ export const AuthoringView: React.FC<AuthoringViewProps> = ({
           <div className="flex items-center justify-between">
             <h3 className="text-base font-black text-white flex items-center gap-2">
               <Sun className="w-5 h-5 text-[#F5C453]" />
-              <span>Authored Tactical Challenges ({puzzles.length})</span>
+              <span>My Creations ({ownPuzzles.length})</span>
             </h3>
             <button
               onClick={startNewPuzzle}
@@ -801,10 +868,10 @@ export const AuthoringView: React.FC<AuthoringViewProps> = ({
             </button>
           </div>
 
-          {puzzles.length === 0 && (
+          {ownPuzzles.length === 0 && (
             <div className="p-8 rounded-3xl border border-dashed border-white/15 bg-white/[0.02] text-center space-y-3">
               <PenTool className="w-8 h-8 text-[#F5C453] mx-auto" />
-              <h4 className="text-sm font-black text-white">No authored puzzles yet</h4>
+              <h4 className="text-sm font-black text-white">You have not made a puzzle yet</h4>
               <p className="text-xs text-[#DFD0B0]/60 max-w-md mx-auto">
                 Set a position, record the winning line on the board, then publish it here.
               </p>
@@ -817,72 +884,12 @@ export const AuthoringView: React.FC<AuthoringViewProps> = ({
             </div>
           )}
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {puzzles.map(p => (
-              <div
-                key={p.id}
-                className="glass-panel p-4 rounded-3xl border border-[#F5C453]/25 hover:border-[#F5C453]/60 transition-all shadow-lg flex flex-col justify-between space-y-3"
-              >
-                <div>
-                  <div className="flex items-start justify-between gap-2 mb-2">
-                    <div>
-                      <span className="text-[10px] font-black uppercase tracking-wider text-[#F5C453] bg-[#F5C453]/15 px-2 py-0.5 rounded-md border border-[#F5C453]/30">
-                        {p.theme}
-                      </span>
-                      <h4 className="text-base font-black text-white mt-1.5 leading-snug">
-                        {p.title}
-                      </h4>
-                    </div>
-                    <div className="text-right">
-                      <span className="text-xs font-black text-amber-400 font-mono">{p.rating} Elo</span>
-                      <div className="text-[10px] text-white/50">{p.difficulty}</div>
-                    </div>
-                  </div>
+          {ownPuzzles.length > 0 && (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">{ownPuzzles.map(renderPuzzleCard)}</div>
+          )}
 
-                  <p className="text-xs text-[#DFD0B0]/75 line-clamp-2">
-                    {p.description}
-                  </p>
-
-                  <div className="mt-3 flex items-center gap-3 text-[11px] text-[#DFD0B0]/60">
-                    <span>By {p.authorName}</span>
-                    <span>•</span>
-                    <span>{p.solutionMoves.length} moves</span>
-                  </div>
-                </div>
-
-                <div className="pt-2 border-t border-white/10 flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <button
-                      onClick={() => handleLike(p)}
-                      className="px-2.5 py-1 rounded-xl bg-white/5 hover:bg-white/10 text-rose-300 text-xs font-bold flex items-center gap-1 cursor-pointer"
-                    >
-                      <Heart className="w-3 h-3 fill-rose-400 text-rose-400" />
-                      <span>{p.likesCount || 0}</span>
-                    </button>
-                    <span className="text-[11px] text-white/50">{p.solvesCount || 0} solves</span>
-                  </div>
-
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      onClick={() => handleLoadPuzzleForEdit(p)}
-                      className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs cursor-pointer"
-                      title="Edit Scenario"
-                    >
-                      Edit
-                    </button>
-
-                    <button
-                      onClick={() => handleDeletePuzzle(p.id)}
-                      className="p-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 cursor-pointer"
-                      title="Delete"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
+          <h3 className="pt-2 text-base font-black text-white">Examples from Cheskys</h3>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">{puzzles.filter(isExamplePuzzle).map(renderPuzzleCard)}</div>
         </div>
       )}
     </PanelContainer>
