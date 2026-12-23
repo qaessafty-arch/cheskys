@@ -8,23 +8,19 @@ import { friendlyOnlineError } from '../../system/errors';
 import type { OnlineMatchSession, TimeControl } from '../../types/chess';
 import { TIME_CONTROLS } from '../../utils/chessEngine';
 import { copyText } from '../../utils/clipboard';
-import { resolveSeat } from '../../utils/seat';
 import { usePlayer } from '../adapters/player';
 import { Button } from '../design/Button';
-import { isLive } from '../match/matchState';
+import { timeName } from '../format';
 import { lastGame } from '../match/lastGame';
+import { YourGame } from '../match/lists';
 import { matchPath, navigate } from '../router';
 import { useOnline } from '../shell/OfflineNotice';
-import { Link } from '../shell/Link';
 
 const COMMON = ['blitz-3-2', 'blitz-5-3', 'rapid-10', 'rapid-15-10'];
 /** The same key as the current app, so the choice carries over. */
 const TIME_KEY = 'cheskys_quick_time';
 const card = 'rounded-lg border border-border bg-surface p-4 lg:p-6';
 const field = 'min-h-11 w-full rounded-md border border-border-strong bg-background px-3 text-base text-text-primary';
-
-export const timeName = (tc: Pick<TimeControl, 'initialSeconds' | 'incrementSeconds'> | undefined): string =>
-  !tc?.initialSeconds ? 'No limit' : tc.incrementSeconds ? `${tc.initialSeconds / 60} + ${tc.incrementSeconds}` : `${tc.initialSeconds / 60} min`;
 
 function savedTime(): TimeControl {
   let id: string | null = null;
@@ -34,6 +30,9 @@ function savedTime(): TimeControl {
 
 /** The server checks a signed-in player's rating against their account record, so it must exist first. */
 const accountReady = async () => { if (pgMatchesEnabled()) await ensureMe(); };
+
+/** Remembered before its page opens, so the way back is there even if this page closes at once. */
+const openGame = (id: string) => { lastGame.set(id); navigate(matchPath(id)); };
 
 export function Play() {
   const player = usePlayer();
@@ -50,18 +49,12 @@ export function Play() {
   const [copied, setCopied] = useState(false);
   const [code, setCode] = useState('');
   const [openGames, setOpenGames] = useState<OnlineMatchSession[]>([]);
-  const [myGame, setMyGame] = useState<OnlineMatchSession | null>(null);
   const cancel = useRef<(() => void) | null>(null);
   /** Leaving the page, or pressing Cancel, while the search is still being set up. */
   const search = useRef(0);
 
   useEffect(() => () => { search.current++; cancel.current?.(); }, []);
   useEffect(() => listenToPublicOpenMatches(setOpenGames), []);
-  useEffect(() => {
-    const id = lastGame.get();
-    if (!id) return;
-    return listenToOnlineMatchSession(id, r => setMyGame(isLive(r) && resolveSeat(r, player.uid) ? r : null));
-  }, [player.uid]);
   useEffect(() => {
     if (!searching) return;
     setSeconds(0);
@@ -70,7 +63,7 @@ export function Play() {
   }, [searching]);
   useEffect(() => {
     if (!room) return;
-    return listenToOnlineMatchSession(room, r => { if (r?.status === 'in_progress') navigate(matchPath(room)); });
+    return listenToOnlineMatchSession(room, r => { if (r?.status === 'in_progress') openGame(room); });
   }, [room]);
 
   const pick = (t: TimeControl) => {
@@ -88,7 +81,7 @@ export function Play() {
       const found = await joinWorldwideMatchmaking(player, time, id => {
         if (mine !== search.current) return;
         cancel.current = null;
-        navigate(matchPath(id));
+        openGame(id);
       }, undefined, 'human_strict');
       if (mine === search.current) cancel.current = found.cancel;
       else found.cancel();
@@ -108,7 +101,7 @@ export function Play() {
   const enter = (id: string) => attempt(async () => {
     const joined = await joinOnlineMatch(id, player);
     stop();
-    navigate(matchPath(joined.id));
+    openGame(joined.id);
   }, 'Could not join that game.');
   const create = () => attempt(async () => { stop(); setRoom(await createOnlineMatch(player, time, side, undefined, open ? 'public' : 'private')); }, 'Could not create the room.');
   const closeRoom = () => attempt(async () => { if (room) await cancelUserCreatedRoom(room, player.uid); setRoom(null); }, 'Could not close the room.');
@@ -118,14 +111,7 @@ export function Play() {
 
   return (
     <div className="mx-auto grid max-w-5xl grid-cols-1 gap-4 lg:grid-cols-2">
-      {myGame && (
-        <section aria-label="Your game" className={`${card} border-accent lg:col-span-2`}>
-          <h2 className="text-base font-semibold">You have a game in progress</h2>
-          <Link href={matchPath(myGame.id)} className="inline-flex min-h-11 items-center font-semibold text-accent-text">
-            Return to {myGame.whitePlayer?.displayName ?? 'White'} against {myGame.blackPlayer?.displayName ?? 'Black'}
-          </Link>
-        </section>
-      )}
+      <YourGame className="lg:col-span-2" />
       {problem && <p role="alert" className="text-sm text-danger lg:col-span-2">{problem}</p>}
 
       <section aria-labelledby="quick" className={card}>

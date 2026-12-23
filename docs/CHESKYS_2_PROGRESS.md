@@ -9,6 +9,7 @@
 | 2026-12-23 | 3 Platform: Competition | Built: leaderboard, tournaments (create, join, bracket, play, watch). Fixed for both apps: tournament games could not be played since games moved to Postgres. |
 | 2026-12-23 | 3 Platform: Analysis | Built: free board, engine, PGN and FEN, review of one side's moves, a link that holds the game. Finished games and the history open in it. |
 | 2026-12-23 | 3 Platform: Academy | Built: 33 lessons, level quizzes, puzzle of the day, practice puzzles. An account's progress is the server's; a visitor's stays on the device. Boards now show their file letters and rank numbers. |
+| 2026-12-23 | 3 Platform: Command | Built. All seven destinations now work. Fixed for both apps: games that both players left before the first move were listed as live for good. |
 
 ## Verified in Phase 0
 
@@ -63,3 +64,10 @@
 - Opening it on a phone-size screen with the processor slowed four times: longest task 105 to 136 ms (limit 200). Development build; to be measured again on the production build in Phase 5.
 - Different from the current app: the daily puzzle does not add 25 respect, because the browser itself would write that reward; practice puzzles show no rating, because the current one is made up per visit.
 - Not in 2.0: the Shop and wallet, the coach, the archive of past daily puzzles.
+
+## Phase 3 checks: Command
+
+- Shows only what is true for this player: a game to return to, a tournament game to play, the rating and record, the last three games, games being played now, and today's puzzle. No counts of players online: there is no reliable source for one.
+- Found: a game that both players left before the first move stays "in progress" in the database, so Watch in both apps kept listing it. The list now leaves out a game that nobody can still be playing (`src/utils/liveGames.ts`, 8/8). The records themselves are not changed.
+- Offline, nothing is shown as live.
+- Browser suite 16/16, with two players and a visitor; the tournament link is covered by the Competition suite (23/23).

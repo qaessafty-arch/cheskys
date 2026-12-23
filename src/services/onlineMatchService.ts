@@ -1,3 +1,4 @@
+import { canStillBePlayed, lastSaved } from '../utils/liveGames';
 import {
   collection,
   doc,
@@ -996,14 +997,8 @@ export const listenToActiveLiveMatches = (
       }
     }
 
-    // Most recently updated first
-    combined.sort((a, b) => {
-      const tA = new Date(a.updatedAt || a.createdAt || 0).getTime();
-      const tB = new Date(b.updatedAt || b.createdAt || 0).getTime();
-      return tB - tA;
-    });
-
-    callback(combined);
+    // Most recently updated first, without the games everyone has left.
+    callback(combined.filter(m => canStillBePlayed(m)).sort((a, b) => lastSaved(b) - lastSaved(a)));
   };
 
   try {
@@ -1088,9 +1083,12 @@ export const listenToActiveLiveMatches = (
 
     // Initial immediate emission
     mergeAndEmit();
+    // A game nobody plays any more changes nothing, so the list is looked at again by itself.
+    const recheck = setInterval(mergeAndEmit, 30_000);
 
     return () => {
       isSubscribed = false;
+      clearInterval(recheck);
       unsubFirestore();
     };
   } catch (e) {

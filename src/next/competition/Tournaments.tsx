@@ -7,7 +7,7 @@ import type { Session } from '../adapters/session';
 import { Button } from '../design/Button';
 import { matchPath, navigate, pathFor, tournamentPath } from '../router';
 import { Link } from '../shell/Link';
-import { timeName } from '../pages/Play';
+import { timeName } from '../format';
 import { myGame, roundsOf, stateOf } from './rules';
 
 const link = 'inline-flex min-h-11 items-center font-semibold text-accent-text';
