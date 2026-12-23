@@ -18,6 +18,14 @@
     {
       "source": "/developer/:path*",
       "destination": "/index.html"
+    },
+    {
+      "source": "/next/:path*",
+      "destination": "/next/index.html"
+    },
+    {
+      "source": "/next",
+      "destination": "/next/index.html"
     }
   ],
   "trailingSlash": false,

@@ -7,7 +7,7 @@ Companions: `CHESKYS_2_API_INTEGRATION_MAP.md`, `CHESKYS_2_IMPLEMENTATION_PLAN.m
 
 - **Frontend:** React 19, TypeScript, Vite 6, Tailwind 4, one entry (`src/main.tsx` → `App.tsx`, 1,773 lines). Screens are one-segment paths (`system/screenRoutes.ts`). Providers: Auth, Settings, Notification, Room, Platform, Lock.
 - **Server:** one Express + Socket.IO process (`server.ts`, 1,913 lines) on Render, which also serves the built app.
-- **Hosting:** the site is on Vercel; `/api/*` is forwarded to Render; the socket connects to Render directly. A merge to `main` deploys both.
+- **Hosting (corrected 2026-12-23):** cheskys.online is served by Render: its DNS points there and its replies carry Render's headers. Vercel also builds every merge, but the domain does not point at it, so `vercel.json` rewrites and headers do not apply to the live site. `config/gameServer.ts` still treats the domain as Vercel's and connects the socket to cheskys.onrender.com. A merge to `main` deploys both.
 - **Data:** Firebase Authentication; Firestore (profiles, rules); PostgreSQL on Render (live matches, matchmaking and rooms, social, stats, content; 14 migrations).
 - **PWA today:** a manifest and a service worker that caches only an offline page.
 - **Tests:** `tsx` unit suites (`npm test`), Postgres repository tests, rules tests, and about 30 Playwright suites. CI runs the unit, build, Postgres and rules checks, not the browser suites.

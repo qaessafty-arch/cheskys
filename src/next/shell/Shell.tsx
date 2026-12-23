@@ -1,0 +1,28 @@
+import type { ReactNode, Ref } from 'react';
+import type { PageId } from '../router';
+import type { Connection } from '../adapters/socket';
+import type { Session } from '../adapters/session';
+import { BottomNav } from './BottomNav';
+import { OfflineNotice } from './OfflineNotice';
+import { PageHeader } from './PageHeader';
+import { Rail } from './Rail';
+
+export function Shell({ page, title, session, connection, contentRef, children }: {
+  page: PageId | null; title: string; session: Session; connection: Connection; contentRef: Ref<HTMLElement>; children: ReactNode;
+}) {
+  return (
+    <div className="flex min-h-dvh">
+      <a href="#content" className="sr-only rounded-md bg-accent-strong px-4 py-3 text-white focus:not-sr-only focus:absolute focus:start-2 focus:top-2 focus:z-10"
+        onClick={e => { e.preventDefault(); document.getElementById('content')?.focus(); }}>
+        Skip to content
+      </a>
+      <Rail page={page} />
+      <div className="flex min-w-0 flex-1 flex-col">
+        <OfflineNotice />
+        <PageHeader title={title} session={session} connection={connection} />
+        <main id="content" ref={contentRef} tabIndex={-1} className="flex-1 p-4 lg:p-8">{children}</main>
+        <BottomNav page={page} />
+      </div>
+    </div>
+  );
+}

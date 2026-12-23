@@ -32,6 +32,8 @@ export default defineConfig(({ mode }) => ({
     target: 'es2022',
     cssMinify: true,
     rollupOptions: {
+      // Cheskys 2.0 is built only when asked (VITE_NEXT=1), so the live site does not have it yet.
+      ...(process.env.VITE_NEXT === '1' ? { input: { main: path.resolve(__dirname, 'index.html'), next: path.resolve(__dirname, 'next/index.html') } } : {}),
       output: {
         manualChunks: {
           // The app imports react-dom/client and the JSX runtime, not 'react-dom' itself, so they are
