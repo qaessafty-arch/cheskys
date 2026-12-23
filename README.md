@@ -2,6 +2,9 @@
 
 A production-grade, highly scalable multiplayer chess platform engineered with Node.js, Express, Socket.IO, Redis, PostgreSQL, chess.js, React, TypeScript, and Tailwind CSS.
 
+> Parts of this file describe an earlier design (Redis, Nginx). The current one is in
+> [docs/operations/ARCHITECTURE.md](docs/operations/ARCHITECTURE.md).
+
 ---
 
 ## Architecture Overview
@@ -82,43 +85,12 @@ A production-grade, highly scalable multiplayer chess platform engineered with N
 
 ---
 
-## Quick Start (Docker Compose)
+## Quick Start
 
-1. Clone the repository and navigate to the project root:
-   ```bash
-   cp .env.example .env
-   ```
-
-2. Start the complete containerized stack:
-   ```bash
-   docker-compose up -d --build
-   ```
-
-3. Access the platform:
-   - Web Application: `http://localhost:3000`
-   - REST API: `http://localhost:3000/api`
-   - Prometheus Metrics: `http://localhost:3000/metrics`
-
----
-
-## Database Migrations (`schema.sql`)
-
-When launching with Docker Compose, `schema.sql` is automatically mounted into PostgreSQL's `/docker-entrypoint-initdb.d/` directory.
-
-To apply manually:
 ```bash
-psql -U chess_user -d chess_db -f schema.sql
+npm install
+npm run dev
 ```
-
-### Tables Included
-- `users`: ELO ratings, statistics, ban flags, and profile information.
-- `games`: PGN, FEN history, time controls, players, and match outcomes.
-- `moves`: SAN notation, FEN before/after, elapsed time, and move accuracy.
-- `tournaments`: Swiss, round-robin, and elimination tournament management.
-- `tournament_participants`: Scores and Sonneborn-Berger tiebreaks.
-- `chat_messages`: In-game chat persistence.
-- `game_analysis`: Blunders, mistakes, inaccuracies, and engine evaluations.
-- `anti_cheat_flags`: Audit log for timing variance and superhuman play detection.
 
 ---
 
