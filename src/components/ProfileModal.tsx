@@ -46,7 +46,7 @@ import { DEVELOPER_PATH, appBase, homeHref } from '../system/routes';
 import { ChessAvatarModal } from './ChessAvatarModal';
 import { AVATAR_PRESETS, compressAndResizeImage } from '../utils/imageUtils';
 import { listenToBlockedUsers, unblockUser } from '../services/friendService';
-import { sanitizeChatText } from '../utils/security';
+import { sanitizeChatText } from '../utils/sanitize';
 import { copyText } from '../utils/clipboard';
 
 /** Crops the picture to a square of AVATAR_SIZE and encodes it, so every upload is small. */

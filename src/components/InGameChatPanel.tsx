@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { InGameMessage } from '../services/chatService';
 import { soundManager } from '../utils/audio';
-import { sanitizeChatText } from '../utils/security';
+import { sanitizeChatText } from '../utils/sanitize';
 import { GlassButton } from './GlassButton';
 import { StickerTray, EmoteContent } from './StickerPicker';
 import { useStickerUrls } from '../hooks/useStickerUrls';

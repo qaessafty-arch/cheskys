@@ -33,6 +33,18 @@ try {
   }
 }(window.location));
 
+// Ask for the code of the screen being opened at the same time as the app itself. The build
+// writes the list (vite.config.ts); without it the app asks for the screen when it needs it.
+try {
+  var screens = document.querySelector('meta[name="cheskys-screens"]');
+  var files = screens && JSON.parse(screens.content)[window.location.pathname.split('/').pop()];
+  (files || []).forEach(function (href) {
+    var link = document.createElement('link');
+    link.rel = 'modulepreload'; link.crossOrigin = ''; link.href = href;
+    document.head.appendChild(link);
+  });
+} catch (e) { /* the app loads it later */ }
+
 // Unsupported browser: the app is built for ES2022 (Chrome/Edge 93+, Firefox 92+,
 // Safari 15.4+). Older engines cannot even parse it, which would leave a blank
 // page; tell the player instead. Array.prototype.at and Object.hasOwn arrived

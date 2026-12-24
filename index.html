@@ -27,10 +27,6 @@
     <link rel="canonical" href="https://www.cheskys.online/" />
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://apis.google.com https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/; frame-src 'self' https://*.firebaseapp.com https://accounts.google.com https://appleid.apple.com https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' blob: wss: https:; worker-src 'self' blob:; media-src 'self' data: blob:; base-uri 'self'; form-action 'self'">
     <!-- Google sign-in needs apis.google.com and the *.firebaseapp.com auth frame; phone sign-in needs reCAPTCHA. -->
-    <!-- Google Fonts Typography -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@600;700;800&family=Outfit:wght@500;600;700;800;900&family=Vazirmatn:wght@400;500;600;700;800&family=Noto+Sans+Symbols+2&display=swap" rel="stylesheet">
 
     <style>
       html, body {
@@ -49,7 +45,7 @@
         mask: radial-gradient(closest-side, transparent 86%, #000 88%, #000 92%, transparent 94%);
         animation: cks-boot-orbit 2.4s linear infinite; }
       @keyframes cks-boot-orbit { to { transform: rotate(360deg); } }
-      .cks-boot-word { font-family: 'Space Grotesk', Inter, system-ui, sans-serif; font-weight: 700; font-size: 34px; letter-spacing: .08em; text-transform: uppercase; line-height: 1;
+      .cks-boot-word { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; font-weight: 700; font-size: 34px; letter-spacing: .08em; text-transform: uppercase; line-height: 1;
         background: linear-gradient(180deg,#ffffff 0%,#dde5f0 46%,#8796aa 54%,#dde5f0 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
       /* The falcon's spread wings, a faint electric-blue silhouette behind the mark. It only fades in; the app never waits for it. */
       .cks-boot-wings { display: none; position: absolute; left: 50%; top: 50%; width: min(560px, 88vw); aspect-ratio: 640 / 255; translate: -50% -62%; pointer-events: none;
@@ -63,7 +59,7 @@
   </head>
   <body class="bg-slate-950 text-slate-100 antialiased selection:bg-amber-500/30 selection:text-amber-200">
     <div id="root">
-      <div id="app-loading-fallback" role="status" aria-live="polite" style="position:relative;overflow:hidden;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:radial-gradient(70% 50% at 50% 0%,rgba(8,124,255,.22) 0%,transparent 70%),#05070D;color:#F5F8FF;font-family:Inter,system-ui,-apple-system,sans-serif;">
+      <div id="app-loading-fallback" role="status" aria-live="polite" style="position:relative;overflow:hidden;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:radial-gradient(70% 50% at 50% 0%,rgba(8,124,255,.22) 0%,transparent 70%),#05070D;color:#F5F8FF;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;">
         <div class="cks-boot-wings" aria-hidden="true"></div>
         <div class="cks-boot-mark"><img src="/brand/logo-256.webp" width="132" height="132" alt="" /></div>
         <div class="cks-boot-word">Cheskys</div>

@@ -14,7 +14,7 @@ import { motion, AnimatePresence } from 'motion/react';
 
 /** The dark theme a player left for light mode, so the switch can bring it back. */
 const LAST_DARK_KEY = 'cheskys_last_dark_theme';
-import { formatDistanceToNow } from 'date-fns';
+import { timeAgo } from '../utils/timeAgo';
 import { BrandLogo, Wordmark } from '../brand/Brand';
 import { useKuroBalance } from '../shop/useKuroBalance';
 
@@ -339,6 +339,7 @@ const NotificationListItem: React.FC<{
   onRead: () => void;
   onDelete: () => void;
 }> = ({ notification, onRead, onDelete }) => {
+  const { i18n } = useTranslation();
   const getIcon = () => {
     switch (notification.type) {
       case 'challenge': return <Swords className="w-4 h-4 text-amber-400" />;
@@ -366,7 +367,7 @@ const NotificationListItem: React.FC<{
           <div className="flex items-center justify-between gap-2">
             <span className="text-[11px] font-black text-white uppercase tracking-tight truncate">{notification.title}</span>
             <span className="text-[10px] font-mono text-[var(--text-muted)] shrink-0">
-              {formatDistanceToNow(new Date(notification.createdAt), { addSuffix: true })}
+              {timeAgo(notification.createdAt, i18n.language)}
             </span>
           </div>
           <p className="text-[11px] text-[var(--text-muted)] leading-normal mt-1 line-clamp-2">{notification.message}</p>

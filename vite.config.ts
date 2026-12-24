@@ -1,7 +1,7 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import { nextPwa } from './next/pwa';
 
 /**
@@ -18,6 +18,45 @@ const LIBRARIES: [name: string, path: RegExp][] = [
   ['icons', /node_modules\/lucide-react\//],
   ['i18n', /node_modules\/(i18next|react-i18next)\//],
 ];
+
+/** The code of each start screen, by the last part of its address. */
+const START_SCREENS: Record<string, string> = {
+  '': 'home/HomeDashboard.tsx', play: 'MultiplayerLobbyView.tsx', puzzles: 'PuzzleMode.tsx', daily: 'DailyPuzzleView.tsx',
+  practice: 'PuzzlePractice.tsx', learn: 'CoachPanel.tsx', profile: 'UserProfilePage.tsx', themes: 'themes/ThemesRoom.tsx', match: 'OnlineMatchView.tsx',
+};
+
+/**
+ * A screen's own code was asked for only once the app had loaded and run. The page now carries the
+ * list, and public/boot.js asks for the one being opened together with the app itself.
+ */
+function startScreenPreload(production: boolean): Plugin {
+  return {
+    name: 'cheskys-start-screens',
+    transformIndexHtml: {
+      order: 'post',
+      handler: (html, { bundle, filename }) => {
+        if (!production || !bundle || filename.replace(/\\/g, '/').endsWith('/next/index.html')) return html;
+        const chunks = Object.values(bundle).filter(c => c.type === 'chunk');
+        const byFile = new Map(chunks.map(c => [c.fileName, c]));
+        const withImports = (file: string, seen = new Set<string>()) => {
+          if (seen.has(file)) return seen;
+          seen.add(file);
+          byFile.get(file)?.imports.forEach(f => withImports(f, seen));
+          return seen;
+        };
+        const entry = chunks.find(c => c.isEntry && !c.facadeModuleId?.replace(/\\/g, '/').includes('/next/'));
+        const started = entry ? withImports(entry.fileName) : new Set<string>();
+        const list: Record<string, string[]> = {};
+        for (const [segment, file] of Object.entries(START_SCREENS)) {
+          const chunk = chunks.find(c => c.moduleIds.some(id => id.replace(/\\/g, '/').endsWith(`/src/components/${file}`)));
+          if (!chunk) throw new Error(`Start screen ${file} is not in this build`);
+          list[segment] = [...withImports(chunk.fileName)].filter(f => !started.has(f)).map(f => `./${f}`);
+        }
+        return html.replace(/<script src="[^"]*boot\.js">/, tag => `<meta name="cheskys-screens" content='${JSON.stringify(list)}' />\n    ${tag}`);
+      },
+    },
+  };
+}
 
 export default defineConfig(({ mode }) => ({
   // Support GitHub Pages subdirectory and custom domain deployments seamlessly
@@ -44,6 +83,23 @@ export default defineConfig(({ mode }) => ({
         },
       },
     },
+    startScreenPreload(mode === 'production'),
+    // The loading screen is written into the page with its own styles. A stylesheet in the head
+    // would hide it until that file has arrived, so it is linked after it; the app's script still
+    // waits for the stylesheet, so nothing of the app is ever shown without its styles.
+    {
+      name: 'cheskys-loading-screen-first',
+      enforce: 'post' as const,
+      transformIndexHtml: {
+        order: 'post' as const,
+        handler: (html: string, ctx: { filename: string }) => {
+          if (mode !== 'production' || ctx.filename.replace(/\\/g, '/').endsWith('/next/index.html')) return html;
+          const links: string[] = [];
+          const page = html.replace(/[ \t]*<link rel="stylesheet"[^>]*href="[^"]*assets\/[^>]*>\n?/g, tag => { links.push(tag.trim()); return ''; });
+          return page.replace('</body>', () => `${links.map(l => `  ${l}\n  `).join('')}</body>`);
+        },
+      },
+    },
   ],
   build: {
     target: 'es2022',
@@ -59,6 +115,7 @@ export default defineConfig(({ mode }) => ({
   },
   resolve: {
     alias: {
+      're2js': path.resolve(__dirname, 'src/utils/noServerRegex.ts'),
       '@': path.resolve(__dirname, '.'),
       'react': path.resolve(__dirname, 'node_modules/react'),
       'react-dom': path.resolve(__dirname, 'node_modules/react-dom'),
