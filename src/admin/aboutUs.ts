@@ -9,7 +9,7 @@
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { fetchConfig } from '../system/configFeed';
 import { db } from '../utils/firebase';
-import { sanitizeChatText } from '../utils/security';
+import { sanitizeChatText } from '../utils/sanitize';
 import { AboutUsConfig } from '../types/chess';
 
 export const ABOUT_US_LIMITS = {

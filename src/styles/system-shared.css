@@ -35,6 +35,19 @@ html[data-sys-paused] .sys-skeleton * { animation-play-state: paused !important;
 .sys-banner[data-tone='success'] .sys-dot { background: var(--ds-success, #22c55e); }
 .sys-banner-top { bottom: auto; top: max(72px, env(safe-area-inset-top)); }
 
+/* Plain news from the team: part of the page, above its content. */
+.sys-news {
+  display: flex; align-items: center; gap: 10px; padding-block: 4px; padding-inline: 16px 6px;
+  background: var(--ds-panel, #161a22); color: var(--ds-text, #f3f4f6); border-block-end: 1px solid var(--ds-border, rgba(255, 255, 255, 0.12));
+  font-size: 14px; line-height: 1.4;
+}
+.sys-news > svg { flex: none; color: var(--ds-accent-text, currentColor); }
+.sys-news p { flex: 1; min-width: 0; margin: 0; padding-block: 6px; overflow-wrap: anywhere; }
+.sys-news strong { font-weight: 600; margin-inline-end: 6px; }
+.sys-news button { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 10px; border: 0; background: transparent; color: inherit; cursor: pointer; }
+.sys-news button:hover { background: var(--ds-fill-hover, rgba(255, 255, 255, 0.09)); }
+.sys-news button:focus-visible { outline: 2px solid var(--ds-focus, #f5c453); outline-offset: -2px; }
+
 /* ---------- skeletons ---------- */
 .sys-skeleton { display: grid; gap: 16px; width: 100%; }
 .sys-sk {

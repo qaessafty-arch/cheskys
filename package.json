@@ -42,7 +42,7 @@
     "test:pro": "tsx src/config/pro.test.ts",
     "quiz:build": "tsx scripts/build-quiz-bank.ts",
     "theme:check": "PALETTE_CHECK=1 node scripts/generate-apple-palette.mjs && PALETTE_CHECK=1 node scripts/generate-brutalist-palette.mjs",
-    "test:system": "tsx src/system/system.test.ts && tsx src/system/configFeed.test.ts && tsx src/system/screenRoutes.test.ts",
+    "test:system": "tsx src/utils/timeAgo.test.ts && tsx src/system/system.test.ts && tsx src/system/configFeed.test.ts && tsx src/system/screenRoutes.test.ts",
     "test:admin": "tsx src/admin/admin.test.ts && tsx src/config/privilegedAccounts.test.ts && tsx src/services/leaderboardThrones.test.ts",
     "test:brand": "tsx src/brand/brand.test.ts",
     "test:film": "tsx src/film/film.test.ts",

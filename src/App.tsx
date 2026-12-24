@@ -62,7 +62,7 @@ import { storedGuestUid } from './services/guestSession';
 import { screenFromLocation, pathForScreen, sameScreen, PLAYER_KEY, type ScreenLocation } from './system/screenRoutes';
 import { OPEN_PROFILE_EVENT } from './services/profileNav';
 import { loadSavedLocalGame, storeLocalGame, clearLocalGame, replayMoves, isMatchParticipant, type SavedLocalGame } from './system/gameResume';
-import { SystemBanners } from './system/SystemBanners';
+import { NewsStrip, SystemBanners } from './system/SystemBanners';
 import type { SkeletonVariant } from './system/Skeleton';
 
 /** The loading placeholder that matches the screen being opened. */
@@ -1479,6 +1479,7 @@ export default function App() {
 
       {SCENERY_MODES.has(activeMode) && <Scenery />}
       <main data-rail={railCompact ? 'compact' : 'wide'} className={`flex-1 flex flex-col justify-start overflow-x-clip relative w-full lg:w-auto short-land:w-auto min-h-0 pb-[calc(56px+env(safe-area-inset-bottom))] lg:pb-0 short-land:pb-0 lg:ms-[68px] short-land:ms-[68px] ${railCompact ? '' : 'xl:ms-[232px]'} transition-[margin] duration-200`}>
+        <NewsStrip atBoard={onGameScreen} />
         <Suspense fallback={<ViewFallback variant={skeletonFor(activeMode)} />}>
         <AnimatePresence mode="wait" initial={false}>
           {modeOff ? (
@@ -1737,7 +1738,7 @@ export default function App() {
 
       <AboutUsModal isOpen={isAboutUsModalOpen} onClose={() => setIsAboutUsModalOpen(false)} />
       {isProModalOpen && <ProModal isOpen={isProModalOpen} onClose={() => setIsProModalOpen(false)} onSignIn={() => setActiveMode('login')} />}
-      <SystemBanners atBoard={onGameScreen} onSignIn={() => setActiveMode('login')} />
+      <SystemBanners onSignIn={() => setActiveMode('login')} />
       {pendingPromotion && (
         <PromotionModal color={game.turn() as PieceColor} pieceTheme={settings.pieceTheme} onSelect={handlePromotionSelect} />
       )}

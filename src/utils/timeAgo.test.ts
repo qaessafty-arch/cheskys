@@ -1,0 +1,12 @@
+import { timeAgo } from './timeAgo';
+let failed = 0;
+const check = (name: string, got: string, want: string) => { const ok = got === want; if (!ok) failed++; console.log(`${ok ? 'ok' : 'FAIL'} ${name}${ok ? '' : ` got "${got}"`}`); };
+const now = Date.parse('2026-12-24T12:00:00Z'), ago = (s: number) => now - s * 1000;
+check('just now', timeAgo(ago(20), 'en', now), 'now');
+check('minutes', timeAgo(ago(330), 'en', now), '5 minutes ago');
+check('hours', timeAgo(ago(7300), 'en', now), '2 hours ago');
+check('yesterday', timeAgo(ago(90000), 'en', now), 'yesterday');
+check('weeks', timeAgo(ago(86400 * 15), 'en', now), '2 weeks ago');
+check('unknown language reads in English', timeAgo(ago(330), 'xx-unknown', now), '5 minutes ago');
+check('no date', timeAgo('nonsense', 'en', now), '');
+if (failed) process.exit(1);
