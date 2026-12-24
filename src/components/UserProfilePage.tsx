@@ -124,6 +124,7 @@ export const UserProfilePage: React.FC<UserProfilePageProps> = ({ onChallenge, o
   const logs = useMemo(() => getLocalGameLogs(), [profile?.gamesPlayed, historySynced]);
   const stats = useMemo(() => computeProfileStats(logs, rating, TIME_CONTROLS, pgn => openingFromPgn(pgn)), [logs, rating]);
 
+  const gameLogs = useMemo(() => logs.filter(isGameLog), [logs]);
   const matches: MatchItem[] = useMemo(
     // Every game in the history; the Games tab pages through them.
     () => logs.filter(isGameLog).map((l, i) => ({
@@ -273,7 +274,7 @@ export const UserProfilePage: React.FC<UserProfilePageProps> = ({ onChallenge, o
           <OverviewTab stats={stats} rating={rating} matches={matches} chartData={overviewChart} earned={earned} totalAchievements={achievements.length} onTab={setActiveTab} onNewGame={onChallenge} streak={streak} dna={dna} milestones={achievements} />
         )}
         {activeTab === 'games' && <GamesTab matches={matches} onAnalyze={onAnalyzeGame} onNewGame={onChallenge} />}
-        {activeTab === 'statistics' && <StatisticsTab stats={stats} rating={rating} chartFor={chartFor} practice={profile && !profile.isGuest ? {
+        {activeTab === 'statistics' && <StatisticsTab uid={user?.uid || profile?.uid || 'guest'} logs={gameLogs} stats={stats} rating={rating} chartFor={chartFor} practice={profile && !profile.isGuest ? {
           rating: typeof profile.practiceRating === 'number' ? profile.practiceRating : null,
           games: profile.practiceGames || 0, wins: profile.practiceWins || 0, losses: profile.practiceLosses || 0, draws: profile.practiceDraws || 0,
         } : undefined} />}

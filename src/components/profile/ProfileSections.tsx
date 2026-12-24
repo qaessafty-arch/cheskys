@@ -8,6 +8,8 @@ import { StreakCard } from './StreakCard';
 import type { ActivityStreak } from '../../utils/activityStreak';
 import { MILESTONE_CATEGORIES, type Milestone, type MilestoneCategory } from '../../utils/milestones';
 import type { ChessDna, DnaArea } from '../../utils/chessDna';
+import type { MatchLogRecord } from '../../types/chess';
+import { AccuracyCard, RivalsCard } from './HowYouPlay';
 import { filmOf, FilmPlayer, type FilmSource } from '../../film';
 
 const pct = (r: Record3) => (r.winRate === null ? '—' : `${r.winRate}%`);
@@ -17,7 +19,7 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
  * Small shared pieces
  * ------------------------------------------------------------------ */
 
-const Section: React.FC<{ icon: React.ReactNode; title: string; action?: React.ReactNode; children: React.ReactNode; className?: string }> = ({ icon, title, action, children, className = '' }) => (
+export const Section: React.FC<{ icon: React.ReactNode; title: string; action?: React.ReactNode; children: React.ReactNode; className?: string }> = ({ icon, title, action, children, className = '' }) => (
   <section className={`pf-card ${className}`}>
     <div className="flex items-center justify-between gap-2 mb-3">
       <h2 className="pf-title">{icon}<span>{title}</span></h2>
@@ -36,7 +38,7 @@ export const Empty: React.FC<{ title: string; text: string; action?: React.React
 );
 
 /** Win / draw / loss as one bar, with the numbers written out beside it. */
-const ResultBar: React.FC<{ record: Record3; label: string }> = ({ record, label }) => {
+export const ResultBar: React.FC<{ record: Record3; label: string }> = ({ record, label }) => {
   const total = record.games || 1;
   return (
     <div>
@@ -469,7 +471,9 @@ export const StatisticsTab: React.FC<{
   rating: number;
   chartFor: (range: Range) => ChartPoint[];
   practice?: PracticeRecord;
-}> = ({ stats, rating, chartFor, practice }) => {
+  uid: string;
+  logs: MatchLogRecord[];
+}> = ({ stats, rating, chartFor, practice, uid, logs }) => {
   const [range, setRange] = useState<Range>('ALL');
   const data = chartFor(range);
   const trend = data.length > 1 ? data[data.length - 1].rating - data[0].rating : 0;
@@ -542,7 +546,10 @@ export const StatisticsTab: React.FC<{
         </Section>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid gap-4 md:grid-cols-2"><AccuracyCard uid={uid} games={logs} /></div>
+      <RivalsCard games={logs} />
+
+      <div>
         <Section icon={<Layers className="w-5 h-5" aria-hidden />} title="Openings you play">
           {stats.openings.length ? (
             <ul className="list-none p-0 m-0 space-y-3">
@@ -562,14 +569,6 @@ export const StatisticsTab: React.FC<{
           ) : <Empty title="No openings yet" text="Openings are named from the moves you play." />}
         </Section>
 
-        <Section icon={<Sparkles className="w-5 h-5" aria-hidden />} title="Accuracy">
-          {stats.accuracy.average !== null ? (
-            <div className="grid grid-cols-2 gap-3">
-              <div className="pf-tile"><div className="pf-tile-label">Average accuracy</div><div className="pf-tile-value pf-num">{stats.accuracy.average}%</div></div>
-              <div className="pf-tile"><div className="pf-tile-label">Games analysed</div><div className="pf-tile-value pf-num">{stats.accuracy.games}</div></div>
-            </div>
-          ) : <Empty title="No analysed games" text="Accuracy is measured when you review a game in Analysis, so nothing is shown until you do." />}
-        </Section>
       </div>
 
       <Section icon={<Activity className="w-5 h-5" aria-hidden />} title="Activity, last 14 days">
