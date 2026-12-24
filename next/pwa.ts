@@ -28,7 +28,9 @@ export function nextPwa(): Plugin {
           if (!item || files.has(name)) return;
           files.add(name);
           if (item.type === 'chunk') {
-            [...item.imports, ...item.dynamicImports, ...(item.viteMetadata?.importedCss ?? []), ...(item.viteMetadata?.importedAssets ?? [])].forEach(add);
+            // The 3D board is large and optional: fetched when it is first shown, not with the app.
+            const later = item.dynamicImports.filter(f => { const c = bundle[f]; return !(c?.type === 'chunk' && c.facadeModuleId?.replace(/\\/g, '/').endsWith('/next/arena/Arena.tsx')); });
+            [...item.imports, ...later, ...(item.viteMetadata?.importedCss ?? []), ...(item.viteMetadata?.importedAssets ?? [])].forEach(add);
           }
           // Files named inside the code or the styles: the engine's worker, fonts.
           const text = item.type === 'chunk' ? item.code : name.endsWith('.css') ? String(item.source) : '';

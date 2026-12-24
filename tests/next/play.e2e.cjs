@@ -47,6 +47,8 @@ const soon = (p, ms = 10000) => p.waitFor({ timeout: ms }).then(() => true, () =
     check('a move reaches the opponent', await at(black, 'e4', 'white pawn'));
     await move(white, 'd2', 'd4');
     check('no move out of turn', await sq(white, 'd2').getAttribute('aria-label').then(l => l.includes('white pawn')));
+    // Out of turn it is only a plan (see arena.e2e.cjs); taken back here.
+    await white.keyboard.press('Escape');
     await mine(black);
     await sq(black, 'e7').dragTo(sq(black, 'e5'));
     check('a move by dragging', await at(white, 'e5', 'black pawn'));
