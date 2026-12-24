@@ -1737,7 +1737,7 @@ export default function App() {
 
       <AboutUsModal isOpen={isAboutUsModalOpen} onClose={() => setIsAboutUsModalOpen(false)} />
       {isProModalOpen && <ProModal isOpen={isProModalOpen} onClose={() => setIsProModalOpen(false)} onSignIn={() => setActiveMode('login')} />}
-      <SystemBanners onSignIn={() => setActiveMode('login')} />
+      <SystemBanners atBoard={onGameScreen} onSignIn={() => setActiveMode('login')} />
       {pendingPromotion && (
         <PromotionModal color={game.turn() as PieceColor} pieceTheme={settings.pieceTheme} onSelect={handlePromotionSelect} />
       )}
