@@ -78,7 +78,7 @@ const soon = (p, ms = 15000) => p.waitFor({ timeout: ms }).then(() => true, () =
     check('lost graphics give the flat board, with the position', await soon(p.locator('[data-board="2d"]')) && await has(p, 'c6', 'black knight'));
     await p.reload(); await drawn(p);
     check('and 3D is back on the next visit', true);
-    await p.getByRole('button', { name: 'Show the flat board' }).click(); await p.reload();
+    await p.getByRole('button', { name: '2D board' }).click(); await p.reload();
     check('the flat board is remembered', await soon(p.locator('[data-board="2d"]')) && await p.locator('canvas').count() === 0);
     await p.context().close();
   };

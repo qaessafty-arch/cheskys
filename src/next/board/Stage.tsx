@@ -27,7 +27,7 @@ export function Stage({ className = '', ...board }: ComponentProps<typeof Board>
       <div className={`z-10 mt-2 flex justify-end gap-2 short:absolute short:start-full short:top-1/2 short:ms-3 short:mt-0 short:-translate-y-1/2 short:flex-col ${deep ? 'lg:absolute lg:end-2 lg:top-2 lg:mt-0' : ''}`}>
         <button type="button" className={small} aria-label="Sound" aria-pressed={view.sound} onClick={() => setBoardView({ sound: !view.sound })}>{view.sound ? <Volume2 aria-hidden className="size-4" /> : <VolumeX aria-hidden className="size-4" />}</button>
         {deep && <button ref={opener} type="button" className={small} aria-expanded={open} aria-controls="worlds" onClick={() => setOpen(o => !o)}><Palette aria-hidden className="size-4" />World</button>}
-        <button type="button" className={small} aria-label={deep ? 'Show the flat board' : 'Show the 3D board'} onClick={() => { setOpen(false); setBoardView({ mode: deep ? '2d' : '3d' }); }}>
+        <button type="button" className={small} aria-label={deep ? '2D board' : '3D board'} onClick={() => { setOpen(false); setBoardView({ mode: deep ? '2d' : '3d' }); }}>
           {deep ? <Square aria-hidden className="size-4" /> : <Box aria-hidden className="size-4" />}{deep ? '2D' : '3D'}
         </button>
       </div>
@@ -37,7 +37,7 @@ export function Stage({ className = '', ...board }: ComponentProps<typeof Board>
             {WORLDS.map(w => (
               <label key={w.id} className="relative flex min-h-16 cursor-pointer items-center gap-3 rounded-md bg-surface-raised p-2 hover:bg-border has-checked:ring-2 has-checked:ring-accent-text has-focus-visible:outline-3 has-focus-visible:outline-accent-text">
                 <input type="radio" name="world" className="sr-only" checked={view.world === w.id} onChange={() => setBoardView({ world: w.id })} />
-                <Swatch world={w} /><span className="min-w-0 flex-1"><span className="block font-semibold">{w.name}</span><span className="block text-sm text-text-secondary">{w.about}</span></span>
+                <Swatch world={w} /><span className="min-w-0 flex-1"><span className="block font-semibold">{w.name}</span><span className="block text-sm text-text-secondary max-sm:hidden">{w.about}</span></span>
                 {view.world === w.id && <Check aria-hidden className="size-5 text-accent-text" />}
               </label>
             ))}

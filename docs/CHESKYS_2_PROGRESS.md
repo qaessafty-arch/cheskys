@@ -126,4 +126,5 @@ Production build, compressed as on the live site, emulated phone 360x800: 1.6 Mb
 - **Planned moves and arrows:** on either board a move can be planned while the opponent thinks. It is sent only when the turn comes and it is legal; the server still decides. The right mouse button draws arrows.
 - **Size:** about 165 KB compressed, fetched when a 3D board is first shown. It is not kept for offline use; offline shows the flat board.
 - **Checks:** `tests/next/arena.e2e.cjs` (34) and unit tests for the overlay, planned moves and sounds. In `play.e2e.cjs` a click out of turn is now a plan, so the test takes it back.
-- **Not checked:** speed on real phones and graphics cards. The test machine draws 3D with its processor. axe-core ran on the flat board only.
+- **Accessibility:** axe-core finds nothing on the 3D board or its world picker, at 360 and 1366 wide.
+- **Not checked:** speed on real phones and graphics cards. The test machine draws 3D with its processor.
