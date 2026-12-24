@@ -128,3 +128,12 @@ Production build, compressed as on the live site, emulated phone 360x800: 1.6 Mb
 - **Checks:** `tests/next/arena.e2e.cjs` (34) and unit tests for the overlay, planned moves and sounds. In `play.e2e.cjs` a click out of turn is now a plan, so the test takes it back.
 - **Accessibility:** axe-core finds nothing on the 3D board or its world picker, at 360 and 1366 wide.
 - **Not checked:** speed on real phones and graphics cards. The test machine draws 3D with its processor.
+
+## Playing: bots, coach, reactions, replay (2026-12-24)
+
+- **Bots:** eleven, from 400 to 2650, chosen on Play and played at `/next/bot`. Strength and style come from the engine the current app uses (`engine/bots.ts`); `bots/cast.ts` gives each a name for 2.0, a portrait, and its own words for a capture, a check, a win or a loss. No clock, and no rating changes, neither the online nor the practice one.
+- **One game at a time, on the device** (`cheskys_next_bot_game`): a refresh or a lost connection keeps it, and it works offline. A finished game goes to the player's history once, through the service the current app uses.
+- **Live coach:** after each move it searches the position before and after. A mistake or blunder stops the game, says why and draws the better move; the player takes it back or plays on. These mistakes join the coach's memory in the current app. It can be turned off at any time. Hints come in three steps.
+- **Quick reactions** in online games use the messages and limits of the current app, so players of both see each other's. Only the six known ones, only from the two players.
+- **Replay:** after an online or bot game, the board plays it back, by itself, by steps or with the slider.
+- **Checks:** `tests/next/bot.e2e.cjs` (30), more in `play.e2e.cjs` and `pwa.e2e.cjs`, and unit tests for the game rules and the cast.

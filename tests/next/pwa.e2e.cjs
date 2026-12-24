@@ -78,6 +78,11 @@ const check = (name, ok, detail = '') => { ok ? pass++ : fail++; console.log(`${
     check('offline, no search can be started', await p.getByRole('button', { name: /^Find a match/ }).isDisabled());
     const failed = await p.evaluate(() => fetch('/api/private').then(() => 'answered', () => 'failed'));
     check('offline, the server is not imitated', failed === 'failed');
+    await p.goto(APP + '/next/play');
+    await p.getByRole('region', { name: 'Play a bot' }).getByText('White', { exact: true }).click();
+    await p.getByRole('region', { name: 'Play a bot' }).getByRole('button', { name: /^Play / }).click();
+    await p.locator('[data-square="e2"]').click(); await p.locator('[data-square="e4"]').click();
+    check('offline, a bot plays', await p.waitForFunction(() => document.querySelectorAll('[aria-label="Move list"] li').length === 2, null, { timeout: 30000 }).then(() => true, () => false));
     await c.setOffline(false);
 
     await p.goto(APP + '/next/');

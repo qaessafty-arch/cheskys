@@ -78,6 +78,9 @@ const soon = (p, ms = 10000) => p.waitFor({ timeout: ms }).then(() => true, () =
     await white.getByLabel('Message').fill('Good luck');
     await white.getByRole('button', { name: 'Send' }).click();
     check('a chat message arrives', await soon(black.getByRole('region', { name: 'Chat' }).getByText('Good luck')));
+    await white.getByRole('group', { name: 'Quick reactions' }).getByRole('button', { name: 'Well played' }).click();
+    check('reactions rest for a moment after one is sent', await white.getByRole('group', { name: 'Quick reactions' }).getByRole('button').first().isDisabled());
+    check('a reaction shows beside the sender, on both screens', await soon(black.locator('[data-reaction]').getByText('Well played')) && await soon(white.locator('[data-reaction]').getByText('Well played')));
 
     await white.getByRole('button', { name: 'Offer draw' }).click();
     await black.getByRole('button', { name: 'Decline' }).click();
@@ -114,6 +117,10 @@ const soon = (p, ms = 10000) => p.waitFor({ timeout: ms }).then(() => true, () =
     await black.getByRole('button', { name: 'Resign' }).click();
     await black.getByRole('button', { name: 'Yes, resign' }).click();
     check('both are told the result', await soon(white.getByRole('heading', { name: 'You won' })) && await soon(black.getByRole('heading', { name: 'You lost' })));
+    const replay = black.getByRole('group', { name: 'Replay' });
+    await replay.getByRole('button', { name: 'First position' }).click();
+    check('the finished game can be replayed on its own board', /empty/.test(await sq(black, 'e4').getAttribute('aria-label')) && /pawn/.test(await sq(black, 'e2').getAttribute('aria-label')));
+    await replay.getByRole('button', { name: 'Last position' }).click();
 
     await white.getByRole('button', { name: 'Rematch' }).click();
     await black.getByRole('button', { name: 'Accept rematch' }).click();

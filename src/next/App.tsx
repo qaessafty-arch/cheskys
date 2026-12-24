@@ -15,6 +15,7 @@ import { useConnection } from './adapters/socket';
 const pages = {
   play: () => import('./pages/Play'),
   match: () => import('./pages/Match'),
+  bot: () => import('./pages/Bot'),
   watch: () => import('./pages/Watch'),
   analysis: () => import('./pages/Analysis'),
   academy: () => import('./pages/Academy'),
@@ -23,6 +24,7 @@ const pages = {
 };
 const Play = lazy(() => pages.play().then(m => ({ default: m.Play })));
 const Match = lazy(() => pages.match().then(m => ({ default: m.Match })));
+const BotGame = lazy(pages.bot);
 const Watch = lazy(() => pages.watch().then(m => ({ default: m.Watch })));
 const Analysis = lazy(pages.analysis);
 const Academy = lazy(pages.academy);
@@ -44,7 +46,7 @@ export function App() {
   const { page, id, watch, visit } = useRoute();
   const session = useSession();
   const connection = useConnection(session.uid);
-  const title = page === 'match' ? (watch ? 'Watching' : 'Game') : DESTINATIONS.find(d => d.id === page)?.title ?? 'Page not found';
+  const title = page === 'match' ? (watch ? 'Watching' : 'Game') : page === 'bot' ? 'Bot game' : DESTINATIONS.find(d => d.id === page)?.title ?? 'Page not found';
   const content = useRef<HTMLElement>(null);
   const shown = useRef(title);
 
@@ -56,7 +58,7 @@ export function App() {
   }, [title]);
 
   return (
-    <Shell page={page === 'match' ? (watch ? 'watch' : 'play') : page} inGame={page === 'match'} title={title} session={session} connection={connection} contentRef={content}>
+    <Shell page={page === 'match' ? (watch ? 'watch' : 'play') : page === 'bot' ? 'play' : page} inGame={page === 'match' || page === 'bot'} title={title} session={session} connection={connection} contentRef={content}>
       <Suspense fallback={<Notice title={`Opening ${title}…`} />}>
       {page === 'command' ? <Command session={session} />
         : page === 'identity' ? <><Identity session={session} /><InstallApp /></>
@@ -66,6 +68,7 @@ export function App() {
         : page === 'academy' ? <Academy key={visit} session={session} />
         : page === 'competition' ? <Competition session={session} tournamentId={id} />
         : page === 'match' ? <Match key={id} matchId={id} watching={watch} ready={!session.loading} />
+        : page === 'bot' ? <BotGame key={visit} />
         : <NotFound />}
       </Suspense>
     </Shell>
