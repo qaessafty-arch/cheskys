@@ -142,13 +142,14 @@ const hasMove = (p, san) => p.locator(`text=/^${san}$/`).count().then(n => n > 0
   {
     const { ctx, p } = await open(b, { vp: { width: 1440, height: 900 } });
     const mem = () => p.evaluate(() => ({ g: window.__spatial.info.memory.geometries, t: window.__spatial.info.memory.textures }));
-    const rooms = ['Hall', 'Terrace', 'Studio', 'Library'];
-    // The 3D settings panel starts folded away.
-    const panel = p.getByRole('button', { name: /3D settings/ });
-    if ((await panel.getAttribute('aria-expanded')) !== 'true') { await panel.click(); await p.waitForTimeout(400); }
-    for (const r of rooms) { await p.getByRole('radio', { name: r === 'Hall' ? /Grand hall/ : r }).click(); await p.waitForTimeout(500); }
+    // Rooms are chosen in the Themes room, with the board beside them.
+    await p.goto(p.url().replace(/\/local$/, '/themes')); await p.locator('#look-tab-rooms').click({ timeout: 40000 });
+    const show = async r => { await p.locator(`[data-look=${r}]`).click(); await p.waitForTimeout(500); };
+    const rooms = ['hall', 'terrace', 'studio', 'library'];
+    for (const r of rooms) await show(r);
+    await p.waitForFunction(() => window.__spatial?.pieceCount === 32, null, { timeout: 15000 });
     const m0 = await mem();
-    for (let i = 0; i < 3; i++) for (const r of rooms) { await p.getByRole('radio', { name: r === 'Hall' ? /Grand hall/ : r }).click(); await p.waitForTimeout(350); }
+    for (let i = 0; i < 3; i++) for (const r of rooms) await show(r);
     const m1 = await mem();
     ok('no GPU leak across 12 room switches', m1.g <= m0.g + 2 && m1.t <= m0.t + 2, `(geometries ${m0.g}->${m1.g}, textures ${m0.t}->${m1.t})`);
     await ctx.close();

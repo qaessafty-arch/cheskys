@@ -13,67 +13,35 @@ const VPS = [['desk',{width:1440,height:900}],['phone',{width:390,height:844}]];
   const errs = []; const results = [];
   const ok = (name, cond, extra='') => { results.push([cond, name, extra]); console.log((cond?'PASS':'FAIL')+': '+name+(extra?'  '+extra:'')); };
 
-  // 1. Studio flow, in the running page
+  // 1. The Themes room (its own checks are in themes-room.e2e.cjs): every identity, without a reload
+  const ROOM = APP.replace(/\/local$/, '/themes');
   for (const [vn, vp] of VPS) {
     const p = await b.newPage({ viewport: vp }); await p.route(FIREBASE_REAL, r => r.abort());
     p.on('console', m => { if (m.type()==='error' && !/404|Failed to load resource|firestore|firebase/i.test(m.text())) errs.push(vn+': '+m.text()); });
     p.on('pageerror', e => errs.push(vn+' pageerror: '+e.message));
-    await p.goto(APP, { waitUntil: 'load' });
-    await p.waitForTimeout(2500);
+    await p.goto(ROOM, { waitUntil: 'load' });
+    await p.locator('[data-testid=themes-room]').waitFor({ timeout: 40000 });
     await p.evaluate(() => { window.__marker = 'same-page'; });
-    // start a game so we can prove a theme change never resets it
-    const click = async sq => { await p.locator(`[aria-label^="${sq},"]`).first().click(); await p.waitForTimeout(250); };
-    await click('e2'); await click('e4'); await p.waitForTimeout(2200);
-    const fenBefore = await p.evaluate(() => document.querySelectorAll('[role="gridcell"]').length);
-    await p.locator('button[aria-label="Open Navigation Menu"]').first().click({ timeout: 8000 });
-    await p.waitForTimeout(400);
-    await p.locator('#sidebar-switch-theme-btn').click({ timeout: 8000 });
-    await p.waitForTimeout(800);
-    // The eight identities sit in a collapsed "Identity styles" section until opened.
-    const identities = p.locator('button[aria-expanded]', { hasText: /Identity styles/ }).first();
-    if (await identities.getAttribute('aria-expanded') === 'false') { await identities.click(); await p.waitForTimeout(400); }
-    ok(`${vn}: identity styles section opens`, await identities.getAttribute('aria-expanded') === 'true');
-    const studio = p.locator('#ts-title');
-    ok(`${vn}: Theme Studio renders`, await studio.count() === 1);
-    ok(`${vn}: one card per identity`, await p.locator('[id^="ts-card-"]').count() === IDS.length);
-    await p.screenshot({ path: `${OUT}/${vn}-studio.png` });
+    const card = id => p.locator(`#look-panel [data-look="${id}"]`);
+    const shown = () => p.evaluate(() => document.documentElement.getAttribute('data-identity'));
     let applied = null;
     for (const id of IDS) {
-      const t0 = Date.now();
-      await p.locator(`#ts-card-${id}`).scrollIntoViewIfNeeded();
-      await p.locator(`#ts-card-${id}`).click();
-      const previewMs = Date.now() - t0;
-      // Pro themes can be previewed by a guest, never applied: no Apply button, only Cancel.
-      if (/\bPro\b/.test(await p.locator(`#ts-card-${id}`).innerText())) {
-        const shown = await p.evaluate(() => document.documentElement.getAttribute('data-identity'));
-        ok(`${vn}/${id}: Pro theme previews but a guest cannot apply it`, shown === id && await p.locator('button', { hasText: /Apply / }).count() === 0);
-        await p.locator('button', { hasText: /Cancel/ }).first().click(); await p.waitForTimeout(200);
+      const priced = await card(id).locator('.look-card__price').count() > 0;
+      await card(id).click(); await p.waitForTimeout(450);
+      const st = await p.evaluate(() => ({ m: window.__marker, saved: localStorage.getItem('chesskys_active_theme_id') }));
+      if (priced) {
+        ok(`${vn}/${id}: a theme that is not owned can be tried but is not saved`, await shown() === id && st.saved !== id);
+        await p.getByRole('button', { name: 'Stop trying it' }).click(); await p.waitForTimeout(400);
+        ok(`${vn}/${id}: the player's own theme comes back`, await shown() === applied);
         continue;
       }
-      await p.locator('button', { hasText: /Apply / }).first().click();
-      await p.waitForTimeout(450);
-      const st = await p.evaluate(() => ({ idn: document.documentElement.getAttribute('data-identity'), m: window.__marker }));
-      ok(`${vn}/${id}: applied without a reload`, st.idn === id && st.m === 'same-page', `(${previewMs}ms click)`);
+      ok(`${vn}/${id}: applied without a reload`, await shown() === id && st.saved === id && st.m === 'same-page');
       applied = id;
     }
-    // persisted? active card is the last applied
-    ok(`${vn}: active indicator on the applied theme`, await p.locator(`#ts-card-${applied}[aria-checked="true"]`).count() === 1, `(${applied})`);
-    // Preview then cancel restores
-    await p.locator('#ts-card-pixel').click();
-    const during = await p.evaluate(() => document.documentElement.getAttribute('data-identity'));
-    await p.locator('button', { hasText: /Cancel/ }).first().click();
-    await p.waitForTimeout(300);
-    const after = await p.evaluate(() => document.documentElement.getAttribute('data-identity'));
-    ok(`${vn}: preview shows a theme, cancel restores the previous one`, during === 'pixel' && after === applied, `(${during} -> ${after})`);
-    // Reset
-    await p.locator('button', { hasText: /Reset/ }).first().click();
-    await p.waitForTimeout(400);
-    const reset = await p.evaluate(() => document.documentElement.getAttribute('data-identity'));
-    ok(`${vn}: reset returns to Obsidian Blue (no identity layer)`, reset === null);
-    await p.keyboard.press('Escape'); await p.waitForTimeout(300);
-    const cells = await p.evaluate(() => document.querySelectorAll('[role="gridcell"]').length);
-    const e4 = await p.locator('[aria-label^="e4,"]').first().getAttribute('aria-label');
-    ok(`${vn}: the game on the board survived every theme change`, cells === fenBefore && /pawn|white/i.test(e4 || ''), `(e4: ${e4})`);
+    ok(`${vn}: the applied theme is marked`, await card(applied).getAttribute('aria-pressed') === 'true', `(${applied})`);
+    await p.screenshot({ path: `${OUT}/${vn}-room.png` });
+    await p.getByRole('button', { name: 'Back to the Cheskys look' }).click(); await p.waitForTimeout(400);
+    ok(`${vn}: reset returns to the Cheskys look (no identity layer)`, await shown() === null);
     await p.close();
   }
 
