@@ -10,6 +10,10 @@ import { useSettings } from '../context/SettingsContext';
 import { BoardViewToggle, preloadSpatialBoard } from './BoardViewToggle';
 import { coordinateColors } from '../utils/boardPalette';
 import { BoardFxLayer } from '../fx/BoardFxLayer';
+import { plannedTargets } from '../next/board/plan';
+import { BoardArrows, toggleArrow, type Arrow } from './board/BoardArrows';
+import { usePlannedMove } from './board/usePlannedMove';
+import { useKeptFocus } from './board/useKeptFocus';
 
 // three.js loads only when someone picks the 3D view
 const SpatialBoard = React.lazy(() => preloadSpatialBoard().then(m => ({ default: m.SpatialBoard })));
@@ -41,6 +45,10 @@ interface ChessBoardProps {
   showViewToggle?: boolean;
   /** Squares a coach hint points at; outlined on the board. */
   hintSquares?: string[];
+  /** The side that may plan its next move while the other side thinks; null for nobody. */
+  planFor?: PieceColor | null;
+  /** Arrows from the page, such as a hint or the engine's best move. */
+  arrows?: Arrow[];
 }
 
 const PIECE_NAMES: Record<PieceType, string> = {
@@ -426,7 +434,9 @@ const ChessBoardInner: React.FC<ChessBoardProps> = React.memo(({
   showTerritory = false,
   is3dPerspective = false,
   showGameOverOverlay = true,
-  hintSquares
+  hintSquares,
+  planFor = null,
+  arrows
 }) => {
   const [selectedSquare, setSelectedSquare] = useState<Square | null>(null);
   const [draggingSquare, setDraggingSquare] = useState<Square | null>(null);
@@ -454,6 +464,11 @@ const ChessBoardInner: React.FC<ChessBoardProps> = React.memo(({
   }, [game.isGameOver(), showGameOverOverlay, fxSettings.celebrationConfetti]);
 
   const boardRef = useRef<HTMLDivElement>(null);
+  const { planned, planning, plan, unplan } = usePlannedMove({ game, planFor, disabled, onMove });
+  const [drawn, setDrawn] = useState<Arrow[]>([]);
+  const arrowFromRef = useRef<Square | null>(null);
+  const [cursor, setCursor] = useState<Square>(isFlipped ? 'e7' : 'e2');
+  const byKeyboard = useKeptFocus(isFlipped, () => boardRef.current?.querySelector<HTMLElement>(`#square-${cursor}`)?.focus());
   const dragPieceRef = useRef<HTMLDivElement>(null);
   const dragPosRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
   const pointerStartPosRef = useRef<{ x: number; y: number; square: Square | null }>({ x: 0, y: 0, square: null });
@@ -502,6 +517,8 @@ const ChessBoardInner: React.FC<ChessBoardProps> = React.memo(({
   });
 
   const fen = game.fen();
+  // A new position is a new question: arrows drawn for the last one go.
+  useEffect(() => { setDrawn([]); }, [fen]);
 
   // Reconcile and track persistent piece IDs across moves & board updates
   useEffect(() => {
@@ -734,7 +751,9 @@ const ChessBoardInner: React.FC<ChessBoardProps> = React.memo(({
 
   // Calculate legal moves for selected square synchronously
   const legalTargets = useMemo(() => {
-    if (!selectedSquare || disabled) return [];
+    if (!selectedSquare) return [];
+    if (planning) return plannedTargets(game.fen(), selectedSquare, planFor!).map(sq => ({ square: sq as Square, isCapture: !!game.get(sq as Square) }));
+    if (disabled) return [];
     try {
       const moves = game.moves({ square: selectedSquare, verbose: true });
       return moves.map((m: Move) => ({
@@ -744,7 +763,7 @@ const ChessBoardInner: React.FC<ChessBoardProps> = React.memo(({
     } catch {
       return [];
     }
-  }, [selectedSquare, game, disabled]);
+  }, [selectedSquare, game, disabled, planning, planFor]);
 
   // Fast O(1) hash map of legal target moves for 64-square lookups
   const legalTargetsMap = useMemo(() => {
@@ -791,11 +810,11 @@ const ChessBoardInner: React.FC<ChessBoardProps> = React.memo(({
 
   // Reset selected square when disabled or game turn changes
   useEffect(() => {
-    if (disabled) {
+    if (disabled && !planning) {
       setSelectedSquare(null);
       setDraggingSquare(null);
     }
-  }, [disabled]);
+  }, [disabled, planning]);
 
   // Update floating dragged piece position via GPU transform
   const updateDragElementPosition = (x: number, y: number) => {
@@ -833,16 +852,27 @@ const ChessBoardInner: React.FC<ChessBoardProps> = React.memo(({
     return (file + rank) as Square;
   }, [displayFiles, displayRanks]);
 
+  /** Whether the piece here may be picked up now: to move it, or to plan its move. */
+  const canPick = (square: Square) => {
+    const color = boardPiecesMap.get(square)?.color;
+    return !!color && (planning ? color === planFor : !disabled && color === game.turn());
+  };
+
   // Handle Square Selection & Click-to-Move
   const handleSquareClick = (square: Square) => {
-    if (disabled) return;
+    if (disabled && !planning) return;
     if (ignoreNextClickRef.current) {
       ignoreNextClickRef.current = false;
       return;
     }
 
-    const clickedPiece = boardPiecesMap.get(square);
-    const isCurrentPlayerPiece = clickedPiece && clickedPiece.color === game.turn();
+    const isCurrentPlayerPiece = canPick(square);
+    if (planned) unplan();
+    if (planning && selectedSquare && selectedSquare !== square && legalTargetsMap.has(square)) {
+      plan({ from: selectedSquare, to: square });
+      setSelectedSquare(null);
+      return;
+    }
 
     if (selectedSquare === null) {
       // If clicking current player's piece, select it
@@ -876,11 +906,7 @@ const ChessBoardInner: React.FC<ChessBoardProps> = React.memo(({
 
   // Pointer / Mouse Down
   const handlePointerDown = (clientX: number, clientY: number, square: Square) => {
-    if (disabled) return;
-    const piece = boardPiecesMap.get(square);
-    if (!piece || piece.color !== game.turn()) {
-      return;
-    }
+    if (!canPick(square)) return;
 
     pointerStartPosRef.current = { x: clientX, y: clientY, square };
     isActivelyDraggingRef.current = false;
@@ -930,7 +956,10 @@ const ChessBoardInner: React.FC<ChessBoardProps> = React.memo(({
       }, 50);
 
       const targetSquare = getSquareFromCoords(clientX, clientY);
-      if (targetSquare && targetSquare !== start.square) {
+      if (targetSquare && targetSquare !== start.square && planning) {
+        if (plannedTargets(game.fen(), start.square, planFor!).includes(targetSquare)) plan({ from: start.square, to: targetSquare });
+        setSelectedSquare(null);
+      } else if (targetSquare && targetSquare !== start.square) {
         try {
           const legalMoves = game.moves({ square: start.square, verbose: true });
           const isLegal = legalMoves.some((m: Move) => m.to === targetSquare);
@@ -955,7 +984,7 @@ const ChessBoardInner: React.FC<ChessBoardProps> = React.memo(({
         setSelectedSquare(null);
       }
     }
-  }, [game, getSquareFromCoords, onMove]);
+  }, [game, getSquareFromCoords, onMove, planning, planFor, plan]);
 
   // Stabilize listener handlers with refs to avoid re-attaching on each game update
   const handlePointerMoveRef = useRef(handlePointerMove);
@@ -1011,8 +1040,41 @@ const ChessBoardInner: React.FC<ChessBoardProps> = React.memo(({
     };
   }, []);
 
+  // Right button: draw an arrow between two squares; on a planned move, take it back.
+  const startArrow = (e: React.MouseEvent) => { if (e.button === 2) arrowFromRef.current = getSquareFromCoords(e.clientX, e.clientY); };
+  const endArrow = (e: React.MouseEvent) => {
+    const from = arrowFromRef.current;
+    if (e.button !== 2 || !from) return;
+    arrowFromRef.current = null;
+    if (planned) { unplan(); return; }
+    const to = getSquareFromCoords(e.clientX, e.clientY);
+    if (to && to !== from) setDrawn(list => toggleArrow(list, { from, to }));
+  };
+
+  // Arrow keys walk over the squares, Enter or Space picks up and puts down, Escape lets go.
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    byKeyboard.current = true;
+    const step = ({ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] } as Record<string, number[]>)[e.key];
+    if (step) {
+      const col = Math.min(7, Math.max(0, displayFiles.indexOf(cursor[0]) + step[0]));
+      const row = Math.min(7, Math.max(0, displayRanks.indexOf(cursor[1]) - step[1]));
+      const next = (displayFiles[col] + displayRanks[row]) as Square;
+      setCursor(next);
+      boardRef.current?.querySelector<HTMLElement>(`#square-${next}`)?.focus();
+    } else if (e.key === 'Enter' || e.key === ' ') handleSquareClick(cursor);
+    else if (e.key === 'Escape' && (selectedSquare || planned || drawn.length)) { setSelectedSquare(null); unplan(); setDrawn([]); }
+    else return;
+    e.preventDefault();
+  };
+  const shownArrows = arrows?.length ? [...arrows, ...drawn] : drawn;
+
   return (
     <div
+      onPointerDownCapture={() => { byKeyboard.current = false; }}
+      onMouseDown={startArrow}
+      onMouseUp={endArrow}
+      onContextMenu={e => e.preventDefault()}
       className={`relative block w-full flex-1 min-w-[240px] max-w-[min(760px,88svh)] select-none touch-none mx-auto board-3d-frame ${isKurdishBoard ? 'kurdish-board-frame p-1 sm:p-1.5' : 'p-2 sm:p-4 rounded-2xl'}`}
       dir="ltr"
     >
@@ -1026,6 +1088,7 @@ const ChessBoardInner: React.FC<ChessBoardProps> = React.memo(({
         data-board-theme={boardTheme}
         role="grid"
         aria-label="Chess board"
+        onKeyDown={handleKeyDown}
         className={`relative aspect-square w-full rounded-xl overflow-hidden shadow-[0_25px_50px_-12px_rgba(0,0,0,0.9)] border border-white/5 ${theme.glow} bg-[#111827] grid grid-cols-8 grid-rows-8 touch-none will-change-transform`}
         style={{ 
           willChange: 'transform',
@@ -1048,6 +1111,7 @@ const ChessBoardInner: React.FC<ChessBoardProps> = React.memo(({
               (lastMove.from === square || lastMove.to === square);
             const isKingInCheck = kingInCheckSquare === square;
             const isHiddenByDrag = draggingSquare === square;
+            const isPlanned = planned?.from === square || planned?.to === square;
             const isHint = !!hintSquares && hintSquares.includes(square);
 
             return (
@@ -1066,10 +1130,12 @@ const ChessBoardInner: React.FC<ChessBoardProps> = React.memo(({
                   }
                 }}
                 role="gridcell"
-                aria-label={`${square}${piece ? `, ${piece.color === 'w' ? 'white' : 'black'} ${PIECE_NAMES[piece.type]}` : ', empty'}${isLegalTarget ? `, ${isLegalTarget.isCapture ? 'capture' : 'legal'} move` : ''}${isHint ? ', hint' : ''}`}
+                tabIndex={cursor === square ? 0 : -1}
+                onFocus={() => setCursor(square)}
+                aria-label={`${square}${piece ? `, ${piece.color === 'w' ? 'white' : 'black'} ${PIECE_NAMES[piece.type]}` : ', empty'}${isLegalTarget ? `, ${isLegalTarget.isCapture ? 'capture' : 'legal'} move` : ''}${isHint ? ', hint' : ''}${isPlanned ? ', planned move' : ''}${isKingInCheck ? ', in check' : ''}`}
                 aria-selected={isSelected}
                 data-hint={isHint || undefined}
-                className={`relative flex items-center justify-center transition-all duration-200 ${
+                className={`relative flex items-center justify-center transition-all duration-200 outline-none! focus-visible:after:absolute focus-visible:after:inset-0 focus-visible:after:z-40 focus-visible:after:pointer-events-none focus-visible:after:shadow-[inset_0_0_0_3px_#fff,inset_0_0_0_6px_#0A84FF] ${
                   piece || isLegalTarget ? 'cursor-pointer' : 'cursor-default'
                 } ${isLight ? theme.light : theme.dark} group`}
                 style={isKurdishBoard ? kurdishSquareStyle(square) : undefined}
@@ -1085,6 +1151,9 @@ const ChessBoardInner: React.FC<ChessBoardProps> = React.memo(({
                     <div className="absolute inset-0 bg-yellow-500/20 border border-yellow-400/30 shadow-[inset_0_0_12px_rgba(234,179,8,0.2)] pointer-events-none z-10" />
                   )
                 )}
+
+                {/* A planned move: both of its squares, until it is played or taken back */}
+                {isPlanned && <div className="absolute inset-0 bg-[#e5484d]/45 shadow-[inset_0_0_0_2px_#e5484d] z-10 pointer-events-none" />}
 
                 {isHint && (
                   <div className="absolute inset-[3px] pointer-events-none z-20 motion-safe:animate-pulse" style={{ boxShadow: '0 0 0 3px var(--ds-focus, #0a84ff), inset 0 0 0 2px rgba(255,255,255,0.6)' }} aria-hidden />
@@ -1286,6 +1355,8 @@ const ChessBoardInner: React.FC<ChessBoardProps> = React.memo(({
           </AnimatePresence>
         </div>
 
+        <BoardArrows list={shownArrows} isFlipped={isFlipped} />
+
         {/* Chess event effects: check, captures, promotions, outcomes (src/fx) */}
         <BoardFxLayer fen={fen} isFlipped={isFlipped} boardRef={boardRef} renderPiece={renderFxPiece} />
 
@@ -1386,6 +1457,9 @@ export const ChessBoard: React.FC<ChessBoardProps> = ({ allowSpatial = true, sho
               disabled={props.disabled}
               showLegalMoves={props.showLegalMoves}
               highlightLastMove={props.highlightLastMove}
+              hintSquares={props.hintSquares}
+              planFor={props.planFor}
+              arrows={props.arrows}
               onUnsupported={() => {
                 updateSettings({ boardView: '2d' });
                 toast.error('3D view needs WebGL, which this browser does not provide.');

@@ -81,6 +81,8 @@ import { usePresence } from './hooks/usePresence';
 import { logCompletedGame } from './services/loggingService';
 import { FriendUser } from './types/chess';
 import { engine } from './engine/client';
+import type { ReviewedMistake } from './coach/review';
+import { CoachWarning } from './components/board/CoachWarning';
 import { cloneGame, drawReason, canStillMate, pgnWithHeaders } from './utils/gameRules';
 
 const lazyPreload = <P extends object>(load: () => Promise<{ default: React.ComponentType<P> }>) => {
@@ -425,6 +427,10 @@ export default function App() {
   const gameStartedAtRef = useRef<number | null>(null);
   const [gameDurationSeconds, setGameDurationSeconds] = useState<number | null>(null);
   const [isAiThinking, setIsAiThinking] = useState(false);
+  // The coach stops a bot game after a costly move, before the bot answers. It holds for that position only.
+  const [coachStop, setCoachStop] = useState<{ game: Chess; mistake: ReviewedMistake } | null>(null);
+  const warned = coachStop && coachStop.game === game && settings.coachWarnings && activeMode === 'ai' && !gameResult ? coachStop.mistake : null;
+  const judgedMoveRef = useRef('');
   const [whiteTime, setWhiteTime] = useState<number>(timeControl.initialSeconds);
   const [blackTime, setBlackTime] = useState<number>(timeControl.initialSeconds);
   const [isClockRunning, setIsClockRunning] = useState<boolean>(false);
@@ -610,7 +616,8 @@ export default function App() {
 
     if (activeMode !== 'ai' && activeMode !== 'pass_and_play') return;
     if (!isClockRunning || gameResult || timeControl.category === 'unlimited') return;
-    if (moveLogs.length === 0) return;
+    // The clock rests while the coach explains.
+    if (moveLogs.length === 0 || warned) return;
 
     const side = game.turn();
     let last = performance.now();
@@ -623,7 +630,7 @@ export default function App() {
       clearInterval(timer);
       if (!flagged) pendingClockChargeRef.current = { side, seconds: (performance.now() - last) / 1000, plies: moveLogs.length };
     };
-  }, [isClockRunning, game, gameResult, timeControl, activeMode, moveLogs.length]);
+  }, [isClockRunning, game, gameResult, timeControl, activeMode, moveLogs.length, warned]);
 
   const executeMove = useCallback(
     (from: Square, to: Square, promotionPiece?: PieceType) => {
@@ -691,7 +698,7 @@ export default function App() {
   useEffect(() => {
     if (activeMode !== 'ai' || gameResult || isJudgmentModalOpen) return;
     const isAiTurn = (playerColor === 'w' && game.turn() === 'b') || (playerColor === 'b' && game.turn() === 'w');
-    if (!isAiTurn) { setIsAiThinking(false); return; }
+    if (!isAiTurn || warned) { setIsAiThinking(false); return; }
     setIsAiThinking(true);
     const delay = Math.min(1500, Math.max(400, 300 + currentBot.depth * 80));
     // The bot gets the whole game, not just the current position, so it can see repetitions.
@@ -702,6 +709,14 @@ export default function App() {
     // instead of being played onto the old game.
     let cancelled = false;
     const timeoutId = setTimeout(async () => {
+      const line = playedUci.join(), mine = game.history({ verbose: true }).at(-1);
+      if (settingsRef.current.coachWarnings && mine && judgedMoveRef.current !== line) {
+        judgedMoveRef.current = line;
+        const { judgeMove } = await import('./coach/live');
+        const mistake = await judgeMove(mine, user?.uid || authProfile?.uid || 'guest', currentBot.name, () => cancelled);
+        if (cancelled) return;
+        if (mistake) { setCoachStop({ game, mistake }); return; }
+      }
       try {
         const res = await engine.botMove({ fen: startFen, moves: playedUci }, currentBot.id);
         if (cancelled) return;
@@ -719,20 +734,13 @@ export default function App() {
     return () => { cancelled = true; clearTimeout(timeoutId); setIsAiThinking(false); };
     // executeMove is read through a ref: it changes when the background evaluation
     // updates, which must not restart or cancel the bot's search for the same position.
-  }, [activeMode, game, playerColor, gameResult, currentBot, isJudgmentModalOpen]);
-
-  const pendingPremoveRef = useRef<{ from: Square; to: Square } | null>(null);
+  }, [activeMode, game, playerColor, gameResult, currentBot, isJudgmentModalOpen, warned]);
 
   const handleBoardMove = useCallback((from: Square, to: Square) => {
     if (gameResult || isAiThinking || isJudgmentModalOpen) return;
     if (activeMode === 'ai') {
       const isPlayerTurn = (playerColor === 'w' && game.turn() === 'w') || (playerColor === 'b' && game.turn() === 'b');
-      if (!isPlayerTurn) {
-        if (settings.premoveEnabled && activeMode === 'ai') {
-          pendingPremoveRef.current = { from, to };
-        }
-        return;
-      }
+      if (!isPlayerTurn) return;
     }
     const piece = game.get(from);
     const isPawn = piece && piece.type === 'p';
@@ -744,18 +752,7 @@ export default function App() {
       return;
     }
     executeMove(from, to);
-  }, [gameResult, isAiThinking, isJudgmentModalOpen, activeMode, playerColor, game, settings.autoQueen, settings.premoveEnabled, executeMove]);
-
-  // Fire queued premove as soon as the turn returns to the player
-  useEffect(() => {
-    if (activeMode !== 'ai' || gameResult || isAiThinking) return;
-    const isPlayerTurn = (playerColor === 'w' && game.turn() === 'w') || (playerColor === 'b' && game.turn() === 'b');
-    if (isPlayerTurn && pendingPremoveRef.current) {
-      const { from, to } = pendingPremoveRef.current;
-      pendingPremoveRef.current = null;
-      executeMove(from, to);
-    }
-  }, [game, playerColor, activeMode, gameResult, isAiThinking, executeMove]);
+  }, [gameResult, isAiThinking, isJudgmentModalOpen, activeMode, playerColor, game, settings.autoQueen, executeMove]);
 
   const handlePromotionSelect = (promoPiece: PieceType) => {
     if (pendingPromotion) {
@@ -801,7 +798,8 @@ export default function App() {
   const handleUndo = () => {
     if (['multiplayer', 'puzzle', 'online_match', 'analysis', 'authoring', 'logging', 'database'].includes(activeMode)) return;
     if (moveLogs.length === 0 || gameResult || isAiThinking) return;
-    const undoCount = activeMode === 'ai' ? 2 : 1;
+    // Against a bot its answer goes too, unless the coach stopped the game before it.
+    const undoCount = activeMode === 'ai' && game.turn() === playerColor ? 2 : 1;
     const remainingLogs = moveLogs.slice(0, Math.max(0, moveLogs.length - undoCount));
     const undoneLogs = moveLogs.slice(Math.max(0, moveLogs.length - undoCount));
     const newGame = new Chess();
@@ -839,8 +837,15 @@ export default function App() {
   const currentFenRef = useRef(game.fen());
   currentFenRef.current = game.fen();
 
+  // The hint's move as an arrow on the board, until the position changes.
+  const [hintArrow, setHintArrow] = useState<{ from: string; to: string }[]>([]);
+  useEffect(() => { setHintArrow([]); }, [game]);
+  // A move may be planned while the bot thinks.
+  const warnArrow = React.useMemo(() => (warned?.bestUci ? [{ from: warned.bestUci.slice(0, 2), to: warned.bestUci.slice(2, 4) }] : null), [warned]);
+  const planFor = settings.premoveEnabled !== false && activeMode === 'ai' && !gameResult && !warned && viewingMoveIndex === -1 && !isJudgmentModalOpen ? playerColor : null;
+
   const handleGetHint = () => {
-    if (gameResult || isAiThinking) return;
+    if (gameResult || isAiThinking || warned) return;
     const fen = game.fen();
     // Searched in the engine worker so the board and clocks keep running.
     engine
@@ -850,6 +855,7 @@ export default function App() {
         const move = new Chess(fen).move({ from: res.bestMove.slice(0, 2), to: res.bestMove.slice(2, 4), promotion: res.bestMove[4] as PieceType | undefined });
         soundManager.playCheck();
         setHintMessage(`Hint: Play ${move.san} (${move.from} to ${move.to})`);
+        setHintArrow([{ from: move.from, to: move.to }]);
         setTimeout(() => setHintMessage(null), 5000);
       })
       .catch(() => {});
@@ -1607,7 +1613,7 @@ export default function App() {
             <motion.div key="local-game-view" className="w-full max-w-[1400px] mx-auto px-3 sm:px-6 lg:px-8 py-3 sm:py-5 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(320px,380px)] short-land:grid-cols-[auto_minmax(0,1fr)] short-land:py-2 gap-4 lg:gap-8 items-start justify-center relative z-10">
               <section aria-label="Game board" className="flex flex-col items-center relative min-w-0">
                 {/* The board is sized to the viewport so both player rows stay on screen */}
-                <div className="w-full max-w-[min(760px,max(250px,calc(100svh-400px)))] lg:max-w-[min(760px,calc(100svh-190px))] grid grid-cols-[auto_1fr] gap-x-2 sm:gap-x-3 gap-y-2 items-stretch short-land:w-auto short-land:max-w-none short-land:grid-cols-[auto_calc(100svh-90px)_130px] short-land:grid-rows-[auto_1fr_auto]">
+                <div className={`w-full max-w-[min(760px,max(250px,calc(100svh-400px)))] ${settings.boardView === '3d' ? 'lg:max-w-[min(980px,calc((100svh-280px)*1.25))]' : 'lg:max-w-[min(760px,calc(100svh-190px))]'} grid grid-cols-[auto_1fr] gap-x-2 sm:gap-x-3 gap-y-2 items-stretch short-land:w-auto short-land:max-w-none short-land:grid-cols-[auto_calc(100svh-90px)_130px] ${settings.boardView === '3d' ? 'short-land:grid-rows-[auto_auto_1fr]' : 'short-land:grid-rows-[auto_1fr_auto]'}`}>
                   <div className="col-start-2 min-w-0 short-land:col-start-3 short-land:row-start-1">
                     {renderClock(isBoardFlipped ? 'w' : 'b', (
                       <>
@@ -1629,14 +1635,15 @@ export default function App() {
                       <div className="absolute inset-0 z-[5] pointer-events-none rounded-[2rem] bg-gradient-to-tr from-[#FFD700]/10 via-transparent to-white/10 opacity-50" />
                       {settings.boardView === '3d' ? (
                         <Suspense fallback={<div className="w-full aspect-[4/3] rounded-[14px] ds-skeleton" aria-busy="true" />}>
-                          <SpatialBoard game={displayGame} isFlipped={isBoardFlipped} boardTheme={settings.boardTheme} lastMove={shownLastMove} onMove={handleBoardMove} disabled={viewingMoveIndex !== -1 || isAiThinking || !!gameResult || isJudgmentModalOpen} showLegalMoves={settings.showLegalMoves} highlightLastMove={settings.highlightLastMove} onUnsupported={() => { setSettings(s => ({ ...s, boardView: '2d' })); toast.error('3D view needs WebGL, which this browser does not provide.'); }} />
+                          <SpatialBoard game={displayGame} isFlipped={isBoardFlipped} boardTheme={settings.boardTheme} lastMove={shownLastMove} onMove={handleBoardMove} disabled={viewingMoveIndex !== -1 || isAiThinking || !!gameResult || isJudgmentModalOpen} showLegalMoves={settings.showLegalMoves} highlightLastMove={settings.highlightLastMove} planFor={planFor} arrows={warnArrow ?? (settings.showMoveArrows ? hintArrow : undefined)} onUnsupported={() => { setSettings(s => ({ ...s, boardView: '2d' })); toast.error('3D view needs WebGL, which this browser does not provide.'); }} />
                         </Suspense>
                       ) : (
-                        <ChessBoard allowSpatial={false} game={displayGame} isFlipped={isBoardFlipped} boardTheme={settings.boardTheme} pieceTheme={settings.pieceTheme} whitePieceTheme={settings.whitePieceTheme} blackPieceTheme={settings.blackPieceTheme} showCoordinates={settings.showCoordinates} highlightLastMove={settings.highlightLastMove} showLegalMoves={settings.showLegalMoves} lastMove={shownLastMove} onMove={handleBoardMove} disabled={viewingMoveIndex !== -1 || isAiThinking || !!gameResult || isJudgmentModalOpen} showTerritory={settings.showTerritory} showWeather={settings.showWeather} />
+                        <ChessBoard allowSpatial={false} game={displayGame} isFlipped={isBoardFlipped} boardTheme={settings.boardTheme} pieceTheme={settings.pieceTheme} whitePieceTheme={settings.whitePieceTheme} blackPieceTheme={settings.blackPieceTheme} showCoordinates={settings.showCoordinates} highlightLastMove={settings.highlightLastMove} showLegalMoves={settings.showLegalMoves} lastMove={shownLastMove} onMove={handleBoardMove} disabled={viewingMoveIndex !== -1 || isAiThinking || !!gameResult || isJudgmentModalOpen} showTerritory={settings.showTerritory} showWeather={settings.showWeather} planFor={planFor} arrows={warnArrow ?? (settings.showMoveArrows ? hintArrow : undefined)} />
                       )}
                     </div>
                   </div>
                   <div className="col-start-2 row-start-3 min-w-0 short-land:col-start-3 short-land:row-start-3">
+                    {warned && <div className="mb-2 lg:hidden short-land:fixed short-land:inset-x-2 short-land:bottom-2 short-land:z-50 short-land:mb-0"><CoachWarning mistake={warned} onTakeBack={handleUndo} onPlayOn={() => setCoachStop(null)} /></div>}
                     {renderClock(isBoardFlipped ? 'b' : 'w', (
                       <>
                         <CapturedPieces pieces={isBoardFlipped ? capturedMaterial.capturedByWhite : capturedMaterial.capturedByBlack} pieceTheme={settings.pieceTheme} colorOfCapturedPieces={isBoardFlipped ? 'b' : 'w'} materialAdvantage={isBoardFlipped ? (capturedMaterial.materialDifference > 0 ? capturedMaterial.materialDifference : 0) : (capturedMaterial.materialDifference < 0 ? Math.abs(capturedMaterial.materialDifference) : 0)} />
@@ -1649,6 +1656,7 @@ export default function App() {
                 </div>
               </section>
               <aside aria-label="Game panel" className="flex flex-col gap-4 w-full max-w-[760px] mx-auto lg:max-w-none min-w-0">
+                {warned && <div className="hidden lg:block"><CoachWarning mistake={warned} onTakeBack={handleUndo} onPlayOn={() => setCoachStop(null)} /></div>}
                 {moveLogs.length > 0 && (
                   <div className="order-0 px-1">
                     <MoveStepper ply={viewPly} total={moveLogs.length} onChange={setViewPly} />
@@ -1669,7 +1677,7 @@ export default function App() {
                     </div>
                   </GlassCard>
                   <GlassCard className="p-4 !rounded-[2rem] border-white/10 shadow-2xl">
-                    <StrategicVisionPanel settings={settings} onUpdateSettings={updates => setSettings(s => ({ ...s, ...updates }))} />
+                    <StrategicVisionPanel settings={settings} withCoach={activeMode === 'ai'} onUpdateSettings={updates => setSettings(s => ({ ...s, ...updates }))} />
                   </GlassCard>
                 </div>
                 <div className="p-4 obsidian-panel flex items-center justify-between order-4">

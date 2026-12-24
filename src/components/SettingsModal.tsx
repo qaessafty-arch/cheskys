@@ -618,10 +618,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     <div className="text-[11px] text-[#DFD0B0]/60">Queue your next move while the opponent is thinking</div>
                   </div>
                   <button
-                    onClick={() => onUpdateSettings({ premoveEnabled: !settings.premoveEnabled })}
+                    onClick={() => onUpdateSettings({ premoveEnabled: settings.premoveEnabled === false })}
                     type="button"
                     role="switch"
-                    aria-checked={!!settings.premoveEnabled}
+                    aria-checked={settings.premoveEnabled !== false}
                     aria-label="Premove"
                     className={`w-11 h-6 rounded-full transition-colors relative border border-white/10 cursor-pointer ${
                       settings.premoveEnabled !== false ? 'bg-[#52673A]' : 'bg-white/10'

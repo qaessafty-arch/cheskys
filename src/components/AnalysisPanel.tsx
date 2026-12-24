@@ -58,6 +58,7 @@ export const AnalysisPanel: React.FC<AnalysisPanelProps> = ({
   const [isFlipped, setIsFlipped] = useState(false);
   const [evalScore, setEvalScore] = useState<number>(0);
   const [bestMoveSan, setBestMoveSan] = useState<string | null>(null);
+  const [bestArrow, setBestArrow] = useState<{ from: string; to: string }[]>([]);
   const [searchDepth, setSearchDepth] = useState(0);
   const [mateIn, setMateIn] = useState<number | null>(null);
   const [isThinking, setIsThinking] = useState(false);
@@ -79,6 +80,7 @@ export const AnalysisPanel: React.FC<AnalysisPanelProps> = ({
       return;
     }
     setIsThinking(true);
+    setBestArrow([]);
 
     engine
       .search({ fen }, { depth: 14, timeMs: 1200 })
@@ -101,6 +103,7 @@ export const AnalysisPanel: React.FC<AnalysisPanelProps> = ({
             promotion: (result.bestMove[4] as 'q' | 'r' | 'b' | 'n' | undefined) ?? 'q'
           });
           setBestMoveSan(applied ? applied.san : null);
+          setBestArrow(applied ? [{ from: applied.from, to: applied.to }] : []);
         } catch {
           setBestMoveSan(null);
         }
@@ -212,6 +215,7 @@ export const AnalysisPanel: React.FC<AnalysisPanelProps> = ({
           showLegalMoves={settings.showLegalMoves}
           lastMove={null}
           onMove={handleAnalysisMove}
+          arrows={settings.showMoveArrows ? bestArrow : undefined}
           showTerritory={settings.showTerritory}
           showWeather={settings.showWeather}
         />

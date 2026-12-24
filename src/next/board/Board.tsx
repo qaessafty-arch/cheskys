@@ -120,7 +120,7 @@ export function Board({ fen, last, side, mover = side, canMove, plan = false, st
     return document.elementsFromPoint(e.clientX, e.clientY).map(x => (x as HTMLElement).dataset?.square).find(Boolean) ?? null;
   };
   /** What the eye sees at a point: a square the picked-up piece can go to, then a piece, then the square. */
-  const seen = (e: PointerEvent): string | null => { const flat = squareUnder(e); return flat && targets.has(flat) ? flat : scene.current?.pieceAt(...spot(e)) ?? flat; };
+  const seen = (e: PointerEvent): string | null => { const flat = squareUnder(e); return flat && targets.has(flat) ? flat : scene.current?.pick(...spot(e), mine) ?? flat; };
   const down = (e: PointerEvent<HTMLDivElement>) => {
     if ((e.target as HTMLElement).closest('[role=dialog]')) return;
     if (e.button === 2) { press.current = { square: squareUnder(e), x: e.clientX, y: e.clientY, kind: 'arrow', moved: false }; return; }

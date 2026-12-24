@@ -48,9 +48,6 @@ export const FIGURE_FINISH = { w: { gold: '#b57a1e', grain: 0.12 }, b: { gold: '
 /** The figures fill more of their square than the slim Staunton pieces. */
 export const pieceScale = (shape: PieceShape): number => (shape === 'kurdish' ? 1 : 0.88);
 
-/** The room a player gets until they choose one: the Kurdish set belongs on the Zagros terrace. */
-export const defaultRoom = (theme: PieceThemeId | undefined) => (theme === 'kurdish' ? 'terrace' : 'library') as 'terrace' | 'library';
-
 /** Staunton inlays contrast with the side. */
 export function pieceTrim(color: 'w' | 'b') {
   return { accent: color === 'w' ? '#3a3128' : '#d2c5a4', felt: '#2a241e' };

@@ -64,6 +64,12 @@ const SHORTCUT_SECTIONS: ShortcutSection[] = [
         label: 'Redo Move',
         description: 'Redo previously taken back move',
         icon: Redo2
+      },
+      {
+        keys: ['← ↑ → ↓', 'Enter'],
+        label: 'Play with the Keyboard',
+        description: 'Walk over the board, pick a piece up and put it down',
+        icon: Keyboard
       }
     ]
   },

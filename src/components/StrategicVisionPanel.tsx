@@ -1,11 +1,13 @@
 import React from 'react';
-import { Glasses, Map, CloudSun, BarChart2, ArrowUpRight } from 'lucide-react';
+import { Glasses, Map, CloudSun, BarChart2, ArrowUpRight, MessageCircleWarning } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { AppSettings } from '../types/chess';
 
 interface StrategicVisionPanelProps {
   settings: AppSettings;
   onUpdateSettings: (newSettings: Partial<AppSettings>) => void;
+  /** In bot games the coach can be switched on here. */
+  withCoach?: boolean;
 }
 
 /**
@@ -15,6 +17,7 @@ interface StrategicVisionPanelProps {
 export const StrategicVisionPanel: React.FC<StrategicVisionPanelProps> = ({
   settings,
   onUpdateSettings,
+  withCoach = false,
 }) => {
   const { t } = useTranslation();
   return (
@@ -123,13 +126,41 @@ export const StrategicVisionPanel: React.FC<StrategicVisionPanelProps> = ({
             </div>
             <div className="text-start min-w-0">
               <div className="text-[11px] font-black uppercase tracking-wider">{t('aids.arrows', 'Move Arrows')}</div>
-              <div className="text-[10px] opacity-60">{t('aids.arrowsDesc', 'Arrows for threats and best moves')}</div>
+              <div className="text-[10px] opacity-60">{t('aids.arrowsDesc', 'The hint and the best move as an arrow')}</div>
             </div>
           </div>
           <div className={`switch-track w-8 h-4 shrink-0 ms-3 rounded-full relative transition-colors ${settings.showMoveArrows ? 'bg-[var(--ds-success,#38C98C)]' : 'bg-white/10'}`}>
             <div className={`absolute top-0.5 w-3 h-3 rounded-full bg-white transition-all ${settings.showMoveArrows ? 'right-0.5' : 'left-0.5'}`} />
           </div>
         </button>
+
+        {/* Coach: stops a bot game after a costly move */}
+        {withCoach && (
+        <button
+          onClick={() => onUpdateSettings({ coachWarnings: !settings.coachWarnings })}
+          type="button"
+          role="switch"
+          aria-checked={!!settings.coachWarnings}
+          className={`flex items-center justify-between p-3 rounded-2xl border transition-all ${
+            settings.coachWarnings
+              ? 'bg-white/[0.07] border-white/20 text-white'
+              : 'bg-white/5 border-white/5 text-white/70 hover:text-white'
+          }`}
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <div className={`p-2 rounded-xl ${settings.coachWarnings ? 'bg-white/10' : 'bg-black/40'}`}>
+              <MessageCircleWarning className="w-4 h-4" />
+            </div>
+            <div className="text-start min-w-0">
+              <div className="text-[11px] font-black uppercase tracking-wider">{t('aids.coach', 'Coach Warnings')}</div>
+              <div className="text-[10px] opacity-60">{t('aids.coachDesc', 'Stops you after a costly move against a bot')}</div>
+            </div>
+          </div>
+          <div className={`switch-track w-8 h-4 shrink-0 ms-3 rounded-full relative transition-colors ${settings.coachWarnings ? 'bg-[var(--ds-success,#38C98C)]' : 'bg-white/10'}`}>
+            <div className={`absolute top-0.5 w-3 h-3 rounded-full bg-white transition-all ${settings.coachWarnings ? 'right-0.5' : 'left-0.5'}`} />
+          </div>
+        </button>
+        )}
       </div>
     </div>
   );

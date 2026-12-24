@@ -2,7 +2,8 @@
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { decodeFigure, FIGURE_TYPES, FigureDetail, figureUrl, mountFigure } from './kurdishFigures';
-import { defaultRoom, pieceShapeFor, pieceTrim, pieceYaw } from './pieceLooks';
+import { defaultRoom } from './worldRooms';
+import { pieceShapeFor, pieceTrim, pieceYaw } from './pieceLooks';
 
 let passed = 0, failed = 0;
 const check = (name: string, ok: boolean) => { if (ok) { passed++; console.log(`PASS: ${name}`); } else { failed++; console.log(`FAIL: ${name}`); } };
@@ -60,7 +61,7 @@ try { decodeFigure(new TextEncoder().encode('<!doctype html><html><body>not foun
 check('a page served in place of a figure is refused', refused);
 
 check('only the Kurdish style uses the figures', pieceShapeFor('kurdish') === 'kurdish' && pieceShapeFor('classic') === 'staunton' && pieceShapeFor(undefined) === 'staunton');
-check('the Kurdish set starts on the terrace, every other set in the library', defaultRoom('kurdish') === 'terrace' && defaultRoom('classic') === 'library' && defaultRoom(undefined) === 'library');
+check('the Kurdish set starts on the terrace, every other set in the arena', defaultRoom('kurdish') === 'terrace' && defaultRoom('classic') === 'arena' && defaultRoom(undefined) === 'arena');
 check('Staunton trim contrasts with each side', pieceTrim('w').accent !== pieceTrim('b').accent);
 // Figures are modelled facing +z; each side must face the other side of the board (white toward -z).
 const facing = (yaw: number) => new THREE.Vector3(0, 0, 1).applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw);

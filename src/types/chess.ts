@@ -388,8 +388,10 @@ export interface AppSettings {
   boardView?: '2d' | '3d';
   /** How much decoration the interface adds: background wash, blur, board watermarks and textures. Default 'subtle'. */
   fxIntensity?: 'subtle' | 'balanced' | 'expressive';
-  /** The room around the 3D board. */
-  spatialRoom?: 'library' | 'hall' | 'terrace' | 'studio';
+  /** Where the 3D board stands: one of the arena's worlds, or a quiet room. */
+  spatialRoom?: 'arena' | 'circuit' | 'frost' | 'ember' | 'salon' | 'library' | 'hall' | 'terrace' | 'studio';
+  /** In a world: the player's own board and pieces (the default), or the ones made for it. */
+  spatialSet?: 'mine' | 'world';
   /** Light in the 3D room: follows the app's light or dark mode, or is fixed. */
   spatialLight?: 'auto' | 'day' | 'night';
   /** 3D render quality: 'auto' picks from the device and only steps down if frames are slow. */
@@ -421,6 +423,8 @@ export interface AppSettings {
   highlightLastMove: boolean;
   showEvalBar: boolean;
   showMoveArrows: boolean;
+  /** Bot games only: the coach stops the game after a costly move. */
+  coachWarnings?: boolean;
   showTerritory: boolean;
   showWeather: boolean;
 }
