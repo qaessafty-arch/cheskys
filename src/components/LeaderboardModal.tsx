@@ -83,7 +83,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({ profile, onC
           visible: { scale: 1, opacity: 1, y: 0 },
           ...floatVariants
         }}
-        transition={{ type: 'spring', stiffness: 350, damping: 25 }}
+        transition={{ duration: 0.2, ease: [0.2, 0, 0, 1] }}
         className="relative obsidian-panel rounded-3xl p-6 sm:p-8 max-w-2xl w-full shadow-2xl border border-[#1F293D] max-h-[90vh] flex flex-col overflow-hidden"
       >
         {/* Ambient Top Glow */}

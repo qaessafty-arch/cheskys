@@ -438,7 +438,7 @@ const ToastItem: React.FC<{ toast: ToastOptions; onClose: () => void }> = ({ toa
       initial={{ opacity: 0, y: -20, scale: 0.9 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
       exit={{ opacity: 0, scale: 0.9, y: -20 }}
-      transition={{ type: 'spring', stiffness: 320, damping: 26, mass: 0.8 }}
+      transition={{ duration: 0.2, ease: [0.2, 0, 0, 1] }}
       className="w-full glass-panel p-4 pointer-events-auto flex flex-col gap-3 group"
     >
       <div className="flex items-start gap-4">

@@ -1,13 +1,8 @@
 /**
- * How each theme is built and how it answers: its corners and its motion.
- *
- * A theme is still at rest. It moves only when the player does something (opens a page or a
- * dialog, presses a button, picks a theme), once, for at most 400 ms, and it does so in its own
- * way. The movements themselves are in src/styles/theme-motion.css, keyed by `data-motion`.
+ * How each theme is built and how it answers: its corners, and how a pressed button feels.
+ * Pages and dialogs open the same way in every theme (src/styles/theme-motion.css).
  */
-export type MotionId =
-  | 'still' | 'settle' | 'shutter' | 'climb' | 'stoop' | 'cut' | 'stamp' | 'steps'
-  | 'drop' | 'press' | 'rule' | 'unroll' | 'write' | 'drift' | 'tide' | 'gate' | 'sink';
+export type MotionId = 'still' | 'settle' | 'push';
 
 /** Corner families for the colour presets. Identities bring their own `shape`. */
 export type ShapeId = 'sharp' | 'crisp' | 'soft';
@@ -23,43 +18,43 @@ const SHAPES: Record<ShapeId, { xs: number; sm: number; md: number; lg: number; 
 export const THEME_CHARACTERS: Record<string, ThemeCharacter> = {
   // Presets
   'obsidian-blue': { motion: 'settle', shape: 'crisp' },
-  'night-summit': { motion: 'climb', shape: 'crisp' },
-  'midnight-industrial': { motion: 'shutter', shape: 'sharp' },
-  falcon: { motion: 'stoop', shape: 'sharp' },
+  'night-summit': { motion: 'settle', shape: 'crisp' },
+  'midnight-industrial': { motion: 'push', shape: 'sharp' },
+  falcon: { motion: 'push', shape: 'sharp' },
   midnight: { motion: 'settle', shape: 'soft' },
   daylight: { motion: 'settle', shape: 'soft' },
-  brutalist: { motion: 'stamp' },
-  bluesky: { motion: 'drift', shape: 'soft' },
+  brutalist: { motion: 'push' },
+  bluesky: { motion: 'settle', shape: 'soft' },
   'high-contrast-dark': { motion: 'still', shape: 'crisp' },
-  'one-piece': { motion: 'tide', shape: 'crisp' },
-  aot: { motion: 'gate', shape: 'sharp' },
-  peshmerga: { motion: 'unroll', shape: 'sharp' },
-  ukh: { motion: 'rule', shape: 'crisp' },
-  'midnight-cyber': { motion: 'steps', shape: 'sharp' },
-  'emerald-grandmaster': { motion: 'climb', shape: 'crisp' },
-  'obsidian-amber': { motion: 'sink', shape: 'crisp' },
-  'royal-amethyst': { motion: 'unroll', shape: 'crisp' },
-  'sunset-crimson': { motion: 'sink', shape: 'sharp' },
-  'arctic-glacier': { motion: 'drift', shape: 'crisp' },
-  'cyberpunk-matrix': { motion: 'steps', shape: 'sharp' },
-  'monochrome-slate': { motion: 'cut', shape: 'sharp' },
+  'one-piece': { motion: 'settle', shape: 'crisp' },
+  aot: { motion: 'push', shape: 'sharp' },
+  peshmerga: { motion: 'settle', shape: 'sharp' },
+  ukh: { motion: 'still', shape: 'crisp' },
+  'midnight-cyber': { motion: 'push', shape: 'sharp' },
+  'emerald-grandmaster': { motion: 'settle', shape: 'crisp' },
+  'obsidian-amber': { motion: 'settle', shape: 'crisp' },
+  'royal-amethyst': { motion: 'settle', shape: 'crisp' },
+  'sunset-crimson': { motion: 'settle', shape: 'sharp' },
+  'arctic-glacier': { motion: 'settle', shape: 'crisp' },
+  'cyberpunk-matrix': { motion: 'push', shape: 'sharp' },
+  'monochrome-slate': { motion: 'push', shape: 'sharp' },
   'midnight-indigo': { motion: 'settle', shape: 'crisp' },
-  aurora: { motion: 'drift', shape: 'crisp' },
-  sunset: { motion: 'sink', shape: 'soft' },
-  ocean: { motion: 'tide', shape: 'soft' },
-  forest: { motion: 'climb', shape: 'soft' },
+  aurora: { motion: 'settle', shape: 'crisp' },
+  sunset: { motion: 'settle', shape: 'soft' },
+  ocean: { motion: 'settle', shape: 'soft' },
+  forest: { motion: 'settle', shape: 'soft' },
   // Identities
   minimalism: { motion: 'still' },
-  collage: { motion: 'drop' },
-  clay: { motion: 'press' },
-  pixel: { motion: 'steps' },
-  editorial: { motion: 'rule' },
-  bohemian: { motion: 'unroll' },
-  'aurora-night': { motion: 'drift' },
-  handwritten: { motion: 'write' },
-  'brutal-bw': { motion: 'cut' },
-  'brutal-grey': { motion: 'cut' },
-  'brutal-orange': { motion: 'cut' },
+  collage: { motion: 'push' },
+  clay: { motion: 'push' },
+  pixel: { motion: 'push' },
+  editorial: { motion: 'still' },
+  bohemian: { motion: 'settle' },
+  'aurora-night': { motion: 'settle' },
+  handwritten: { motion: 'still' },
+  'brutal-bw': { motion: 'push' },
+  'brutal-grey': { motion: 'push' },
+  'brutal-orange': { motion: 'push' },
 };
 
 /** Custom themes and anything unknown. */
@@ -84,16 +79,4 @@ export function applyCharacter(themeId: string): void {
   for (const [name, value] of Object.entries(vars)) root.style.setProperty(name, value);
   applied = Object.keys(vars);
   root.setAttribute('data-motion', characterOf(themeId).motion);
-}
-
-/**
- * Plays the open page's entrance again, so a newly chosen theme arrives in its own movement.
- * Turning the animation off and on in one frame restarts it; nothing is left running.
- */
-export function replayEntrance(): void {
-  if (typeof document === 'undefined') return;
-  const root = document.documentElement;
-  root.setAttribute('data-motion-hold', '');
-  void root.offsetWidth; // apply the pause before lifting it
-  root.removeAttribute('data-motion-hold');
 }

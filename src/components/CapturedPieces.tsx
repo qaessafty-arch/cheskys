@@ -48,44 +48,14 @@ export const CapturedPieces: React.FC<CapturedPiecesProps> = ({
             <motion.div
               key={key}
               layout
-              initial={{
-                opacity: 0,
-                scale: 0.2,
-                x: isWhite ? -18 : 18,
-                y: isWhite ? 12 : -12,
-                rotate: isWhite ? -15 : 15,
-                filter: 'blur(4px)'
-              }}
-              animate={{
-                opacity: 1,
-                scale: 1,
-                x: 0,
-                y: 0,
-                rotate: 0,
-                filter: 'blur(0px)'
-              }}
+              initial={{ opacity: 0, scale: 0.6 }}
+              animate={{ opacity: 1, scale: 1 }}
               exit={{
                 opacity: 0,
                 scale: 0.2,
                 transition: { duration: 0.2 }
               }}
-              transition={{
-                type: 'spring',
-                stiffness: 420,
-                damping: 26,
-                mass: 0.7,
-                layout: {
-                  type: 'spring',
-                  stiffness: 450,
-                  damping: 30
-                }
-              }}
-              whileHover={{
-                scale: 1.35,
-                y: -3,
-                zIndex: 50,
-                transition: { duration: 0.15 }
-              }}
+              transition={{ duration: 0.2, ease: [0.2, 0, 0, 1] }}
               className="relative w-5 h-5 sm:w-6 sm:h-6 cursor-pointer select-none drop-shadow-md"
               style={{ zIndex: 10 + idx }}
               title={`${piece.toUpperCase()} (${colorOfCapturedPieces === 'w' ? 'White' : 'Black'}) captured`}
@@ -104,7 +74,7 @@ export const CapturedPieces: React.FC<CapturedPiecesProps> = ({
             initial={{ opacity: 0, scale: 0.6, x: -8 }}
             animate={{ opacity: 1, scale: 1, x: 0 }}
             exit={{ opacity: 0, scale: 0.6, x: 4 }}
-            transition={{ type: 'spring', stiffness: 500, damping: 28 }}
+            transition={{ duration: 0.2, ease: [0.2, 0, 0, 1] }}
             className="text-[11px] font-mono font-black px-2 py-0.5 rounded-full bg-ui-accent-soft text-ui-accent-text border border-ui-accent-line backdrop-blur-md "
           >
             +{materialAdvantage}

@@ -514,9 +514,9 @@ html[data-brand='night-summit'][data-ui-style='apple'] .app-rail button[aria-cur
    no gradients, glows or glass. */
 html[data-brand='midnight-industrial'][data-ui-style='apple'] .app-rail button[aria-current='page'] {
   background: #263341;
-  box-shadow: inset 3px 0 0 #C9A45C;
   color: var(--ds-text);
 }
+html[data-brand='midnight-industrial'][data-ui-style='apple'] .app-rail button[aria-current='page'] > span[aria-hidden]:first-child { background: #C9A45C; }
 
 /* ---- Falcon identity marks ----
    The wing silhouette as a mask, so it takes the colour of its context (currentColor).

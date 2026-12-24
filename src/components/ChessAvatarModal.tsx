@@ -435,7 +435,7 @@ export const ChessAvatarModal: React.FC<ChessAvatarModalProps> = ({
                 />
               ) : (
                 <div className="text-center p-4">
-                  <Wand2 className="w-12 h-12 text-ui-accent-text mx-auto animate-bounce mb-2" />
+                  <Wand2 className="w-12 h-12 text-ui-accent-text mx-auto mb-2" />
                   <p className="text-xs text-ui-text-2">Making avatar...</p>
                 </div>
               )}

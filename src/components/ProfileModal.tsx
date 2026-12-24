@@ -380,7 +380,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, onO
       <motion.div
         initial={{ scale: 0.9, opacity: 0, y: 20 }}
         animate={{ scale: 1, opacity: 1, y: 0 }}
-        transition={{ type: 'spring', stiffness: 350, damping: 25 }}
+        transition={{ duration: 0.2, ease: [0.2, 0, 0, 1] }}
         className="relative obsidian-panel rounded-3xl p-5 sm:p-7 max-w-2xl w-full shadow-2xl border border-[#1F293D] overflow-hidden max-h-[92vh] flex flex-col"
       >
         {/* Ambient Glow */}

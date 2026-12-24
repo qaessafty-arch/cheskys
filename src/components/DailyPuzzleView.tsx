@@ -307,7 +307,7 @@ export const DailyPuzzleView: React.FC<DailyPuzzleViewProps> = ({
           <div className="flex items-center gap-3.5">
             <div className="w-12 h-12 rounded-2xl ui-icon-tile bg-ui-accent p-0.5 flex-shrink-0">
               <div className="w-full h-full bg-ui-panel rounded-[14px] flex items-center justify-center text-ui-accent-text">
-                <Sun className="w-6 h-6 animate-spin-slow" />
+                <Sun className="w-6 h-6" />
               </div>
             </div>
             <div>
@@ -395,7 +395,7 @@ export const DailyPuzzleView: React.FC<DailyPuzzleViewProps> = ({
                 {/* Animated Kurdish Sun badge */}
                 <div className="relative w-16 h-16 rounded-2xl bg-ui-accent p-0.5 mb-2.5">
                   <div className="w-full h-full bg-ui-panel rounded-[14px] flex items-center justify-center text-ui-accent-text">
-                    <Sparkles className="w-8 h-8 animate-bounce" />
+                    <Sparkles className="w-8 h-8" />
                   </div>
                 </div>
 
@@ -803,7 +803,7 @@ export const DailyPuzzleView: React.FC<DailyPuzzleViewProps> = ({
                       {isSolved ? (
                         <CheckCircle2 className="w-3.5 h-3.5 text-ui-success-text" />
                       ) : day.isToday ? (
-                        <Sun className="w-3.5 h-3.5 text-ui-accent-text animate-spin-slow" />
+                        <Sun className="w-3.5 h-3.5 text-ui-accent-text" />
                       ) : (
                         <span className="w-1.5 h-1.5 rounded-full bg-ui-fill-3 inline-block" />
                       )}
