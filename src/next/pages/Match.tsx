@@ -2,10 +2,11 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useOnlineHistory } from '../../hooks/useOnlineHistory';
 import type { PieceColor } from '../../types/chess';
-import { soundManager } from '../../utils/audio';
 import { usePlayer } from '../adapters/player';
 import { readGame, toParams } from '../analysis/line';
-import { Board } from '../board/Board';
+import { useMoveSounds } from '../board/sounds';
+import { Stage } from '../board/Stage';
+import { useBoardView } from '../arena/settings';
 import { Button } from '../design/Button';
 import { Notice } from '../design/states';
 import { Chat } from '../match/Chat';
@@ -43,21 +44,14 @@ function Game({ matchId, watching }: { matchId: string; watching: boolean }) {
   const [asking, setAsking] = useState(false);
   const moves = state.moves.length;
 
-  const heard = useRef<number | null>(null);
-  useEffect(() => {
-    if (!state.record) return;
-    // Only a move that arrives while the page is open is heard.
-    if (heard.current !== null && moves === heard.current + 1) {
-      if (state.moves[moves - 1]?.includes('x')) soundManager.playCapture(); else soundManager.playMove();
-    }
-    heard.current = moves;
-  }, [moves, state.record]);
+  useMoveSounds(state.fen, state.moves, !!state.record);
 
   const saved = useMemo(() => (m.rating ? { white: m.rating.white.ratingDelta, black: m.rating.black.ratingDelta } : null), [m.rating]);
   useOnlineHistory(matchId, state.record, seat, saved, user?.uid);
   // The profile shows the new rating without a reload.
   useEffect(() => { if (saved) void refreshStats(); }, [saved]);
 
+  const deep = useBoardView().mode === '3d';
   const playing = !!seat && isLive(state.record);
   useEffect(() => { if (playing) lastGame.set(matchId); }, [playing, matchId]);
 
@@ -97,11 +91,12 @@ function Game({ matchId, watching }: { matchId: string; watching: boolean }) {
   };
 
   return (
-    <div className="mx-auto grid max-w-7xl grid-cols-1 items-start gap-3 lg:grid-cols-[minmax(0,min(46rem,calc(100dvh-13.5rem)))_minmax(20rem,28rem)] lg:gap-6 short:grid-cols-[auto_minmax(0,1fr)]">
-      <section aria-label="Game" className="mx-auto w-full max-w-[calc(100dvh-14rem)] lg:max-w-[min(46rem,calc(100dvh-13.5rem))] short:mx-0 short:grid short:w-auto short:max-w-none short:grid-cols-[calc(100dvh-5rem)_8rem] short:grid-rows-[auto_1fr_auto] short:gap-x-3">
+    <div className={`mx-auto grid ${deep ? 'max-w-[120rem] lg:grid-cols-[minmax(0,1fr)_22rem]' : 'max-w-7xl lg:grid-cols-[minmax(0,min(46rem,calc(100dvh-16.5rem)))_minmax(20rem,28rem)]'} grid-cols-1 items-start gap-3 lg:gap-6 short:grid-cols-[auto_minmax(0,1fr)]`}>
+      <section aria-label="Game" className={`w-full short:mx-0 short:grid short:w-auto short:max-w-none short:grid-cols-[calc(100dvh-5rem)_8rem] short:grid-rows-[auto_1fr_auto] short:gap-x-3 ${deep ? '' : 'mx-auto max-w-[calc(100dvh-17.25rem)] lg:max-w-none'}`}>
         <div className="short:col-start-2 short:row-start-1">{row(top)}</div>
         <div className="short:col-start-1 short:row-span-3 short:row-start-1">
-          <Board fen={state.fen} last={state.last} side={bottom} canMove={m.myTurn && bottom === seat} onMove={m.move} />
+          <Stage className={deep ? 'max-sm:-mx-2 h-[min(100vw,calc(100dvh-19rem))] lg:h-[calc(100dvh-13.5rem)] short:h-[calc(100dvh-5rem)]' : 'aspect-square w-full'}
+            fen={state.fen} last={state.last} side={bottom} canMove={m.myTurn && bottom === seat} plan={!!seat && live && bottom === seat} onMove={m.move} />
         </div>
         <div className="short:col-start-2 short:row-start-3">{row(bottom)}</div>
       </section>

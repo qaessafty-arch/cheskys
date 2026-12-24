@@ -116,3 +116,14 @@ Production build, compressed as on the live site, emulated phone 360x800: 1.6 Mb
 - **Surfaces:** `slab`: blocks differ by tone, not by outline. Buttons look like keys and go down when pressed.
 - **Photos:** two from the current home page and its trophies (Unsplash License, `public/home/CREDITS.md`). None has a flag or cultural symbol.
 - Behaviour, services and rules did not change.
+
+## The 3D board (2026-12-24)
+
+- **What:** the game page and Analysis show a 3D board in one of five worlds: Obsidian Arena, Circuit, Frost Hall, Ember Forge and The Salon. Each has its own stone or wood, lights, surroundings, air and sound. Taken pieces shatter, and the beaten king falls. The choice is kept on the device.
+- **Files:** `src/next/arena/` (`worlds.ts` holds every look, `materials.ts`, `stage.ts`, `scene.ts`, `settings.ts`), `board/Stage.tsx` (the switches), `board/Board.tsx`. It reuses the current app's piece shapes, move planning and quality levels. No new dependency.
+- **One board for everyone:** the grid of squares lies exactly over the drawn board (`arena/homography.ts`), so the keyboard and screen readers use the same squares in 2D and 3D.
+- **Flat board first** on devices with little memory, two processor cores or no graphics card, and whenever the graphics stop. 3D stays one press away. With reduced motion, pieces move at once and nothing drifts.
+- **Planned moves and arrows:** on either board a move can be planned while the opponent thinks. It is sent only when the turn comes and it is legal; the server still decides. The right mouse button draws arrows.
+- **Size:** about 165 KB compressed, fetched when a 3D board is first shown. It is not kept for offline use; offline shows the flat board.
+- **Checks:** `tests/next/arena.e2e.cjs` (34) and unit tests for the overlay, planned moves and sounds. In `play.e2e.cjs` a click out of turn is now a plan, so the test takes it back.
+- **Not checked:** speed on real phones and graphics cards. The test machine draws 3D with its processor. axe-core ran on the flat board only.

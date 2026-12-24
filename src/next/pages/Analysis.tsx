@@ -2,12 +2,13 @@ import { ChevronFirst, ChevronLast, ChevronLeft, ChevronRight } from 'lucide-rea
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { reviewGame, type ReviewedMistake } from '../../coach/review';
 import { engine } from '../../engine/client';
-import { soundManager } from '../../utils/audio';
 import { winningChance } from '../../utils/chessEngine';
 import { copyText } from '../../utils/clipboard';
 import { detectOpening } from '../../utils/openings';
 import { START, emptyLine, fromParams, playMove, positionAt, readGame, scoreText, toParams, type Line } from '../analysis/line';
-import { Board } from '../board/Board';
+import { useMoveSounds } from '../board/sounds';
+import { Stage } from '../board/Stage';
+import { useBoardView } from '../arena/settings';
 import { boardColumn, boardPage } from '../board/layout';
 import { Button } from '../design/Button';
 import { pathFor } from '../router';
@@ -62,21 +63,23 @@ export default function Analysis() {
     setCopied(false);
   }, [params]);
 
+  const deep = useBoardView().mode === '3d';
   const game = useMemo(() => positionAt(line), [line]);
   const turn = game.turn();
+  useMoveSounds(game.fen(), useMemo(() => line.san.slice(0, line.at), [line]));
   const lastUci = line.uci[line.at - 1];
   const opening = line.start === START ? detectOpening(line.san.slice(0, line.at)) : null;
   const go = (at: number) => setLine(l => ({ ...l, at: Math.min(l.uci.length, Math.max(0, at)) }));
   const move = (from: string, to: string, promotion?: string) => {
     const next = playMove(line, from, to, promotion);
-    if (next) { soundManager.playMove(); setLine(next); }
+    if (next) setLine(next);
   };
   const open = (l: Line) => { setLine(l); };
 
   return (
-    <div className={boardPage}>
-      <section aria-label="Position" className={boardColumn}>
-        <Board fen={game.fen()} last={lastUci ? { from: lastUci.slice(0, 2), to: lastUci.slice(2, 4) } : null} side={side} mover={turn} canMove onMove={move} />
+    <div className={deep ? 'mx-auto grid max-w-[120rem] grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-6 short:grid-cols-[calc(100dvh-9rem)_minmax(0,1fr)]' : boardPage}>
+      <section aria-label="Position" className={deep ? 'min-w-0 space-y-3' : boardColumn}>
+        <Stage className={deep ? 'max-sm:-mx-4 h-[min(100vw,calc(100dvh-16rem))] lg:h-[calc(100dvh-11rem)]' : 'aspect-square w-full'} fen={game.fen()} last={lastUci ? { from: lastUci.slice(0, 2), to: lastUci.slice(2, 4) } : null} side={side} mover={turn} canMove onMove={move} />
         <div className="grid grid-cols-4 gap-2">
           <Button look="secondary" className="!px-1" disabled={line.at === 0} onClick={() => go(0)} aria-label="Start"><ChevronFirst aria-hidden /></Button>
           <Button look="secondary" className="!px-1" disabled={line.at === 0} onClick={() => go(line.at - 1)} aria-label="Back"><ChevronLeft aria-hidden /></Button>
