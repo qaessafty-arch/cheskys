@@ -123,7 +123,7 @@ export const StrategicVisionPanel: React.FC<StrategicVisionPanelProps> = ({
             </div>
             <div className="text-start min-w-0">
               <div className="text-[11px] font-black uppercase tracking-wider">{t('aids.arrows', 'Move Arrows')}</div>
-              <div className="text-[10px] opacity-60">{t('aids.arrowsDesc', 'Arrows for threats and best moves')}</div>
+              <div className="text-[10px] opacity-60">{t('aids.arrowsDesc', 'The hint and the best move as an arrow')}</div>
             </div>
           </div>
           <div className={`switch-track w-8 h-4 shrink-0 ms-3 rounded-full relative transition-colors ${settings.showMoveArrows ? 'bg-[var(--ds-success,#38C98C)]' : 'bg-white/10'}`}>

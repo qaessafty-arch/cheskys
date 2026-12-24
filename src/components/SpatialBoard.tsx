@@ -52,6 +52,8 @@ export interface SpatialBoardProps {
   hintSquares?: string[];
   /** The side that may plan its next move while the other side thinks. */
   planFor?: 'w' | 'b' | null;
+  /** Arrows from the page, such as a hint or the engine's best move. */
+  arrows?: { from: string; to: string }[];
   /** Only the board, as in a shop preview: nothing under it. */
   bare?: boolean;
   /** Called when WebGL is not available, so the caller can fall back to 2D. */

@@ -44,6 +44,7 @@ const parts = {
     ok('a picked-up piece names where it can go', /can move here/.test(await sq(p, 'd4').getAttribute('aria-label')));
     await sq(p, 'd4').focus(); await p.keyboard.press('Enter');
     ok('the keyboard plays a move', await until(p, 'wpd4'));
+    ok('and keeps its place when the board turns', await p.evaluate(() => document.activeElement?.dataset.square) === 'd4');
     ok('squares say what stands on them', await sq(p, 'e1').getAttribute('aria-label') === 'e1, white king');
     await tap(p, 'f6', 'e4');
     ok('a capture leaves one piece on the square', await until(p, 'bne4') && !(await has(p, 'wpe4')) && await p.evaluate(() => window.__arena.board.length) === 31);
@@ -53,6 +54,16 @@ const parts = {
     await p.mouse.move(ax, ay); await p.mouse.down({ button: 'right' }); await p.mouse.move(cx, cy); await p.mouse.up({ button: 'right' });
     ok('no page errors while playing', errs.length === 0, JSON.stringify(errs.slice(0, 2)));
     if (SHOTS) await p.screenshot({ path: `${SHOTS}/world-desk.png` });
+    await c.close();
+  },
+  async reach(b) {
+    const { c, p } = await open(b);
+    const missed = [];
+    for (const size of [[1366, 768], [1024, 768], [1920, 1080]]) {
+      await p.setViewportSize({ width: size[0], height: size[1] }); await p.waitForTimeout(400);
+      for (const s of ['a1', 'd1', 'e1', 'h1', 'a2', 'd2', 'e2', 'h2']) { const [x, y] = await at(p, s); await p.mouse.click(x, y); await p.waitForTimeout(40); if (await sq(p, s).getAttribute('aria-selected') !== 'true') missed.push(`${s} at ${size[0]}`); await p.mouse.click(x, y); }
+    }
+    ok('a tap on the foot of any piece picks that piece, also behind a tall one', !missed.length, missed.join());
     await c.close();
   },
   async views(b) {

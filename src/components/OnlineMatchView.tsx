@@ -1106,7 +1106,7 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
       {/* Both players and the whole board share the first screen at every size, as in bot games.
           Actions, match details, moves and chat follow below, or beside the board where there is room. */}
       <div className="relative z-10 w-full max-w-7xl mx-auto px-1 sm:px-4 lg:py-3 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(320px,400px)] short-land:grid-cols-[auto_minmax(0,1fr)] gap-x-6 short-land:gap-x-3 gap-y-3 items-start">
-          <section aria-label="Game board" className="w-full mx-auto max-w-[min(640px,max(250px,calc(100svh-320px)))] lg:max-w-[min(640px,calc(100svh-230px))] flex flex-col gap-2 short-land:mx-0 short-land:w-auto short-land:max-w-none short-land:grid short-land:grid-cols-[calc(100svh-90px)_130px] short-land:grid-rows-[auto_1fr_auto] short-land:gap-x-2 short-land:row-span-2">
+          <section aria-label="Game board" className={`w-full mx-auto max-w-[min(640px,max(250px,calc(100svh-320px)))] flex flex-col gap-2 short-land:mx-0 short-land:w-auto short-land:max-w-none short-land:grid short-land:grid-cols-[calc(100svh-90px)_130px] short-land:gap-x-2 short-land:row-span-2 ${settings.boardView === '3d' ? 'lg:max-w-[min(900px,calc((100svh-320px)*1.25))] short-land:grid-rows-[auto_auto_1fr]' : 'lg:max-w-[min(640px,calc(100svh-230px))] short-land:grid-rows-[auto_1fr_auto]'}`}>
             <div className="relative min-w-0 short-land:col-start-2 short-land:row-start-1">
               <ChessClock
                 timeSeconds={
@@ -1286,7 +1286,8 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
                 showLegalMoves={settings.showLegalMoves}
                 lastMove={isReviewing ? reviewLastMove : lastMove}
                 onMove={handleMakeMove}
-                disabled={isSpectator || !isMyTurn || !isGameLive || isReviewing}
+                disabled={isSpectator || !isMyTurn || !isGameLive || isReviewing || isPendingMove}
+                planFor={!isSpectator && !isSoloTest && isGameLive && !isReviewing && settings.premoveEnabled !== false ? myColor : null}
                 evalScore={evalScore}
                 showWeather={showWeather}
                 showTerritory={showTerritory}

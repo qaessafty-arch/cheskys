@@ -266,6 +266,15 @@ export class ArenaScene {
     this.aim(x, y); const p = this.ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), new THREE.Vector3()); if (!p) return null;
     const f = Math.floor(p.x + 4), r = Math.floor(4 - p.z); return f < 0 || f > 7 || r < 0 || r > 7 ? null : `${FILES[f]}${r + 1}`;
   }
+  /**
+   * The piece someone means at a point: the one they see there. But where a tall piece in front covers the
+   * foot of another, the middle of a square is that square's own piece, if `mine` says it can be picked up.
+   */
+  pick(x: number, y: number, mine: (square: string) => boolean): string | null {
+    const seen = this.pieceAt(x, y), flat = this.squareAt(x, y); if (!flat || seen === flat || !mine(flat)) return seen ?? flat;
+    const p = this.ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), new THREE.Vector3())!, [cx, cz] = place(flat);
+    return Math.hypot(p.x - cx, p.z - cz) < 0.27 ? flat : seen ?? flat;
+  }
   /** The square of the piece seen at a point. */
   pieceAt(x: number, y: number): string | null {
     this.aim(x, y); let hit: THREE.Object3D | null = this.ray.intersectObjects([...this.pieces.values()].map(p => p.group), true)[0]?.object ?? null;
@@ -292,7 +301,7 @@ export class ArenaScene {
     const ratio = Math.min(window.devicePixelRatio || 1, PIXELS[this.level]); this.renderer.setPixelRatio(ratio); this.renderer.setSize(w, h, false);
     this.composer?.setPixelRatio(ratio); this.composer?.setSize(w, h);
     // Low and wide on a monitor, to see the hall; steep on a phone, to see the squares.
-    const tight = w < 480; this.base.pitch = tight ? 1.17 : THREE.MathUtils.lerp(0.98, 0.7, THREE.MathUtils.clamp((w / h - 0.85) / 0.75, 0, 1));
+    const tight = w < 480; this.base.pitch = tight ? 1.17 : THREE.MathUtils.lerp(1.06, 0.7, THREE.MathUtils.clamp((w / h - 0.85) / 0.75, 0, 1));
     // On a phone the frame may run off the sides: the squares need the room.
     const wide = tight ? 4.12 : 4.75, edge = tight ? 0.004 : 0.015;
     const yaw = this.o.side === 'w' ? 0 : Math.PI; let lo = 8, hi = 70;

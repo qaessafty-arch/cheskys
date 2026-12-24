@@ -11,6 +11,8 @@ import { ArenaScene, type Cast, type Marks } from '../../next/arena/scene';
 import type { Place } from '../../next/arena/worlds';
 import { plannedTargets } from '../../next/board/plan';
 import { boardLook } from '../../utils/boardPalette';
+import { toggleArrow, type Arrow } from '../board/BoardArrows';
+import { useKeptFocus } from '../board/useKeptFocus';
 import { usePlannedMove } from '../board/usePlannedMove';
 import type { SpatialBoardProps } from '../SpatialBoard';
 import { CAMERA_VIEWS, type CameraView } from './cameraPresets';
@@ -36,7 +38,7 @@ const hints = () => ({ coarsePointer: matchMedia('(pointer: coarse)').matches, d
  * same as every other board here.
  */
 export const WorldBoard: React.FC<SpatialBoardProps & { place: Place }> = ({
-  game, isFlipped, boardTheme, lastMove, onMove, disabled = false, showLegalMoves = true, highlightLastMove = true, hintSquares, planFor = null, bare = false, onUnsupported, place,
+  game, isFlipped, boardTheme, lastMove, onMove, disabled = false, showLegalMoves = true, highlightLastMove = true, hintSquares, planFor = null, arrows, bare = false, onUnsupported, place,
 }) => {
   const { t } = useTranslation();
   const { settings } = useSettings();
@@ -134,7 +136,7 @@ export const WorldBoard: React.FC<SpatialBoardProps & { place: Place }> = ({
   /* ---- playing ---- */
   const [from, setFrom] = useState<string | null>(null);
   const [cursor, setCursor] = useState(side === 'w' ? 'e2' : 'e7');
-  const [drawn, setDrawn] = useState<{ from: string; to: string }[]>([]);
+  const [drawn, setDrawn] = useState<Arrow[]>([]);
   const { planned, planning, plan, unplan } = usePlannedMove({ game, planFor, disabled, onMove });
   const mover = planning ? planFor : game.turn();
   useEffect(() => { setFrom(null); setDrawn([]); }, [fen, disabled]);
@@ -143,9 +145,9 @@ export const WorldBoard: React.FC<SpatialBoardProps & { place: Place }> = ({
   const checked = game.inCheck() ? game.board().flat().find(p => p?.type === 'k' && p.color === game.turn())?.square ?? null : null;
   const marks = useMemo<Marks>(() => ({
     from, targets: showLegalMoves ? [...targets].map(square => ({ square, capture: !!game.get(square as Square) })) : [], last: highlightLastMove && lastMove ? [lastMove.from, lastMove.to] : [],
-    check: checked, points: hintSquares ?? [], planned: planned ? [planned.from, planned.to] : [], arrows: drawn,
+    check: checked, points: hintSquares ?? [], planned: planned ? [planned.from, planned.to] : [], arrows: arrows?.length ? [...arrows, ...drawn] : drawn,
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }), [from, targets, showLegalMoves, highlightLastMove, lastMove?.from, lastMove?.to, checked, hintSquares?.join(), planned, drawn, game]);
+  }), [from, targets, showLegalMoves, highlightLastMove, lastMove?.from, lastMove?.to, checked, hintSquares?.join(), planned, drawn, arrows, game]);
   useEffect(() => { scene.current?.setMarks(marks); }, [made, marks]);
 
   const mine = (sq: string | null) => !!sq && (!disabled || planning) && game.get(sq as Square)?.color === mover;
@@ -157,8 +159,10 @@ export const WorldBoard: React.FC<SpatialBoardProps & { place: Place }> = ({
   };
 
   const goView = useCallback((v: CameraView) => { setView(v); scene.current?.look(v); }, []);
+  const byKeyboard = useKeptFocus(isFlipped, () => grid.current?.querySelector<HTMLElement>(`[data-square="${cursor}"]`)?.focus());
   const keys = (e: React.KeyboardEvent) => {
     if (e.altKey || e.ctrlKey || e.metaKey) return;
+    byKeyboard.current = true;
     if (e.key === 'Escape') { setFrom(null); unplan(); setDrawn([]); return; }
     const n = Number(e.key), step = STEPS[e.key];
     if (n >= 1 && n <= CAMERA_VIEWS.length) goView(CAMERA_VIEWS[n - 1]);
@@ -177,7 +181,7 @@ export const WorldBoard: React.FC<SpatialBoardProps & { place: Place }> = ({
   // Pieces stand in front of squares, so the scene says what is under the pointer.
   const spot = (e: React.PointerEvent) => { const r = box.current!.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top] as const; };
   const under = (e: React.PointerEvent) => scene.current?.squareAt(...spot(e)) ?? null;
-  const seen = (e: React.PointerEvent) => { const flat = under(e); return flat && targets.has(flat) ? flat : scene.current?.pieceAt(...spot(e)) ?? flat; };
+  const seen = (e: React.PointerEvent) => { const flat = under(e); return flat && targets.has(flat) ? flat : scene.current?.pick(...spot(e), mine) ?? flat; };
   const down = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.pointerType === 'touch') {
       fingers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -214,7 +218,7 @@ export const WorldBoard: React.FC<SpatialBoardProps & { place: Place }> = ({
     const to = e.type === 'pointercancel' ? null : under(e);
     if (p.kind === 'arrow') {
       if (planned) return unplan();
-      if (p.square && to && p.square !== to) setDrawn(d => (d.some(a => a.from === p.square && a.to === to) ? d.filter(a => a.from !== p.square || a.to !== to) : [...d, { from: p.square!, to }]));
+      if (p.square && to && p.square !== to) setDrawn(d => toggleArrow(d, { from: p.square!, to }));
       return;
     }
     if (!p.moved) { if (p.square && e.type !== 'pointercancel') choose(p.square); return; }
@@ -251,6 +255,7 @@ export const WorldBoard: React.FC<SpatialBoardProps & { place: Place }> = ({
         className={`relative w-full overflow-hidden rounded-[14px] touch-none ${isFs ? 'h-[calc(100vh-7rem)]' : bare ? 'aspect-[4/3]' : 'aspect-square sm:aspect-[5/4]'}`}
         style={{ background: world.sky.low }}
         onContextMenu={e => e.preventDefault()}
+        onPointerDownCapture={() => { byKeyboard.current = false; }}
         onPointerDown={down} onPointerMove={drag} onPointerUp={up} onPointerCancel={up}
         onDoubleClick={() => { if (!from) goView('player'); }}
         // A click leaves the focus where it was, so the arrow keys go on stepping through the moves.

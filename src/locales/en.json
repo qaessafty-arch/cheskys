@@ -328,7 +328,7 @@
     "evalBar": "Eval Bar",
     "evalBarDesc": "Shows who is winning",
     "arrows": "Move Arrows",
-    "arrowsDesc": "Arrows for threats and best moves"
+    "arrowsDesc": "The hint and the best move as an arrow"
   },
   "moves": {
     "opening": "Opening",

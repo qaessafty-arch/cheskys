@@ -721,18 +721,11 @@ export default function App() {
     // updates, which must not restart or cancel the bot's search for the same position.
   }, [activeMode, game, playerColor, gameResult, currentBot, isJudgmentModalOpen]);
 
-  const pendingPremoveRef = useRef<{ from: Square; to: Square } | null>(null);
-
   const handleBoardMove = useCallback((from: Square, to: Square) => {
     if (gameResult || isAiThinking || isJudgmentModalOpen) return;
     if (activeMode === 'ai') {
       const isPlayerTurn = (playerColor === 'w' && game.turn() === 'w') || (playerColor === 'b' && game.turn() === 'b');
-      if (!isPlayerTurn) {
-        if (settings.premoveEnabled && activeMode === 'ai') {
-          pendingPremoveRef.current = { from, to };
-        }
-        return;
-      }
+      if (!isPlayerTurn) return;
     }
     const piece = game.get(from);
     const isPawn = piece && piece.type === 'p';
@@ -744,18 +737,7 @@ export default function App() {
       return;
     }
     executeMove(from, to);
-  }, [gameResult, isAiThinking, isJudgmentModalOpen, activeMode, playerColor, game, settings.autoQueen, settings.premoveEnabled, executeMove]);
-
-  // Fire queued premove as soon as the turn returns to the player
-  useEffect(() => {
-    if (activeMode !== 'ai' || gameResult || isAiThinking) return;
-    const isPlayerTurn = (playerColor === 'w' && game.turn() === 'w') || (playerColor === 'b' && game.turn() === 'b');
-    if (isPlayerTurn && pendingPremoveRef.current) {
-      const { from, to } = pendingPremoveRef.current;
-      pendingPremoveRef.current = null;
-      executeMove(from, to);
-    }
-  }, [game, playerColor, activeMode, gameResult, isAiThinking, executeMove]);
+  }, [gameResult, isAiThinking, isJudgmentModalOpen, activeMode, playerColor, game, settings.autoQueen, executeMove]);
 
   const handlePromotionSelect = (promoPiece: PieceType) => {
     if (pendingPromotion) {
@@ -839,6 +821,12 @@ export default function App() {
   const currentFenRef = useRef(game.fen());
   currentFenRef.current = game.fen();
 
+  // The hint's move as an arrow on the board, until the position changes.
+  const [hintArrow, setHintArrow] = useState<{ from: string; to: string }[]>([]);
+  useEffect(() => { setHintArrow([]); }, [game]);
+  // A move may be planned while the bot thinks.
+  const planFor = settings.premoveEnabled !== false && activeMode === 'ai' && !gameResult && viewingMoveIndex === -1 && !isJudgmentModalOpen ? playerColor : null;
+
   const handleGetHint = () => {
     if (gameResult || isAiThinking) return;
     const fen = game.fen();
@@ -850,6 +838,7 @@ export default function App() {
         const move = new Chess(fen).move({ from: res.bestMove.slice(0, 2), to: res.bestMove.slice(2, 4), promotion: res.bestMove[4] as PieceType | undefined });
         soundManager.playCheck();
         setHintMessage(`Hint: Play ${move.san} (${move.from} to ${move.to})`);
+        setHintArrow([{ from: move.from, to: move.to }]);
         setTimeout(() => setHintMessage(null), 5000);
       })
       .catch(() => {});
@@ -1607,7 +1596,7 @@ export default function App() {
             <motion.div key="local-game-view" className="w-full max-w-[1400px] mx-auto px-3 sm:px-6 lg:px-8 py-3 sm:py-5 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(320px,380px)] short-land:grid-cols-[auto_minmax(0,1fr)] short-land:py-2 gap-4 lg:gap-8 items-start justify-center relative z-10">
               <section aria-label="Game board" className="flex flex-col items-center relative min-w-0">
                 {/* The board is sized to the viewport so both player rows stay on screen */}
-                <div className={`w-full max-w-[min(760px,max(250px,calc(100svh-400px)))] ${settings.boardView === '3d' ? 'lg:max-w-[min(980px,calc((100svh-280px)*1.25))]' : 'lg:max-w-[min(760px,calc(100svh-190px))]'} grid grid-cols-[auto_1fr] gap-x-2 sm:gap-x-3 gap-y-2 items-stretch short-land:w-auto short-land:max-w-none short-land:grid-cols-[auto_calc(100svh-90px)_130px] short-land:grid-rows-[auto_1fr_auto]`}>
+                <div className={`w-full max-w-[min(760px,max(250px,calc(100svh-400px)))] ${settings.boardView === '3d' ? 'lg:max-w-[min(980px,calc((100svh-280px)*1.25))]' : 'lg:max-w-[min(760px,calc(100svh-190px))]'} grid grid-cols-[auto_1fr] gap-x-2 sm:gap-x-3 gap-y-2 items-stretch short-land:w-auto short-land:max-w-none short-land:grid-cols-[auto_calc(100svh-90px)_130px] ${settings.boardView === '3d' ? 'short-land:grid-rows-[auto_auto_1fr]' : 'short-land:grid-rows-[auto_1fr_auto]'}`}>
                   <div className="col-start-2 min-w-0 short-land:col-start-3 short-land:row-start-1">
                     {renderClock(isBoardFlipped ? 'w' : 'b', (
                       <>
@@ -1629,10 +1618,10 @@ export default function App() {
                       <div className="absolute inset-0 z-[5] pointer-events-none rounded-[2rem] bg-gradient-to-tr from-[#FFD700]/10 via-transparent to-white/10 opacity-50" />
                       {settings.boardView === '3d' ? (
                         <Suspense fallback={<div className="w-full aspect-[4/3] rounded-[14px] ds-skeleton" aria-busy="true" />}>
-                          <SpatialBoard game={displayGame} isFlipped={isBoardFlipped} boardTheme={settings.boardTheme} lastMove={shownLastMove} onMove={handleBoardMove} disabled={viewingMoveIndex !== -1 || isAiThinking || !!gameResult || isJudgmentModalOpen} showLegalMoves={settings.showLegalMoves} highlightLastMove={settings.highlightLastMove} onUnsupported={() => { setSettings(s => ({ ...s, boardView: '2d' })); toast.error('3D view needs WebGL, which this browser does not provide.'); }} />
+                          <SpatialBoard game={displayGame} isFlipped={isBoardFlipped} boardTheme={settings.boardTheme} lastMove={shownLastMove} onMove={handleBoardMove} disabled={viewingMoveIndex !== -1 || isAiThinking || !!gameResult || isJudgmentModalOpen} showLegalMoves={settings.showLegalMoves} highlightLastMove={settings.highlightLastMove} planFor={planFor} arrows={settings.showMoveArrows ? hintArrow : undefined} onUnsupported={() => { setSettings(s => ({ ...s, boardView: '2d' })); toast.error('3D view needs WebGL, which this browser does not provide.'); }} />
                         </Suspense>
                       ) : (
-                        <ChessBoard allowSpatial={false} game={displayGame} isFlipped={isBoardFlipped} boardTheme={settings.boardTheme} pieceTheme={settings.pieceTheme} whitePieceTheme={settings.whitePieceTheme} blackPieceTheme={settings.blackPieceTheme} showCoordinates={settings.showCoordinates} highlightLastMove={settings.highlightLastMove} showLegalMoves={settings.showLegalMoves} lastMove={shownLastMove} onMove={handleBoardMove} disabled={viewingMoveIndex !== -1 || isAiThinking || !!gameResult || isJudgmentModalOpen} showTerritory={settings.showTerritory} showWeather={settings.showWeather} />
+                        <ChessBoard allowSpatial={false} game={displayGame} isFlipped={isBoardFlipped} boardTheme={settings.boardTheme} pieceTheme={settings.pieceTheme} whitePieceTheme={settings.whitePieceTheme} blackPieceTheme={settings.blackPieceTheme} showCoordinates={settings.showCoordinates} highlightLastMove={settings.highlightLastMove} showLegalMoves={settings.showLegalMoves} lastMove={shownLastMove} onMove={handleBoardMove} disabled={viewingMoveIndex !== -1 || isAiThinking || !!gameResult || isJudgmentModalOpen} showTerritory={settings.showTerritory} showWeather={settings.showWeather} planFor={planFor} arrows={settings.showMoveArrows ? hintArrow : undefined} />
                       )}
                     </div>
                   </div>

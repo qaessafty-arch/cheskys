@@ -24,7 +24,7 @@ const measure = page => page.evaluate(() => {
 });
 
 (async () => {
-  const browser = await chromium.launch({ args: ['--no-sandbox'] });
+  const browser = await chromium.launch({ args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const run = Date.now().toString(36);
   const player = async (uid, name) => {
     const context = await browser.newContext({ viewport: { width: 360, height: 800 }, hasTouch: true, bypassCSP: true, reducedMotion: 'reduce' });
@@ -52,6 +52,16 @@ const measure = page => page.evaluate(() => {
         check(`${who} at ${width}x${height}: no button cut off`, m.cut === 0, JSON.stringify(m));
       }
     }));
+    // The same in 3D. The board's own buttons may lie below the screen; the board and the clocks may not.
+    await cat.context().close();
+    await ann.getByRole('radio', { name: /^3D/ }).first().click();
+    await ann.locator('[data-world] canvas').waitFor({ timeout: 30000 });
+    for (const [width, height] of SIZES) {
+      await ann.setViewportSize({ width, height }); await ann.waitForTimeout(700);
+      const m = await ann.evaluate(() => { const box = e => e.getBoundingClientRect(), inside = r => r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth; return { board: inside(box(document.querySelector('[data-world] canvas'))), clocks: [...document.querySelectorAll('[aria-label*="seconds left"]')].map(box).every(inside) }; });
+      check(`Ann in 3D at ${width}x${height}: whole board and both clocks`, m.board && m.clocks, JSON.stringify(m));
+    }
+    await ann.getByRole('radio', { name: /^2D/ }).first().click();
     await ann.setViewportSize({ width: 360, height: 800 });
     check('chat, match ID, leave, draw and the 2D / 3D switch are still there', (await Promise.all([/Show Chat/, /Match ID/, /Leave/, /Resign/, /Draw/].map(n => ann.getByRole('button', { name: n }).count()))).every(Boolean) && await ann.getByText('Board view').count() > 0);
 
