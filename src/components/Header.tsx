@@ -5,6 +5,8 @@ import { Menu, X, User, Crown, Bell, Coins, Swords, UserPlus, Trophy, Info, Chec
 import { useTranslation } from 'react-i18next';
 import { APPLE_THEME_MODES, DEFAULT_THEME_ID, PRESET_THEMES } from '../utils/themePresets';
 import { commitTheme } from '../themes/resolver';
+import { useLookLocked } from '../themes/lookLock';
+import { withLookFade } from '../themes/transition';
 import { useSettings } from '../context/SettingsContext';
 import { useAuth } from '../context/AuthContext';
 import { useNotification } from '../context/NotificationContext';
@@ -54,7 +56,8 @@ const ColorModeToggle: React.FC = () => {
   }, []);
 
   const { updateSettings } = useSettings();
-  if (!mode) return null;
+  const locked = useLookLocked();
+  if (!mode || locked) return null;
   // Light mode is Daylight; dark mode returns to the dark theme you left (Night Summit if none).
   const lastDark = (() => { try { return localStorage.getItem(LAST_DARK_KEY); } catch { return null; } })();
   const next = mode === 'dark' ? 'daylight' : (lastDark && APPLE_THEME_MODES[lastDark] === 'dark' ? lastDark : DEFAULT_THEME_ID);
@@ -67,7 +70,7 @@ const ColorModeToggle: React.FC = () => {
         if (!theme || !APPLE_THEME_MODES[next]) return;
         if (mode === 'dark') { try { const cur = localStorage.getItem('chesskys_active_theme_id'); if (cur) localStorage.setItem(LAST_DARK_KEY, cur); } catch { /* private mode */ } }
         // Saved, painted and synced like any other theme change (it used to skip the account)
-        updateSettings(commitTheme(theme, { withBoard: false }));
+        withLookFade(() => updateSettings(commitTheme(theme, { withBoard: false })));
       }}
       className="w-10 h-10 glass-button flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-main)] interactive-btn"
       aria-label={label}

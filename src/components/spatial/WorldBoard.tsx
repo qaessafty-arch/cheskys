@@ -288,7 +288,7 @@ export const WorldBoard: React.FC<SpatialBoardProps & { place: Place }> = ({
       <p id="world-keys" className="sr-only">{t('board.worldKeys', 'Arrow keys move over the squares, Enter picks up and puts down. 1 to 5 choose a view, plus and minus zoom, 0 resets.')}</p>
       <div role="status" aria-live="polite" className="sr-only">{status}</div>
       {!bare && <>
-        <SpatialControls room={place} view={view} onView={goView} rootRef={root} level={level} onFullscreen={setIsFs} />
+        <SpatialControls view={view} onView={goView} rootRef={root} level={level} onFullscreen={setIsFs} />
         <p className="mt-2 text-center text-[12px] text-[var(--ds-text-3,rgba(255,255,255,0.45))]">{t('board.worldHint', 'Drag a piece, or tap it and then a square. Drag anywhere else to look around.')}</p>
       </>}
     </div>

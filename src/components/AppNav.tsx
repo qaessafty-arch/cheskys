@@ -1,7 +1,7 @@
 import React from 'react';
 import { motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
-import { Home, Swords, Puzzle, LineChart, GraduationCap, Trophy, Users, User, Eye, Settings, Palette, ShoppingBag, Menu, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+import { Home, Swords, Puzzle, LineChart, GraduationCap, Trophy, Users, User, Eye, Settings, Palette, ShoppingBag, Menu, Lock, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { GameMode } from '../types/chess';
 import type { LockView } from '../admin/chainLocks';
 import { ChainOverlay } from './locks/ChainLock';
@@ -203,6 +203,8 @@ interface AppRailProps extends AppNavProps {
   onSelectMode: (mode: GameMode) => void;
   onOpenSettings: () => void;
   onOpenThemes: () => void;
+  /** A game is being played: the look cannot be changed until it is over. */
+  themesLocked?: boolean;
   /** Opens the full side menu, which keeps every other destination. */
   onOpenMore: () => void;
   /** How a section screen's chain lock looks to this viewer. */
@@ -215,7 +217,7 @@ interface AppRailProps extends AppNavProps {
  * and on game screens, it shows icons only so the board keeps its room.
  */
 export const AppRail: React.FC<AppRailProps> = ({
-  active, onSelect, hidden = [], compact, onToggleCompact, mode, onSelectMode, onOpenSettings, onOpenThemes, onOpenMore, lockOf, modeLock,
+  active, onSelect, hidden = [], compact, onToggleCompact, mode, onSelectMode, onOpenSettings, onOpenThemes, themesLocked, onOpenMore, lockOf, modeLock,
 }) => {
   const { t } = useTranslation();
   // Labels show only when the rail is wide: from 1280 pixels and when not compact.
@@ -288,9 +290,11 @@ export const AppRail: React.FC<AppRailProps> = ({
           <Settings className="w-5 h-5 shrink-0" strokeWidth={1.8} />
           <span className={label}>{t('sidebar.settings', 'Settings')}</span>
         </button>
-        <button type="button" data-testid="rail-themes" onClick={onOpenThemes} title={tip(t('sidebar.astralCores', 'Themes'))} className={`${row} ${idle} short-land:hidden`}>
-          <Palette className="w-5 h-5 shrink-0" strokeWidth={1.8} />
+        <button type="button" data-testid="rail-themes" onClick={onOpenThemes} aria-current={mode === 'themes' ? 'page' : undefined} title={tip(t('sidebar.astralCores', 'Themes'))} className={`${row} ${mode === 'themes' ? on : idle} short-land:hidden`}>
+          {mode === 'themes' && <span aria-hidden className="absolute left-0 rtl:left-auto rtl:right-0 top-2 bottom-2 w-[3px] rounded-full bg-[var(--ds-accent,var(--secondary-accent))]" />}
+          <Palette className="w-5 h-5 shrink-0" strokeWidth={mode === 'themes' ? 2.2 : 1.8} />
           <span className={label}>{t('sidebar.astralCores', 'Themes')}</span>
+          {themesLocked && !compact && <Lock className="w-3.5 h-3.5 shrink-0 ms-auto" role="img" aria-label={t('look.lockedShort', 'locked during a game')} />}
         </button>
         <button type="button" data-testid="rail-more" onClick={onOpenMore} title={tip(t('nav.more', 'More')) ?? t('nav.more', 'More')} aria-haspopup="dialog" className={`${row} ${idle}`}>
           <Menu className="w-5 h-5 shrink-0" strokeWidth={1.8} />

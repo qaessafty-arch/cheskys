@@ -1,7 +1,7 @@
 /**
  * The one way the app changes its theme.
  *
- * Every theme picker (Settings, Theme Studio, the header light/dark switch, the custom-theme
+ * Every theme picker (the Themes room, the Shop, the header light/dark switch, the custom-theme
  * editor and account sync) goes through here, so a change is always saved on this device,
  * painted on the page, and handed back as one settings patch for the account. Previews paint
  * only and are undone with `restoreTheme`.
@@ -10,7 +10,7 @@ import type { UITheme } from '../types/theme';
 import type { AppSettings } from '../types/chess';
 import { DEFAULT_THEME_ID, PRESET_THEMES, applyThemeToDOM, getActiveTheme, getSavedCustomThemes, setActiveThemeId } from '../utils/themePresets';
 import { IDENTITIES } from './registry';
-import { replayEntrance } from './character';
+import { isLookLocked } from './lookLock';
 
 export type ThemePatch = Partial<Pick<AppSettings, 'uiThemeId' | 'boardTheme' | 'pieceTheme'>>;
 
@@ -48,20 +48,20 @@ export function themePatch(theme: UITheme, opts: { withBoard?: boolean } = {}): 
 
 /**
  * Makes a theme the active one: saved on this device and painted now. Returns the settings
- * patch to pass to `updateSettings`, which stamps it and syncs it to the account.
+ * patch to pass to `updateSettings`, which stamps it and syncs it to the account. During a game
+ * nothing changes and the patch is empty.
  */
 export function commitTheme(idOrTheme: string | UITheme, opts: { withBoard?: boolean } = {}): ThemePatch {
+  if (isLookLocked()) return {};
   const theme = typeof idOrTheme === 'string' ? themeById(idOrTheme) : idOrTheme;
   setActiveThemeId(theme.id);
   applyThemeToDOM(theme);
-  replayEntrance();
   return themePatch(theme, opts);
 }
 
-/** Paints a theme without saving it (Theme Studio preview). */
+/** Paints a theme without saving it (a preview). */
 export function previewTheme(theme: UITheme): void {
   applyThemeToDOM(theme);
-  replayEntrance();
 }
 
 /** Paints the saved theme again, ending any preview. */

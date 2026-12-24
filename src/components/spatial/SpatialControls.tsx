@@ -2,22 +2,9 @@ import React, { useEffect, useState } from 'react';
 import { ChevronDown, Maximize2, Minimize2, RotateCcw, SlidersHorizontal } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useSettings } from '../../context/SettingsContext';
-import { ROOM_KINDS } from '../room/kit';
 import { CAMERA_VIEWS, type CameraView } from './cameraPresets';
 import { QUALITY_LEVELS, type QualityLevel, type QualitySetting } from './quality';
-import { isWorldRoom, WORLD_IDS, worldOf, type SpatialRoomId } from './worldRooms';
 
-const ROOM_LABELS: Record<SpatialRoomId, [string, string]> = {
-  arena: ['board.worldArena', 'Obsidian Arena'],
-  circuit: ['board.worldCircuit', 'Circuit'],
-  frost: ['board.worldFrost', 'Frost Hall'],
-  ember: ['board.worldEmber', 'Ember Forge'],
-  salon: ['board.worldSalon', 'The Salon'],
-  library: ['board.roomLibrary', 'Library'],
-  hall: ['board.roomHall', 'Grand hall'],
-  terrace: ['board.roomTerrace', 'Terrace'],
-  studio: ['board.roomStudio', 'Studio'],
-};
 const VIEW_LABELS: Record<CameraView, [string, string]> = {
   player: ['board.viewPlayer', 'Your side'],
   opponent: ['board.viewOpponent', 'Opponent'],
@@ -26,9 +13,8 @@ const VIEW_LABELS: Record<CameraView, [string, string]> = {
   close: ['board.viewClose', 'Close'],
 };
 
-/** What stands under every 3D board: the view, full screen, and the 3D settings. */
-export function SpatialControls({ room, view, onView, rootRef, level, onFullscreen }: {
-  room: SpatialRoomId;
+/** What stands under every 3D board: the view, full screen, quality and effects. The room, board and light are chosen in the Themes room. */
+export function SpatialControls({ view, onView, rootRef, level, onFullscreen }: {
   /** The view last chosen; none once the player has turned the board by hand. */
   view: CameraView | null;
   onView: (v: CameraView) => void;
@@ -40,7 +26,6 @@ export function SpatialControls({ room, view, onView, rootRef, level, onFullscre
 }) {
   const { t } = useTranslation();
   const { settings, updateSettings } = useSettings();
-  const lightPref = settings.spatialLight ?? 'auto';
   const qualitySetting: QualitySetting = settings.spatialQuality ?? 'auto';
   const effectsOn = settings.spatialEffects !== false;
   // The 3D settings start folded away; the choice is remembered on this device.
@@ -94,39 +79,6 @@ export function SpatialControls({ room, view, onView, rootRef, level, onFullscre
               onChange={onView}
             />
           </SettingRow>
-          <SettingRow label={t('board.room', 'Room')}>
-            <Segmented
-              label={t('board.room', 'Room')}
-              value={room}
-              options={[...WORLD_IDS, ...ROOM_KINDS].map(id => [id, t(ROOM_LABELS[id][0], ROOM_LABELS[id][1])] as const)}
-              swatch={id => (isWorldRoom(id) ? worldOf(id).edge : undefined)}
-              onChange={id => updateSettings({ spatialRoom: id })}
-            />
-          </SettingRow>
-          {isWorldRoom(room) && (
-            <SettingRow label={t('board.set', 'Board')}>
-              <Segmented
-                label={t('board.set', 'Board')}
-                value={settings.spatialSet ?? 'mine'}
-                options={[['mine', t('board.setMine', 'My board and pieces')], ['world', t('board.setWorld', 'Made for this room')]] as const}
-                onChange={set => updateSettings({ spatialSet: set })}
-              />
-            </SettingRow>
-          )}
-          {!isWorldRoom(room) && (
-            <SettingRow label={t('board.light', 'Light')}>
-              <Segmented
-                label={t('board.light', 'Light')}
-                value={lightPref}
-                options={[
-                  ['auto', t('board.lightAuto', 'Auto')],
-                  ['day', t('board.lightDay', 'Day')],
-                  ['night', t('board.lightNight', 'Night')],
-                ] as const}
-                onChange={light => updateSettings({ spatialLight: light })}
-              />
-            </SettingRow>
-          )}
           <SettingRow label={t('board.quality', 'Quality')}>
             <Segmented
               label={t('board.quality', 'Quality')}
@@ -172,14 +124,12 @@ function SettingRow({ label, children }: { label: string; children: React.ReactN
   );
 }
 
-/** A small segmented control for the room and light pickers. */
-function Segmented<T extends string>({ label, value, options, onChange, swatch }: {
+/** A small segmented control for the camera and quality. */
+function Segmented<T extends string>({ label, value, options, onChange }: {
   label: string;
   value: T;
   options: readonly (readonly [T, string])[];
   onChange: (v: T) => void;
-  /** A dot of colour before the name. */
-  swatch?: (v: T) => string | undefined;
 }) {
   return (
     <div role="radiogroup" aria-label={label} className="inline-flex flex-wrap items-center gap-0.5 p-0.5 rounded-[9px] bg-[var(--ds-fill,rgba(255,255,255,0.06))]">
@@ -194,7 +144,6 @@ function Segmented<T extends string>({ label, value, options, onChange, swatch }
             onClick={() => onChange(v)}
             className={`px-2.5 py-1 rounded-[7px] text-[12px] font-medium transition-colors ${on ? 'bg-[var(--ds-elevated,rgba(255,255,255,0.14))] text-[var(--ds-text,#fff)] shadow-[0_1px_3px_rgba(0,0,0,0.2)]' : 'text-[var(--ds-text-2,rgba(255,255,255,0.6))] hover:text-[var(--ds-text,#fff)]'}`}
           >
-            {swatch?.(v) && <span aria-hidden="true" className="inline-block w-2 h-2 me-1.5 rounded-full align-baseline" style={{ background: swatch(v) }} />}
             {text}
           </button>
         );

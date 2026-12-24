@@ -13,6 +13,7 @@ import {
 } from '../utils/themePresets';
 import { resolveTheme, stampThemeChange } from '../themes/persistence';
 import { commitTheme, restoreTheme } from '../themes/resolver';
+import { isLookLocked, keepLook, useLookLocked } from '../themes/lookLock';
 
 interface SettingsContextType {
   settings: AppSettings;
@@ -58,6 +59,7 @@ const SettingsContext = createContext<SettingsContextType | undefined>(undefined
 
 export const SettingsProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const { user, profile } = useAuth();
+  const lookLocked = useLookLocked();
 
   // Initialize settings from localStorage or defaults
   const [settings, setSettingsState] = useState<AppSettings>(() => {
@@ -117,7 +119,8 @@ export const SettingsProvider: React.FC<{ children: ReactNode }> = ({ children }
   // theme changes while this device is open, so another device's switch arrives without a reload.
   const remoteTheme = (profile as any)?.settings as { uiThemeId?: string; uiThemeAt?: number } | undefined;
   useEffect(() => {
-    if (!remoteTheme?.uiThemeId) return;
+    // During a game the look stays; another device's change arrives when the game is over.
+    if (!remoteTheme?.uiThemeId || lookLocked) return;
     setSettingsState(prev => {
       const winner = resolveTheme(
         { id: prev.uiThemeId, at: prev.uiThemeAt },
@@ -138,7 +141,7 @@ export const SettingsProvider: React.FC<{ children: ReactNode }> = ({ children }
       } catch {}
       return next;
     });
-  }, [remoteTheme?.uiThemeId, remoteTheme?.uiThemeAt, user?.uid]);
+  }, [remoteTheme?.uiThemeId, remoteTheme?.uiThemeAt, user?.uid, lookLocked]);
 
   const pendingSettings = React.useRef<{ uid: string; settings: AppSettings } | null>(null);
   const settingsTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -163,7 +166,7 @@ export const SettingsProvider: React.FC<{ children: ReactNode }> = ({ children }
     (update: Partial<AppSettings> | ((prev: AppSettings) => AppSettings)) => {
       setSettingsState(prev => {
         const patch = stampThemeChange(prev, typeof update === 'function' ? update(prev) : update);
-        const next = { ...prev, ...patch };
+        const next = isLookLocked() ? keepLook(prev, { ...prev, ...patch }) : { ...prev, ...patch };
         try {
           localStorage.setItem(LOCAL_STORAGE_KEY_SETTINGS, JSON.stringify(next));
         } catch (e) {
@@ -187,6 +190,7 @@ export const SettingsProvider: React.FC<{ children: ReactNode }> = ({ children }
   // Set Custom Background Handler
   const setCustomBackground = useCallback(
     (newBg: CustomBackgroundConfig) => {
+      if (isLookLocked()) return;
       setCustomBgState(newBg);
       saveCustomBackground(newBg);
 

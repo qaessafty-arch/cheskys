@@ -1,75 +1,27 @@
 import React, { useState, useEffect } from 'react';
 import { useDialogRef } from '../system/useDialogRef';
 import { motion } from 'motion/react';
-import { AppSettings, BoardThemeId, PieceThemeId, AuthoredPuzzle } from '../types/chess';
-import { ThemeCard } from './ThemeCard';
-import { useThemeEntitlements } from '../themes/useThemeEntitlements';
-import { themeIdAccess, canApply } from '../themes/entitlements';
-import { themeItemFor, CURRENCY } from '../academy/economy';
-import { UITheme } from '../types/theme';
-import { 
-  Volume2, 
-  VolumeX, 
-  Check, 
-  X, 
-  Palette, 
-  Plus, 
-  Trash2, 
-  Edit3, 
-  Sparkles, 
-  Layers, 
-  Sliders,
-  Copy,
-  ChevronRight,
-  Crown,
-  MessageSquare,
-  Shield,
-  Zap,
-  Lock,
-  Unlock,
-  Database,
-  History,
-  PenTool,
-  ExternalLink,
-  HelpCircle,
-  Eye,
-  RotateCcw,
-  Image as ImageIcon
-} from 'lucide-react';
-import { 
-  PRESET_THEMES, 
-  getSavedCustomThemes, 
-  deleteCustomTheme, 
-  getActiveThemeId, 
-  saveCustomTheme,
-  hexToRgba
-} from '../utils/themePresets';
-import { commitTheme } from '../themes/resolver';
-import { BOARD_THEMES, PIECE_THEMES } from '../themes/chessLooks';
-import { CustomThemeModal } from './CustomThemeModal';
-import { ThemeStudio } from './ThemeStudio';
+import { AppSettings, AuthoredPuzzle } from '../types/chess';
+import { ChevronRight, Database, HelpCircle, History, Palette, PenTool, Shield, Sliders, X } from 'lucide-react';
 import { FeedbackModal } from './FeedbackModal';
 import { useStaffActor } from '../admin/useStaffActor';
 import { appBase, homeHref } from '../system/routes';
 import { DatabaseView } from './DatabaseView';
 import { LoggingView } from './LoggingView';
 import { AuthoringView } from './AuthoringView';
-import { BackgroundSettings } from './Settings/BackgroundSettings';
 import { useAuth } from '../context/AuthContext';
 import { useTranslation } from 'react-i18next';
 import { AnimationSettings } from '../fx/AnimationSettings';
 
-export type SettingsTab = 'themes' | 'background' | 'board' | 'gameplay' | 'database' | 'logs' | 'authoring' | 'developer' | 'feedback';
-
-/** Shown first. Every other preset stays available under "More styles". */
-const RECOMMENDED_THEME_IDS: string[] = ['midnight-industrial', 'falcon', 'night-summit', 'obsidian-blue', 'midnight', 'daylight', 'high-contrast-dark'];
+export type SettingsTab = 'gameplay' | 'database' | 'logs' | 'authoring' | 'developer' | 'feedback';
 
 interface SettingsModalProps {
   isOpen: boolean;
   onClose: () => void;
   settings: AppSettings;
   onUpdateSettings: (newSettings: Partial<AppSettings>) => void;
-  onThemeChange?: (theme: UITheme) => void;
+  /** Opens the Themes room, where the look is chosen. */
+  onOpenThemes: () => void;
   initialTab?: SettingsTab;
   onSelectPuzzleToSolve?: (puzzle: AuthoredPuzzle) => void;
   onOpenAnalysisWithFen?: (fen: string) => void;
@@ -80,30 +32,21 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   onClose,
   settings,
   onUpdateSettings,
-  onThemeChange,
-  initialTab = 'themes',
+  onOpenThemes,
+  initialTab = 'gameplay',
   onSelectPuzzleToSolve,
   onOpenAnalysisWithFen
 }) => {
   const dialogRef = useDialogRef(onClose);
   const { isDeveloper, isOwner, isAdmin, devModeUnlocked } = useAuth();
-  const themeEnt = useThemeEntitlements();
-  const [themeLockNote, setThemeLockNote] = useState('');
   const { t } = useTranslation();
   const canUseDatabase = isDeveloper || isAdmin;
-  const [activeTab, setActiveTab] = useState<SettingsTab>(initialTab === 'database' && !canUseDatabase ? 'themes' : initialTab);
-  const [showMoreThemes, setShowMoreThemes] = useState(false);
-  const [customThemes, setCustomThemes] = useState<UITheme[]>([]);
-  const [activeThemeId, setActiveTheme] = useState<string>('peshmerga');
-  const [isCustomModalOpen, setIsCustomModalOpen] = useState(false);
-  const [editingTheme, setEditingTheme] = useState<UITheme | null>(null);
+  const [activeTab, setActiveTab] = useState<SettingsTab>(initialTab === 'database' && !canUseDatabase ? 'gameplay' : initialTab);
   const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
   const { role: staffRole } = useStaffActor();
 
   useEffect(() => {
     if (isOpen) {
-      setCustomThemes(getSavedCustomThemes());
-      setActiveTheme(getActiveThemeId());
       if (initialTab) {
         setActiveTab(initialTab);
       }
@@ -112,56 +55,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
   if (!isOpen) return null;
 
-  const handleSelectTheme = (theme: UITheme) => {
-    // A Pro theme you have not unlocked is not applied (your current theme stays as it is).
-    if (!theme.isCustom && theme.id !== activeThemeId && !canApply(themeIdAccess(theme.id, id => !!themeItemFor(id), themeEnt))) {
-      const item = themeItemFor(theme.id);
-      setThemeLockNote(themeEnt.status === 'signed-out'
-        ? `${theme.name} is a Pro theme. Sign in to buy it with ${CURRENCY}.`
-        : `${theme.name} is a Pro theme: unlock it for ${item?.price} ${CURRENCY} in the Academy shop.`);
-      return;
-    }
-    setThemeLockNote('');
-    setActiveTheme(theme.id);
-    onUpdateSettings(commitTheme(theme));
-    if (onThemeChange) {
-      onThemeChange(theme);
-    }
-  };
-
-  const handleThemeCreated = (newTheme: UITheme) => {
-    setCustomThemes(getSavedCustomThemes());
-    handleSelectTheme(newTheme);
-  };
-
-  const handleDeleteCustom = (e: React.MouseEvent, themeId: string) => {
-    e.stopPropagation();
-    if (confirm('Delete this custom theme?')) {
-      const updated = deleteCustomTheme(themeId);
-      setCustomThemes(updated);
-      if (activeThemeId === themeId) {
-        handleSelectTheme(PRESET_THEMES[0]);
-      }
-    }
-  };
-
-  const handleDuplicateCustom = (e: React.MouseEvent, theme: UITheme) => {
-    e.stopPropagation();
-    const cloned: UITheme = {
-      ...theme,
-      id: `custom-${Date.now()}`,
-      name: `${theme.name} (Copy)`,
-      isCustom: true
-    };
-    const updated = saveCustomTheme(cloned);
-    setCustomThemes(updated);
-    handleSelectTheme(cloned);
-  };
-
   const settingsTabs: Array<{ id: SettingsTab; label: string; icon: React.ReactNode }> = [
-    { id: 'themes', label: t('settingsModal.tabThemes'), icon: <Palette className="w-3.5 h-3.5" /> },
-    { id: 'background', label: t('settingsModal.tabBackground'), icon: <ImageIcon className="w-3.5 h-3.5" /> },
-    { id: 'board', label: t('settingsModal.tabPieceBoard'), icon: <Layers className="w-3.5 h-3.5" /> },
     { id: 'gameplay', label: t('settingsModal.tabGameplay'), icon: <Sliders className="w-3.5 h-3.5" /> },
     // The raw Firestore explorer is a staff tool; players never see it.
     ...(canUseDatabase ? [{ id: 'database' as SettingsTab, label: t('settingsModal.tabDatabase'), icon: <Database className="w-3.5 h-3.5" /> }] : []),
@@ -173,47 +67,43 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     <>
       <div ref={dialogRef} className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-md p-2 sm:p-4">
         <motion.div
-          initial={{ scale: 0.94, opacity: 0, y: 15 }}
-          animate={{ scale: 1, opacity: 1, y: 0 }}
-          transition={{ type: 'spring', stiffness: 320, damping: 26, mass: 0.8 }}
-          className={`relative glass-premium p-4 sm:p-6 w-full shadow-[0_40px_80px_-20px_rgba(0,0,0,0.9)] transition-all flex flex-col max-h-[94vh] !rounded-[2rem] border-white/10 ${
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.18, ease: [0.2, 0, 0, 1] }}
+          className={`relative glass-premium p-4 sm:p-6 w-full shadow-[0_40px_80px_-20px_rgba(0,0,0,0.9)] flex flex-col max-h-[94vh] !rounded-[2rem] border-white/10 ${
             activeTab === 'database' || activeTab === 'logs' || activeTab === 'authoring' 
               ? 'max-w-5xl' 
               : 'max-w-2xl'
           }`}
         >
-          {/* Ambient Glow */}
-          <div className="absolute top-0 right-0 w-64 h-64 bg-[#FFD700]/5 rounded-full blur-3xl pointer-events-none" />
-
-          {/* Header Ribbon */}
-          <div className="flex items-center justify-between pb-6 border-b border-white/10 shrink-0 mb-4">
-            <div className="flex items-center gap-4">
-              <div className="w-12 h-12 glass-interactive !rounded-2xl text-[#FFD700] shadow-2xl flex items-center justify-center">
-                <Sliders className="w-6 h-6" />
-              </div>
-              <div>
-                <h2 className="text-xl font-black text-white tracking-tight uppercase">
-                  {t('settingsModal.title')}
-                </h2>
-                <p className="text-[10px] font-black text-[#FFD700] uppercase tracking-[0.2em] opacity-60">
-                  {t('settingsModal.subtitle')}
-                </p>
-              </div>
-            </div>
-
+          <div className="flex items-center justify-between pb-4 shrink-0">
+            <h2 id="settings-title" className="text-xl font-bold text-[var(--ds-text)]">{t('settingsModal.title')}</h2>
             <button
               onClick={onClose}
-              className="w-10 h-10 glass-interactive !rounded-xl text-white/60 hover:text-white transition-all active:scale-95 flex items-center justify-center cursor-pointer shadow-xl"
+              className="w-11 h-11 rounded-[var(--ds-radius-sm,8px)] text-[var(--ds-text-2)] hover:text-[var(--ds-text)] hover:bg-[var(--ds-fill)] transition-colors flex items-center justify-center cursor-pointer"
               aria-label={t('settingsModal.close')}
             >
-              <X className="w-5 h-5" />
+              <X className="w-5 h-5" aria-hidden />
             </button>
           </div>
 
           <div className="flex-1 overflow-y-auto pr-1 custom-scrollbar">
 
-            {/* Tab Navigation: one consistent style for every tab, wraps instead of overflowing */}
-            <div className="mb-5 p-1.5 rounded-2xl bg-white/[0.03] border border-white/5 flex overflow-x-auto no-scrollbar sm:grid sm:grid-cols-4 gap-1.5">
+            <button
+              type="button"
+              id="settings-open-themes"
+              onClick={onOpenThemes}
+              className="w-full mb-4 min-h-[56px] px-4 flex items-center gap-3 text-start rounded-[var(--ds-radius-sm,8px)] border border-[var(--ds-border-strong)] text-[var(--ds-text)] hover:bg-[var(--ds-fill)] transition-colors cursor-pointer"
+            >
+              <Palette className="w-5 h-5 shrink-0" aria-hidden />
+              <span className="min-w-0">
+                <span className="block text-sm font-semibold">{t('look.menu', 'Themes and boards')}</span>
+                <span className="block text-[13px] text-[var(--ds-text-2)]">{t('look.menuHelp', 'Colours, boards, pieces and 3D rooms have their own page.')}</span>
+              </span>
+              <ChevronRight className="w-4 h-4 ms-auto shrink-0 rtl:rotate-180" aria-hidden />
+            </button>
+
+            <div className="mb-4 flex gap-1 overflow-x-auto no-scrollbar border-b border-[var(--ds-border-strong)]">
               {settingsTabs.map(tab => {
                 const isActive = activeTab === tab.id;
                 return (
@@ -222,325 +112,20 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     type="button"
                     onClick={() => setActiveTab(tab.id)}
                     aria-pressed={isActive}
-                    className={`shrink-0 min-h-[44px] flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl text-[11px] uppercase tracking-wider font-black transition-all cursor-pointer text-center leading-tight ${
+                    className={`shrink-0 min-h-[44px] flex items-center gap-2 px-3 text-sm transition-colors cursor-pointer border-b-2 ${
                       isActive
-                        ? 'bg-[#FFD700] text-black shadow-lg shadow-[#FFD700]/20'
-                        : 'text-white/60 hover:text-white hover:bg-white/5'
+                        ? 'border-[var(--ds-accent)] text-[var(--ds-text)] font-semibold'
+                        : 'border-transparent text-[var(--ds-text-2)] hover:text-[var(--ds-text)] font-medium'
                     }`}
                   >
-                    <span className="shrink-0">{tab.icon}</span>
+                    <span className="shrink-0" aria-hidden>{tab.icon}</span>
                     <span>{tab.label}</span>
                   </button>
                 );
               })}
             </div>
 
-            {/* TAB 1: UI THEMES */}
-            {activeTab === 'themes' && (
-              <div className="space-y-6 animate-in fade-in duration-150">
-                <ThemeStudio onApply={patch => { if (patch.uiThemeId) setActiveTheme(patch.uiThemeId); onUpdateSettings(patch); }} />
-                {/* Header with Custom Theme Creator trigger */}
-                <div className="flex items-center justify-between">
-                  <div>
-                    <h3 className="text-xs font-bold text-white uppercase tracking-wider">
-                      {t('settingsModal.curatedThemes')}
-                    </h3>
-                    <p className="text-[11px] text-[#DFD0B0]/70">
-                      {t('settingsModal.curatedThemesDesc')}
-                    </p>
-                  </div>
-                  <button
-                    onClick={() => {
-                      setEditingTheme(null);
-                      setIsCustomModalOpen(true);
-                    }}
-                    className="shrink-0 whitespace-nowrap flex items-center gap-1.5 py-1.5 px-3 rounded-xl bg-[#52673A] text-white text-xs font-bold shadow-md shadow-[#52673A]/30 border border-[#F5C453]/40 hover:scale-[1.02] active:scale-[0.98] transition-all cursor-pointer"
-                  >
-                    <Plus className="w-3.5 h-3.5 text-[#F5C453]" />
-                    <span>{t('settingsModal.createCustom')}</span>
-                  </button>
-                </div>
-
-                {/* Visual effects: how much decoration the interface adds */}
-                <div className="rounded-2xl p-3" style={{ background: 'var(--ds-surface)', border: '1px solid var(--ds-border-strong)' }}>
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-                    <div className="min-w-0">
-                      <h3 className="text-sm font-semibold m-0" style={{ color: 'var(--ds-text)' }}>{t('settingsModal.effects', 'Visual effects')}</h3>
-                      <p className="text-xs m-0 mt-0.5" style={{ color: 'var(--ds-text-2)' }}>
-                        {t('settingsModal.effectsDesc', 'Board watermarks, square textures and wallpapers. Subtle keeps everything clear.')}
-                      </p>
-                    </div>
-                    <div role="radiogroup" aria-label={t('settingsModal.effects', 'Visual effects')} className="inline-flex p-0.5 rounded-xl self-start sm:self-auto" style={{ background: 'var(--ds-fill)' }}>
-                      {(['subtle', 'balanced', 'expressive'] as const).map(level => {
-                        const on = (settings.fxIntensity ?? 'subtle') === level;
-                        return (
-                          <button
-                            key={level}
-                            type="button"
-                            role="radio"
-                            aria-checked={on}
-                            onClick={() => onUpdateSettings({ fxIntensity: level })}
-                            className="min-h-[40px] px-3 rounded-[10px] text-xs font-medium cursor-pointer"
-                            style={on ? { background: 'var(--ds-accent)', color: 'var(--ds-on-accent)' } : { color: 'var(--ds-text-2)' }}
-                          >
-                            {t(`settingsModal.effects_${level}`, level.charAt(0).toUpperCase() + level.slice(1))}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Pre-made themes: recommended first; every other preset is one tap away */}
-                {(() => {
-                  const renderCard = (theme: (typeof PRESET_THEMES)[number]) => (
-                    <ThemeCard
-                      key={theme.id}
-                      theme={theme}
-                      selected={activeThemeId === theme.id}
-                      onSelect={() => handleSelectTheme(theme)}
-                      onCopy={() => { setEditingTheme(theme); setIsCustomModalOpen(true); }}
-                      protectedLabel={theme.id === 'peshmerga' ? t('settingsModal.protectedOriginal') : undefined}
-                      presetLabel={t('settingsModal.preset')}
-                      copyLabel={t('settingsModal.copyCustomize')}
-                      copyHint={t('settingsModal.copyCustomizeHint')}
-                      selectedLabel={t('settingsModal.selected', 'Selected')}
-                      lockedPrice={!canApply(themeIdAccess(theme.id, id => !!themeItemFor(id), themeEnt)) ? themeItemFor(theme.id)?.price : undefined}
-                      currency={CURRENCY}
-                    />
-                  );
-                  const recommended = PRESET_THEMES.filter(theme => RECOMMENDED_THEME_IDS.includes(theme.id));
-                  const more = PRESET_THEMES.filter(theme => !RECOMMENDED_THEME_IDS.includes(theme.id));
-                  const moreOpen = showMoreThemes || more.some(theme => theme.id === activeThemeId);
-                  return (
-                    <>
-                      <div role="radiogroup" aria-label={t('settingsModal.curatedThemes')} className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        {recommended.map(renderCard)}
-                      </div>
-                      {themeLockNote && (
-                        <p role="status" className="mt-3 text-sm rounded-xl px-3 py-2" style={{ background: 'var(--ds-fill)', color: 'var(--ds-text)' }} data-testid="theme-lock-note">
-                          {themeLockNote} <a href="/academy" className="underline font-semibold">Open the shop</a>
-                        </p>
-                      )}
-                      <div className="mt-3 space-y-3">
-                        <button
-                          type="button"
-                          onClick={() => setShowMoreThemes(v => !v)}
-                          aria-expanded={moreOpen}
-                          className="w-full min-h-[44px] flex items-center justify-between px-4 rounded-xl border border-white/10 text-sm font-semibold text-white/80 hover:bg-white/5 transition-colors"
-                        >
-                          <span>{t('settingsModal.moreThemes', 'More styles')} ({more.length})</span>
-                          <span aria-hidden>{moreOpen ? '−' : '+'}</span>
-                        </button>
-                        {moreOpen && (
-                          <div role="radiogroup" aria-label={t('settingsModal.moreThemes', 'More styles')} className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            {more.map(renderCard)}
-                          </div>
-                        )}
-                      </div>
-                    </>
-                  );
-                })()}
-
-                {/* User Custom Themes Section */}
-                <div className="pt-2 border-t border-white/10">
-                  <div className="flex items-center justify-between mb-3">
-                    <h3 className="text-xs font-bold text-white uppercase tracking-wider">
-                      My Custom Themes ({customThemes.length})
-                    </h3>
-                  </div>
-
-                  {customThemes.length === 0 ? (
-                    <div className="p-6 rounded-2xl bg-white/[0.02] border border-dashed border-white/15 text-center">
-                      <p className="text-xs text-[#DFD0B0]/60 mb-3">
-                        Make your own theme with your own app and board colors.
-                      </p>
-                      <button
-                        onClick={() => {
-                          setEditingTheme(null);
-                          setIsCustomModalOpen(true);
-                        }}
-                        className="inline-flex items-center gap-1.5 py-2 px-4 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/15 text-white font-bold text-xs transition-all cursor-pointer"
-                      >
-                        <Plus className="w-3.5 h-3.5 text-[#F5C453]" />
-                        <span>Create Theme</span>
-                      </button>
-                    </div>
-                  ) : (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      {customThemes.map(theme => {
-                        const isSelected = activeThemeId === theme.id;
-                        const c = theme.colors;
-                        return (
-                          <div
-                            key={theme.id}
-                            onClick={() => handleSelectTheme(theme)}
-                            className={`group relative p-3.5 rounded-2xl border transition-all cursor-pointer backdrop-blur-md overflow-hidden ${
-                              isSelected
-                                ? 'bg-[#52673A]/30 border-[#F5C453] shadow-lg shadow-[#F5C453]/20 ring-1 ring-[#F5C453]'
-                                : 'bg-white/[0.04] border-white/10 hover:bg-white/[0.08] hover:border-white/20'
-                            }`}
-                          >
-                            <div className="flex items-start justify-between gap-2 mb-2">
-                              <div className="flex items-center gap-2">
-                                <div className="flex items-center -space-x-1.5">
-                                  <span 
-                                    className="w-4 h-4 rounded-full border border-black/40 shadow-sm"
-                                    style={{ backgroundColor: c.primary }}
-                                  />
-                                  <span 
-                                    className="w-4 h-4 rounded-full border border-black/40 shadow-sm"
-                                    style={{ backgroundColor: c.secondary }}
-                                  />
-                                  <span 
-                                    className="w-4 h-4 rounded-full border border-white/30 shadow-sm"
-                                    style={{ backgroundColor: c.appBg }}
-                                  />
-                                </div>
-                                <span className="text-xs font-bold text-white">
-                                  {theme.name}
-                                </span>
-                              </div>
-
-                              {isSelected && (
-                                <div className="w-5 h-5 rounded-full bg-[#F5C453] flex items-center justify-center text-[#10140e] shadow-sm shrink-0">
-                                  <Check className="w-3 h-3 stroke-[3]" />
-                                </div>
-                              )}
-                            </div>
-
-                            <div className="flex items-center justify-between pt-2 border-t border-white/10">
-                              <div className="flex items-center gap-1.5">
-                                <button
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    setEditingTheme(theme);
-                                    setIsCustomModalOpen(true);
-                                  }}
-                                  className="p-1 rounded-lg bg-white/[0.06] hover:bg-white/[0.15] text-white/70 hover:text-white transition-colors cursor-pointer"
-                                  title="Edit theme colors"
-                                >
-                                  <Edit3 className="w-3.5 h-3.5" />
-                                </button>
-                                <button
-                                  onClick={(e) => handleDuplicateCustom(e, theme)}
-                                  className="p-1 rounded-lg bg-white/[0.06] hover:bg-white/[0.15] text-white/70 hover:text-white transition-colors cursor-pointer"
-                                  title="Duplicate theme"
-                                >
-                                  <Copy className="w-3.5 h-3.5" />
-                                </button>
-                              </div>
-
-                              <button
-                                onClick={(e) => handleDeleteCustom(e, theme.id)}
-                                className="p-1 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-400 hover:text-red-300 transition-colors cursor-pointer"
-                                title="Delete custom theme"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                              </button>
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-              </div>
-            )}
-
-            {/* TAB: BACKGROUND & CONTRAST */}
-            {activeTab === 'background' && (
-              <div className="animate-in fade-in duration-150">
-                <BackgroundSettings />
-              </div>
-            )}
-
-            {/* TAB 2: BOARD & PIECES */}
-            {activeTab === 'board' && (
-              <div className="space-y-6 animate-in fade-in duration-150">
-                {/* Piece Theme Selection */}
-                <div>
-                  <div className="flex items-center justify-between mb-2">
-                    <label className="text-xs font-bold text-white/90 uppercase tracking-wider block font-ui">
-                      Piece Styles
-                    </label>
-                    <span className="text-[11px] text-[#F5C453] font-semibold">
-                      Changes right away
-                    </span>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                    {PIECE_THEMES.map(theme => {
-                      const isSelected = settings.pieceTheme === theme.id;
-                      return (
-                        <button
-                          key={theme.id}
-                          onClick={() => onUpdateSettings({ pieceTheme: theme.id })}
-                          className={`p-3.5 rounded-2xl border transition-all text-left backdrop-blur-md relative overflow-hidden cursor-pointer ${
-                            isSelected
-                              ? 'bg-[#52673A]/40 border-[#F5C453] text-white shadow-lg shadow-[#F5C453]/20 ring-1 ring-[#F5C453]'
-                              : 'bg-white/[0.04] border-white/10 text-white/70 hover:bg-white/[0.08] hover:text-white'
-                          }`}
-                        >
-                          <div className="flex items-center justify-between mb-1.5">
-                            <div className="flex items-center gap-2">
-                              <span className="text-xl select-none">{theme.icon}</span>
-                              <span className="text-xs font-black text-white">{theme.name}</span>
-                            </div>
-                            <span className={`text-[10px] font-black px-1.5 py-0.5 rounded ${
-                              isSelected ? 'bg-[#F5C453] text-black' : 'bg-white/10 text-white/70'
-                            }`}>
-                              {theme.tag}
-                            </span>
-                          </div>
-                          <p className="text-[11px] text-[#DFD0B0]/70 leading-relaxed">
-                            {theme.desc}
-                          </p>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Board Theme Selection */}
-                <div>
-                  <label className="text-xs font-bold text-white/90 uppercase tracking-wider block mb-2 font-ui">
-                    Board Colors
-                  </label>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                    {BOARD_THEMES.map(theme => {
-                      const isSelected = settings.boardTheme === theme.id;
-                      return (
-                        <button
-                          key={theme.id}
-                          onClick={() => onUpdateSettings({ boardTheme: theme.id })}
-                          className={`flex items-center gap-3 p-3 rounded-2xl border transition-all text-left backdrop-blur-md cursor-pointer ${
-                            isSelected
-                              ? 'bg-[#52673A]/40 border-[#F5C453] text-white shadow-sm'
-                              : 'bg-white/[0.04] border-white/10 text-white/70 hover:bg-white/[0.08] hover:text-white'
-                          }`}
-                        >
-                          <div className="w-9 h-9 rounded-xl overflow-hidden border border-white/20 grid grid-cols-2 grid-rows-2 shrink-0">
-                            <div style={{ backgroundColor: theme.lightBg }} />
-                            <div style={{ backgroundColor: theme.darkBg }} />
-                            <div style={{ backgroundColor: theme.darkBg }} />
-                            <div style={{ backgroundColor: theme.lightBg }} />
-                          </div>
-                          <div>
-                            <div className="text-xs font-bold text-white">{theme.name}</div>
-                            <div className="text-[11px] text-[#DFD0B0]/60">
-                              {theme.desc}
-                            </div>
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* TAB 3: GAMEPLAY HELPERS */}
+            {/* GAMEPLAY */}
             {activeTab === 'gameplay' && (
               <div className="space-y-3 animate-in fade-in duration-150">
                 <div className="flex items-center justify-between p-3.5 rounded-2xl bg-white/[0.04] border border-white/10 backdrop-blur-md">
@@ -708,14 +293,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               </div>
             )}
 
-            {/* TAB 4: DATABASE EXPLORER */}
+            {/* DATABASE EXPLORER */}
             {activeTab === 'database' && canUseDatabase && (
               <div className="animate-in fade-in duration-150">
                 <DatabaseView />
               </div>
             )}
 
-            {/* TAB 5: BATTLE LOGS */}
+            {/* BATTLE LOGS */}
             {activeTab === 'logs' && (
               <div className="animate-in fade-in duration-150">
                 <LoggingView 
@@ -725,7 +310,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               </div>
             )}
 
-            {/* TAB 6: CREATOR STUDIO */}
+            {/* CREATOR STUDIO */}
             {activeTab === 'authoring' && (
               <div className="animate-in fade-in duration-150">
                 <AuthoringView
@@ -738,11 +323,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           </div>
 
           {/* Divided Footer Actions (Feedback, Developer Controls & Save) */}
-          <div className="mt-8 pt-6 border-t border-[#1F293D] flex flex-col sm:flex-row items-center justify-between gap-4 shrink-0">
+          <div className="mt-4 pt-4 border-t border-[var(--ds-border-strong)] flex flex-col sm:flex-row items-center justify-between gap-4 shrink-0">
             <div className="flex items-center gap-4">
               <button
                 onClick={() => setIsFeedbackOpen(true)}
-                className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-[#94A3B8] hover:text-[#F59E0B] transition-colors cursor-pointer"
+                className="min-h-[44px] flex items-center gap-2 text-sm font-medium text-[var(--ds-text-2)] hover:text-[var(--ds-text)] transition-colors cursor-pointer"
               >
                 <HelpCircle className="w-4 h-4" />
                 {t('settingsModal.feedback')}
@@ -750,7 +335,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               {(isDeveloper || !!staffRole) && (
                 <a
                   href={`${homeHref(appBase())}developer/command-center`}
-                  className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-[#9cc0ff] hover:text-white transition-colors"
+                  className="min-h-[44px] flex items-center gap-2 text-sm font-medium text-[var(--ds-text-2)] hover:text-[var(--ds-text)] transition-colors"
                 >
                   <Shield className="w-4 h-4" />
                   Command Center
@@ -760,24 +345,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
             <button
               onClick={onClose}
-              className="w-full sm:w-auto px-8 py-3 rounded-2xl bg-[#FFD700] hover:brightness-110 text-black font-black text-[10px] uppercase tracking-widest transition-all shadow-[0_0_20px_rgba(255,215,0,0.3)] border border-[#FFD700] active:scale-95 cursor-pointer"
+              className="w-full sm:w-auto min-h-[44px] px-8 rounded-[var(--ds-radius-sm,8px)] bg-[var(--ds-accent)] text-[var(--ds-on-accent)] font-semibold text-sm transition-opacity hover:opacity-90 cursor-pointer"
             >
               {t('settingsModal.done')}
             </button>
           </div>
         </motion.div>
       </div>
-
-      {/* Custom Theme Builder Sub-Modal */}
-      <CustomThemeModal
-        isOpen={isCustomModalOpen}
-        onClose={() => {
-          setIsCustomModalOpen(false);
-          setEditingTheme(null);
-        }}
-        onThemeCreated={handleThemeCreated}
-        initialTheme={editingTheme}
-      />
 
       {/* User Feedback Submission Modal */}
       <FeedbackModal

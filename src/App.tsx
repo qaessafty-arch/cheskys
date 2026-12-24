@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback, Suspense, lazy } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef, useCallback, Suspense, lazy } from 'react';
 import { Chess, Square, Move } from 'chess.js';
 import {
   GameMode,
@@ -19,18 +19,18 @@ import { chessEvents } from './fx/manager';
 import { useChessEventFeed, useFxSettingsSync } from './fx/useChessEventFeed';
 import { AntiCheatEngine } from "./utils/security";
 import { restoreTheme } from './themes/resolver';
+import { setLookLocked } from './themes/lookLock';
 import { getRespectProfile, recordVictory, recordMercy } from './utils/respectSystem';
 import { useAuth } from './context/AuthContext';
 import { useRoom } from './context/RoomContext';
 import { useSettings } from './context/SettingsContext';
-import { BoardViewToggle } from './components/BoardViewToggle';
 import { Scenery } from './brand/Scenery';
 import { verifyOnlineMatchExists } from './services/matchService';
 import { normalizeRoomCode } from './utils/roomResolver';
 import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'motion/react';
 
-import { Layers, Lightbulb, FlipVertical2, Flag, Crown, X } from 'lucide-react';
+import { Layers, Lightbulb, FlipVertical2, Flag, Crown, Lock, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { Header } from './components/Header';
 import { Sidebar } from './components/Sidebar';
@@ -112,6 +112,7 @@ import type { CoachReviewRequest } from './components/CoachPanel';
 const CoachPanel = lazyPreload(() => import('./components/CoachPanel').then(m => ({ default: m.CoachPanel })));
 const AcademyView = lazyPreload(() => import('./components/academy/AcademyView').then(m => ({ default: m.AcademyView })));
 const ShopView = lazyPreload(() => import('./components/shop/ShopView').then(m => ({ default: m.ShopView })));
+const ThemesRoom = lazyPreload(() => import('./components/themes/ThemesRoom').then(m => ({ default: m.ThemesRoom })));
 const CheckmateJudgmentModal = lazyPreload(() => import('./components/CheckmateJudgmentModal').then(m => ({ default: m.CheckmateJudgmentModal })));
 const LeaderboardModal = lazyPreload(() => import('./components/LeaderboardModal').then(m => ({ default: m.LeaderboardModal })));
 const ProfileModal = lazyPreload(() => import('./components/ProfileModal').then(m => ({ default: m.ProfileModal })));
@@ -450,7 +451,7 @@ export default function App() {
     setActiveMode('analysis');
   }, []);
   const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false);
-  const [settingsTab, setSettingsTab] = useState<SettingsTab>('themes');
+  const [settingsTab, setSettingsTab] = useState<SettingsTab>('gameplay');
   const [isLeaderboardModalOpen, setIsLeaderboardModalOpen] = useState(false);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
   // A shared link (?u=name) opens Find players with that name searched.
@@ -1059,6 +1060,24 @@ export default function App() {
     if (activeMode === 'online_match' && activeOnlineMatchId && isPlayingLiveMatch) setPendingLeave(() => go);
     else go();
   };
+  // The look is chosen before or after a game, in the Themes room. On a game screen, or while a
+  // game waits to be finished, nothing can change it (src/themes/lookLock.ts).
+  const onGameScreen = activeMode === 'ai' || activeMode === 'pass_and_play' || activeMode === 'online_match';
+  const localGameUnderway = moveLogs.length > 0 && !gameResult && !isJudgmentModalOpen;
+  const gameUnderway = !!dockedMatchId || (activeMode === 'online_match' && isPlayingLiveMatch) || localGameUnderway;
+  useLayoutEffect(() => { setLookLocked(onGameScreen || gameUnderway); }, [onGameScreen, gameUnderway]);
+  useEffect(() => () => setLookLocked(false), []);
+  // A new screen starts at its top.
+  useLayoutEffect(() => { window.scrollTo(0, 0); }, [activeMode]);
+  const openThemes = () => {
+    if (onGameScreen && gameUnderway) toast.info(t('look.finishFirst', 'Finish your game first. Then you can change your theme and board.'), { icon: <Lock className="w-4 h-4" aria-hidden /> });
+    else goToMode('themes');
+  };
+  const endLocalGame = () => {
+    clearLocalGame();
+    setGame(new Chess()); setMoveLogs([]); setRedoStack([]); setLastMove(null); setViewingMoveIndex(-1);
+    setEvalScore(0); setIsAiThinking(false); setIsClockRunning(false);
+  };
   const goToMode = (mode: GameMode) => guardLeave(() => {
     closeTransientUi();
     // The Profile tab is always your own profile.
@@ -1405,7 +1424,7 @@ export default function App() {
     : (settings.whiteBottom ? playerColor === 'b' : (settings.flipBoard || playerColor === 'b'));
 
   return (
-    <div id="app-root-container" className="min-h-screen flex flex-col relative overflow-x-hidden font-jakarta text-white selection:bg-[#FFD700]/30 selection:text-white transition-all duration-700">
+    <div id="app-root-container" className="min-h-screen flex flex-col relative overflow-x-clip font-jakarta text-white selection:bg-[#FFD700]/30 selection:text-white">
       {hintMessage && (
         <div className="fixed top-16 left-1/2 -translate-x-1/2 z-50 animate-in slide-in-from-top-2 duration-300">
           <div className="flex items-center gap-2.5 px-4 py-2 rounded-2xl bg-black/90 border border-[#F5C453] text-[#F5C453] text-xs font-bold shadow-2xl backdrop-blur-xl">
@@ -1427,7 +1446,8 @@ export default function App() {
         onOpenFriends={openFriends}
         onOpenWorldwideMatch={() => setIsWorldwideMatchModalOpen(true)}
         onOpenLeaderboard={() => goToMode('leaderboard')}
-        onOpenThemes={() => { setSettingsTab('themes'); setIsSettingsModalOpen(true); }}
+        onOpenThemes={openThemes}
+        themesLocked={gameUnderway}
         onOpenSettings={() => { setSettingsTab('gameplay'); setIsSettingsModalOpen(true); }}
         onOpenAbout={() => setIsAboutUsModalOpen(true)}
         onOpenPro={() => setIsProModalOpen(true)}
@@ -1452,12 +1472,13 @@ export default function App() {
         compact={railCompact}
         onToggleCompact={() => { const next = !railCompact; setRailPref(next); writeRailPreference(next); }}
         onOpenSettings={() => { setSettingsTab('gameplay'); setIsSettingsModalOpen(true); }}
-        onOpenThemes={() => { setSettingsTab('themes'); setIsSettingsModalOpen(true); }}
+        onOpenThemes={openThemes}
+        themesLocked={gameUnderway}
         onOpenMore={() => setIsSidebarOpen(true)}
       />
 
       {SCENERY_MODES.has(activeMode) && <Scenery />}
-      <main data-rail={railCompact ? 'compact' : 'wide'} className={`flex-1 flex flex-col justify-start overflow-y-auto relative w-full lg:w-auto short-land:w-auto min-h-0 pb-[calc(56px+env(safe-area-inset-bottom))] lg:pb-0 short-land:pb-0 lg:ms-[68px] short-land:ms-[68px] ${railCompact ? '' : 'xl:ms-[232px]'} transition-[margin] duration-200`}>
+      <main data-rail={railCompact ? 'compact' : 'wide'} className={`flex-1 flex flex-col justify-start overflow-x-clip relative w-full lg:w-auto short-land:w-auto min-h-0 pb-[calc(56px+env(safe-area-inset-bottom))] lg:pb-0 short-land:pb-0 lg:ms-[68px] short-land:ms-[68px] ${railCompact ? '' : 'xl:ms-[232px]'} transition-[margin] duration-200`}>
         <Suspense fallback={<ViewFallback variant={skeletonFor(activeMode)} />}>
         <AnimatePresence mode="wait" initial={false}>
           {modeOff ? (
@@ -1609,6 +1630,15 @@ export default function App() {
             <motion.div key="shop-view" className="w-full h-full">
               <ShopView settings={settings} onUpdateSettings={updates => setSettings(s => ({ ...s, ...updates }))} onOpenPro={() => setIsProModalOpen(true)} onNavigate={where => goToMode(where)} />
             </motion.div>
+          ) : activeMode === 'themes' ? (
+            <motion.div key="themes-view" className="w-full">
+              <ThemesRoom
+                onBackToGame={dockedMatchId ? returnToDockedMatch : localGameUnderway ? handlePlayAi : undefined}
+                onEndGame={!dockedMatchId && localGameUnderway ? endLocalGame : undefined}
+                onPlay={() => goToMode('multiplayer')}
+                onOpenShop={() => goToMode('shop')}
+              />
+            </motion.div>
           ) : (
             <motion.div key="local-game-view" className="w-full max-w-[1400px] mx-auto px-3 sm:px-6 lg:px-8 py-3 sm:py-5 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(320px,380px)] short-land:grid-cols-[auto_minmax(0,1fr)] short-land:py-2 gap-4 lg:gap-8 items-start justify-center relative z-10">
               <section aria-label="Game board" className="flex flex-col items-center relative min-w-0">
@@ -1662,7 +1692,6 @@ export default function App() {
                     <MoveStepper ply={viewPly} total={moveLogs.length} onChange={setViewPly} />
                   </div>
                 )}
-                <BoardViewToggle className="px-1 order-2 lg:order-1" />
                 <div className="order-1 lg:order-2">
                   <GameControls onNewGame={() => setIsNewGameModalOpen(true)} onFlipBoard={() => setSettings(s => ({ ...s, flipBoard: !s.flipBoard }))} onUndo={handleUndo} onRedo={handleRedo} onResign={handleResign} onHint={handleGetHint} soundEnabled={settings.sound} onToggleSound={() => setSettings(s => ({ ...s, sound: !s.sound }))} canUndo={moveLogs.length > 0 && !gameResult && !isAiThinking && (activeMode as string) !== 'multiplayer' && (activeMode as string) !== 'puzzle' && (activeMode as string) !== 'online_match'} canRedo={redoStack.length > 0 && !gameResult && !isAiThinking && (activeMode as string) !== 'multiplayer' && (activeMode as string) !== 'puzzle' && (activeMode as string) !== 'online_match'} isAiMode={activeMode === 'ai'} onOpenShortcuts={() => setIsShortcutsModalOpen(true)} />
                 </div>
@@ -1754,7 +1783,7 @@ export default function App() {
         <WorldwideMatchModal isOpen={isWorldwideMatchModalOpen} onClose={() => setIsWorldwideMatchModalOpen(false)} onMatchFound={matchId => { setIsWorldwideMatchModalOpen(false); setActiveOnlineMatchId(matchId); setActiveMode('online_match'); }} />
       )}
       {isSettingsModalOpen && (
-        <SettingsModal isOpen={isSettingsModalOpen} initialTab={settingsTab} onClose={() => setIsSettingsModalOpen(false)} settings={settings} onUpdateSettings={newS => setSettings(prev => ({ ...prev, ...newS }))} onThemeChange={theme => { setSettings(prev => ({ ...prev, uiThemeId: theme.id })); }} onOpenAnalysisWithFen={fen => { try { const g = new Chess(fen); setGame(g); setIsSettingsModalOpen(false); setActiveMode('analysis'); } catch {} }} />
+        <SettingsModal isOpen={isSettingsModalOpen} initialTab={settingsTab} onClose={() => setIsSettingsModalOpen(false)} settings={settings} onUpdateSettings={newS => setSettings(prev => ({ ...prev, ...newS }))} onOpenThemes={() => { setIsSettingsModalOpen(false); openThemes(); }} onOpenAnalysisWithFen={fen => { try { const g = new Chess(fen); setGame(g); setIsSettingsModalOpen(false); setActiveMode('analysis'); } catch {} }} />
       )}
       {isLeaderboardModalOpen && (
         <LeaderboardModal profile={respectProfile} onClose={() => setIsLeaderboardModalOpen(false)} />
