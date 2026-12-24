@@ -6,8 +6,10 @@ import { ErrorBoundary } from '../components/ErrorBoundary';
 import { AuthProvider } from '../context/AuthContext';
 import { App } from './App';
 import { listenForInstall, startWorker } from './pwa/worker';
+import { wearAgain } from './look/look';
 import './design/tokens.css';
 
+wearAgain();
 listenForInstall();
 startWorker();
 

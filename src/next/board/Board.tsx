@@ -4,7 +4,7 @@ import { ChessPiece } from '../../components/ChessPiece';
 import type { PieceColor } from '../../types/chess';
 import type { ArenaScene, Marks } from '../arena/scene';
 import { levelFor, setBoardView, useBoardView } from '../arena/settings';
-import { worldById } from '../arena/worlds';
+import { worldById } from '../look/find';
 import { Button } from '../design/Button';
 import { plannedTargets } from './plan';
 
@@ -171,7 +171,7 @@ export function Board({ fen, last, side, mover = side, canMove, plan = false, st
         className={deep ? 'relative min-w-0 focus-visible:z-10 focus-visible:!outline-[10px] focus-visible:outline-offset-[-10px]' : `relative min-w-0 ${mark} focus-visible:z-10 focus-visible:outline-offset-[-3px]`}>
         {!deep && <>
           {check && piece?.type === 'k' && piece.color === check && <span aria-hidden className="absolute inset-0 bg-board-check" />}
-          {piece && <span aria-hidden className="absolute inset-[4%]"><ChessPiece type={piece.type} color={piece.color} theme="classic" /></span>}
+          {piece && <span aria-hidden className="absolute inset-[4%]"><ChessPiece type={piece.type} color={piece.color} theme={view.pieces} /></span>}
           {marks?.includes(square) && <span aria-hidden className="absolute inset-0 border-4 border-accent-strong" />}
           {col === 0 && <span aria-hidden className={`${name} start-0.5 top-0.5`}>{8 - r}</span>}
           {row === 7 && <span aria-hidden className={`${name} bottom-0.5 end-0.5`}>{FILES[f]}</span>}
@@ -199,7 +199,7 @@ export function Board({ fen, last, side, mover = side, canMove, plan = false, st
           <div className="grid grid-cols-4 gap-2">
             {PROMOTIONS.map((p, i) => (
               <Button key={p} look="secondary" autoFocus={i === 0} aria-label={NAMES[p]} className="aspect-square !px-1" onClick={() => { onMove?.(promote.from, promote.to, p); setPromote(null); setFrom(null); }}>
-                <ChessPiece type={p} color={mover} theme="classic" />
+                <ChessPiece type={p} color={mover} theme={view.pieces} />
               </Button>
             ))}
           </div>

@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { Chess } from 'chess.js';
 import { chessSound, type FxSoundId } from '../../fx/sound';
 import { useBoardView } from '../arena/settings';
-import { worldById } from '../arena/worlds';
+import { worldById } from '../look/find';
 
 const TAKEN: Record<string, FxSoundId> = { p: 'capture_pawn', n: 'capture_knight', b: 'capture_bishop', r: 'capture_rook', q: 'capture_queen' };
 

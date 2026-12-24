@@ -77,7 +77,7 @@ export default function Analysis() {
   const open = (l: Line) => { setLine(l); };
 
   return (
-    <div className={deep ? 'mx-auto grid max-w-[120rem] grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-6 short:grid-cols-[calc(100dvh-9rem)_minmax(0,1fr)]' : boardPage}>
+    <div className={deep ? 'mx-auto grid max-w-[120rem] grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-6 short:grid-cols-[calc(100dvh-9rem)_minmax(0,1fr)] short:gap-x-28' : boardPage}>
       <section aria-label="Position" className={deep ? 'min-w-0 space-y-3' : boardColumn}>
         <Stage className={deep ? 'max-sm:-mx-4 h-[min(100vw,calc(100dvh-16rem))] lg:h-[calc(100dvh-11rem)]' : 'aspect-square w-full'} fen={game.fen()} last={lastUci ? { from: lastUci.slice(0, 2), to: lastUci.slice(2, 4) } : null} side={side} mover={turn} canMove onMove={move} />
         <div className="grid grid-cols-4 gap-2">

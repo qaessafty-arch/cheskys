@@ -31,6 +31,7 @@
   --color-warning: #E0A83A;
   --color-danger: #F0716B;
   --color-reward: #D9B25C;
+  --color-data-won: #2878DB;      /* the same in every world */
   --color-data-lost: #C75450;     /* beside accent and grey in result bars */
   --color-board-light: #CBD5E1;
   --color-board-dark: #55708F;

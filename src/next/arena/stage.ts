@@ -76,11 +76,14 @@ function beam(color: string, x: number, z: number, strength: number) {
 export function buildStage(w: World, time: { value: number }, rich: boolean): THREE.Group {
   const g = new THREE.Group();
   const sky = new THREE.Mesh(new THREE.SphereGeometry(90, 48, 32), skyMaterial(w, time)); sky.renderOrder = -1; g.add(sky);
-  const floor = new THREE.Mesh(new THREE.CircleGeometry(60, 72).rotateX(-Math.PI / 2), surface(w.floor, time, { world: true })); floor.position.y = FLOOR; floor.receiveShadow = true; g.add(floor);
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(60, 72).rotateX(-Math.PI / 2), surface(w.floor, time, { world: true })); floor.position.y = FLOOR; floor.receiveShadow = true;
+  // The light behind the board must not burn a white patch into the floor.
+  floor.material.specularIntensity = 0.22; floor.material.clearcoat *= 0.12; floor.material.envMapIntensity = 0.5;
+  g.add(floor);
   const stone = surface(w.frame, time, { world: true, seed: 21 });
   const shine = (k: number, c = w.edge) => new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k) });
 
-  if (w.id === 'arena') {
+  if (w.place === 'arena') {
     const dais = [[9.6, 0.3], [12.4, 0.18]].map(([r, h], i) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r + 0.15, h, 96), stone); m.position.y = FLOOR + h / 2 - i * 0.02; m.receiveShadow = true; return m; });
     const halo = new THREE.Mesh(new THREE.TorusGeometry(9.62, 0.025, 8, 160).rotateX(Math.PI / 2), shine(1.8)); halo.position.y = FLOOR + 0.3;
     const pillar = mergeGeometries([new THREE.CylinderGeometry(0.72, 0.8, 11, 20), new THREE.CylinderGeometry(1.1, 0.78, 0.7, 20).translate(0, 5.6, 0), new THREE.CylinderGeometry(0.85, 1.15, 0.7, 20).translate(0, -5.3, 0)])!;
@@ -89,7 +92,7 @@ export function buildStage(w: World, time: { value: number }, rich: boolean): TH
     const lamps = Array.from({ length: 18 }, (_, i) => { const a = ((i + 0.5) / 18) * Math.PI * 2; return at(Math.cos(a) * 20.5, FLOOR + 1.1, Math.sin(a) * 20.5, 0.22, 2.2, 0.22, -a); });
     g.add(...dais, halo, many(pillar, stone, posts), ring, many(new THREE.BoxGeometry(1, 1, 1), shine(2.6, '#ff9c3a'), lamps));
     if (rich) g.add(beam('#ffdca6', -7, -8, 0.16), beam('#7fabff', 8, -9, 0.2), beam('#ffdca6', 0, -12, 0.12));
-  } else if (w.id === 'circuit') {
+  } else if (w.place === 'circuit') {
     const grid = new THREE.Mesh(new THREE.CircleGeometry(58, 64).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uTime: time, c: { value: new THREE.Color(w.edge) }, d: { value: new THREE.Color('#ff5a3c') } },
       vertexShader: 'varying vec2 p; void main(){ p = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
@@ -103,13 +106,13 @@ export function buildStage(w: World, time: { value: number }, rich: boolean): TH
     const rails = [6.6, 7.4].map((r, i) => { const m = new THREE.Mesh(new THREE.TorusGeometry(r, 0.03, 6, 4).rotateX(Math.PI / 2).rotateY(Math.PI / 4), shine(i ? 1.4 : 2.8, i ? '#ff5a3c' : w.edge)); m.scale.setScalar(1.6); m.position.y = FLOOR + 0.06; return m; });
     const cube = new THREE.BoxGeometry(1, 1, 1);
     g.add(grid, many(cube, stone, pylons), many(cube, shine(2.2), strips), ...rails);
-  } else if (w.id === 'frost') {
+  } else if (w.place === 'frost') {
     const ice = surface({ ...w.white, color: '#2f6a84', rim: '#bff6ff', rimPower: 1.2, glow: 0.25, veinScale: 0.4 }, time, { world: true, seed: 5 });
     const spike = new THREE.ConeGeometry(1, 1, 6, 1).translate(0, 0.5, 0);
     const near = around(46, 9, 15, 31, (x, z, r, a) => at(x, FLOOR - 0.2, z, 0.3 + r() * 0.7, 1 + r() * 3.4, 0.3 + r() * 0.7, r() * 6, Math.sin(a) * 0.28 * r(), -Math.cos(a) * 0.28 * r()));
     const far = around(40, 18, 40, 77, (x, z, r) => at(x, FLOOR - 1, z, 1.5 + r() * 3, 6 + r() * 15, 1.5 + r() * 3, r() * 6, (r() - 0.5) * 0.25, (r() - 0.5) * 0.25));
     g.add(many(spike, ice, near), many(spike, ice, far));
-  } else if (w.id === 'ember') {
+  } else if (w.place === 'ember') {
     const hex = new THREE.CylinderGeometry(1, 1.04, 1, 6).translate(0, 0.5, 0);
     const basalt = surface({ ...w.frame, vein: '#ff4a10', veinAmount: 0.9, veinScale: 0.3, glow: 0.7 }, time, { world: true, seed: 15 });
     const cols = [...around(70, 8.6, 13, 13, (x, z, r, a) => at(x, FLOOR - 0.1, z, 0.75, 0.5 + r() * 1.8, 0.75, a)), ...around(120, 14, 34, 29, (x, z, r, a) => at(x, FLOOR - 0.5, z, 1.1 + r(), 1.5 + r() * r() * 14, 1.1 + r(), a))];
@@ -128,7 +131,7 @@ export function buildStage(w: World, time: { value: number }, rich: boolean): TH
     books.position.set(8.8, FLOOR, -6.2);
     g.add(rim, lamp, books);
   }
-  if (w.id === 'arena' || w.id === 'circuit' || w.id === 'frost' || w.id === 'ember') floor.material.roughness = Math.min(0.9, w.floor.rough);
+  if (w.place === 'arena' || w.place === 'circuit' || w.place === 'frost' || w.place === 'ember') floor.material.roughness = Math.min(0.9, w.floor.rough);
   return g;
 }
 

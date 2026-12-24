@@ -79,6 +79,8 @@ export async function validateMoveOnServer(params: {
 }
 
 // 4. Secure Auth Session Management (HttpOnly Cookies)
+/** Sent once the server's session cookie belongs to the signed-in account. Before it, the cookie may still be the previous account's. */
+export const SESSION_READY = 'cheskys:session-ready';
 export async function establishSecureSession(idToken: string): Promise<boolean> {
   try {
     const res = await fetch('/api/auth/session-login', {
@@ -86,6 +88,7 @@ export async function establishSecureSession(idToken: string): Promise<boolean> 
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ idToken }),
     });
+    if (res.ok) window.dispatchEvent(new Event(SESSION_READY));
     return res.ok;
   } catch (e) {
     console.warn('[Security] Failed to establish HttpOnly session:', e);
