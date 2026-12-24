@@ -1607,7 +1607,7 @@ export default function App() {
             <motion.div key="local-game-view" className="w-full max-w-[1400px] mx-auto px-3 sm:px-6 lg:px-8 py-3 sm:py-5 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(320px,380px)] short-land:grid-cols-[auto_minmax(0,1fr)] short-land:py-2 gap-4 lg:gap-8 items-start justify-center relative z-10">
               <section aria-label="Game board" className="flex flex-col items-center relative min-w-0">
                 {/* The board is sized to the viewport so both player rows stay on screen */}
-                <div className="w-full max-w-[min(760px,max(250px,calc(100svh-400px)))] lg:max-w-[min(760px,calc(100svh-190px))] grid grid-cols-[auto_1fr] gap-x-2 sm:gap-x-3 gap-y-2 items-stretch short-land:w-auto short-land:max-w-none short-land:grid-cols-[auto_calc(100svh-90px)_130px] short-land:grid-rows-[auto_1fr_auto]">
+                <div className={`w-full max-w-[min(760px,max(250px,calc(100svh-400px)))] ${settings.boardView === '3d' ? 'lg:max-w-[min(980px,calc((100svh-280px)*1.25))]' : 'lg:max-w-[min(760px,calc(100svh-190px))]'} grid grid-cols-[auto_1fr] gap-x-2 sm:gap-x-3 gap-y-2 items-stretch short-land:w-auto short-land:max-w-none short-land:grid-cols-[auto_calc(100svh-90px)_130px] short-land:grid-rows-[auto_1fr_auto]`}>
                   <div className="col-start-2 min-w-0 short-land:col-start-3 short-land:row-start-1">
                     {renderClock(isBoardFlipped ? 'w' : 'b', (
                       <>

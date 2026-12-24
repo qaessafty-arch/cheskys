@@ -4,7 +4,7 @@
  * items are bought with KÛRO through the game server, which decides the price, checks the
  * balance and records the purchase. Nothing here is counted as bought until the server says so.
  */
-import { defaultRoom } from '../spatial/pieceLooks';
+import { defaultRoom } from '../spatial/worldRooms';
 import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Chess } from 'chess.js';
@@ -95,7 +95,7 @@ export const ShopView: React.FC<ShopViewProps> = ({ settings, onUpdateSettings, 
     switch (p.kind) {
       case 'board': return settings.boardTheme === p.value;
       case 'pieces': return settings.pieceTheme === p.value;
-      case 'room': return (settings.spatialRoom ?? defaultRoom(settings.pieceTheme)) === p.value;
+      case 'room': return (settings.spatialRoom ?? defaultRoom(settings.pieceTheme, settings.boardTheme)) === p.value;
       case 'checkmate': return (settings.checkmateStyle ?? 'random') === p.value;
       case 'fx': return p.value === 'celebrationConfetti' ? !!settings.celebrationConfetti : settings[p.value as 'fxCaptures'] !== false;
       case 'theme': case 'identity': return (settings.uiThemeId ?? getActiveThemeId()) === p.value;
@@ -412,7 +412,7 @@ function ProductDetail({ p, settings, price, owned, inUse, mode, balance, levelO
             {view === '3d' ? (
               <Suspense fallback={<div className="w-full aspect-[4/3] rounded-[6px] bg-[var(--ac-night)]" aria-busy="true" />}>
                 <div className="w-full aspect-[4/3] rounded-[6px] overflow-hidden" data-testid="shop-preview-3d">
-                  <SpatialBoard game={game} isFlipped={false} boardTheme={boardTheme} lastMove={null} onMove={() => {}} disabled showLegalMoves={false} highlightLastMove={false} />
+                  <SpatialBoard game={game} isFlipped={false} boardTheme={boardTheme} lastMove={null} onMove={() => {}} disabled showLegalMoves={false} highlightLastMove={false} bare />
                 </div>
               </Suspense>
             ) : (

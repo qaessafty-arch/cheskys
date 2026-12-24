@@ -95,6 +95,11 @@ const SOLD_COLLECTION: Record<string, CollectionId> = {
 };
 
 const ROOMS: { id: RoomId; name: string; description: string; collection?: CollectionId }[] = [
+  { id: 'arena', name: 'Obsidian Arena', description: 'A stage of black stone and gold light. Taken pieces break apart.', collection: 'cheskys-signature' },
+  { id: 'circuit', name: 'Circuit', description: 'Glass and light on a night racing grid.', collection: 'modern-studio' },
+  { id: 'frost', name: 'Frost Hall', description: 'Carved ice below the northern lights.', collection: 'cheskys-signature' },
+  { id: 'ember', name: 'Ember Forge', description: 'Basalt over running lava, with embers in the air.', collection: 'cheskys-signature' },
+  { id: 'salon', name: 'The Salon', description: 'A polished table by lamplight.', collection: 'classic-club' },
   { id: 'library', name: 'The Library', description: 'Shelves of old books, a reading lamp and a quiet desk.', collection: 'classic-club' },
   { id: 'hall', name: 'Grand Hall', description: 'A royal chess hall with columns and long windows.', collection: 'cheskys-signature' },
   { id: 'terrace', name: 'Zagros Terrace', description: 'An open stone terrace above the Zagros ridges.', collection: 'kurdish-heritage' },

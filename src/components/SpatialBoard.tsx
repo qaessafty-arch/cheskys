@@ -12,7 +12,6 @@
  * camera), so an idle board costs nothing.
  */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ChevronDown, Maximize2, Minimize2, RotateCcw, SlidersHorizontal } from 'lucide-react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -35,9 +34,12 @@ import { AdaptiveQuality, PROFILES, QualityLevel, QualitySetting, QUALITY_LEVELS
 import { SpatialFxPlayer } from '../fx/spatialFx';
 import { chessEvents } from '../fx/manager';
 import { BoardFxLayer } from '../fx/BoardFxLayer';
-import { pieceLook3D, pieceShapeFor, pieceTrim, pieceScale, FIGURE_FINISH, defaultRoom, pieceYaw, type PieceShape } from './spatial/pieceLooks';
+import { pieceLook3D, pieceShapeFor, pieceTrim, pieceScale, FIGURE_FINISH, pieceYaw, type PieceShape } from './spatial/pieceLooks';
+import { SpatialControls } from './spatial/SpatialControls';
+import { WorldBoard } from './spatial/WorldBoard';
+import { defaultRoom, isWorldRoom } from './spatial/worldRooms';
 
-interface SpatialBoardProps {
+export interface SpatialBoardProps {
   game: Chess;
   isFlipped: boolean;
   boardTheme: BoardThemeId;
@@ -46,6 +48,12 @@ interface SpatialBoardProps {
   disabled?: boolean;
   showLegalMoves?: boolean;
   highlightLastMove?: boolean;
+  /** Squares a coach hint points at. */
+  hintSquares?: string[];
+  /** The side that may plan its next move while the other side thinks. */
+  planFor?: 'w' | 'b' | null;
+  /** Only the board, as in a shop preview: nothing under it. */
+  bare?: boolean;
   /** Called when WebGL is not available, so the caller can fall back to 2D. */
   onUnsupported?: () => void;
 }
@@ -285,21 +293,6 @@ interface SceneRefs {
 const DOT_RADIUS = 0.13;
 const DEFAULT_CAMERA: CameraPreset = { y: 8.6, z: 16.2, targetY: 1.8 };
 
-const ROOM_LABEL_KEYS: Record<RoomKind, [string, string]> = {
-  library: ['board.roomLibrary', 'Library'],
-  hall: ['board.roomHall', 'Grand hall'],
-  terrace: ['board.roomTerrace', 'Terrace'],
-  studio: ['board.roomStudio', 'Studio'],
-};
-
-const VIEW_LABELS: Record<CameraView, [string, string]> = {
-  player: ['board.viewPlayer', 'Your side'],
-  opponent: ['board.viewOpponent', 'Opponent'],
-  top: ['board.viewTop', 'Top'],
-  side: ['board.viewSide', 'Side'],
-  close: ['board.viewClose', 'Close'],
-};
-
 const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 const easeOut = (t: number) => 1 - (1 - t) ** 3;
 const slideMs = (from: THREE.Vector3, to: THREE.Vector3) => Math.min(560, 190 + 85 * Math.hypot(to.x - from.x, to.z - from.z));
@@ -311,7 +304,7 @@ const deviceHints = () => ({
   cores: navigator.hardwareConcurrency,
 });
 
-export const SpatialBoard: React.FC<SpatialBoardProps> = ({
+const RoomBoard: React.FC<SpatialBoardProps> = ({
   game,
   isFlipped,
   boardTheme,
@@ -320,11 +313,12 @@ export const SpatialBoard: React.FC<SpatialBoardProps> = ({
   disabled = false,
   showLegalMoves = true,
   highlightLastMove = true,
+  hintSquares,
   onUnsupported,
 }) => {
   const { t } = useTranslation();
-  const { settings, updateSettings } = useSettings();
-  const roomKind: RoomKind = settings.spatialRoom && ROOM_KINDS.includes(settings.spatialRoom) ? settings.spatialRoom : defaultRoom(settings.pieceTheme);
+  const { settings } = useSettings();
+  const roomKind: RoomKind = ROOM_KINDS.find(k => k === settings.spatialRoom) ?? 'terrace';
   const lightPref = settings.spatialLight ?? 'auto';
   const qualitySetting: QualitySetting = settings.spatialQuality ?? 'auto';
   const effectsOn = settings.spatialEffects !== false;
@@ -352,13 +346,6 @@ export const SpatialBoard: React.FC<SpatialBoardProps> = ({
   const hostRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<SceneRefs | null>(null);
   const [selected, setSelected] = useState<Square | null>(null);
-  // The 3D settings start folded away; the choice is remembered on this device.
-  const [controlsOpen, setControlsOpenState] = useState(readControlsOpen);
-  const setControlsOpen = (next: (open: boolean) => boolean) => setControlsOpenState(open => {
-    const v = next(open);
-    try { localStorage.setItem(CONTROLS_OPEN_KEY, v ? '1' : '0'); } catch { /* storage unavailable */ }
-    return v;
-  });
   const [ready, setReady] = useState(false);
   const [gfxLost, setGfxLost] = useState(false);
   const [view, setView] = useState<CameraView>('player');
@@ -1136,6 +1123,7 @@ export const SpatialBoard: React.FC<SpatialBoardProps> = ({
       tile(lastMove.from, '#FFD60A', 0.28);
       tile(lastMove.to, '#FFD60A', 0.38);
     }
+    hintSquares?.forEach(sq => { tile(sq, '#0A84FF', 0.35); add(new THREE.RingGeometry(0.4, 0.47, 40), '#FFFFFF', 0.9, sq, 0.005); });
     if (game.inCheck()) {
       const king = game.board().flat().find(c => c && c.type === 'k' && c.color === game.turn());
       if (king) {
@@ -1161,18 +1149,7 @@ export const SpatialBoard: React.FC<SpatialBoardProps> = ({
       }
     }
     refs.invalidate();
-  }, [selected, fen, lastMove, showLegalMoves, highlightLastMove, ready]);
-
-  // Fullscreen
-  useEffect(() => {
-    const onFs = () => setIsFs(document.fullscreenElement === rootRef.current);
-    document.addEventListener('fullscreenchange', onFs);
-    return () => document.removeEventListener('fullscreenchange', onFs);
-  }, []);
-  const toggleFs = () => {
-    if (document.fullscreenElement) void document.exitFullscreen?.();
-    else void rootRef.current?.requestFullscreen?.().catch(() => {});
-  };
+  }, [selected, fen, lastMove, showLegalMoves, highlightLastMove, hintSquares, ready]);
 
   const status = game.isCheckmate() ? t('board.statusMate', 'Checkmate') : game.inCheck() ? t('board.statusCheck', '{{side}} is in check', { side: game.turn() === 'w' ? t('board.white', 'White') : t('board.black', 'Black') }) : '';
 
@@ -1196,82 +1173,7 @@ export const SpatialBoard: React.FC<SpatialBoardProps> = ({
       </div>
       <p id="spatial-keys" className="sr-only">{t('board.spatialKeys', 'Arrow keys turn the view, plus and minus zoom, 0 resets, 1 to 5 choose a view.')}</p>
       <div role="status" aria-live="polite" className="sr-only">{status}</div>
-      <div className="mt-2.5 flex flex-wrap items-center justify-center gap-2">
-        <button type="button" onClick={() => goView('player')} className={TOOL_BTN}>
-          <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-          {t('board.resetView', 'Reset view')}
-        </button>
-        <button type="button" onClick={toggleFs} aria-pressed={isFs} className={TOOL_BTN}>
-          {isFs ? <Minimize2 className="w-3.5 h-3.5" aria-hidden="true" /> : <Maximize2 className="w-3.5 h-3.5" aria-hidden="true" />}
-          {isFs ? t('board.exitFullscreen', 'Exit full screen') : t('board.fullscreen', 'Full screen')}
-        </button>
-        <button
-          type="button"
-          onClick={() => setControlsOpen(o => !o)}
-          aria-expanded={controlsOpen}
-          aria-controls="spatial-settings"
-          className={`${TOOL_BTN} ${controlsOpen ? '!text-[var(--ds-text,#fff)] !bg-[var(--ds-elevated,rgba(255,255,255,0.14))]' : ''}`}
-        >
-          <SlidersHorizontal className="w-3.5 h-3.5" aria-hidden="true" />
-          {t('board.settings3d', '3D settings')}
-          <ChevronDown className={`w-3.5 h-3.5 transition-transform ${controlsOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
-        </button>
-      </div>
-      {controlsOpen && (
-        <div id="spatial-settings" className="mt-2.5 mx-auto max-w-[560px] rounded-[12px] border border-[var(--ds-border,rgba(255,255,255,0.1))] bg-[var(--ds-fill,rgba(255,255,255,0.04))] p-3 space-y-2.5">
-          <SettingRow label={t('board.cameraRow', 'Camera')}>
-            <Segmented
-              label={t('board.view', 'View')}
-              value={view}
-              options={CAMERA_VIEWS.map(v => [v, t(VIEW_LABELS[v][0], VIEW_LABELS[v][1])] as const)}
-              onChange={goView}
-            />
-          </SettingRow>
-          <SettingRow label={t('board.room', 'Room')}>
-            <Segmented
-              label={t('board.room', 'Room')}
-              value={roomKind}
-              options={ROOM_KINDS.map(kind => [kind, t(ROOM_LABEL_KEYS[kind][0], ROOM_LABEL_KEYS[kind][1])] as const)}
-              onChange={kind => updateSettings({ spatialRoom: kind })}
-            />
-          </SettingRow>
-          <SettingRow label={t('board.light', 'Light')}>
-            <Segmented
-              label={t('board.light', 'Light')}
-              value={lightPref}
-              options={[
-                ['auto', t('board.lightAuto', 'Auto')],
-                ['day', t('board.lightDay', 'Day')],
-                ['night', t('board.lightNight', 'Night')],
-              ] as const}
-              onChange={light => updateSettings({ spatialLight: light })}
-            />
-          </SettingRow>
-          <SettingRow label={t('board.quality', 'Quality')}>
-            <Segmented
-              label={t('board.quality', 'Quality')}
-              value={qualitySetting}
-              options={[['auto', `${t('board.qualityAuto', 'Auto')} · ${liveLevel}`], ...QUALITY_LEVELS.map(l => [l, t(`board.quality_${l}`, l[0].toUpperCase() + l.slice(1))] as const)] as readonly (readonly [QualitySetting, string])[]}
-              onChange={q => updateSettings({ spatialQuality: q })}
-            />
-          </SettingRow>
-          <SettingRow label={t('board.effects', 'Effects')}>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={effectsOn}
-              aria-label={t('board.effects', 'Effects')}
-              onClick={() => updateSettings({ spatialEffects: !effectsOn })}
-              className="flex items-center gap-2 min-h-[32px] text-[12px] font-medium text-[var(--ds-text-2,rgba(255,255,255,0.7))] hover:text-[var(--ds-text,#fff)]"
-            >
-              <span className={`switch-track relative w-9 h-5 shrink-0 rounded-full transition-colors ${effectsOn ? 'bg-[var(--ds-success,#38C98C)]' : 'bg-[var(--ds-border,rgba(255,255,255,0.2))]'}`}>
-                <span className={`absolute top-0.5 w-4 h-4 rounded-full bg-white shadow transition-all ${effectsOn ? 'left-[18px]' : 'left-0.5'}`} />
-              </span>
-              {effectsOn ? t('board.effectsOnHint', 'Sparks and moving light') : t('board.off', 'Off')}
-            </button>
-          </SettingRow>
-        </div>
-      )}
+      <SpatialControls room={roomKind} view={view} onView={goView} rootRef={rootRef} level={liveLevel} onFullscreen={setIsFs} />
       <p className="mt-2 text-center text-[12px] text-[var(--ds-text-3,rgba(255,255,255,0.45))]">{t('board.spatialHint', 'Drag a piece or tap it, then a square · Drag empty space to rotate')}</p>
     </div>
   );
@@ -1280,48 +1182,12 @@ export const SpatialBoard: React.FC<SpatialBoardProps> = ({
 /** Keeps the soft contact shadows under every piece that is on the board. */
 function contact_sync(refs: SceneRefs) { refs.contact.sync(refs.live); }
 
-const TOOL_BTN = 'inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-[9px] text-[12px] font-medium bg-[var(--ds-fill,rgba(255,255,255,0.06))] text-[var(--ds-text-2,rgba(255,255,255,0.7))] hover:text-[var(--ds-text,#fff)] transition-colors';
-const CONTROLS_OPEN_KEY = 'cheskys_3d_settings_open';
-function readControlsOpen(): boolean {
-  try { return localStorage.getItem(CONTROLS_OPEN_KEY) === '1'; } catch { return false; }
-}
 
-/** One labelled line in the 3D settings panel: the name on the left (above on a phone), the control beside it. */
-function SettingRow({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-3">
-      <span className="sm:w-16 shrink-0 text-[11px] font-semibold uppercase tracking-wide text-[var(--ds-text-3,rgba(255,255,255,0.5))]">{label}</span>
-      <div className="min-w-0">{children}</div>
-    </div>
-  );
-}
-
-/** A small segmented control for the room and light pickers. */
-function Segmented<T extends string>({ label, value, options, onChange }: {
-  label: string;
-  value: T;
-  options: readonly (readonly [T, string])[];
-  onChange: (v: T) => void;
-}) {
-  return (
-    <div role="radiogroup" aria-label={label} className="inline-flex flex-wrap items-center gap-0.5 p-0.5 rounded-[9px] bg-[var(--ds-fill,rgba(255,255,255,0.06))]">
-      {options.map(([v, text]) => {
-        const on = v === value;
-        return (
-          <button
-            key={v}
-            type="button"
-            role="radio"
-            aria-checked={on}
-            onClick={() => onChange(v)}
-            className={`px-2.5 py-1 rounded-[7px] text-[12px] font-medium transition-colors ${on ? 'bg-[var(--ds-elevated,rgba(255,255,255,0.14))] text-[var(--ds-text,#fff)] shadow-[0_1px_3px_rgba(0,0,0,0.2)]' : 'text-[var(--ds-text-2,rgba(255,255,255,0.6))] hover:text-[var(--ds-text,#fff)]'}`}
-          >
-            {text}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
+/** The 3D board: a room with the classic scene, or one of the arena's worlds. */
+export const SpatialBoard: React.FC<SpatialBoardProps> = props => {
+  const { settings } = useSettings();
+  const room = settings.spatialRoom ?? defaultRoom(settings.pieceTheme, props.boardTheme);
+  return isWorldRoom(room) ? <WorldBoard {...props} place={room} /> : <RoomBoard {...props} />;
+};
 
 export default SpatialBoard;

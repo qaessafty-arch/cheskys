@@ -1386,6 +1386,7 @@ export const ChessBoard: React.FC<ChessBoardProps> = ({ allowSpatial = true, sho
               disabled={props.disabled}
               showLegalMoves={props.showLegalMoves}
               highlightLastMove={props.highlightLastMove}
+              hintSquares={props.hintSquares}
               onUnsupported={() => {
                 updateSettings({ boardView: '2d' });
                 toast.error('3D view needs WebGL, which this browser does not provide.');
