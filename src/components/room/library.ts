@@ -14,12 +14,12 @@ const HEIGHT = 15;
 
 const PALETTES = {
   night: {
-    wall: '#3a312a', panel: '#3a2c20', floor: '#5a3d28', wood: '#3a2819', table: '#6a4426', chair: '#1f6f6a', rug: '#4a1c22',
+    wall: '#3a312a', panel: '#3a2c20', floor: '#5a3d28', wood: '#3a2819', table: '#6a4426', chair: '#5a2620', rug: '#4a1c22',
     glass: '#1d3557', glow: 0.7, lamp: '#ffb066', lampIntensity: 26, stone: '#8a8378', fog: '#0b0d12',
     books: ['#6b2d2a', '#2f4a3a', '#2a3a5c', '#7a5a2a', '#4a2f4f', '#8a7a5a', '#3d3d3d', '#5c3a1e'],
   },
   day: {
-    wall: '#eadfce', panel: '#b08c62', floor: '#a47e58', wood: '#7a5638', table: '#8a5a32', chair: '#2a9d8f', rug: '#8c3a34',
+    wall: '#eadfce', panel: '#b08c62', floor: '#a47e58', wood: '#7a5638', table: '#8a5a32', chair: '#7a3b2c', rug: '#8c3a34',
     glass: '#fff4d9', glow: 1.4, lamp: '#fff1d6', lampIntensity: 8, stone: '#d8d0c0', fog: '#dfe6ee',
     books: ['#9c3d36', '#3f6b52', '#36507f', '#b38a3e', '#6a4572', '#c2b28f', '#5a5a5a', '#8a5a2e'],
   },
@@ -199,7 +199,7 @@ export function buildLibrary(mood: RoomMood): Room {
     group: k.group,
     fog: new THREE.Fog(p.fog, 30, 70),
     background: new THREE.Color(p.fog),
-    lighting: night ? { exposure: 0.9, key: '#fff5e8', keyIntensity: 1.7, env: 0.55 } : { exposure: 0.8, key: '#fff4e2', keyIntensity: 1.4, env: 0.5 },
+    lighting: night ? { exposure: 0.86, key: '#fff0dc', keyIntensity: 3, env: 0.22 } : { exposure: 0.8, key: '#fff4e2', keyIntensity: 2.7, env: 0.28 },
     overhead: [{ objects: [ceiling, ...beams], y: FLOOR_Y + HEIGHT - 0.6 }],
     dispose: k.dispose,
   };

@@ -31,6 +31,7 @@ import { ContactShadows, MergedPiece, mergePiece } from './spatial/pieceMesh';
 import { occupancyFromBoard, planTransition, Occupancy } from './spatial/movePlan';
 import { CAMERA_VIEWS, CameraView, LIMITS, Pose, presetPose } from './spatial/cameraPresets';
 import { AdaptiveQuality, PROFILES, QualityLevel, QualitySetting, QUALITY_LEVELS, resolveLevel } from './spatial/quality';
+import { RestingStill } from './spatial/refine';
 import { SpatialFxPlayer } from '../fx/spatialFx';
 import { chessEvents } from '../fx/manager';
 import { BoardFxLayer } from '../fx/BoardFxLayer';
@@ -170,6 +171,7 @@ function buildBoard(look: BoardLook, onTexture?: () => void): BoardBuild {
   const body = new THREE.Mesh(own(new RoundedBoxGeometry(9.5, 0.22, 9.5, 4, 0.09)), frameMat);
   body.position.y = -0.21;
   body.receiveShadow = true;
+  body.castShadow = true;
   group.add(body);
   const border = new THREE.Mesh(own(ring(9.5, 8.04, 0.12, 0.0, 0.14, 0.02, 0.035)), frameMat);
   border.castShadow = true;
@@ -275,6 +277,7 @@ interface SceneRefs {
   /** The piece shapes on the board now; a change rebuilds every piece. */
   shape?: PieceShape;
   key: THREE.DirectionalLight;
+  lamps: THREE.Group;
   cameraPreset: CameraPreset;
   /** The room's ceiling parts, hidden while the camera is above them. */
   overhead: Room['overhead'] | null;
@@ -399,23 +402,24 @@ const RoomBoard: React.FC<SpatialBoardProps> = ({
     controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_ROTATE };
 
     // Cinematic studio light: soft key with shadows, cool fill, warm rim
-    scene.add(new THREE.HemisphereLight('#ffffff', '#3a3530', 0.3));
+    scene.add(new THREE.HemisphereLight('#ffffff', '#3a3530', 0.12));
+    // The lamps stand round the player's seat and turn with it when the board is flipped
+    const lamps = new THREE.Group();
+    scene.add(lamps);
+    // from the side and a little behind the board, so shadows fall across the squares and show each piece's shape
     const key = new THREE.DirectionalLight('#fff5e8', 1.7);
-    key.position.set(5, 11, 6);
+    key.position.set(-7.5, 9.5, -3.2);
     key.castShadow = true;
-    key.shadow.camera.left = -6;
-    key.shadow.camera.right = 6;
-    key.shadow.camera.top = 6;
-    key.shadow.camera.bottom = -6;
+    Object.assign(key.shadow.camera, { left: -6.6, right: 6.6, top: 6.6, bottom: -6.6, near: 2, far: 26 });
     key.shadow.bias = -0.0005;
+    key.shadow.normalBias = 0.02;
     key.shadow.radius = 4;
-    scene.add(key);
-    const fill = new THREE.DirectionalLight('#dbe6ff', 0.35);
-    fill.position.set(-7, 6, 3);
-    scene.add(fill);
-    const rim = new THREE.DirectionalLight('#ffd9a8', 0.9);
-    rim.position.set(-2, 5, -9);
-    scene.add(rim);
+    const fill = new THREE.DirectionalLight('#dbe6ff', 0.32);
+    fill.position.set(5, 5, 8);
+    // low behind the board: it draws the outline of the pieces, and its mirror image stays off the squares
+    const rim = new THREE.DirectionalLight('#ffd9a8', 0.6);
+    rim.position.set(3, 1.5, -9);
+    lamps.add(key, fill, rim);
 
     const overlays = new THREE.Group();
     scene.add(overlays);
@@ -462,7 +466,7 @@ const RoomBoard: React.FC<SpatialBoardProps> = ({
       setLiveLevel(next);
     };
     const refs: SceneRefs = {
-      renderer, scene, camera, controls, board: null, overlays, contact, materials, key, cameraPreset: DEFAULT_CAMERA, overhead: null,
+      renderer, scene, camera, controls, board: null, overlays, contact, materials, key, lamps, cameraPreset: DEFAULT_CAMERA, overhead: null,
       pieces: new Map(), live: new Set(), merged: new Map(), figures: null, animations: [], pulses: [], fxTicks: [], level,
       invalidate: () => { needsRender = true; },
       flyTo: () => {}, applyLevel,
@@ -644,6 +648,10 @@ const RoomBoard: React.FC<SpatialBoardProps> = ({
       get camera() { return camera.position.toArray(); },
       get target() { return controls.target.toArray(); },
       get lost() { return gfxOut; },
+      /** The resting picture: drawings made and wanted, and whether this device skips it. */
+      get still() { return { made: still.progress[0], wanted: still.progress[1], off: still.off }; },
+      /** Lets a test on a machine without a graphics chip wait for the resting picture. */
+      waitForStill() { still.patience = Infinity; still.off = false; },
       /** A fingerprint of the room layer (backdrop, fog, light, every object), for the background-preservation test. */
       get roomSignature() {
         const r = refs.room;
@@ -685,6 +693,8 @@ const RoomBoard: React.FC<SpatialBoardProps> = ({
       },
     };
 
+    const still = new RestingStill(renderer, scene, camera, key);
+    let restingSince = 0;
     const tmp = new THREE.Vector3();
     let raf = 0;
     const loop = (now: number) => {
@@ -750,11 +760,17 @@ const RoomBoard: React.FC<SpatialBoardProps> = ({
         }
         renderer.render(scene, camera);
         needsRender = false;
+        still.stop();
+        restingSince = now;
         if (propsRef.current.qualitySetting === 'auto') {
           if (lastRenderAt) { const drop = adaptive.push(now - lastRenderAt); if (drop) applyLevel(drop); }
           lastRenderAt = now;
         }
-      } else lastRenderAt = 0;
+      } else {
+        lastRenderAt = 0;
+        // Nothing has moved for a moment: spend the pause on a better picture
+        if (!drag && !tapFrom && now - restingSince > 220) still.step(level, now);
+      }
     };
     raf = requestAnimationFrame(loop);
     setReady(true);
@@ -763,6 +779,7 @@ const RoomBoard: React.FC<SpatialBoardProps> = ({
       cancelAnimationFrame(raf);
       delete (window as unknown as { __spatial?: unknown }).__spatial;
       refs.fx?.dispose();
+      still.dispose();
       refs.board?.dispose();
       Object.values(refs.materials).forEach(m => m.dispose());
       contact.dispose();
@@ -908,6 +925,7 @@ const RoomBoard: React.FC<SpatialBoardProps> = ({
     if (!refs) return;
     // High enough to see every piece, low enough to see the room behind the board
     refs.flyTo(presetPose('player', refs.cameraPreset, isFlipped), true);
+    refs.lamps.rotation.y = isFlipped ? Math.PI : 0;
     setView('player');
     refs.invalidate();
   }, [isFlipped, roomKind, ready]);

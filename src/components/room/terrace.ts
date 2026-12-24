@@ -24,12 +24,12 @@ const PALETTES = {
     // what shows until the picture arrives, in its own colours
     skyStops: [[0, '#7ba9d8'], [0.4, '#c3d3df'], [0.6, '#cfc8b0'], [1, '#8f9560']] as [number, string][],
     haze: '#cfd3cc', stone: '#d8c8a9', stoneDark: '#a8957a', wood: '#7a4a2a',
-    key: '#ffe6bd', keyIntensity: 2.0, exposure: 0.86, env: 0.5, flame: 0,
+    key: '#ffe6bd', keyIntensity: 2.8, exposure: 0.84, env: 0.34, flame: 0,
   },
   night: {
     skyStops: [[0, '#16203f'], [0.4, '#4a4664'], [0.6, '#4f4a5c'], [1, '#2a3230']] as [number, string][],
     haze: '#2a3150', stone: '#8d8172', stoneDark: '#5d544a', wood: '#5a3520',
-    key: '#ffd3a0', keyIntensity: 1.35, exposure: 0.95, env: 0.42, flame: 1,
+    key: '#ffd3a0', keyIntensity: 2.3, exposure: 0.92, env: 0.3, flame: 1,
   },
 };
 

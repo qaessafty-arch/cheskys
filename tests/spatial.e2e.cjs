@@ -33,6 +33,30 @@ const hasMove = (p, san) => p.locator(`text=/^${san}$/`).count().then(n => n > 0
 (async () => {
   const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--no-sandbox', '--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
 
+  // --- a resting board is drawn into a finer still picture, then drawing stops; a touch ends it at once
+  {
+    const { ctx, p, errs } = await open(b, { vp: { width: 390, height: 844 }, settings: { spatialQuality: 'medium' } });
+    const still = () => p.evaluate(() => window.__spatial.still);
+    await p.evaluate(() => window.__spatial.waitForStill());
+    const done = await p.waitForFunction(() => { const s = window.__spatial.still; return s.wanted > 0 && s.made === s.wanted; }, null, { timeout: 60000 }).then(() => true, () => false);
+    ok('rest: the still picture is finished', done, JSON.stringify(await still()));
+    const drawn = () => p.evaluate(() => window.__spatial.info.render.frame);
+    const f = await drawn(); await p.waitForTimeout(700);
+    ok('rest: then nothing more is drawn', await drawn() === f);
+    ok('rest: the view is where it was', await p.evaluate(() => { const a = window.__spatial.project('a1'), h = window.__spatial.project('h1'); return Math.abs(a.y - h.y) < 0.5; }));
+    const A = await at(p, 'g1', 0.3), B = await at(p, 'f3', 0, -0.38);
+    await p.mouse.click(A.x, A.y); await p.waitForTimeout(400); await p.mouse.click(B.x, B.y); await p.waitForTimeout(1500);
+    ok('rest: a move after the still is played', await has(p, 'f3') && !(await has(p, 'g1')));
+    ok('rest: the next still starts from nothing', (await still()).made < (await still()).wanted || await drawn() > f);
+    ok('rest: no console errors', errs.length === 0, JSON.stringify(errs.slice(0, 2)));
+    await ctx.close();
+    // a slow machine leaves it out by itself, and the lightest level never tries
+    const low = await open(b, { vp: { width: 390, height: 844 }, settings: { spatialQuality: 'low' } });
+    await low.p.waitForTimeout(1500);
+    ok('rest: the lightest level keeps the plain frame', await low.p.evaluate(() => window.__spatial.still.made) === 0);
+    await low.ctx.close();
+  }
+
   for (const [vn, vp, touch] of [['desk', { width: 1440, height: 900 }, false], ['phone', { width: 390, height: 844 }, true]]) {
     // --- legal move by tap (touch on the phone), and by drag on desktop
     let { ctx, p, errs } = await open(b, { vp, touch });
