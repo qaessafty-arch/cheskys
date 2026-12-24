@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { Finish, World } from './worlds';
+import type { Finish, Place, World } from './worlds';
 
 const NOISE = /* glsl */`
 float h31(vec3 p){ p = fract(p * vec3(127.1, 311.7, 74.7)); p += dot(p, p.yzx + 19.19); return fract((p.x + p.y) * p.z); }
@@ -43,7 +43,7 @@ export function surface(f: Finish, time: { value: number }, opts: { world?: bool
   return m;
 }
 
-const SKY: Record<World['id'], string> = {
+const SKY: Record<Place, string> = {
   // Banked light behind the stage.
   arena: 'c += uGlowC * .5 * smoothstep(.22, .0, abs(h - .02)) * (.6 + .4 * sin(a * 24.)); ',
   // A lit city line.
@@ -63,6 +63,6 @@ export function skyMaterial(w: World, time: { value: number }): THREE.ShaderMate
     vertexShader: 'varying vec3 vDir; void main(){ vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
     fragmentShader: `varying vec3 vDir; uniform float uTime; uniform vec3 uTop, uLow, uGlowC; ${NOISE}
       void main(){ vec3 dir = normalize(vDir); float h = dir.y; float a = atan(dir.z, dir.x) / 6.2831853 + .5;
-        vec3 c = mix(uLow, uTop, smoothstep(-.02, .55, h)); ${SKY[w.id]} gl_FragColor = vec4(c, 1.); #include <colorspace_fragment> }`.replace('#include', '\n#include').replace('> }', '>\n}'),
+        vec3 c = mix(uLow, uTop, smoothstep(-.02, .55, h)); ${SKY[w.place]} gl_FragColor = vec4(c, 1.); #include <colorspace_fragment> }`.replace('#include', '\n#include').replace('> }', '>\n}'),
   });
 }

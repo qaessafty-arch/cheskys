@@ -16,7 +16,7 @@ const AT_ONCE = 5, ROWS = 6, SHORTEST = 10;
 /** Below this many moves a phase says little. */
 const ENOUGH = 15;
 const link = 'inline-flex min-h-11 items-center font-semibold text-accent-text';
-const PART = [['won', 'Won', 'bg-accent'], ['drawn', 'Drawn', 'bg-text-secondary'], ['lost', 'Lost', 'bg-data-lost']] as const;
+const PART = [['won', 'Won', 'bg-data-won'], ['drawn', 'Drawn', 'bg-text-secondary'], ['lost', 'Lost', 'bg-data-lost']] as const;
 const PHASE = { opening: 'Opening, first 10 moves', middle: 'Middlegame', end: 'Endgame' };
 
 const Block = ({ title, children, className = '' }: { title: string; children: ReactNode; className?: string }) =>

@@ -7,6 +7,7 @@ import { NotFound } from './pages/NotFound';
 import { Command } from './pages/Command';
 import { useSession } from './adapters/session';
 import { useConnection } from './adapters/socket';
+import { worn } from './look/look';
 
 /**
  * Every page but the first is a file of its own. The rest are fetched once the open page is idle,
@@ -29,6 +30,8 @@ const Watch = lazy(() => pages.watch().then(m => ({ default: m.Watch })));
 const Analysis = lazy(pages.analysis);
 const Academy = lazy(pages.academy);
 const Competition = lazy(() => pages.competition().then(m => ({ default: m.Competition })));
+const Look = lazy(() => import('./look/Look'));
+const Kept = lazy(() => import('./look/Kept'));
 const Identity = lazy(() => pages.identity().then(m => ({ default: m.Identity })));
 
 function useOtherPages() {
@@ -59,9 +62,10 @@ export function App() {
 
   return (
     <Shell page={page === 'match' ? (watch ? 'watch' : 'play') : page === 'bot' ? 'play' : page} inGame={page === 'match' || page === 'bot'} title={title} session={session} connection={connection} contentRef={content}>
+      {session.uid && worn() && <Suspense><Kept /></Suspense>}
       <Suspense fallback={<Notice title={`Opening ${title}…`} />}>
       {page === 'command' ? <Command session={session} />
-        : page === 'identity' ? <><Identity session={session} /><InstallApp /></>
+        : page === 'identity' ? <><Identity session={session} /><Look /><InstallApp /></>
         : page === 'play' ? <Play />
         : page === 'watch' ? <Watch />
         : page === 'analysis' ? <Analysis key={visit} />

@@ -146,3 +146,13 @@ Production build, compressed as on the live site, emulated phone 360x800: 1.6 Mb
 - **Limits:** the history keeps an opponent's name, not their account, so two people with one name count as one. The graph walks back from today's rating through the saved changes, so a game missing from the history shifts what came before it.
 - **Colours:** won, lost and the grey between were checked for colour blindness on our surface; every bar also has its numbers in words.
 - **Checks:** `tests/next/insights.e2e.cjs` (22) and unit tests for the sums and the accuracy.
+
+## Worlds as the look of the whole app (2026-12-24)
+
+- **A world now changes everything:** arena, pieces, sounds, and the app's colours and flat board (`src/next/look/`). It is chosen on Identity under "Look" or beside any board, in 2D as well as 3D, and kept on the device. The colours are applied before the first paint, so there is no flash.
+- **Colours are worked out, not hand-picked:** each world gives an accent and its board; `palette.ts` makes the rest and moves a colour only as far as readable contrast needs. A unit test checks every world: 4.5:1 for text, 3:1 for marks, and the green, amber and red of messages on every surface.
+- **Themes bought with KÛRO are worlds too,** all 17 the shop sells (`look/owned.ts`). They are offered only when the server confirms the account owns them, and another account on the same device goes back to the first world.
+- **Pieces on the flat board:** seven of the sets players already have. The others stay available in the current app.
+- **Fixed on the way:** the light behind the 3D board burned a white patch into the floor of every world; on a phone the World panel covered the board it was changing (now a sheet at the edge); on a sideways phone the switches lay over the analysis.
+- **Fixed for the current app too:** the server answers "which themes do you own" for the account in its session cookie. The question was asked before a new sign-in had its cookie, so owned themes were missing until a refresh, or were the previous account's. It is now asked again when the session is ready.
+- **Checks:** `tests/next/look.e2e.cjs` (23), which buys a theme through the real shop, and unit tests.
