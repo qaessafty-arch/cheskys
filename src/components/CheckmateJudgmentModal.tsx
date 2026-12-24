@@ -67,7 +67,7 @@ export const CheckmateJudgmentModal: React.FC<CheckmateJudgmentModalProps> = ({
       <motion.div
         initial={{ scale: 0.9, opacity: 0, y: 20 }}
         animate={{ scale: 1, opacity: 1, y: 0 }}
-        transition={{ type: 'spring', stiffness: 350, damping: 25 }}
+        transition={{ duration: 0.2, ease: [0.2, 0, 0, 1] }}
         className="relative obsidian-panel rounded-3xl p-6 sm:p-8 max-w-lg w-full shadow-2xl border border-[#1F293D] text-center overflow-hidden"
       >
         <button

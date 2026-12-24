@@ -17,6 +17,7 @@ import { ChessPiece } from '../ChessPiece';
 import { Thumb } from './ShopThumb';
 import { PreviewSettingsProvider } from '../../context/SettingsContext';
 import { preloadSpatialBoard } from '../BoardViewToggle';
+import { isLookLocked } from '../../themes/lookLock';
 import { commitTheme, previewTheme, restoreTheme, themeById, themePatch } from '../../themes/resolver';
 import { getActiveThemeId, PRESET_THEMES } from '../../utils/themePresets';
 import { IDENTITIES } from '../../themes/registry';
@@ -135,6 +136,7 @@ export const ShopView: React.FC<ShopViewProps> = ({ settings, onUpdateSettings, 
 
   const equip = (p: Product) => act(`equip-${p.id}`, async () => {
     const on = inUse(p);
+    if (isLookLocked() && ['board', 'pieces', 'room', 'theme', 'identity'].includes(p.kind)) throw new Error('Finish your game first. Then you can change your theme and board.');
     switch (p.kind) {
       case 'board': onUpdateSettings({ boardTheme: p.value as AppSettings['boardTheme'] }); break;
       case 'pieces': onUpdateSettings({ pieceTheme: p.value as AppSettings['pieceTheme'] }); break;

@@ -32,7 +32,8 @@ import {
   BrainCircuit,
   GraduationCap,
   ShoppingBag,
-  Target
+  Target,
+  Lock,
 } from 'lucide-react';
 
 interface SidebarProps {
@@ -44,6 +45,7 @@ interface SidebarProps {
   onOpenWorldwideMatch: () => void;
   onOpenLeaderboard: () => void;
   onOpenThemes: () => void;
+  themesLocked?: boolean;
   onOpenSettings: () => void;
   onOpenAbout: () => void;
   onOpenPro?: () => void;
@@ -60,6 +62,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onOpenWorldwideMatch,
   onOpenLeaderboard,
   onOpenThemes,
+  themesLocked,
   onOpenSettings,
   onOpenAbout,
   onOpenPro,
@@ -317,7 +320,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             initial={{ x: document.documentElement.dir === 'rtl' ? '100%' : '-100%' }}
             animate={{ x: 0 }}
             exit={{ x: document.documentElement.dir === 'rtl' ? '100%' : '-100%' }}
-            transition={{ type: 'spring', stiffness: 320, damping: 26, mass: 0.8 }}
+            transition={{ duration: 0.24, ease: [0.2, 0, 0, 1] }}
             className="fixed top-0 bottom-0 start-0 z-50 w-72 sm:w-80 glass-panel !rounded-none border-e border-white/10 shadow-[20px_0_60px_-15px_rgba(0,0,0,0.8)] flex flex-col justify-between select-none"
             aria-label="Application Main Sidebar"
             style={{ willChange: 'transform' }}
@@ -407,25 +410,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   onOpenThemes();
                   onClose();
                 }}
-                className="w-full min-h-[52px] px-4 py-3 rounded-2xl bg-[var(--app-bg)] border border-[var(--glass-border)] hover:border-[var(--secondary-accent)]/40 text-white flex items-center justify-between transition-all interactive-btn group shadow-xl"
+                className="w-full min-h-[48px] px-3 rounded-[var(--ds-radius-sm,10px)] bg-[var(--ds-fill,var(--app-bg))] hover:bg-[var(--ds-fill-hover,var(--app-bg))] text-[var(--ds-text,#fff)] flex items-center gap-3 text-sm font-semibold transition-colors"
               >
-                <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-xl bg-[var(--glass-bg)] border border-[var(--secondary-accent)]/30 flex items-center justify-center text-[var(--secondary-accent)] group-hover:rotate-12 transition-transform duration-300">
-                    <Palette className="w-4 h-4" />
-                  </div>
-                  <div className="text-left leading-tight">
-                    <div className="text-xs font-black text-white flex items-center gap-2">
-                      <span>{t('sidebar.astralCores')}</span>
-                      <span className="text-[10px] px-1.5 py-0.5 rounded bg-[var(--secondary-accent)] text-[var(--app-bg)] font-black font-mono">
-                        {t('sidebar.new')}
-                      </span>
-                    </div>
-                    <span className="text-[10px] text-[var(--text-muted)] font-mono uppercase tracking-widest opacity-60">
-                      {t('sidebar.designPresets')}
-                    </span>
-                  </div>
-                </div>
-                <ChevronRight className="w-4 h-4 text-[var(--secondary-accent)]/60 group-hover:translate-x-1 transition-transform" />
+                <Palette className="w-5 h-5 shrink-0" aria-hidden />
+                <span>{t('look.menu', 'Themes and boards')}</span>
+                {themesLocked
+                  ? <Lock className="w-4 h-4 ms-auto shrink-0" role="img" aria-label={t('look.lockedShort', 'locked during a game')} />
+                  : <ChevronRight className="w-4 h-4 ms-auto shrink-0 rtl:rotate-180" aria-hidden />}
               </button>
 
               <div className="grid grid-cols-2 gap-2">

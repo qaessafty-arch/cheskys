@@ -141,7 +141,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
         onClick={e => e.stopPropagation()}
         initial={{ opacity: 0, y: 24, scale: 0.98 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
-        transition={{ type: 'spring', stiffness: 380, damping: 32 }}
+        transition={{ duration: 0.2, ease: [0.2, 0, 0, 1] }}
         className="relative obsidian-panel w-full sm:max-w-[400px] max-h-[92svh] overflow-y-auto rounded-t-[22px] sm:rounded-[22px] p-6 pb-[calc(24px+env(safe-area-inset-bottom))] sm:pb-6 text-center"
       >
         <button

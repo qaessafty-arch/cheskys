@@ -77,16 +77,7 @@ const parts = {
     const panel = p.getByRole('button', { name: /3D settings/ }); await panel.click();
     await p.getByRole('radio', { name: 'Opponent' }).click(); await p.waitForTimeout(300);
     ok('the opponent view looks from the other seat', await near());
-    ok('a world has no day and night switch', await p.getByRole('radio', { name: 'Night' }).count() === 0);
-    for (const [name, id] of [['Frost Hall', 'frost'], ['Ember Forge', 'ember'], ['The Salon', 'salon'], ['Circuit', 'circuit']]) {
-      await p.getByRole('radio', { name }).click();
-      const shown = await p.waitForFunction(v => document.querySelector(`[data-world=${v}] canvas`) && window.__arena.board.length === 32, id, { timeout: 20000 }).then(() => true, () => false);
-      ok(`${name}: opens with all pieces`, shown && await p.locator('[data-world] canvas').count() === 1);
-    }
-    await p.getByRole('radio', { name: 'Made for this room' }).click(); await p.waitForTimeout(600);
-    ok('the room\'s own set can be chosen, and is kept', await p.evaluate(() => JSON.parse(localStorage.getItem('chess_settings')).spatialSet) === 'world' && await p.evaluate(() => window.__arena.board.length) === 32);
-    await p.getByRole('radio', { name: 'Library' }).click(); await p.waitForFunction(() => window.__spatial?.pieceCount === 32, null, { timeout: 30000 });
-    ok('the quiet rooms are still there', await p.locator('[data-world]').count() === 0 && await p.getByRole('radio', { name: 'Night' }).count() === 1);
+    ok('a game does not offer another room, board or light', await p.getByRole('radio', { name: /Frost Hall|Library|Made for this room|Night/ }).count() === 0);
     await c.close();
   },
   async phone(b) {

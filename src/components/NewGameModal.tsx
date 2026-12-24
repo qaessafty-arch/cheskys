@@ -69,7 +69,7 @@ export const NewGameModal: React.FC<NewGameModalProps> = ({
               ...floatVariants
             }}
             exit={{ opacity: 0, scale: 0.94, y: 10 }}
-            transition={{ type: 'spring', stiffness: 320, damping: 26, mass: 0.8 }}
+            transition={{ duration: 0.2, ease: [0.2, 0, 0, 1] }}
             className="relative glass-panel rounded-3xl p-5 sm:p-7 max-w-lg w-full shadow-[0_40px_80px_-20px_rgba(0,0,0,0.9)] overflow-y-auto max-h-[90vh] no-scrollbar"
           >
             <button
@@ -91,7 +91,7 @@ export const NewGameModal: React.FC<NewGameModalProps> = ({
               <div className="mb-6 p-4 rounded-2xl bg-white/[0.03] border border-white/10 flex items-center justify-between gap-3 shadow-inner group cursor-pointer hover:bg-white/[0.06] transition-all">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-xl bg-[#F59E0B]/10 text-[#F59E0B] flex items-center justify-center border border-[#F59E0B]/30 group-hover:shadow-[0_0_15px_rgba(245,158,11,0.2)] transition-all">
-                    <Sun className="w-5 h-5 animate-spin-slow" />
+                    <Sun className="w-5 h-5" />
                   </div>
                   <div>
                     <div className="text-xs font-black text-white flex items-center gap-1.5 uppercase tracking-tighter">

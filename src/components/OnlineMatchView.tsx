@@ -58,7 +58,6 @@ import { motion, AnimatePresence } from 'motion/react';
 import { ConnectionStatus } from './multiplayer/ConnectionStatus';
 import { InGameChatPanel } from './InGameChatPanel';
 import { ModernFloatingControls } from './multiplayer/ModernFloatingControls';
-import { BoardViewToggle } from './BoardViewToggle';
 import { ReactionBar, ReactionChips } from './ReactionBar';
 import { reactionAllowed } from '../utils/reactions';
 import { translateReason } from '../utils/resultReasons';
@@ -1442,7 +1441,6 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
                     : `You play as ${isWhitePlayer ? 'White' : 'Black'}`}
                 </span>
               </div>
-            <BoardViewToggle className="px-1" />
           </div>
 
           <div className="w-full max-w-[640px] lg:max-w-none mx-auto lg:col-start-2 lg:row-start-1 lg:row-span-2 short-land:col-start-2 flex flex-col gap-4 min-w-0">
@@ -1546,7 +1544,7 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
                     <motion.div
                       layoutId="match-tab-bg"
                       className="absolute inset-0 bg-ui-accent rounded-2xl"
-                      transition={{ type: 'spring', bounce: 0.2, duration: 0.6 }}
+                      transition={{ type: 'spring', bounce: 0, duration: 0.3 }}
                     />
                   )}
                   <Layers className="w-3.5 h-3.5 relative z-10" />
@@ -1564,7 +1562,7 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
                     <motion.div
                       layoutId="match-tab-bg"
                       className="absolute inset-0 bg-ui-accent rounded-2xl"
-                      transition={{ type: 'spring', bounce: 0.2, duration: 0.6 }}
+                      transition={{ type: 'spring', bounce: 0, duration: 0.3 }}
                     />
                   )}
                   <MessageSquare className="w-3.5 h-3.5 relative z-10" />
@@ -1650,7 +1648,7 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
                 <motion.div
                   initial={{ scale: 0.9, opacity: 0, y: 20 }}
                   animate={{ scale: 1, opacity: 1, y: 0 }}
-                  transition={{ type: 'spring', stiffness: 350, damping: 25 }}
+                  transition={{ duration: 0.2, ease: [0.2, 0, 0, 1] }}
                   className="relative obsidian-panel rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl text-center border-ui-line-2"
                 >
                   <button
@@ -1789,7 +1787,7 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
                 className="p-3 rounded-2xl bg-ui-fill-2 hover:bg-ui-accent-soft-2 border border-ui-accent-line text-ui-text flex flex-col items-center gap-1 transition-all cursor-pointer group"
                 title="Queen"
               >
-                <span className="text-3xl group-hover:scale-110 transition-transform">♛</span>
+                <span className="text-3xl ">♛</span>
                 <span className="text-[10px] font-black uppercase">Queen</span>
               </button>
               <button
@@ -1797,7 +1795,7 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
                 className="p-3 rounded-2xl bg-ui-fill-2 hover:bg-ui-accent-soft-2 border border-ui-accent-line text-ui-text flex flex-col items-center gap-1 transition-all cursor-pointer group"
                 title="Rook"
               >
-                <span className="text-3xl group-hover:scale-110 transition-transform">♜</span>
+                <span className="text-3xl ">♜</span>
                 <span className="text-[10px] font-black uppercase">Rook</span>
               </button>
               <button
@@ -1805,7 +1803,7 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
                 className="p-3 rounded-2xl bg-ui-fill-2 hover:bg-ui-accent-soft-2 border border-ui-accent-line text-ui-text flex flex-col items-center gap-1 transition-all cursor-pointer group"
                 title="Bishop"
               >
-                <span className="text-3xl group-hover:scale-110 transition-transform">♝</span>
+                <span className="text-3xl ">♝</span>
                 <span className="text-[10px] font-black uppercase">Bishop</span>
               </button>
               <button
@@ -1813,7 +1811,7 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
                 className="p-3 rounded-2xl bg-ui-fill-2 hover:bg-ui-accent-soft-2 border border-ui-accent-line text-ui-text flex flex-col items-center gap-1 transition-all cursor-pointer group"
                 title="Knight"
               >
-                <span className="text-3xl group-hover:scale-110 transition-transform">♞</span>
+                <span className="text-3xl ">♞</span>
                 <span className="text-[10px] font-black uppercase">Knight</span>
               </button>
             </div>

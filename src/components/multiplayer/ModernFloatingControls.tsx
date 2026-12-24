@@ -91,7 +91,7 @@ export const ModernFloatingControls: React.FC<ModernFloatingControlsProps> = ({
           className="p-2.5 rounded-xl bg-ui-fill hover:bg-ui-fill-3 text-ui-text-2 hover:text-ui-text transition-all active:scale-95 group relative"
           title="Flip Board Orientation (Shortcut: F)"
         >
-          <RotateCw className="w-4 h-4 group-hover:rotate-180 transition-transform duration-500" />
+          <RotateCw className="w-4 h-4" />
           <span className="sr-only">Flip Board</span>
         </button>
 

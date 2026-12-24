@@ -1175,7 +1175,7 @@ const RoomBoard: React.FC<SpatialBoardProps> = ({
       </div>
       <p id="spatial-keys" className="sr-only">{t('board.spatialKeys', 'Arrow keys turn the view, plus and minus zoom, 0 resets, 1 to 5 choose a view.')}</p>
       <div role="status" aria-live="polite" className="sr-only">{status}</div>
-      <SpatialControls room={roomKind} view={view} onView={goView} rootRef={rootRef} level={liveLevel} onFullscreen={setIsFs} />
+      <SpatialControls view={view} onView={goView} rootRef={rootRef} level={liveLevel} onFullscreen={setIsFs} />
       <p className="mt-2 text-center text-[12px] text-[var(--ds-text-3,rgba(255,255,255,0.45))]">{t('board.spatialHint', 'Drag a piece or tap it, then a square · Drag empty space to rotate')}</p>
     </div>
   );

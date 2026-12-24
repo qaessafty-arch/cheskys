@@ -77,7 +77,7 @@ export const PromotionModal: React.FC<PromotionModalProps> = ({ color, pieceThem
         aria-describedby="promotion-hint"
         initial={reduced ? { opacity: 0 } : { scale: 0.92, opacity: 0, y: 12 }}
         animate={reduced ? { opacity: 1 } : { scale: 1, opacity: 1, y: 0 }}
-        transition={{ type: 'spring', stiffness: 340, damping: 26 }}
+        transition={{ duration: 0.2, ease: [0.2, 0, 0, 1] }}
         className="relative obsidian-panel rounded-3xl p-6 shadow-2xl max-w-md w-full text-center overflow-hidden"
         style={{ borderColor: `${theme.accent}55`, boxShadow: `0 30px 80px -20px ${theme.accent}40, 0 0 0 1px ${theme.accent}26` }}
       >
@@ -119,7 +119,7 @@ export const PromotionModal: React.FC<PromotionModalProps> = ({ color, pieceThem
               >
                 <span aria-hidden className="absolute top-2 right-2.5 text-[10px] font-black text-white/35 group-hover:text-white/70">{p.key}</span>
                 <span aria-hidden className="absolute inset-0 rounded-2xl opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity" style={{ background: `radial-gradient(circle at 50% 35%, ${theme.accent}22, transparent 70%)` }} />
-                <div className="relative w-14 h-14 mb-2 transition-transform group-hover:scale-110 group-focus-visible:scale-110">
+                <div className="relative w-14 h-14 mb-2 ">
                   <ChessPiece type={p.type} color={color} theme={pieceTheme} />
                 </div>
                 <span className="relative text-[11px] font-black text-white/85 uppercase tracking-tight">{name}</span>
