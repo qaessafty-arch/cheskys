@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import type { Session } from '../adapters/session';
 import { Button } from '../design/Button';
 import { Notice } from '../design/states';
+import { Panel } from '../design/Panel';
 import { Account } from '../identity/Account';
 
 const field = 'min-h-11 w-full rounded-md border border-border-strong bg-background px-3 text-base text-text-primary';
@@ -25,7 +26,8 @@ export function Identity({ session }: { session: Session }) {
   if (session.signedIn) return <Account session={session} busy={busy} onSignOut={() => void run(session.signOut)} />;
   const submit = (e: FormEvent) => { e.preventDefault(); void run(() => session.signInWithEmail(email, password)); };
   return (
-    <Notice title="Sign in">
+    <Panel>
+      <h2 className="display text-3xl text-text-primary lg:text-4xl">Sign in</h2>
       {(problem || session.error) && <p role="alert" className="text-danger">{problem || session.error}</p>}
       <div className="flex flex-wrap gap-3">
         <Button disabled={busy} onClick={() => run(session.signInWithGoogle)}>Continue with Google</Button>
@@ -41,6 +43,6 @@ export function Identity({ session }: { session: Session }) {
         <Button type="submit" look="secondary" disabled={busy}>Sign in with email</Button>
       </form>
       <p>New accounts, Apple and phone sign-in are in <a href="/login" className="inline-flex min-h-11 items-center font-semibold text-accent-text">the current app</a>.</p>
-    </Notice>
+    </Panel>
   );
 }

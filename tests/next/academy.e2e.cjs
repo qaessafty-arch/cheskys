@@ -52,7 +52,7 @@ const check = (name, ok, detail = '') => { ok ? pass++ : fail++; console.log(`${
     await p.getByRole('link', { name: 'All of the Academy' }).click();
     check('and carries on with the next one', await p.getByText('Your next lesson').isVisible() && await p.getByText(/^1 of \d+ done/).isVisible());
 
-    await p.getByRole('link', { name: 'Puzzle of the day' }).click();
+    await p.getByRole('link', { name: "Solve today's puzzle" }).click();
     await p.getByRole('region', { name: 'Task' }).waitFor({ timeout: 15000 });
     await button(p, 'Hint').click();
     await button(p, 'Show the answer').click();

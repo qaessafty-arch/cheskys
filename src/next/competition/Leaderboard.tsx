@@ -37,23 +37,23 @@ export function Leaderboard({ session }: { session: Session }) {
   }, [uid, rows, listed, played, score, sort]);
 
   return (
-    <section aria-labelledby="board" className="space-y-3">
+    <section aria-labelledby="board" className="slab space-y-4 p-6 lg:p-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="board" className="text-xl font-semibold">Leaderboard</h2>
+        <h2 id="board" className="display text-3xl lg:text-4xl">Leaderboard</h2>
         <div role="group" aria-label="Order by" className="flex gap-2">
           {([['elo', 'Rating'], ['respect', 'Respect']] as const).map(([id, name]) => (
-            <Button key={id} look="secondary" aria-pressed={sort === id} onClick={() => setSort(id)} className="aria-pressed:border-accent-text aria-pressed:text-accent-text">{name}</Button>
+            <Button key={id} look="secondary" aria-pressed={sort === id} onClick={() => setSort(id)} className="aria-pressed:bg-accent-strong aria-pressed:text-white">{name}</Button>
           ))}
         </div>
       </div>
-      {session.loading ? null : !uid ? <p className="text-sm text-text-secondary">The leaderboard is for players with an account. <Link href={pathFor('identity')} className={link}>Sign in</Link></p>
+      {session.loading ? null : !uid ? <p className="text-text-secondary">The leaderboard is for players with an account. <Link href={pathFor('identity')} className={link}>Sign in</Link></p>
         : rows === null ? <p role="status" className="text-sm text-text-secondary">Loading the leaderboard…</p>
         : rows === 'failed' ? <div role="alert" className="space-y-3 text-sm"><p>The leaderboard could not be loaded.</p><Button look="secondary" onClick={() => setTries(n => n + 1)}>Try again</Button></div>
         : !rows.length ? <p className="text-sm text-text-secondary">No one has finished a rated game yet.</p>
         : <>
           {!listed && <p className="text-sm">{!played ? 'Finish a rated game to get your place.' : mine ? `Your place: ${mine}` : ''}</p>}
-          <table className="w-full table-fixed rounded-lg border border-border bg-surface text-sm">
-            <thead className="text-text-secondary"><tr>
+          <table className="w-full table-fixed text-base">
+            <thead className="text-sm text-text-secondary"><tr>
               <th scope="col" className="w-14 px-3 py-2 text-start font-normal">Place</th>
               <th scope="col" className="px-3 py-2 text-start font-normal">Player</th>
               <th scope="col" className="w-20 px-3 py-2 text-end font-normal">{sort === 'elo' ? 'Rating' : 'Respect'}</th>
@@ -61,7 +61,7 @@ export function Leaderboard({ session }: { session: Session }) {
             </tr></thead>
             <tbody>{rows.map(r => (
               <tr key={r.uid} aria-current={r.uid === uid || undefined} className="border-t border-border aria-[current]:bg-surface-raised">
-                <td className="px-3 py-3 tabular-nums text-text-secondary">{r.rank}</td>
+                <td className={`px-3 py-3 display text-xl tabular-nums ${r.rank <= 3 ? 'text-reward' : 'text-text-muted'}`}>{r.rank}</td>
                 <th scope="row" className="truncate px-3 py-3 text-start font-semibold">{r.displayName}{r.uid === uid && ' (you)'}</th>
                 <td className="px-3 py-3 text-end font-semibold tabular-nums">{sort === 'elo' ? r.elo : r.respectPoints}</td>
                 <td className="hidden px-3 py-3 text-end tabular-nums text-text-secondary sm:table-cell">{r.wins}, {r.losses}, {r.draws}</td>

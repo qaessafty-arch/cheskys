@@ -31,7 +31,7 @@ const check = (name, ok, detail = '') => { ok ? pass++ : fail++; console.log(`${
     const [ann, ben, visitor] = await Promise.all([open(), open(), open()]);
     await region(visitor, 'Your standing').getByRole('link', { name: 'Sign in' }).waitFor({ timeout: 30000 });
     check('a visitor can play and is offered an account, with no invented numbers', await region(visitor, 'Play').getByRole('link', { name: 'Play now' }).isVisible() && !/\d/.test(await region(visitor, 'Your standing').innerText()));
-    check("today's puzzle and its streak are the real ones", await region(visitor, 'Learn').getByText("Today's puzzle is waiting. No streak yet.").waitFor({ timeout: 10000 }).then(() => true));
+    check("today's puzzle and its streak are the real ones", await region(visitor, 'Learn').getByText("Today's puzzle is waiting.").waitFor({ timeout: 10000 }).then(() => region(visitor, 'Learn').getByText('No streak yet').isVisible()));
     await Promise.all([signIn(ann, 'Ann'), signIn(ben, 'Ben')]);
     check('a new account sees its own rating and record', /800\s+0 won, 0 lost, 0 drawn/.test(await region(ann, 'Your standing').innerText()), await region(ann, 'Your standing').innerText());
     check('and no games yet', await region(ann, 'Your games').getByText('No finished games yet').waitFor({ timeout: 15000 }).then(() => true));

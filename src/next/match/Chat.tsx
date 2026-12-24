@@ -20,8 +20,8 @@ export function Chat({ matchId, uid, name }: { matchId: string; uid: string; nam
     else setFailed(true);
   };
   return (
-    <section aria-label="Chat" className="rounded-lg border border-border bg-surface p-4">
-      <h2 className="text-base font-semibold">Chat</h2>
+    <section aria-label="Chat" className="slab p-4">
+      <h2 className="display text-xl">Chat</h2>
       <ul aria-live="polite" className="mt-2 max-h-40 space-y-1 overflow-y-auto text-sm">
         {messages.map(m => <li key={m.id} className="break-words"><span className="text-text-secondary">{m.senderUid === uid ? 'You' : m.senderName}: </span><bdi>{m.text}</bdi></li>)}
       </ul>

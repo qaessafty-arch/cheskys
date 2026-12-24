@@ -4,7 +4,7 @@ import { fetchCloudGameLogs } from '../../services/loggingService';
 import type { MatchLogRecord } from '../../types/chess';
 import type { Session } from '../adapters/session';
 import { Button } from '../design/Button';
-import { Notice } from '../design/states';
+import { Panel } from '../design/Panel';
 import { pathFor } from '../router';
 import { Link } from '../shell/Link';
 import { readGame, toParams } from '../analysis/line';
@@ -19,11 +19,12 @@ export function Account({ session, busy, onSignOut }: { session: Session; busy: 
 
   if (session.isGuest || !user) {
     return (
-      <Notice title={session.name ?? 'Guest'}>
+      <Panel>
+        <h2 className="display break-words text-3xl text-text-primary lg:text-4xl">{session.name ?? 'Guest'}</h2>
         <p>You are playing as a guest. Ratings and game history are kept only for accounts.</p>
         <p>To make an account, sign out and sign in with Google or email.</p>
-        {signOut}
-      </Notice>
+        <p>{signOut}</p>
+      </Panel>
     );
   }
   const wins = Number(profile?.wins) || 0, losses = Number(profile?.losses) || 0, draws = Number(profile?.draws) || 0;
@@ -37,17 +38,17 @@ export function Account({ session, busy, onSignOut }: { session: Session; busy: 
     ['Respect', String(profile?.respectPoints ?? 0)],
   ];
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
+    <div className="mx-auto max-w-7xl space-y-8">
       <section aria-label="Your account" className="flex flex-wrap items-center justify-between gap-4">
         <div className="min-w-0">
-          <h2 className="truncate text-3xl font-semibold">{session.name}</h2>
+          <h2 className="truncate display text-4xl">{session.name}</h2>
           {profile?.username && <p dir="ltr" className="text-sm text-text-secondary">@{profile.username}</p>}
         </div>
         {signOut}
       </section>
-      <dl aria-label="Your numbers" className="grid grid-cols-2 gap-x-6 gap-y-4 border-y border-border py-4 sm:grid-cols-3 lg:grid-cols-5">
+      <dl aria-label="Your numbers" className="slab grid grid-cols-2 gap-x-6 gap-y-6 p-6 sm:grid-cols-3 lg:grid-cols-5 lg:p-8">
         {numbers.map(([name, value]) => (
-          <div key={name}><dt className="text-sm text-text-secondary">{name}</dt><dd className="text-xl font-semibold tabular-nums">{value}</dd></div>
+          <div key={name}><dt className="text-sm text-text-secondary">{name}</dt><dd className="display mt-1 text-2xl tabular-nums lg:text-3xl">{value}</dd></div>
         ))}
       </dl>
       <Games uid={user.uid} />
@@ -75,12 +76,12 @@ export function Games({ uid, first }: { uid: string; first?: number }) {
 
   return (
     <section aria-label="Your games" className="space-y-3">
-      <h2 className="text-xl font-semibold">Your games</h2>
+      <h2 className="display text-2xl">Your games</h2>
       {games === null ? <p role="status" className="text-sm text-text-secondary">Loading your games…</p>
         : games === 'failed' ? <div role="alert" className="space-y-3 text-sm"><p>Your games could not be loaded.</p><Button look="secondary" onClick={() => setTries(n => n + 1)}>Try again</Button></div>
         : !games.length ? <p className="text-sm text-text-secondary">No finished games yet. <Link href={pathFor('play')} className={link}>Play your first game</Link></p>
         : <>
-          <ul className="divide-y divide-border rounded-lg border border-border bg-surface">
+          <ul className="divide-y divide-border slab">
             {games.slice(0, all ? undefined : first ?? FIRST).map(g => {
               const line = gameLine(g);
               return (

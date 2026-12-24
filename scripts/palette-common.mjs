@@ -154,6 +154,8 @@ export const TOKEN = new RegExp(
 function collectFiles(dir, out = []) {
   for (const name of readdirSync(dir)) {
     const p = join(dir, name);
+    // Cheskys 2.0 has its own stylesheet and none of these themes.
+    if (p === join(SRC, 'next')) continue;
     if (statSync(p).isDirectory()) collectFiles(p, out);
     else if (/\.(tsx|ts|jsx|js)$/.test(name) && !/\.test\./.test(name)) out.push(p);
   }

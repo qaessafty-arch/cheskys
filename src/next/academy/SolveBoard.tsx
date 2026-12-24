@@ -7,7 +7,7 @@ import { Board } from '../board/Board';
 import { boardColumn, boardPage } from '../board/layout';
 import { Button } from '../design/Button';
 
-export const card = 'rounded-lg border border-border bg-surface p-4';
+export const card = 'slab p-5';
 
 /**
  * A position with one right line. A wrong move is taken back at once, so it can be tried again.

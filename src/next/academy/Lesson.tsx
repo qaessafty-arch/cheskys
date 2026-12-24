@@ -28,7 +28,7 @@ export function Lesson({ lesson, progress }: { lesson: LessonData; progress: Pro
   if (end && typeof end === 'object') {
     return (
       <section aria-label="Lesson finished" className={`${card} mx-auto max-w-xl space-y-3`}>
-        <h2 role="status" className="text-lg font-semibold">Lesson finished.{coins(end.paid)}</h2>
+        <h2 role="status" className="display text-2xl">Lesson finished.{coins(end.paid)}</h2>
         <p>{lesson.checkpoint}</p>
         <h3 className="text-sm font-semibold">Common mistakes</h3>
         <ul className="list-disc space-y-1 ps-5 text-sm text-text-secondary">{lesson.mistakes.map(m => <li key={m}>{m}</li>)}</ul>
@@ -64,17 +64,21 @@ function Learn({ lesson, onPractice }: { lesson: LessonData; onPractice: () => v
     <div className={boardPage}>
       <section aria-label="Example" className={boardColumn}>
         <Board fen={shown.fen} last={shown.last} side="w" canMove={false} marks={step ? demo.steps[step - 1].mark : demo.mark} />
-        <p role="status" className="min-h-10 text-sm">{words}</p>
+      </section>
+      <div className="min-w-0 space-y-4">
+        <section aria-label="Steps" className={`${card} space-y-4`}>
+        <p role="status" className="min-h-18 text-lg">{words}</p>
         <div className="grid grid-cols-2 gap-2">
           <Button look="secondary" disabled={!step} onClick={() => setStep(step - 1)}>Back</Button>
           <Button look="secondary" disabled={step === demo.steps.length} onClick={() => setStep(step + 1)}>Next move</Button>
         </div>
-      </section>
+        </section>
       <section aria-label="Lesson" className={`${card} min-w-0 space-y-3`}>
-        <h2 className="text-lg font-semibold">{lesson.title}</h2>
-        {lesson.explain.map(p => <p key={p} className="text-sm">{p}</p>)}
+        <h2 className="display text-2xl">{lesson.title}</h2>
+        {lesson.explain.map(p => <p key={p}>{p}</p>)}
         <Button onClick={onPractice}>Practise</Button>
       </section>
+      </div>
     </div>
   );
 }

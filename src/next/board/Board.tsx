@@ -69,7 +69,7 @@ export function Board({ fen, last, side, mover = side, canMove, onMove, onPick, 
 
   return (
     <div className="relative" dir="ltr">
-      <div ref={grid} role="grid" aria-label={label} onKeyDown={keys} className="aspect-square w-full touch-manipulation select-none overflow-hidden rounded-md border border-border-strong">
+      <div ref={grid} role="grid" aria-label={label} onKeyDown={keys} className="aspect-square w-full touch-manipulation select-none overflow-hidden rounded-lg shadow-[0_0_0_1px_var(--color-border-strong),0_24px_48px_-24px_rgb(0_0_0/0.8)]">
         {order.map((r, row) => (
           <div key={r} role="row" className="grid h-[12.5%] grid-cols-8">
             {order.map((f, col) => {

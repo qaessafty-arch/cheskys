@@ -1907,7 +1907,7 @@ if (process.env.NODE_ENV !== 'production') {
     app.use(hideServerFiles);
     app.use(express.static(distPath, { setHeaders: staticCacheHeaders }));
     app.use(missingAssets);
-    // Present only in a build made with VITE_NEXT=1.
+    // Not in a build made with VITE_NEXT=0.
     const nextPage = path.join(distPath, 'next', 'index.html');
     app.get(['/next', '/next/*'], (_req, res, next) => {
       if (!fsSync.existsSync(nextPage)) return next();

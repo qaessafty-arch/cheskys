@@ -25,7 +25,7 @@ export default defineConfig(({ mode }) => ({
   plugins: [
     react(),
     tailwindcss(),
-    ...(process.env.VITE_NEXT === '1' ? [nextPwa()] : []),
+    ...(process.env.VITE_NEXT !== '0' ? [nextPwa()] : []),
     // The app is also served at deeper addresses (/developer/command-center), on Render and Vercel.
     // The build links its files with relative paths (./assets/…), which from there
     // would point under /developer/ and load the page instead of the code. A
@@ -49,8 +49,8 @@ export default defineConfig(({ mode }) => ({
     target: 'es2022',
     cssMinify: true,
     rollupOptions: {
-      // Cheskys 2.0 is built only when asked (VITE_NEXT=1), so the live site does not have it yet.
-      ...(process.env.VITE_NEXT === '1' ? { input: { main: path.resolve(__dirname, 'index.html'), next: path.resolve(__dirname, 'next/index.html') } } : {}),
+      // Cheskys 2.0, at /next/. VITE_NEXT=0 leaves it out.
+      ...(process.env.VITE_NEXT !== '0' ? { input: { main: path.resolve(__dirname, 'index.html'), next: path.resolve(__dirname, 'next/index.html') } } : {}),
       output: {
         manualChunks: (id: string) => LIBRARIES.find(([, path]) => path.test(id))?.[0],
       }

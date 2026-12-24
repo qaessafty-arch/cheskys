@@ -4,6 +4,7 @@ import type { OnlineMatchSession } from '../../types/chess';
 import { canStillBePlayed } from '../../utils/liveGames';
 import { resolveSeat } from '../../utils/seat';
 import { usePlayer } from '../adapters/player';
+import { MiniBoard } from '../board/MiniBoard';
 import { timeName } from '../format';
 import { matchPath } from '../router';
 import { useOnline } from '../shell/OfflineNotice';
@@ -30,15 +31,22 @@ export function useLiveGames(): OnlineMatchSession[] | null {
   return online ? games : null;
 }
 
+/** The board as it is now, between the two players. */
 export function LiveGame({ game: m }: { game: OnlineMatchSession }) {
+  const turn = m.fen.split(' ')[1];
+  const player = (p: NonNullable<OnlineMatchSession['whitePlayer']>, side: 'w' | 'b') => (
+    <span className="flex items-center gap-2 text-sm">
+      <span aria-hidden className={`size-2.5 shrink-0 ${side === 'w' ? 'bg-text-primary' : 'bg-background ring-1 ring-text-secondary'}`} />
+      <span className={`min-w-0 flex-1 truncate ${turn === side ? 'font-semibold' : 'text-text-secondary'}`}>{p.displayName}</span>
+      <span className="tabular-nums text-text-secondary">{p.elo}</span>
+    </span>
+  );
   return (
-    <Link href={matchPath(m.id, true)} className="block rounded-lg border border-border bg-surface p-4 hover:border-accent">
-      {[m.whitePlayer!, m.blackPlayer!].map((p, i) => (
-        <span key={i} className="flex items-baseline justify-between gap-3 text-sm">
-          <span className="min-w-0 truncate font-semibold">{p.displayName}</span><span className="tabular-nums text-text-secondary">{p.elo}</span>
-        </span>
-      ))}
-      <span className="mt-2 block text-sm text-text-secondary">{timeName(m.timeControl)}, move {Math.floor(plyOf(m.fen) / 2) + 1}</span>
+    <Link href={matchPath(m.id, true)} className="slab block space-y-3 p-4 hover:bg-surface-raised">
+      {player(m.blackPlayer!, 'b')}
+      <MiniBoard fen={m.fen} />
+      {player(m.whitePlayer!, 'w')}
+      <span className="block text-sm text-text-secondary">{timeName(m.timeControl)}, move {Math.floor(plyOf(m.fen) / 2) + 1}</span>
     </Link>
   );
 }
@@ -54,8 +62,8 @@ export function YourGame({ className = '' }: { className?: string }) {
   }, [uid]);
   if (!game) return null;
   return (
-    <section aria-label="Your game" className={`rounded-lg border border-accent bg-surface p-4 lg:p-6 ${className}`}>
-      <h2 className="text-base font-semibold">You have a game in progress</h2>
+    <section aria-label="Your game" className={`slab border-s-4 border-accent p-4 lg:p-6 ${className}`}>
+      <h2 className="display text-xl">You have a game in progress</h2>
       <Link href={matchPath(game.id)} className="inline-flex min-h-11 items-center font-semibold text-accent-text">
         Return to {game.whitePlayer?.displayName ?? 'White'} against {game.blackPlayer?.displayName ?? 'Black'}
       </Link>

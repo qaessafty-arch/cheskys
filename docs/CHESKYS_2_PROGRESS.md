@@ -13,6 +13,7 @@
 | 2026-12-23 | 4 PWA | Built. 2.0 can be installed, opens offline, offers new versions without forcing them, and has an off switch. |
 | 2026-12-23 | 5 Quality | Measured and improved: every target met on an emulated slow phone. |
 | 2026-12-23 | 6 Release | Plan written (`CHESKYS_2_RELEASE_PLAN.md`). Real devices and the launch wait for the owner. |
+| 2026-12-24 | Redesign | The owner found the first look too basic. New typeface, type scale, surfaces and layouts on every page; real positions are shown as boards. 2.0 is now built by default, at `/next/`, unlinked. |
 
 ## Verified in Phase 0
 
@@ -107,3 +108,11 @@ Production build, compressed as on the live site, emulated phone 360x800: 1.6 Mb
 - **Accessibility:** axe-core on 11 pages, visitor and guest, 360 and 1366 wide. Two kinds of report, both looked at and not real faults: the board's hidden rank and file letters, and links that were behind the bottom bar at that scroll position. A tool finds only part of the problems; no screen reader user has tried it.
 - **Security:** `npm audit` finds no known fault in the shipped packages. No new endpoint, rule or permission.
 - Suites: shell 26, play 63, identity 19, competition 23, analysis 19, academy 22, command 16, pwa 17. All pass. Competition timed out once while two builds ran beside it, then passed three times.
+
+## The redesign (2026-12-24)
+
+- **Principle:** the chess board is the decoration. Live games, the next lesson and the daily puzzle are shown as their real position (`board/MiniBoard.tsx`), and the time picker on Play is a strip of board squares.
+- **Type:** Archivo, served by us (SIL Open Font License, `design/fonts/`), cut down to the weights and widths used. Titles and numbers use its wide cut through the `display` utility.
+- **Surfaces:** `slab`: blocks differ by tone, not by outline. Buttons look like keys and go down when pressed.
+- **Photos:** two from the current home page and its trophies (Unsplash License, `public/home/CREDITS.md`). None has a flag or cultural symbol.
+- Behaviour, services and rules did not change.
