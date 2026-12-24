@@ -120,13 +120,13 @@ export const VerifyOwnerEmailNotice: React.FC = () => {
 };
 
 /** All always-on system notices, mounted once by the app. */
-export const SystemBanners: React.FC<{ onSignIn: () => void }> = ({ onSignIn }) => (
+export const SystemBanners: React.FC<{ onSignIn: () => void; atBoard: boolean }> = ({ onSignIn, atBoard }) => (
   <>
     <ConnectionStatus />
     <UpdateAvailable />
     <SessionExpiredNotice onSignIn={onSignIn} />
     <VerifyOwnerEmailNotice />
-    <AnnouncementBanner />
+    <AnnouncementBanner atBoard={atBoard} />
     <PausedServicesNotice />
   </>
 );
@@ -134,13 +134,13 @@ export const SystemBanners: React.FC<{ onSignIn: () => void }> = ({ onSignIn }) 
 const seen = (key: string) => { try { return localStorage.getItem(key) === '1'; } catch { return false; } };
 const remember = (key: string) => { try { localStorage.setItem(key, '1'); } catch { /* private mode */ } };
 
-/** The team's announcement, shown until the player closes it (per text). */
-export const AnnouncementBanner: React.FC = () => {
+/** The team's announcement, shown until the player closes it (per text). Plain news waits while the player is at a board; warnings do not. */
+export const AnnouncementBanner: React.FC<{ atBoard: boolean }> = ({ atBoard }) => {
   const { announcement } = usePlatform();
   const key = `chesskys_ann_${announcement.text.length}_${announcement.text.slice(0, 40)}`;
   const [closed, setClosed] = useState(false);
   useEffect(() => { setClosed(seen(key)); }, [key]);
-  if (!announcement.active || closed) return null;
+  if (!announcement.active || closed || (atBoard && announcement.tone === 'info')) return null;
   const tone = announcement.tone === 'critical' ? 'danger' : announcement.tone === 'warning' ? 'warning' : 'info';
   return (
     <SystemBanner tone={tone} title="From the Cheskys team" top id="sys-announcement"

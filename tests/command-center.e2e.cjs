@@ -376,6 +376,11 @@ async function tryWrite(page, kind) {
   await viewer.page.waitForSelector('#sys-announcement', { timeout: 40000 }).catch(() => {});
   check('announcement shown to visitors', /Club night on Friday/.test(await viewer.page.locator('#sys-announcement').innerText().catch(() => '')));
   await viewer.page.screenshot({ path: `${OUT}/app-announcement.png` });
+  const home = viewer.page.url();
+  await viewer.page.goto(new URL('/local', home).href); await viewer.page.waitForSelector('[role=gridcell]', { timeout: 40000 }); await viewer.page.waitForTimeout(33000); // longer than the settings check
+  check('news does not cover the board', !(await viewer.page.$('#sys-announcement')));
+  await viewer.page.goto(home);
+  check('and is back after the game', await viewer.page.waitForSelector('#sys-announcement', { timeout: 40000 }).then(() => true, () => false));
   await openSection(dev.page, 'Global Controls');
   await dev.page.getByRole('switch', { name: 'Puzzles panel' }).click();
   await confirmDialog(dev.page, { reason: 'e2e show puzzles' });
