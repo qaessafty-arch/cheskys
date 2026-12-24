@@ -328,7 +328,9 @@
     "evalBar": "Eval Bar",
     "evalBarDesc": "Shows who is winning",
     "arrows": "Move Arrows",
-    "arrowsDesc": "The hint and the best move as an arrow"
+    "arrowsDesc": "The hint and the best move as an arrow",
+    "coach": "Coach Warnings",
+    "coachDesc": "Stops you after a costly move against a bot"
   },
   "moves": {
     "opening": "Opening",
@@ -398,5 +400,13 @@
     "label": "Your game is still on · Return",
     "region": "Game in progress",
     "offline": "Could not reach the game. Check your connection and try again."
+  },
+  "coachWarn": {
+    "blunder": "is a blunder",
+    "mistake": "is a mistake",
+    "inaccuracy": "is not exact",
+    "better": "The arrow shows a better move:",
+    "takeBack": "Take it back",
+    "playOn": "Play on"
   }
 }

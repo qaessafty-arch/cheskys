@@ -423,6 +423,8 @@ export interface AppSettings {
   highlightLastMove: boolean;
   showEvalBar: boolean;
   showMoveArrows: boolean;
+  /** Bot games only: the coach stops the game after a costly move. */
+  coachWarnings?: boolean;
   showTerritory: boolean;
   showWeather: boolean;
 }

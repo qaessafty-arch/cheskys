@@ -327,7 +327,9 @@
     "evalBar": "Barika nirxandinê",
     "evalBarDesc": "Nîşan dide kî li pêş e",
     "arrows": "Tîrên tevgerê",
-    "arrowsDesc": "Alîkarî û tevgera herî baş wek tîr"
+    "arrowsDesc": "Alîkarî û tevgera herî baş wek tîr",
+    "coach": "Hişyariyên rahêner",
+    "coachDesc": "Piştî tevgereke giran li hember botê te disekinîne"
   },
   "moves": {
     "opening": "Vekirin",
@@ -397,5 +399,13 @@
     "label": "Lîstika te hîn didome · Vegere",
     "region": "Lîstik didome",
     "offline": "Negihîşt lîstikê. Girêdana xwe kontrol bike û dîsa biceribîne."
+  },
+  "coachWarn": {
+    "blunder": "şaşiyeke mezin e",
+    "mistake": "şaşî ye",
+    "inaccuracy": "ne temam e",
+    "better": "Tîr tevgereke çêtir nîşan dide:",
+    "takeBack": "Vegerîne",
+    "playOn": "Bidomîne"
   }
 }

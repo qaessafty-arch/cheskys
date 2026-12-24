@@ -7,6 +7,8 @@ import { BOT_PROFILES, TIME_CONTROLS } from '../utils/chessEngine';
 import { Bot, Users, Play, Clock, Sparkles, X, Globe, Zap, Sun, Flame, Shuffle } from 'lucide-react';
 import { getTodayDateKey, getDailyPuzzleForDate, loadDailyProgress } from '../utils/dailyPuzzles';
 import { useGlassFloat } from '../hooks/useGlassFloat';
+import { useTranslation } from 'react-i18next';
+import { useSettings } from '../context/SettingsContext';
 
 interface NewGameModalProps {
   isOpen: boolean;
@@ -31,6 +33,8 @@ export const NewGameModal: React.FC<NewGameModalProps> = ({
   initialMode = 'ai'
 }) => {
   const dialogRef = useDialogRef(onClose);
+  const { t } = useTranslation();
+  const { settings, updateSettings } = useSettings();
   const [selectedMode, setSelectedMode] = useState<GameMode>(initialMode === 'online_match' ? 'ai' : initialMode);
   const [selectedBot, setSelectedBot] = useState<BotProfile>(BOT_PROFILES[2]); // Default Bishop 1400
   const [selectedColor, setSelectedColor] = useState<PieceColor | 'random'>('w');
@@ -294,6 +298,13 @@ export const NewGameModal: React.FC<NewGameModalProps> = ({
             })}
           </div>
         </div>
+
+        {selectedMode === 'ai' && (
+          <label className="mb-5 flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border border-[#1F293D] bg-[#0B0F19] px-3 py-2.5 text-[#94A3B8]">
+            <input type="checkbox" checked={!!settings.coachWarnings} onChange={e => updateSettings({ coachWarnings: e.target.checked })} className="h-5 w-5 shrink-0 accent-[#F59E0B]" />
+            <span className="min-w-0"><span className="block text-xs font-bold text-white">{t('aids.coach', 'Coach Warnings')}</span><span className="block text-xs">{t('aids.coachDesc', 'Stops you after a costly move against a bot')}</span></span>
+          </label>
+        )}
 
         {/* Start Button */}
         <button
