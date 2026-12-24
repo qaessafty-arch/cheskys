@@ -15,7 +15,7 @@ export function InstallApp() {
   const how = useInstall();
   if (!how) return null;
   return (
-    <section aria-label="Install" className="mt-6 flex max-w-xl flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-surface p-4 text-sm">
+    <section aria-label="Install" className="mt-6 flex max-w-xl flex-wrap items-center justify-between gap-3 slab p-4 text-sm">
       {how === 'button' ? <><span>Keep Cheskys on this device as an app.</span><Button look="secondary" onClick={() => void install()}>Install</Button></>
         : <span>To keep Cheskys as an app, press Share, then Add to Home Screen.</span>}
     </section>

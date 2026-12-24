@@ -12,14 +12,14 @@ export function Competition({ session, tournamentId }: { session: Session; tourn
   if (tournamentId) {
     const t = list?.find(x => x.id === tournamentId);
     return (
-      <div className="mx-auto max-w-5xl space-y-3">
+      <div className="mx-auto max-w-7xl space-y-3">
         <p><Link href={pathFor('competition')} className={link}>All competition</Link></p>
         {t ? <TournamentDetail t={t} session={session} /> : <Notice title={list ? 'This tournament was not found' : 'Opening the tournament…'} />}
       </div>
     );
   }
   return (
-    <div className="mx-auto grid max-w-6xl grid-cols-1 items-start gap-8 lg:grid-cols-2">
+    <div className="mx-auto grid max-w-7xl grid-cols-1 items-start gap-8 lg:grid-cols-2 lg:gap-5">
       <TournamentList list={list} session={session} />
       <Leaderboard session={session} />
     </div>

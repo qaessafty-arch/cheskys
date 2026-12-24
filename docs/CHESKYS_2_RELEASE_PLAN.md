@@ -1,14 +1,14 @@
 # Cheskys 2.0: release plan
 
-2.0 is built only when `VITE_NEXT=1`. The live site does not have it. **Each step below needs the owner's approval.**
+2.0 is part of every build, at `/next/`. `VITE_NEXT=0` leaves it out. **Each step below needs the owner's approval.** Step 1 was approved on 2026-12-24.
 
 ## Step 1: open 2.0 at `/next/`, unlinked
 
-1. Set `VITE_NEXT=1` for the build on Render, and on Vercel if it should be there too, then deploy. No database, rule or server setting changes.
+1. Merge the change that makes `VITE_NEXT` on by default; Render and Vercel deploy it. No database, rule or server setting changes.
 2. The page asks search engines not to list it, and nothing in the current app links to it. Anyone with the address can open it.
 3. Both apps use the same accounts, ratings, games and chat. A player on one can play a player on the other.
 
-**Undo:** remove `VITE_NEXT` and deploy. If people have already opened 2.0, first deploy once with `VITE_NEXT=1` and `VITE_NEXT_SW=off`: it takes the offline copy off each device the next time 2.0 is opened there.
+**Undo:** set `VITE_NEXT=0` for the build and deploy. If people have already opened 2.0, first deploy once with only `VITE_NEXT_SW=off`: it takes the offline copy off each device the next time 2.0 is opened there.
 
 ## Step 2: check on real devices
 

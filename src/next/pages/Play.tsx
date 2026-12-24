@@ -16,10 +16,11 @@ import { YourGame } from '../match/lists';
 import { matchPath, navigate } from '../router';
 import { useOnline } from '../shell/OfflineNotice';
 
-const COMMON = ['blitz-3-2', 'blitz-5-3', 'rapid-10', 'rapid-15-10'];
+/** Two rows of the time board; the rest are one press away. */
+const COMMON = 8;
 /** The same key as the current app, so the choice carries over. */
 const TIME_KEY = 'cheskys_quick_time';
-const card = 'rounded-lg border border-border bg-surface p-4 lg:p-6';
+const card = 'slab p-5 lg:p-7';
 const field = 'min-h-11 w-full rounded-md border border-border-strong bg-background px-3 text-base text-text-primary';
 
 function savedTime(): TimeControl {
@@ -106,25 +107,29 @@ export function Play() {
   const create = () => attempt(async () => { stop(); setRoom(await createOnlineMatch(player, time, side, undefined, open ? 'public' : 'private')); }, 'Could not create the room.');
   const closeRoom = () => attempt(async () => { if (room) await cancelUserCreatedRoom(room, player.uid); setRoom(null); }, 'Could not close the room.');
 
-  const shown = allTimes ? TIME_CONTROLS : TIME_CONTROLS.filter(t => COMMON.includes(t.id) || t.id === time.id);
+  const shown = allTimes ? TIME_CONTROLS : TIME_CONTROLS.filter((t, i) => i < COMMON || t.id === time.id);
   const others = openGames.filter(m => m.hostId !== player.uid);
 
   return (
-    <div className="mx-auto grid max-w-5xl grid-cols-1 gap-4 lg:grid-cols-2">
+    <div className="mx-auto grid max-w-7xl grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-5">
       <YourGame className="lg:col-span-2" />
       {problem && <p role="alert" className="text-sm text-danger lg:col-span-2">{problem}</p>}
 
       <section aria-labelledby="quick" className={card}>
-        <h2 id="quick" className="text-base font-semibold">Quick match</h2>
+        <h2 id="quick" className="display text-xl">Quick match</h2>
         <p className="mt-1 text-sm text-text-secondary">Play a person who is also looking now.</p>
         <fieldset disabled={searching || !!room} className="mt-4">
           <legend className="mb-2 text-sm text-text-secondary">Time for each player</legend>
-          <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
-            {shown.map(t => (
-              <Button key={t.id} look="secondary" aria-pressed={t.id === time.id} onClick={() => pick(t)} className="!px-1 aria-pressed:border-accent-text aria-pressed:text-accent-text">{timeName(t)}</Button>
+          <div className="grid grid-cols-4 overflow-hidden rounded-lg">
+            {shown.map((t, i) => (
+              <button key={t.id} type="button" aria-pressed={t.id === time.id} onClick={() => pick(t)}
+                className={`flex aspect-square flex-col items-center justify-center gap-1 focus-visible:outline-offset-[-4px] disabled:opacity-45 aria-pressed:!bg-accent-strong aria-pressed:!text-white ${(i + Math.floor(i / 4)) % 2 ? 'bg-board-dark text-white' : 'bg-board-light text-background'}`}>
+                <span className="display text-base tabular-nums sm:text-2xl">{timeName(t)}</span>
+                <span aria-hidden className="hidden text-sm capitalize sm:block">{t.category}</span>
+              </button>
             ))}
-            {!allTimes && <Button look="secondary" className="!px-1" onClick={() => setAllTimes(true)}>All times</Button>}
           </div>
+          {!allTimes && <button type="button" onClick={() => setAllTimes(true)} className="mt-1 inline-flex min-h-11 items-center font-semibold text-accent-text">All times</button>}
         </fieldset>
         {searching ? (
           <div className="mt-4 flex flex-wrap items-center gap-4">
@@ -132,15 +137,15 @@ export function Play() {
             <span className="text-sm tabular-nums text-text-secondary" aria-hidden>{seconds}s</span>
             <Button look="secondary" onClick={stop}>Cancel search</Button>
           </div>
-        ) : <Button className="mt-4 w-full" disabled={!online || !!room} onClick={find}>Find a match, {timeName(time)}</Button>}
+        ) : <Button className="mt-3 min-h-14 w-full !text-lg" disabled={!online || !!room} onClick={find}>Find a match, {timeName(time)}</Button>}
       </section>
 
       <section aria-labelledby="friend" className={card}>
-        <h2 id="friend" className="text-base font-semibold">Play a friend</h2>
+        <h2 id="friend" className="display text-xl">Play a friend</h2>
         {room ? (
           <div className="mt-2 space-y-4">
             <p className="text-sm text-text-secondary">Give this code to your friend. The game starts when they join.</p>
-            <p data-testid="room-code" className="text-3xl font-bold tracking-widest" dir="ltr">{room}</p>
+            <p data-testid="room-code" className="display text-6xl tracking-wide" dir="ltr">{room}</p>
             <p role="status" className="text-sm">Waiting for your opponent…</p>
             <div className="flex flex-wrap gap-3">
               <Button onClick={async () => setCopied(await copyText(room))}>{copied ? 'Copied' : 'Copy code'}</Button>
@@ -170,7 +175,7 @@ export function Play() {
       </section>
 
       <section aria-labelledby="open" className={`${card} lg:col-span-2`}>
-        <h2 id="open" className="text-base font-semibold">Open games</h2>
+        <h2 id="open" className="display text-xl">Open games</h2>
         {others.length === 0 ? <p className="mt-1 text-sm text-text-secondary">No one is waiting right now.</p> : (
           <ul className="mt-2 divide-y divide-border">{others.map(m => {
             const host = m.whitePlayer ?? m.blackPlayer;

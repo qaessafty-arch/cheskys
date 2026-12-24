@@ -9,7 +9,8 @@ export function useSession() {
     signedIn,
     isGuest: auth.isGuest,
     uid: signedIn ? auth.profile?.uid ?? auth.user?.uid ?? null : null,
-    name: signedIn ? auth.profile?.displayName || auth.user?.displayName || 'Player' : null,
+    // Guests are named by the current app; 2.0 shows only the neutral part of that name.
+    name: signedIn ? (auth.profile?.displayName || auth.user?.displayName || 'Player').replace(/^Guest Peshmerga #/, 'Guest #') : null,
     error: auth.authError,
     clearError: auth.clearAuthError,
     signInAsGuest: () => auth.signInAsGuest(),

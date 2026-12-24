@@ -27,7 +27,7 @@ export function Quiz({ level, progress }: { level: Level; progress: Progress }) 
     const pass = Math.min(PASS_SCORE, questions.length);
     return (
       <section aria-label="Quiz result" className={`${card} mx-auto max-w-xl space-y-3`}>
-        <h2 role="status" className="text-lg font-semibold">{score} of {questions.length} right. {score >= pass ? 'Passed.' : `${pass} are needed to pass.`}</h2>
+        <h2 role="status" className="display text-2xl">{score} of {questions.length} right. {score >= pass ? 'Passed.' : `${pass} are needed to pass.`}</h2>
         {paid > 0 && <p>You earned {paid} coins.</p>}
         <p className="flex flex-wrap items-center gap-4">
           <Button onClick={() => { setQuestions(newQuiz(level.n, progress)); setAt(0); setScore(0); setPaid(0); }}>Another quiz</Button>
@@ -59,7 +59,7 @@ export function Quiz({ level, progress }: { level: Level; progress: Progress }) 
       )}
       <section aria-label="Question" className={`${card} min-w-0 space-y-3`}>
         <p className="text-sm text-text-secondary">{level.title} quiz, question {at + 1} of {questions.length}</p>
-        <h2 className="text-lg font-semibold">{q.prompt}</h2>
+        <h2 className="display text-2xl">{q.prompt}</h2>
         {q.format === 'move' && given === null && <p className="text-sm text-text-secondary">Make your move on the board.</p>}
         {q.choices && (
           <div role="group" aria-label="Answers" className="space-y-2">

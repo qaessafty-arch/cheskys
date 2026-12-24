@@ -86,8 +86,8 @@ function Game({ matchId, watching }: { matchId: string; watching: boolean }) {
   const row = (side: PieceColor) => {
     const p = side === 'w' ? r.whitePlayer : r.blackPlayer;
     return (
-      <div className="flex min-h-11 items-center justify-between gap-3">
-        <p className="min-w-0 text-sm">
+      <div className="flex min-h-11 items-center justify-between gap-3 py-1.5 short:flex-col short:items-start short:justify-start short:gap-1 short:py-0">
+        <p className="min-w-0 max-w-full text-base">
           <span className="block truncate font-semibold">{p?.displayName ?? (side === 'w' ? 'White' : 'Black')} <span className="font-normal text-text-secondary">{p?.elo ?? ''}</span></span>
           {live && seat && side !== seat && !m.opponentHere && <span role="status" className="block text-xs text-warning">Lost connection, waiting for them</span>}
         </p>
@@ -97,8 +97,8 @@ function Game({ matchId, watching }: { matchId: string; watching: boolean }) {
   };
 
   return (
-    <div className="mx-auto grid max-w-6xl grid-cols-1 items-start gap-3 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-6 short:grid-cols-[auto_minmax(0,1fr)]">
-      <section aria-label="Game" className="mx-auto w-full max-w-[calc(100dvh-14rem)] lg:max-w-[min(44rem,calc(100dvh-12rem))] short:mx-0 short:grid short:w-auto short:max-w-none short:grid-cols-[calc(100dvh-5rem)_8rem] short:grid-rows-[auto_1fr_auto] short:gap-x-3">
+    <div className="mx-auto grid max-w-7xl grid-cols-1 items-start gap-3 lg:grid-cols-[minmax(0,min(46rem,calc(100dvh-13.5rem)))_minmax(20rem,28rem)] lg:gap-6 short:grid-cols-[auto_minmax(0,1fr)]">
+      <section aria-label="Game" className="mx-auto w-full max-w-[calc(100dvh-14rem)] lg:max-w-[min(46rem,calc(100dvh-13.5rem))] short:mx-0 short:grid short:w-auto short:max-w-none short:grid-cols-[calc(100dvh-5rem)_8rem] short:grid-rows-[auto_1fr_auto] short:gap-x-3">
         <div className="short:col-start-2 short:row-start-1">{row(top)}</div>
         <div className="short:col-start-1 short:row-span-3 short:row-start-1">
           <Board fen={state.fen} last={state.last} side={bottom} canMove={m.myTurn && bottom === seat} onMove={m.move} />
@@ -108,12 +108,12 @@ function Game({ matchId, watching }: { matchId: string; watching: boolean }) {
 
       <div className="min-w-0 space-y-3">
         <p aria-live="polite" className="sr-only">{lastSan ? `${moves % 2 ? 'White' : 'Black'} played ${lastSan}` : ''}</p>
-        {live && <p data-testid="turn" className="text-sm text-text-secondary">{!seat ? `${turnOf(state.fen) === 'w' ? 'White' : 'Black'} to move` : turnOf(state.fen) === seat ? 'Your move' : 'Your opponent is thinking'}</p>}
+        {live && <p data-testid="turn" className="display text-xl">{!seat ? `${turnOf(state.fen) === 'w' ? 'White' : 'Black'} to move` : turnOf(state.fen) === seat ? 'Your move' : 'Your opponent is thinking'}</p>}
         {m.notice && <p role="status" className="text-sm text-warning">{m.notice}</p>}
 
         {result && (
-          <section aria-label="Result" className="space-y-3 rounded-lg border border-border-strong bg-surface p-4">
-            <div role="status"><h2 className="text-xl font-semibold">{RESULT[result]}</h2></div>
+          <section aria-label="Result" className="space-y-3 slab p-5">
+            <div role="status"><h2 className="display text-2xl">{RESULT[result]}</h2></div>
             {r.reason && <p className="text-sm text-text-secondary">{r.reason}</p>}
             {change && <p className="text-sm">Rating {change.newRating} ({change.ratingDelta >= 0 ? '+' : ''}{change.ratingDelta})</p>}
             {r.status === 'awaiting_fate' ? <Fate won={result === 'won'} deadline={Number((r as any).fateDeadline) || 0} send={m.send} /> : seat && result !== 'cancelled' && (
@@ -149,8 +149,8 @@ function Game({ matchId, watching }: { matchId: string; watching: boolean }) {
           {!result && <Link href={pathFor(seat ? 'play' : 'watch')} className={link}>{seat ? 'Back to Play' : 'Back to Watch'}</Link>}
         </div>
 
-        <section aria-label="Moves" className="rounded-lg border border-border bg-surface p-4">
-          <h2 className="text-base font-semibold">Moves</h2>
+        <section aria-label="Moves" className="slab p-4">
+          <h2 className="display text-xl">Moves</h2>
           {moves === 0 ? <p className="mt-1 text-sm text-text-secondary">No moves yet.</p> : (
             <ol dir="ltr" tabIndex={0} aria-label="Move list" className="mt-2 grid max-h-48 grid-cols-[2.5rem_1fr_1fr] gap-y-1 overflow-y-auto text-sm tabular-nums">
               {state.moves.map((san, i) => <li key={i} className={i % 2 ? '' : 'col-span-2 grid grid-cols-[2.5rem_1fr]'}>{i % 2 ? san : <><span className="text-text-secondary">{i / 2 + 1}.</span>{san}</>}</li>)}
@@ -177,7 +177,7 @@ function Clock({ state, side }: { state: MatchState; side: PieceColor }) {
   const text = `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`;
   return (
     <span role="timer" aria-label={`${side === 'w' ? 'White' : 'Black'} clock ${text}`} dir="ltr"
-      className={`rounded-md border px-3 py-1 text-xl font-semibold tabular-nums ${running ? (left < 20 ? 'border-danger bg-surface-raised text-danger' : 'border-accent bg-surface-raised') : 'border-border text-text-secondary'}`}>{text}</span>
+      className={`display min-w-24 rounded-md px-3 py-1.5 text-center text-2xl tabular-nums lg:text-3xl ${running ? (left < 20 ? 'bg-danger text-background' : 'bg-text-primary text-background') : 'bg-surface text-text-secondary'}`}>{text}</span>
   );
 }
 

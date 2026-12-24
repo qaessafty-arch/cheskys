@@ -23,7 +23,7 @@ export function Shell({ page, inGame, title, session, connection, contentRef, ch
         {/* Never during a game: updating reloads the page. */}
         {!inGame && <UpdateNotice />}
         <PageHeader title={title} session={session} connection={connection} />
-        <main id="content" ref={contentRef} tabIndex={-1} className={`flex-1 ${inGame ? 'p-2 lg:p-4' : 'p-4 lg:p-8'}`}>{children}</main>
+        <main id="content" ref={contentRef} tabIndex={-1} className={`flex-1 ${inGame ? 'p-2 lg:px-10 lg:pb-6 lg:pt-0' : 'px-4 pb-8 pt-1 lg:px-10 lg:pb-12 lg:pt-2'}`}>{children}</main>
         {/* On a phone the board needs the room; the game screen has its own way back. */}
         {!inGame && <BottomNav page={page} />}
       </div>

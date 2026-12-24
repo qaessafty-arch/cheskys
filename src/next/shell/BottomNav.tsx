@@ -5,7 +5,7 @@ import { ICONS } from './icons';
 import { Link } from './Link';
 
 const FIRST: PageId[] = ['command', 'play', 'watch', 'academy'];
-const item = 'flex min-h-14 w-full min-w-11 flex-col items-center justify-center gap-1 border-t-2 border-transparent text-xs font-medium text-text-secondary aria-[current=page]:border-accent aria-[current=page]:text-text-primary';
+const item = 'flex min-h-14 w-full min-w-11 flex-col items-center justify-center gap-1 border-t-[3px] border-transparent text-xs font-medium text-text-secondary aria-[current=page]:border-accent aria-[current=page]:bg-surface-raised aria-[current=page]:font-semibold aria-[current=page]:text-text-primary';
 
 /** Phone navigation: four places and "More" for the rest. */
 export function BottomNav({ page }: { page: PageId | null }) {
@@ -29,7 +29,7 @@ export function BottomNav({ page }: { page: PageId | null }) {
   };
 
   return (
-    <nav aria-label="Main" className="sticky bottom-0 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden">
+    <nav aria-label="Main" className="sticky bottom-0 z-20 bg-surface shadow-[0_-1px_0_var(--color-border),0_-16px_32px_rgb(8_13_23/0.7)] pb-[env(safe-area-inset-bottom)] lg:hidden">
       {open && (
         <ul id="more-pages" className="grid grid-cols-3 border-b border-border">
           {DESTINATIONS.filter(d => !FIRST.includes(d.id)).map(d => <li key={d.id}>{entry(d.id)}</li>)}

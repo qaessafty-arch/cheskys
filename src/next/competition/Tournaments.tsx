@@ -36,19 +36,20 @@ export function TournamentList({ list, session }: { list: Tournament[] | null; s
   const member = session.signedIn && !session.isGuest;
   return (
     <section aria-labelledby="events" className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="events" className="text-xl font-semibold">Tournaments</h2>
-        {member && !making && <Button look="secondary" onClick={() => setMaking(true)}>Create a tournament</Button>}
+      <div className="slab relative isolate flex min-h-52 flex-col justify-end overflow-hidden p-6 lg:min-h-64 lg:p-8">
+        <img src="/home/tile-tournaments-800.webp" alt="" className="absolute inset-y-0 end-0 -z-10 h-full w-3/4 object-cover object-top opacity-45 grayscale contrast-125 [mask-image:linear-gradient(to_right,transparent,#000_70%)]" />
+        <h2 id="events" className="display text-3xl lg:text-4xl">Tournaments</h2>
+        {member ? !making && <p className="mt-4"><Button onClick={() => setMaking(true)}>Create a tournament</Button></p>
+          : !session.loading && <p className="mt-2 max-w-sm text-text-secondary">You need an account to join or create one. <Link href={pathFor('identity')} className={link}>Sign in</Link></p>}
       </div>
-      {!session.loading && !member && <p className="text-sm text-text-secondary">You need an account to join or create one. <Link href={pathFor('identity')} className={link}>Sign in</Link></p>}
       {making && <Create onClose={() => setMaking(false)} />}
       {!list ? <p role="status" className="text-sm text-text-secondary">Loading tournaments…</p>
-        : !list.length ? <p className="text-sm text-text-secondary">There are no tournaments yet.</p>
-        : <ul className="divide-y divide-border rounded-lg border border-border bg-surface">
+        : !list.length ? <p className="px-1 text-text-secondary">There are no tournaments yet.</p>
+        : <ul className="divide-y divide-border slab">
           {list.map(t => (
             <li key={t.id}>
-              <Link href={tournamentPath(t.id)} className="flex min-h-11 flex-wrap items-baseline justify-between gap-x-4 px-4 py-3 text-sm hover:bg-surface-raised">
-                <span className="min-w-0 max-w-full truncate font-semibold">{t.name}</span>
+              <Link href={tournamentPath(t.id)} className="flex min-h-16 flex-wrap items-center justify-between gap-x-4 px-5 py-3 hover:bg-surface-raised">
+                <span className="min-w-0 max-w-full truncate text-lg font-semibold">{t.name}</span>
                 <span className="text-text-secondary">{timeName(t.timeControl)}, {stateOf(t)}</span>
               </Link>
             </li>
@@ -72,7 +73,7 @@ function Create({ onClose }: { onClose: () => void }) {
     });
   };
   return (
-    <form onSubmit={submit} aria-label="Create a tournament" className="space-y-4 rounded-lg border border-border bg-surface p-4 text-sm">
+    <form onSubmit={submit} aria-label="Create a tournament" className="space-y-4 slab p-4 text-sm">
       {alert}
       <label className="block space-y-1"><span>Name</span><input autoFocus className={field} required maxLength={100} pattern=".*\S.*" value={name} onChange={e => setName(e.target.value)} /></label>
       <div className="grid gap-4 sm:grid-cols-2">
@@ -95,7 +96,7 @@ export function TournamentDetail({ t, session }: { t: Tournament; session: Sessi
   return (
     <div className="space-y-6">
       <section aria-label="Tournament" className="space-y-3">
-        <h2 className="break-words text-3xl font-semibold">{t.name}</h2>
+        <h2 className="break-words display text-4xl">{t.name}</h2>
         <p className="text-sm text-text-secondary">{timeName(t.timeControl)}, {t.maxPlayers} players, made by {t.creatorName}</p>
         <p role="status" className="text-sm font-semibold">{stateOf(t)}</p>
         {alert}
@@ -108,7 +109,7 @@ export function TournamentDetail({ t, session }: { t: Tournament; session: Sessi
         <section aria-label="Bracket" className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {roundsOf(t).map(r => (
             <div key={r.name} className="min-w-0 space-y-2">
-              <h3 className="text-base font-semibold">{r.name}</h3>
+              <h3 className="display text-lg">{r.name}</h3>
               <ul className="space-y-2">{r.games.map(g => (
                 <li key={g.id} className={`rounded-lg border bg-surface px-3 py-2 text-sm ${g.id === game?.id ? 'border-accent' : 'border-border'}`}>
                   {[g.player1, g.player2].map((p, i) => (
@@ -125,8 +126,8 @@ export function TournamentDetail({ t, session }: { t: Tournament; session: Sessi
         </section>
       ) : (
         <section aria-labelledby="in" className="space-y-2">
-          <h3 id="in" className="text-base font-semibold">Players</h3>
-          <ul className="divide-y divide-border rounded-lg border border-border bg-surface text-sm">{t.players.map(p => <li key={p.uid} className="flex justify-between gap-3 px-4 py-3"><span className="truncate font-semibold">{p.displayName}</span><span className="tabular-nums text-text-secondary">{p.elo}</span></li>)}</ul>
+          <h3 id="in" className="display text-lg">Players</h3>
+          <ul className="divide-y divide-border slab text-sm">{t.players.map(p => <li key={p.uid} className="flex justify-between gap-3 px-4 py-3"><span className="truncate font-semibold">{p.displayName}</span><span className="tabular-nums text-text-secondary">{p.elo}</span></li>)}</ul>
         </section>
       )}
     </div>

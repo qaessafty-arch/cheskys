@@ -1,3 +1,4 @@
+import { ChevronFirst, ChevronLast, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { reviewGame, type ReviewedMistake } from '../../coach/review';
 import { engine } from '../../engine/client';
@@ -11,7 +12,7 @@ import { boardColumn, boardPage } from '../board/layout';
 import { Button } from '../design/Button';
 import { pathFor } from '../router';
 
-const card = 'rounded-lg border border-border bg-surface p-4';
+const card = 'slab p-5';
 const THINK = { depth: 14, timeMs: 1200 };
 const REVIEW = { depth: 10, timeMs: 250 };
 const WORD = { inaccuracy: 'Inaccuracy', mistake: 'Mistake', blunder: 'Blunder' };
@@ -77,10 +78,10 @@ export default function Analysis() {
       <section aria-label="Position" className={boardColumn}>
         <Board fen={game.fen()} last={lastUci ? { from: lastUci.slice(0, 2), to: lastUci.slice(2, 4) } : null} side={side} mover={turn} canMove onMove={move} />
         <div className="grid grid-cols-4 gap-2">
-          <Button look="secondary" className="!px-1" disabled={line.at === 0} onClick={() => go(0)}>Start</Button>
-          <Button look="secondary" className="!px-1" disabled={line.at === 0} onClick={() => go(line.at - 1)}>Back</Button>
-          <Button look="secondary" className="!px-1" disabled={line.at === line.uci.length} onClick={() => go(line.at + 1)}>Forward</Button>
-          <Button look="secondary" className="!px-1" disabled={line.at === line.uci.length} onClick={() => go(line.uci.length)}>End</Button>
+          <Button look="secondary" className="!px-1" disabled={line.at === 0} onClick={() => go(0)} aria-label="Start"><ChevronFirst aria-hidden /></Button>
+          <Button look="secondary" className="!px-1" disabled={line.at === 0} onClick={() => go(line.at - 1)} aria-label="Back"><ChevronLeft aria-hidden /></Button>
+          <Button look="secondary" className="!px-1" disabled={line.at === line.uci.length} onClick={() => go(line.at + 1)} aria-label="Forward"><ChevronRight aria-hidden /></Button>
+          <Button look="secondary" className="!px-1" disabled={line.at === line.uci.length} onClick={() => go(line.uci.length)} aria-label="End"><ChevronLast aria-hidden /></Button>
         </div>
       </section>
 
@@ -91,16 +92,16 @@ export default function Analysis() {
             : (
               <div aria-busy={thought === 'thinking'} className="space-y-2">
                 <p className="text-sm text-text-secondary">{turn === 'w' ? 'White' : 'Black'} to move{opening ? `, ${opening.name}` : ''}</p>
-                <p className="text-xl font-semibold tabular-nums" dir="ltr">{thought === 'thinking' ? 'Thinking…' : thought.score}</p>
+                <p className="display text-4xl tabular-nums" dir="ltr">{thought === 'thinking' ? 'Thinking…' : thought.score}</p>
                 {/* White's winning chance, drawn. */}
-                <div aria-hidden dir="ltr" className="h-2 overflow-hidden rounded-full bg-surface-raised"><div className="h-full bg-text-primary" style={{ width: `${thought === 'thinking' ? 50 : thought.white}%` }} /></div>
+                <div aria-hidden dir="ltr" className="h-3 overflow-hidden rounded-md bg-surface-raised"><div className="h-full bg-text-primary" style={{ width: `${thought === 'thinking' ? 50 : thought.white}%` }} /></div>
                 <p className="min-h-10 text-sm" dir="ltr">{thought !== 'thinking' && thought.best && <><span className="text-text-secondary">Best: </span>{thought.best}</>}</p>
               </div>
             )}
         </section>
 
         <section aria-label="Moves" className={card}>
-          <h2 className="text-base font-semibold">Moves</h2>
+          <h2 className="display text-xl">Moves</h2>
           {!line.san.length ? <p className="mt-1 text-sm text-text-secondary">Move the pieces, or open a game below.</p> : (
             <ol dir="ltr" className="mt-2 flex max-h-56 flex-wrap gap-x-1 overflow-y-auto text-sm">
               {line.san.map((san, i) => {
@@ -143,7 +144,7 @@ function Review({ line, side, onShow }: { line: Line; side: 'w' | 'b'; onShow: (
   };
   return (
     <section aria-label="Review" className={card}>
-      <h2 className="text-base font-semibold">Review {who}&apos;s moves</h2>
+      <h2 className="display text-xl">Review {who}&apos;s moves</h2>
       {state === 'idle' ? <><p className="mb-3 mt-1 text-sm text-text-secondary">Finds the moves that gave away winning chances. To review the other side, turn the board.</p><Button onClick={run}>Review</Button></>
         : state === 'failed' ? <><p role="alert" className="mb-3 mt-1 text-sm">The review stopped. Try again.</p><Button onClick={run}>Review</Button></>
         : !Array.isArray(state) ? <p role="status" className="mt-1 text-sm">Checking{state.total ? ` move ${Math.min(state.done + 1, state.total)} of ${state.total}` : ''}…</p>
@@ -173,7 +174,7 @@ function Open({ onOpen }: { onOpen: (l: Line) => void }) {
   };
   return (
     <form onSubmit={submit} className={`${card} space-y-3`}>
-      <h2 className="text-base font-semibold">Open a game</h2>
+      <h2 className="display text-xl">Open a game</h2>
       <label className="block space-y-1 text-sm"><span>Paste a game (PGN) or a position (FEN)</span>
         <textarea dir="ltr" required rows={3} spellCheck={false} aria-invalid={bad} aria-describedby={bad ? 'open-problem' : undefined} value={text} onChange={e => { setText(e.target.value); setBad(false); }} className="w-full rounded-md border border-border-strong bg-background p-3 text-base text-text-primary" />
       </label>
