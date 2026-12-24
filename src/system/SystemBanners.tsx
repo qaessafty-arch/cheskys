@@ -4,6 +4,8 @@ import { useAuth, privilegedAccountForEmail } from '../context/AuthContext';
 import { sendEmailVerification } from 'firebase/auth';
 import { usePlatform } from './PlatformProvider';
 import { SWITCHES } from '../admin/platformConfig';
+import { useTranslation } from 'react-i18next';
+import { Megaphone, X } from 'lucide-react';
 
 type Tone = 'info' | 'success' | 'warning' | 'danger';
 
@@ -120,13 +122,13 @@ export const VerifyOwnerEmailNotice: React.FC = () => {
 };
 
 /** All always-on system notices, mounted once by the app. */
-export const SystemBanners: React.FC<{ onSignIn: () => void; atBoard: boolean }> = ({ onSignIn, atBoard }) => (
+export const SystemBanners: React.FC<{ onSignIn: () => void }> = ({ onSignIn }) => (
   <>
     <ConnectionStatus />
     <UpdateAvailable />
     <SessionExpiredNotice onSignIn={onSignIn} />
     <VerifyOwnerEmailNotice />
-    <AnnouncementBanner atBoard={atBoard} />
+    <AnnouncementBanner />
     <PausedServicesNotice />
   </>
 );
@@ -134,19 +136,37 @@ export const SystemBanners: React.FC<{ onSignIn: () => void; atBoard: boolean }>
 const seen = (key: string) => { try { return localStorage.getItem(key) === '1'; } catch { return false; } };
 const remember = (key: string) => { try { localStorage.setItem(key, '1'); } catch { /* private mode */ } };
 
-/** The team's announcement, shown until the player closes it (per text). Plain news waits while the player is at a board; warnings do not. */
-export const AnnouncementBanner: React.FC<{ atBoard: boolean }> = ({ atBoard }) => {
+function useAnnouncement() {
   const { announcement } = usePlatform();
   const key = `chesskys_ann_${announcement.text.length}_${announcement.text.slice(0, 40)}`;
-  const [closed, setClosed] = useState(false);
+  const [closed, setClosed] = useState(() => seen(key));
   useEffect(() => { setClosed(seen(key)); }, [key]);
-  if (!announcement.active || closed || (atBoard && announcement.tone === 'info')) return null;
-  const tone = announcement.tone === 'critical' ? 'danger' : announcement.tone === 'warning' ? 'warning' : 'info';
+  return { announcement, shown: announcement.active && !closed, close: () => { remember(key); setClosed(true); } };
+}
+
+/** A warning or critical notice from the team, over the page until the player closes it (per text). */
+export const AnnouncementBanner: React.FC = () => {
+  const { announcement, shown, close } = useAnnouncement();
+  if (!shown || announcement.tone === 'info') return null;
   return (
-    <SystemBanner tone={tone} title="From the Cheskys team" top id="sys-announcement"
-      actions={announcement.tone === 'critical' ? undefined : <button type="button" onClick={() => { remember(key); setClosed(true); }}>Close</button>}>
+    <SystemBanner tone={announcement.tone === 'critical' ? 'danger' : 'warning'} title="From the Cheskys team" top id="sys-announcement"
+      actions={announcement.tone === 'critical' ? undefined : <button type="button" onClick={close}>Close</button>}>
       {announcement.text}
     </SystemBanner>
+  );
+};
+
+/** Plain news from the team: a strip at the top of the page, part of it, so it never covers anything. Not shown at a board. */
+export const NewsStrip: React.FC<{ atBoard: boolean }> = ({ atBoard }) => {
+  const { t } = useTranslation();
+  const { announcement, shown, close } = useAnnouncement();
+  if (!shown || atBoard || announcement.tone !== 'info') return null;
+  return (
+    <div className="sys-news" id="sys-announcement" role="status">
+      <Megaphone aria-hidden size={18} />
+      <p dir="auto"><strong>{t('system.fromTeam', 'From the Cheskys team')}</strong> {announcement.text}</p>
+      <button type="button" onClick={close} aria-label={t('system.closeNews', 'Close this message')}><X aria-hidden size={18} /></button>
+    </div>
   );
 };
 

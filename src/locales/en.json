@@ -473,5 +473,9 @@
     "blur": "Blur",
     "decoration": "Decoration",
     "decorationHelp": "How much texture and pattern the theme adds to the page and the board."
+  },
+  "system": {
+    "fromTeam": "From the Cheskys team",
+    "closeNews": "Close this message"
   }
 }

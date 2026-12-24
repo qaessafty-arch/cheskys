@@ -472,5 +472,9 @@
     "blur": "Şêlûtî",
     "decoration": "Xemilandin",
     "decorationHelp": "Tema çiqas nexş li rûpel û texte zêde dike."
+  },
+  "system": {
+    "fromTeam": "Ji tîma Cheskys",
+    "closeNews": "Vê peyamê bigire"
   }
 }
