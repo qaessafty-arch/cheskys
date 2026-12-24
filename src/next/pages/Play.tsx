@@ -9,6 +9,7 @@ import type { OnlineMatchSession, TimeControl } from '../../types/chess';
 import { TIME_CONTROLS } from '../../utils/chessEngine';
 import { copyText } from '../../utils/clipboard';
 import { usePlayer } from '../adapters/player';
+import { ChooseBot } from '../bots/Choose';
 import { Button } from '../design/Button';
 import { timeName } from '../format';
 import { lastGame } from '../match/lastGame';
@@ -173,6 +174,8 @@ export function Play() {
           </div>
         )}
       </section>
+
+      <ChooseBot className="lg:col-span-2" />
 
       <section aria-labelledby="open" className={`${card} lg:col-span-2`}>
         <h2 id="open" className="display text-xl">Open games</h2>

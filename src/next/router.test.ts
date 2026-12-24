@@ -1,4 +1,4 @@
-import { DESTINATIONS, matchPath, pageFromPath, pathFor } from './router';
+import { DESTINATIONS, botPath, matchPath, pageFromPath, pathFor } from './router';
 
 let passed = 0, failed = 0;
 const check = (name: string, ok: boolean) => { if (ok) passed++; else { failed++; console.log(`FAIL ${name}`); } };
@@ -11,6 +11,8 @@ check('an unknown address is not a page', pageFromPath('/next/nothing') === null
 check('an address outside /next is not a page', pageFromPath('/play') === null && pageFromPath('/nextdoor') === null);
 
 check('a game has its own address', pageFromPath('/next/match') === 'match' && matchPath('A B', true) === '/next/match?id=A%20B&watch=1');
+
+check('so has a bot game', pageFromPath(botPath) === 'bot');
 
 console.log(`${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);

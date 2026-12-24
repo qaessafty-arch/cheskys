@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 
 /** The seven destinations of the navigation, and the game screen that Play and Watch open. */
-export type RouteId = PageId | 'match';
+export type RouteId = PageId | 'match' | 'bot';
 export type PageId = 'command' | 'play' | 'watch' | 'analysis' | 'academy' | 'competition' | 'identity';
 
 export const BASE = '/next';
@@ -21,6 +21,9 @@ export const pathFor = (id: PageId): string => (id === 'command' ? `${BASE}/` : 
 /** An online game, to play or (`watch`) to look at. */
 export const matchPath = (id: string, watch = false): string => `${BASE}/match?id=${encodeURIComponent(id)}${watch ? '&watch=1' : ''}`;
 
+/** The game against a bot, kept on this device. */
+export const botPath = `${BASE}/bot`;
+
 export const tournamentPath = (id: string): string => `${pathFor('competition')}?id=${encodeURIComponent(id)}`;
 
 /** A lesson, the quiz of a level, or puzzles (`daily`, `practice`). */
@@ -30,6 +33,7 @@ export function pageFromPath(pathname: string): RouteId | null {
   const path = pathname.toLowerCase().replace(/\/index\.html$/, '').replace(/\/+$/, '');
   if (path === BASE) return 'command';
   if (path === `${BASE}/match`) return 'match';
+  if (path === botPath) return 'bot';
   return DESTINATIONS.find(d => d.id !== 'command' && path === `${BASE}/${d.id}`)?.id ?? null;
 }
 

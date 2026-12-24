@@ -6,6 +6,10 @@ import { usePlayer } from '../adapters/player';
 import { readGame, toParams } from '../analysis/line';
 import { useMoveSounds } from '../board/sounds';
 import { Stage } from '../board/Stage';
+import { gameBoard, gamePage, gameStage } from '../board/layout';
+import { MoveList } from '../board/MoveList';
+import { ReplayBar, useReplay } from '../board/Replay';
+import { Reaction, ReactionKeys, useReactions } from '../match/Reactions';
 import { useBoardView } from '../arena/settings';
 import { Button } from '../design/Button';
 import { Notice } from '../design/states';
@@ -44,7 +48,11 @@ function Game({ matchId, watching }: { matchId: string; watching: boolean }) {
   const [asking, setAsking] = useState(false);
   const moves = state.moves.length;
 
-  useMoveSounds(state.fen, state.moves, !!state.record);
+  const over = !!state.record && !!outcome(state.record, seat);
+  const review = useMemo(() => (over ? readGame(state.pgn) : null), [over, state.pgn]);
+  const replay = useReplay(review);
+  const reactions = useReactions(matchId, [state.record?.whitePlayer?.uid, state.record?.blackPlayer?.uid], player.uid);
+  useMoveSounds(replay.shown?.fen ?? state.fen, over && review ? replay.moves : state.moves, !!state.record);
 
   const saved = useMemo(() => (m.rating ? { white: m.rating.white.ratingDelta, black: m.rating.black.ratingDelta } : null), [m.rating]);
   useOnlineHistory(matchId, state.record, seat, saved, user?.uid);
@@ -74,7 +82,6 @@ function Game({ matchId, watching }: { matchId: string; watching: boolean }) {
   const rematch = r.rematchOfferFrom ? (r.rematchOfferFrom === player.uid ? 'mine' : 'theirs') : null;
   const change = seat && m.rating ? (seat === 'w' ? m.rating.white : m.rating.black) : null;
   const claim = !!seat && live && gameOf(state.pgn, state.fen).isThreefoldRepetition();
-  const review = result ? readGame(state.pgn) : null;
   const lastSan = state.moves[moves - 1];
 
   const row = (side: PieceColor) => {
@@ -85,18 +92,19 @@ function Game({ matchId, watching }: { matchId: string; watching: boolean }) {
           <span className="block truncate font-semibold">{p?.displayName ?? (side === 'w' ? 'White' : 'Black')} <span className="font-normal text-text-secondary">{p?.elo ?? ''}</span></span>
           {live && seat && side !== seat && !m.opponentHere && <span role="status" className="block text-xs text-warning">Lost connection, waiting for them</span>}
         </p>
+        {p && <Reaction emoji={reactions[p.uid]} />}
         {r.timeControl?.initialSeconds ? <Clock state={state} side={side} /> : null}
       </div>
     );
   };
 
   return (
-    <div className={`mx-auto grid ${deep ? 'max-w-[120rem] lg:grid-cols-[minmax(0,1fr)_22rem]' : 'max-w-7xl lg:grid-cols-[minmax(0,min(46rem,calc(100dvh-16.5rem)))_minmax(20rem,28rem)]'} grid-cols-1 items-start gap-3 lg:gap-6 short:grid-cols-[auto_minmax(0,1fr)]`}>
-      <section aria-label="Game" className={`w-full short:mx-0 short:grid short:w-auto short:max-w-none short:grid-cols-[calc(100dvh-5rem)_8rem] short:grid-rows-[auto_1fr_auto] short:gap-x-3 ${deep ? '' : 'mx-auto max-w-[calc(100dvh-17.25rem)] lg:max-w-none'}`}>
+    <div className={gamePage(deep)}>
+      <section aria-label="Game" className={gameBoard(deep)}>
         <div className="short:col-start-2 short:row-start-1">{row(top)}</div>
         <div className="short:col-start-1 short:row-span-3 short:row-start-1">
-          <Stage className={deep ? 'max-sm:-mx-2 h-[min(100vw,calc(100dvh-19rem))] lg:h-[calc(100dvh-13.5rem)] short:h-[calc(100dvh-5rem)]' : 'aspect-square w-full'}
-            fen={state.fen} last={state.last} side={bottom} canMove={m.myTurn && bottom === seat} plan={!!seat && live && bottom === seat} onMove={m.move} />
+          <Stage className={gameStage(deep)}
+            fen={replay.shown?.fen ?? state.fen} last={replay.shown ? replay.shown.last : state.last} side={bottom} canMove={m.myTurn && bottom === seat} plan={!!seat && live && bottom === seat} onMove={m.move} />
         </div>
         <div className="short:col-start-2 short:row-start-3">{row(bottom)}</div>
       </section>
@@ -117,6 +125,7 @@ function Game({ matchId, watching }: { matchId: string; watching: boolean }) {
                   : <Button disabled={rematch === 'mine'} onClick={() => m.send('offer_rematch')}>{rematch === 'mine' ? 'Rematch offered' : 'Rematch'}</Button>}
               </div>
             )}
+            {replay.total > 0 && <ReplayBar replay={replay} />}
             <p className="flex flex-wrap gap-x-4"><Link href={pathFor(seat ? 'play' : 'watch')} className={link}>{seat ? 'Back to Play' : 'Back to Watch'}</Link>
               {review?.uci.length ? <Link href={`${pathFor('analysis')}?${toParams(review, bottom)}`} className={link}>Analyse this game</Link> : null}</p>
           </section>
@@ -144,14 +153,8 @@ function Game({ matchId, watching }: { matchId: string; watching: boolean }) {
           {!result && <Link href={pathFor(seat ? 'play' : 'watch')} className={link}>{seat ? 'Back to Play' : 'Back to Watch'}</Link>}
         </div>
 
-        <section aria-label="Moves" className="slab p-4">
-          <h2 className="display text-xl">Moves</h2>
-          {moves === 0 ? <p className="mt-1 text-sm text-text-secondary">No moves yet.</p> : (
-            <ol dir="ltr" tabIndex={0} aria-label="Move list" className="mt-2 grid max-h-48 grid-cols-[2.5rem_1fr_1fr] gap-y-1 overflow-y-auto text-sm tabular-nums">
-              {state.moves.map((san, i) => <li key={i} className={i % 2 ? '' : 'col-span-2 grid grid-cols-[2.5rem_1fr]'}>{i % 2 ? san : <><span className="text-text-secondary">{i / 2 + 1}.</span>{san}</>}</li>)}
-            </ol>
-          )}
-        </section>
+        {seat && <ReactionKeys matchId={matchId} uid={player.uid} name={player.displayName} />}
+        <MoveList moves={state.moves} at={result ? replay.at : undefined} />
         {seat && <Chat matchId={matchId} uid={player.uid} name={player.displayName} />}
       </div>
     </div>
