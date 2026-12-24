@@ -137,3 +137,12 @@ Production build, compressed as on the live site, emulated phone 360x800: 1.6 Mb
 - **Quick reactions** in online games use the messages and limits of the current app, so players of both see each other's. Only the six known ones, only from the two players.
 - **Replay:** after an online or bot game, the board plays it back, by itself, by steps or with the slider.
 - **Checks:** `tests/next/bot.e2e.cjs` (30), more in `play.e2e.cjs` and `pwa.e2e.cjs`, and unit tests for the game rules and the cast.
+
+## Player data (2026-12-24)
+
+- **Where:** Identity, "How you play", from the account's own finished games (`src/next/insights/`). Nothing is shown before there are games for it.
+- **What:** rating after each rated game (graph and table); results in all, as White and as Black; points by opening; the score against each opponent. A filter shows all games, online or bots.
+- **Accuracy is measured, not guessed.** Nothing in Cheskys worked it out before. The engine goes through finished games in the browser, five at a time, when the player asks. It gives an average and one for the opening, middlegame and endgame, and names the best and worst once each has 15 moves. The scores stay on the device (`cheskys_next_checked_<uid>`); costly moves join the coach's memory.
+- **Limits:** the history keeps an opponent's name, not their account, so two people with one name count as one. The graph walks back from today's rating through the saved changes, so a game missing from the history shifts what came before it.
+- **Colours:** won, lost and the grey between were checked for colour blindness on our surface; every bar also has its numbers in words.
+- **Checks:** `tests/next/insights.e2e.cjs` (22) and unit tests for the sums and the accuracy.

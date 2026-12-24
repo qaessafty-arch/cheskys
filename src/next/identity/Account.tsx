@@ -8,6 +8,7 @@ import { Panel } from '../design/Panel';
 import { pathFor } from '../router';
 import { Link } from '../shell/Link';
 import { readGame, toParams } from '../analysis/line';
+import { Insights } from '../insights/Insights';
 import { gameLine, gamesOf, winRate } from './gameLine';
 
 const link = 'inline-flex min-h-11 items-center font-semibold text-accent-text';
@@ -48,10 +49,10 @@ export function Account({ session, busy, onSignOut }: { session: Session; busy: 
       </section>
       <dl aria-label="Your numbers" className="slab grid grid-cols-2 gap-x-6 gap-y-6 p-6 sm:grid-cols-3 lg:grid-cols-5 lg:p-8">
         {numbers.map(([name, value]) => (
-          <div key={name}><dt className="text-sm text-text-secondary">{name}</dt><dd className="display mt-1 text-2xl tabular-nums lg:text-3xl">{value}</dd></div>
+          <div key={name}><dt className="text-sm text-text-secondary">{name}</dt><dd className={`mt-1 tabular-nums ${/\d/.test(value) ? 'display text-2xl lg:text-3xl' : 'text-base'}`}>{value}</dd></div>
         ))}
       </dl>
-      <Games uid={user.uid} />
+      <History uid={user.uid} rating={Number(profile?.elo) || 800} />
       <p className="text-sm text-text-secondary">Your photo, name, privacy, friends and sign-in methods are in <a href="/profile" className={link}>your profile in the current app</a>.</p>
     </div>
   );
@@ -62,10 +63,8 @@ function analyse(g: MatchLogRecord) {
   return game?.uci.length ? <Link href={`${pathFor('analysis')}?${toParams(game, g.playerColor)}`} className={link} aria-label={`Analyse the game with ${g.opponentName}`}>Analyse</Link> : null;
 }
 
-/** Newest first. With `first` it is a short list that leads to the whole one. */
-export function Games({ uid, first }: { uid: string; first?: number }) {
+function useGames(uid: string) {
   const [games, setGames] = useState<MatchLogRecord[] | 'failed' | null>(null);
-  const [all, setAll] = useState(false);
   const [tries, setTries] = useState(0);
   useEffect(() => {
     let here = true;
@@ -73,12 +72,25 @@ export function Games({ uid, first }: { uid: string; first?: number }) {
     fetchCloudGameLogs(uid).then(l => here && setGames(gamesOf(l)), () => here && setGames('failed'));
     return () => { here = false; };
   }, [uid, tries]);
+  return { games, retry: () => setTries(n => n + 1) };
+}
 
+function History({ uid, rating }: { uid: string; rating: number }) {
+  const data = useGames(uid);
+  return <>{Array.isArray(data.games) && data.games.length > 0 && <Insights key={uid} uid={uid} games={data.games} rating={rating} />}<GameList {...data} /></>;
+}
+
+/** A short list that leads to the whole one. */
+export const Games = ({ uid, first }: { uid: string; first: number }) => <GameList {...useGames(uid)} first={first} />;
+
+/** Newest first. */
+function GameList({ games, retry, first }: ReturnType<typeof useGames> & { first?: number }) {
+  const [all, setAll] = useState(false);
   return (
     <section aria-label="Your games" className="space-y-3">
       <h2 className="display text-2xl">Your games</h2>
       {games === null ? <p role="status" className="text-sm text-text-secondary">Loading your games…</p>
-        : games === 'failed' ? <div role="alert" className="space-y-3 text-sm"><p>Your games could not be loaded.</p><Button look="secondary" onClick={() => setTries(n => n + 1)}>Try again</Button></div>
+        : games === 'failed' ? <div role="alert" className="space-y-3 text-sm"><p>Your games could not be loaded.</p><Button look="secondary" onClick={retry}>Try again</Button></div>
         : !games.length ? <p className="text-sm text-text-secondary">No finished games yet. <Link href={pathFor('play')} className={link}>Play your first game</Link></p>
         : <>
           <ul className="divide-y divide-border slab">
