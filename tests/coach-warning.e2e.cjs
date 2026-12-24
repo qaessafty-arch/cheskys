@@ -56,7 +56,7 @@ const moves = [['e2', 'e4'], ['e7', 'e5'], ['d1', 'h5'], ['b8', 'c6']].map(([fro
         await p.tap('h5', 'f7'); ok('without the coach the bot answers at once', await answered(p) && await p.card.count() === 0);
         await p.getByRole('switch', { name: /Coach Warnings/ }).click();
         ok('the switch is kept', await p.evaluate(() => JSON.parse(localStorage.getItem('chess_settings')).coachWarnings) === true);
-        await p.getByRole('button', { name: /New/ }).first().click();
+        await p.getByRole('button', { name: 'Start a new chess match' }).click();
         ok('it can also be chosen for a new game', await p.getByRole('checkbox', { name: /Coach Warnings/ }).isChecked()); await p.context().close();
       })(),
     ]);
