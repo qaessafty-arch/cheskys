@@ -32,7 +32,7 @@ export interface LockTarget {
 export const LOCK_TARGETS: LockTarget[] = [
   // Phase 1: the sidebar sections and the profile page.
   { id: 'play', label: 'Play', kind: 'section', modes: ['multiplayer', 'ai', 'pass_and_play', 'private_room', 'online_match'], impact: 'Every way to play: online, bots, pass and play and private rooms.' },
-  { id: 'puzzles', label: 'Puzzles', kind: 'section', modes: ['puzzle', 'daily_puzzle', 'puzzle_practice'], impact: 'Puzzles, the daily puzzle and the tactics trainer.' },
+  { id: 'puzzles', label: 'Puzzles', kind: 'section', modes: ['puzzle', 'daily_puzzle', 'puzzle_race', 'puzzle_practice'], impact: 'Puzzles, the daily puzzle, the puzzle race and the tactics trainer.' },
   { id: 'analysis', label: 'Analysis', kind: 'section', modes: ['analysis'], impact: 'The analysis board.' },
   { id: 'learn', label: 'Learn', kind: 'section', modes: ['coach', 'academy'], impact: 'The coach and the Academy, including KÛRO earning and the shop.' },
   { id: 'shop', label: 'Shop', kind: 'section', modes: ['shop'], impact: 'The shop: buying, equipping and the inventory.' },

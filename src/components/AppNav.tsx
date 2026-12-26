@@ -52,6 +52,7 @@ export function navIdForMode(mode: GameMode, spectating = false): NavId | null {
       return 'tournaments';
     case 'puzzle':
     case 'puzzle_practice':
+    case 'puzzle_race':
     case 'daily_puzzle':
       return 'puzzles';
     case 'analysis':
@@ -174,6 +175,7 @@ const SUB_ITEMS: Partial<Record<NavId, { mode: GameMode; labelKey: string; fallb
   puzzles: [
     { mode: 'puzzle', labelKey: 'sidebar.puzzles', fallback: 'Puzzles' },
     { mode: 'daily_puzzle', labelKey: 'nav.dailyPuzzle', fallback: 'Daily puzzle' },
+    { mode: 'puzzle_race', labelKey: 'race.title', fallback: 'Puzzle race' },
     { mode: 'puzzle_practice', labelKey: 'sidebar.tacticsTrainer', fallback: 'Tactics Trainer' },
   ],
 };

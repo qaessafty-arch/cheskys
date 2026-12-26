@@ -235,7 +235,7 @@ export function lockdownBody(current: PlatformConfig, message: string): ConfigBo
 export function isModeDisabled(config: PlatformConfig, mode: string): boolean {
   const modeOff = (MODES.map(m => m.id) as string[]).includes(mode) && config.modes[mode as ModeId] === false;
   const panelFor: Record<string, PanelId> = {
-    puzzle: 'puzzles', puzzle_practice: 'puzzles', daily_puzzle: 'puzzles', analysis: 'analysis', coach: 'learn', academy: 'learn',
+    puzzle: 'puzzles', puzzle_practice: 'puzzles', puzzle_race: 'puzzles', daily_puzzle: 'puzzles', analysis: 'analysis', coach: 'learn', academy: 'learn',
     tournament: 'tournaments', leaderboard: 'leaderboard',
   };
   const p = panelFor[mode];

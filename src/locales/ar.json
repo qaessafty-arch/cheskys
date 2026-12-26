@@ -30,7 +30,11 @@
     "social": "اجتماعي",
     "onlineCount": "{{count}} متصل",
     "friendsCount_one": "صديق واحد",
-    "friendsCount_other": "{{count}} أصدقاء"
+    "friendsCount_other": "{{count}} أصدقاء",
+    "academy": "الأكاديمية",
+    "shop": "المتجر",
+    "goPro": "اشترك في PRO",
+    "proPlans": "خطط Cheskys PRO"
   },
   "settingsModal": {
     "title": "الإعدادات",
@@ -113,7 +117,8 @@
   "profile": {
     "gameStats": "إحصائيات اللعبة",
     "matchHistory": "سجل المباريات",
-    "peakRating": "أعلى تقييم"
+    "peakRating": "أعلى تقييم",
+    "accountProfile": "ملف الحساب"
   },
   "settings": {
     "language": "اللغة",
@@ -204,7 +209,8 @@
     "off": "إيقاف",
     "gfxLost": "أوقف المتصفح الرسومات. مباراتك محفوظة، وستعود الرقعة من تلقاء نفسها.",
     "statusMate": "كش مات",
-    "statusCheck": "{{side}} في كش"
+    "statusCheck": "{{side}} في كش",
+    "spatialKeys": "تدير الأسهم المشهد، ويقرّب الزائد والناقص، ويعيد 0 الضبط، ومن 1 إلى 5 لاختيار زاوية."
   },
   "result": {
     "victory": "فوز",
@@ -228,7 +234,8 @@
     "close": "إغلاق",
     "shareCard": "شارك هذه المباراة",
     "cardSaved": "تم حفظ بطاقة المباراة",
-    "cardFailed": "تعذر إنشاء بطاقة المباراة. يرجى المحاولة مرة أخرى."
+    "cardFailed": "تعذر إنشاء بطاقة المباراة. يرجى المحاولة مرة أخرى.",
+    "practiceRating": "تقييم التدريب"
   },
   "film": {
     "watch": "شاهد فيلم مباراتك",
@@ -317,7 +324,8 @@
   "header": {
     "rating": "التقييم",
     "viewProfile": "عرض الملف الشخصي",
-    "signIn": "تسجيل الدخول"
+    "signIn": "تسجيل الدخول",
+    "proPlans": "خطط Cheskys PRO"
   },
   "aids": {
     "title": "مساعدات الرقعة",
@@ -388,7 +396,8 @@
     "noLiveTitle": "لا توجد مباريات مباشرة الآن",
     "noLiveText": "تظهر المباريات هنا فور أن يبدأ لاعبان اللعب.",
     "watch": "شاهد",
-    "watchGame": "شاهد {{white}} ضد {{black}}"
+    "watchGame": "شاهد {{white}} ضد {{black}}",
+    "respectHint": "تُكتسب باللعب النظيف. انظر نقاط الاحترام أدناه."
   },
   "leaveGame": {
     "title": "مغادرة هذه المباراة؟",
@@ -476,5 +485,245 @@
   "system": {
     "fromTeam": "من فريق Cheskys",
     "closeNews": "إغلاق هذه الرسالة"
+  },
+  "race": {
+    "title": "سباق الألغاز",
+    "intro": "حل أكبر عدد تستطيعه. تزداد الألغاز صعوبة كلما تقدمت، وثلاثة أخطاء تنهي السباق.",
+    "choose": "اختر سباقًا",
+    "three": "3 دقائق",
+    "five": "5 دقائق",
+    "untimed": "بلا ساعة",
+    "best": "أفضل نتيجة لك: {{n}}",
+    "noBest": "لم تجربه بعد",
+    "start": "ابدأ",
+    "white": "الدور للأبيض",
+    "black": "الدور للأسود",
+    "goalMate": "كش مات في {{n}}",
+    "goalWin": "اعثر على النقلة الرابحة",
+    "right": "تم الحل",
+    "wasMove": "النقلة الصحيحة كانت {{move}}",
+    "timeLeft": "الوقت المتبقي",
+    "timeUsed": "الوقت",
+    "solvedLabel": "المحلولة",
+    "misses": "الأخطاء",
+    "end": "إنهاء السباق",
+    "trackLabel": "{{solved}} محلولة، {{missed}} خاطئة",
+    "timeUp": "انتهى الوقت",
+    "threeMisses": "ثلاثة أخطاء",
+    "stopped": "أنهيت السباق",
+    "cleared": "حللت كل الألغاز الموجودة",
+    "solved": "محلولة",
+    "newBest": "أفضل نتيجة جديدة لك في سباق {{race}}.",
+    "bestStands": "أفضل نتيجة لك في سباق {{race}} هي {{n}}.",
+    "hardest": "أصعب لغز حللته: {{rating}}.",
+    "again": "سباق آخر",
+    "other": "اختر سباقًا آخر",
+    "missedTitle": "الألغاز التي أخطأت فيها",
+    "showAnswer": "أظهر الحل",
+    "linkText": "أكبر عدد تستطيعه في 3 أو 5 دقائق"
+  },
+  "routing": {
+    "matchUnavailable": "انتهت تلك المباراة أو لم تعد متاحة.",
+    "matchCheckFailed": "تعذرت إعادة فتح تلك المباراة. تحقق من اتصالك وحاول مرة أخرى."
+  },
+  "locks": {
+    "friendsLocked": "أقفل أحد المشرفين قسم الأصدقاء.",
+    "locked": "مقفل",
+    "lockedForOthers": "مقفل على الآخرين",
+    "panelLocked": "أقفله المشرف",
+    "lockedByAdmin": "أقفله المشرف",
+    "isLocked": "{{name}}: مقفل",
+    "noAccess": "لا يستطيع فتح هذا الآن إلا من منحهم المالك صلاحية الدخول.",
+    "goHome": "إلى الرئيسية"
+  },
+  "resume": {
+    "localOpponent": "صديق",
+    "title": "هل تريد متابعة مباراتك؟",
+    "body": "حُفظت مباراتك ضد {{opponent}}. عدد النقلات: {{count}}. تعود الساعتان للعمل عندما تتابع.",
+    "newGame": "مباراة جديدة",
+    "continue": "متابعة"
+  },
+  "pro": {
+    "title": "Cheskys PRO",
+    "subtitle": "Cheskys مجاني وصُنع في كردستان. داعمو PRO يبقونه كذلك.",
+    "perkBadge": "شارة PRO على ملفك، تُضاف إلى حسابك بعد الدفع",
+    "perkFree": "يبقي كل مباراة ولغز ودرس مجانيًا وبلا إعلانات لجميع اللاعبين",
+    "perkBuild": "يموّل ألغازًا ودروسًا وسمات كردية جديدة",
+    "close": "إغلاق",
+    "signInFirst": "سجّل الدخول عبر Google قبل الدفع لتُضاف شارة PRO إلى حسابك.",
+    "signIn": "تسجيل الدخول",
+    "save": "وفّر {{percent}}%",
+    "choose": "اختر",
+    "comingSoon": "قريبًا",
+    "footer": "تُعالج المدفوعات بأمان عبر Stripe. الأسعار بالدولار الأمريكي. لديك سؤال؟ استخدم إرسال الملاحظات في ملفك.",
+    "plan": {
+      "monthly": "شهري",
+      "yearly": "سنوي",
+      "lifetime": "داعم مؤسس"
+    },
+    "period": {
+      "monthly": "/ شهر",
+      "yearly": "/ سنة",
+      "lifetime": "مرة واحدة"
+    },
+    "desc": {
+      "monthly": "ادعم Cheskys شهرًا بشهر.",
+      "yearly": "دفعة واحدة في السنة، وأقل سعر شهري.",
+      "lifetime": "ادفع مرة واحدة واحتفظ بـ PRO دائمًا."
+    }
+  },
+  "promotion": {
+    "title": "ترقية البيدق",
+    "hint": "اختر قطعة · اضغط Q أو R أو B أو N",
+    "choices": "خيارات الترقية",
+    "choose": "ترقية إلى {{name}} ({{key}})",
+    "q": "وزير",
+    "r": "قلعة",
+    "b": "فيل",
+    "n": "حصان",
+    "qRole": "كل الاتجاهات وأي مسافة",
+    "rRole": "الصفوف والأعمدة",
+    "bRole": "الأقطار",
+    "nRole": "يقفز على شكل L"
+  },
+  "home": {
+    "guest": "ضيف",
+    "tiles": {
+      "online": "العب عبر الإنترنت",
+      "onlineDetail": "مباريات مصنفة",
+      "ai": "العب ضد الحاسوب",
+      "aiResume": "تابع مباراتك",
+      "aiDetail": "اختر خصمًا آليًا",
+      "puzzles": "ألغاز",
+      "puzzlesDetail": "اصقل تكتيكك",
+      "learn": "تعلّم",
+      "learnDetail": "دروس مع مدرب",
+      "tournaments": "البطولات",
+      "tournamentsDetail": "نافس في الفعاليات",
+      "friends": "الأصدقاء",
+      "friendsDetail": "ابحث عن لاعبين",
+      "friendsOnline": "{{count}} متصل"
+    },
+    "eyebrow": "فن الدقة",
+    "tagline": "نقلات أفضل، ولاعب أقوى.",
+    "greeting": {
+      "morning": "صباح الخير،",
+      "afternoon": "طاب نهارك،",
+      "evening": "مساء الخير،"
+    },
+    "difficulty": {
+      "easy": "سهل",
+      "medium": "متوسط",
+      "hard": "صعب",
+      "master": "أستاذ"
+    },
+    "ratingAria": "التقييم {{rating}}",
+    "lastGameChange": "التغير منذ آخر مباراة",
+    "signIn": "تسجيل الدخول",
+    "playNow": "العب الآن",
+    "playNowDetail": "ابحث عن خصم عبر الإنترنت",
+    "tilesLabel": "طرق اللعب",
+    "dailyPuzzle": "لغز اليوم",
+    "solvedToday": "حُلّ اليوم",
+    "newToday": "جديد اليوم",
+    "streak": "أيام متتالية: {{count}}",
+    "noStreak": "حلّه لتبدأ سلسلة أيام",
+    "recentGames": "آخر المباريات",
+    "viewAll": "عرض الكل",
+    "noGames": "لا مباريات بعد. ستظهر مبارياتك المنتهية هنا.",
+    "won": "فوز",
+    "lost": "خسارة",
+    "draw": "تعادل",
+    "vs": "ضد",
+    "opponent": "الخصم",
+    "yourStats": "إحصاءاتك",
+    "games": "المباريات",
+    "wins": "الانتصارات",
+    "losses": "الخسائر",
+    "draws": "التعادلات",
+    "historyShorter": "الأرقام من حسابك. يعرض السجل هنا {{history}} من أصل {{account}}؛ قد لا تظهر المباريات القديمة أو التي لُعبت على أجهزة أخرى.",
+    "historyLonger": "الأرقام من حسابك. عدد المباريات في السجل هنا: {{history}}؛ لم تُضف بعض النتائج إلى أرقام حسابك."
+  },
+  "fxSettings": {
+    "heading": "الحركة والصوت",
+    "all": "حركات الرقعة",
+    "allDesc": "الكش والأخذ والتبييت والترقية وكل نهاية. تبقى الأصوات عند الإيقاف.",
+    "cinematic": "نهايات سينمائية",
+    "cinematicDesc": "تعتم الرقعة ويتفاعل الملك عند كش مات والاستسلام وانتهاء الوقت. عند الإيقاف يظهر العنوان فقط.",
+    "captures": "مؤثرات الأخذ",
+    "capturesDesc": "كل قطعة مأخوذة تغادر الرقعة بطريقتها.",
+    "victory": "الفوز والخسارة",
+    "victoryDesc": "تضيء قطع الفائز وتخفت قطع الطرف الآخر باحترام.",
+    "themeEffects": "مؤثرات السمة",
+    "themeEffectsDesc": "لكل رقعة ألوانها وحركتها وأصواتها. عند الإيقاف تُستخدم المجموعة العادية.",
+    "checkmateStyle": "أسلوب كش مات",
+    "checkmateStyleDesc": "يُستخدم عندما لا يختار أحد الإعدام أو العفو. النتيجة واحدة في الحالتين.",
+    "styleExecution": "إعدام",
+    "styleMercy": "عفو",
+    "styleRandom": "عشوائي",
+    "styleClassic": "كلاسيكي",
+    "intensity": "شدة الحركة",
+    "intensityDesc": "مدى حركة القطع وكمية الضوء والجزيئات. يُراعى إعداد تقليل الحركة دائمًا.",
+    "confetti": "قصاصات ملونة عند الفوز",
+    "confettiDesc": "يضيف قصاصات ملونة إلى شاشة النتيجة. متوقف في البداية.",
+    "volume": "مستوى الصوت العام",
+    "eventLevels": "مستوى كل صوت",
+    "preview": "شغّل {{name}}",
+    "sound_move": "النقلة",
+    "sound_check": "كش",
+    "sound_checkmate": "كش مات",
+    "sound_execution": "إعدام",
+    "sound_mercy": "عفو",
+    "sound_stalemate": "جمود",
+    "sound_draw": "تعادل",
+    "sound_resignation": "استسلام",
+    "sound_timeout": "انتهاء الوقت",
+    "sound_capture_pawn": "أخذ بيدق",
+    "sound_capture_knight": "أخذ حصان",
+    "sound_capture_bishop": "أخذ فيل",
+    "sound_capture_rook": "أخذ قلعة",
+    "sound_capture_queen": "أخذ وزير",
+    "sound_promotion": "ترقية",
+    "sound_castling": "تبييت",
+    "sound_en_passant": "الأخذ بالتجاوز",
+    "sound_victory": "فوز",
+    "sound_defeat": "خسارة",
+    "sound_disconnect": "انقطاع الاتصال",
+    "sound_reconnect": "عودة الاتصال"
+  },
+  "fx": {
+    "skip": "تخطٍّ",
+    "fiftyLabel": "نقلة بلا أخذ ولا تحريك بيدق",
+    "title": {
+      "checkmate": "كش مات",
+      "mercy": "عفو",
+      "stalemate": "جمود",
+      "threefold": "تكرار الوضع ثلاث مرات",
+      "insufficient": "تعادل",
+      "fifty": "تعادل",
+      "draw": "تعادل",
+      "agreed": "اتفاق على التعادل",
+      "resignation": "استسلام",
+      "timeout": "انتهى الوقت",
+      "abandoned": "تُركت المباراة"
+    },
+    "banner": {
+      "connection_lost_reconnecting": "انقطع الاتصال · جارٍ إعادة الاتصال…",
+      "opponent_disconnected_waiting_for_them_t": "انقطع اتصال الخصم · بانتظار عودته",
+      "reconnected": "عاد الاتصال",
+      "opponent_reconnected": "عاد اتصال الخصم"
+    },
+    "line": {
+      "wins": "فاز {{name}}",
+      "wins_on_time": "فاز {{name}} بالوقت",
+      "resigns": "استسلم {{name}}",
+      "checkmate": "كش مات",
+      "executed": "أُعدم الملك",
+      "spared": "عُفي عن الملك",
+      "draw": "تعادل",
+      "insufficient_material": "قطع غير كافية",
+      "fifty_move_rule": "قاعدة الخمسين نقلة",
+      "no_mating_material": "لا قطع كافية للكش مات"
+    }
   }
 }

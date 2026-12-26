@@ -271,12 +271,19 @@ const TONE_COLOR: Record<TitleCue['tone'], string> = {
 const FxTitle: React.FC<{ cue: TitleCue; busy: boolean; onSkip: () => void }> = ({ cue, busy, onSkip }) => {
   const { t } = useTranslation();
   const titleText = t(`fx.title.${cue.key}`, cue.title);
+  // The planner writes "White wins on time": the name stays as it is, the rest is said in the reader's language.
+  const line = (text: string): string => {
+    const m = /^(.+) (wins on time|wins|resigns)$/.exec(text);
+    if (!m) return t(`fx.line.${bannerKey(text)}`, text);
+    const name = m[1] === 'White' ? t('board.white', 'White') : m[1] === 'Black' ? t('board.black', 'Black') : m[1];
+    return t(`fx.line.${bannerKey(m[2])}`, { name, defaultValue: text });
+  };
   return (
     <div className="fx-title" role="status" aria-live="polite" data-fx-title={cue.key}>
       <div className="fx-card" style={css({ '--fx-delay': `${cue.start}ms`, '--fx-dur': `${cue.dur}ms`, '--fx-c': TONE_COLOR[cue.tone] })}>
         <h2 style={css({ '--fx-delay': `${cue.start}ms`, '--fx-dur': `${cue.dur}ms` })}>{titleText}</h2>
         {(cue.subtitle || cue.detail) && <div className="fx-rule" />}
-        {cue.subtitle && <p>{cue.subtitle}</p>}
+        {cue.subtitle && <p>{cue.subtitle.split(' · ').map(line).join(' · ')}</p>}
         {cue.detail && <p className="fx-detail">{cue.detail}</p>}
         {busy && <button type="button" className="fx-skip" onClick={onSkip}>{t('fx.skip', 'Skip')}</button>}
       </div>

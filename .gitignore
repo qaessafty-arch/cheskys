@@ -16,4 +16,5 @@ test_*.js
 bun.lock
 
 data/
+!src/data/
 __pycache__/

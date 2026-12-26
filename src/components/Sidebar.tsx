@@ -33,6 +33,7 @@ import {
   GraduationCap,
   ShoppingBag,
   Target,
+  Timer,
   Lock,
 } from 'lucide-react';
 
@@ -162,6 +163,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
       icon: <Sparkles className="w-5 h-5 text-yellow-300" />,
       action: () => {
         onSelectMode('puzzle');
+        onClose();
+      }
+    },
+    {
+      id: 'puzzle_race',
+      mode: 'puzzle_race' as GameMode,
+      label: t('race.title'),
+      icon: <Timer className="w-5 h-5 text-emerald-400" />,
+      action: () => {
+        onSelectMode('puzzle_race');
         onClose();
       }
     },

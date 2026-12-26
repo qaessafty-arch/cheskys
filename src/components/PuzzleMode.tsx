@@ -17,6 +17,7 @@ import {
   streakLabel,
 } from '../utils/dailyPuzzles';
 import { ChessBoard } from './ChessBoard';
+import { RaceLink } from './RaceLink';
 import { soundManager } from '../utils/audio';
 import { useAuth } from '../context/AuthContext';
 import { 
@@ -42,11 +43,12 @@ import { copyText } from '../utils/clipboard';
 
 interface PuzzleModeProps {
   settings: AppSettings;
+  onOpenRace?: () => void;
 }
 
 type PuzzleTab = 'daily' | 'library';
 
-export const PuzzleMode: React.FC<PuzzleModeProps> = ({ settings }) => {
+export const PuzzleMode: React.FC<PuzzleModeProps> = ({ settings, onOpenRace }) => {
   const { user, profile, updateRespectMetrics } = useAuth();
   const [activeTab, setActiveTab] = useState<PuzzleTab>('daily');
 
@@ -238,6 +240,8 @@ export const PuzzleMode: React.FC<PuzzleModeProps> = ({ settings }) => {
           </button>
         </div>
       </div>
+
+      {onOpenRace && <RaceLink onOpen={onOpenRace} />}
 
       {/* Main Board & Tactical Info Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
