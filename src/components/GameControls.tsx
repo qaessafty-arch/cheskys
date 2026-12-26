@@ -161,8 +161,9 @@ export const GameControls: React.FC<GameControlsProps> = ({
         </GlassButton>
       </motion.div>
 
+      {/* No use without a keyboard, so touch screens leave it out */}
       {onOpenShortcuts && (
-        <motion.div variants={itemVariants} className="h-full">
+        <motion.div variants={itemVariants} className="h-full [@media(hover:none)_and_(pointer:coarse)]:hidden">
           <GlassButton
             id="btn-shortcuts-dialog"
             onClick={onOpenShortcuts}

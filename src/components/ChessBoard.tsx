@@ -1240,7 +1240,7 @@ const ChessBoardInner: React.FC<ChessBoardProps> = React.memo(({
                     {/* Rank label on left column */}
                     {fileIdx === 0 && (
                       <span
-                        className="board-coord board-coord-rank absolute top-1.5 left-1.5 text-[11px] font-bold select-none leading-none z-15 pointer-events-none uppercase"
+                        className="board-coord board-coord-rank absolute top-0.5 left-0.5 sm:top-1.5 sm:left-1.5 text-[9px] sm:text-[11px] font-bold select-none leading-none z-15 pointer-events-none uppercase"
                         style={{ color: isLight ? coordColors.onLight : coordColors.onDark }}
                       >
                         {rank}
@@ -1249,7 +1249,7 @@ const ChessBoardInner: React.FC<ChessBoardProps> = React.memo(({
                     {/* File label on bottom row */}
                     {rankIdx === 7 && (
                       <span
-                        className="board-coord board-coord-file absolute bottom-1.5 right-1.5 text-[11px] font-bold select-none leading-none z-15 pointer-events-none uppercase"
+                        className="board-coord board-coord-file absolute bottom-0.5 right-0.5 sm:bottom-1.5 sm:right-1.5 text-[9px] sm:text-[11px] font-bold select-none leading-none z-15 pointer-events-none uppercase"
                         style={{ color: isLight ? coordColors.onLight : coordColors.onDark }}
                       >
                         {file}
