@@ -127,6 +127,17 @@ const parts = {
     ok('no page errors', !errs.length, errs.join(' | '));
     await c.close();
   },
+  // News from the team waits while a race is on, so the board keeps its room
+  async news(b) {
+    const { c, p } = await open(b); await p.locator('[data-testid=race-start]').waitFor({ timeout: 40000 });
+    await p.evaluate(() => { const d = document.createElement('div'); d.className = 'sys-news'; d.innerHTML = '<p>Club night on Friday</p>'; document.querySelector('main').prepend(d); });
+    const strip = p.locator('.sys-news'), before = await strip.isVisible();
+    await p.locator('[data-testid=race-start]').click(); await phase(p, 'run'); await p.waitForTimeout(300);
+    ok('news makes way for the board', before && !await strip.isVisible() && await p.evaluate(() => document.querySelector('.race-board').getBoundingClientRect().bottom <= innerHeight));
+    await p.getByRole('button', { name: 'End race' }).click(); await phase(p, 'over');
+    ok('and is back after the race', await strip.isVisible());
+    await c.close();
+  },
   async sizes(b) {
     for (const [w, h, lang] of [[320, 640, 'en'], [360, 800, 'ckb'], [412, 915, 'kmr'], [844, 390, 'en'], [768, 1024, 'ar'], [1920, 1080, 'en']]) {
       const { c, p, errs } = await open(b, { vp: { width: w, height: h }, lang, reduced: w === 412 }), at = `${w}x${h} ${lang}`;

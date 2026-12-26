@@ -23,7 +23,8 @@
 .race-kind__name { font-size: 18px; font-weight: 600; }
 .race-kind__best { margin-inline-start: auto; font-size: 14px; color: var(--ds-text-2); font-variant-numeric: tabular-nums; }
 
-/* During */
+/* During: like at every other board, news from the team waits until the race is over */
+body:has(.race--run) .sys-news { display: none; }
 .race--run { display: grid; grid-template-columns: minmax(0, min(100%, calc(100dvh - 130px))) 264px; justify-content: center; gap: 28px; align-items: start; }
 .race-board { min-width: 0; border-radius: 8px; box-shadow: 0 0 0 0 transparent; transition: box-shadow 140ms ease; }
 .race--run[data-showing='solved'] .race-board { box-shadow: 0 0 0 4px var(--ds-success); }

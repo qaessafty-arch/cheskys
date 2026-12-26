@@ -35,7 +35,7 @@ export const EvalBar: React.FC<EvalBarProps> = React.memo(({ score, isFlipped, m
       className={`w-full bg-slate-200/75 transition-all duration-700 ease-out flex justify-center ${isFlipped ? 'items-start pt-3' : 'items-end pb-3'}`}
       style={{ height: `${whitePercentage}%` }}
     >
-      <span className="block w-full text-center px-0.5 text-[10px] leading-none font-black tracking-tighter uppercase whitespace-nowrap [writing-mode:vertical-rl] rotate-180 md:[writing-mode:horizontal-tb] md:rotate-0 text-black">
+      <span className="block w-full text-center px-0.5 text-[10px] leading-none font-black tracking-tighter uppercase whitespace-nowrap [writing-mode:vertical-rl] rotate-180 text-black">
         {showLabel && whiteWinning ? label : ''}
       </span>
     </div>
@@ -47,7 +47,7 @@ export const EvalBar: React.FC<EvalBarProps> = React.memo(({ score, isFlipped, m
       className={`w-full bg-black/60 transition-all duration-700 ease-out flex justify-center ${isFlipped ? 'items-end pb-3' : 'items-start pt-3'}`}
       style={{ height: `${100 - whitePercentage}%` }}
     >
-      <span className="block w-full text-center px-0.5 text-[10px] leading-none font-black tracking-tighter uppercase whitespace-nowrap [writing-mode:vertical-rl] rotate-180 md:[writing-mode:horizontal-tb] md:rotate-0 text-white/90">
+      <span className="block w-full text-center px-0.5 text-[10px] leading-none font-black tracking-tighter uppercase whitespace-nowrap [writing-mode:vertical-rl] rotate-180 text-white/90">
         {showLabel && !whiteWinning ? label : ''}
       </span>
     </div>
