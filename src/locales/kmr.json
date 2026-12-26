@@ -30,7 +30,11 @@
     "social": "Civakî",
     "onlineCount": "{{count}} serhêl",
     "friendsCount_one": "Heval",
-    "friendsCount_other": "{{count}} heval"
+    "friendsCount_other": "{{count}} heval",
+    "academy": "Akademî",
+    "shop": "Dikan",
+    "goPro": "Bibe PRO",
+    "proPlans": "Planên Cheskys PRO"
   },
   "settingsModal": {
     "title": "Mîheng",
@@ -113,7 +117,8 @@
   "profile": {
     "gameStats": "Amarên Lîstikê",
     "matchHistory": "Dîroka Lîstikê",
-    "peakRating": "Rêjeya Herî Bilind"
+    "peakRating": "Rêjeya Herî Bilind",
+    "accountProfile": "Profîla hesabê"
   },
   "settings": {
     "language": "Ziman",
@@ -204,7 +209,8 @@
     "off": "Girtî",
     "gfxLost": "Gerokê grafîk rawestandin. Lîstika te parastî ye; text wê bi xwe vegere.",
     "statusMate": "Kişmat",
-    "statusCheck": "{{side}} di kişê de ye"
+    "statusCheck": "{{side}} di kişê de ye",
+    "spatialKeys": "Bişkojkên tîrê dîtinê dizivirînin, zêde û kêm nêzîk û dûr dikin, 0 vedigerîne, 1 heta 5 dîtinekê hildibijêrin."
   },
   "result": {
     "victory": "Serkeftin",
@@ -228,7 +234,8 @@
     "close": "Bigire",
     "shareCard": "Vê lîstikê parve bike",
     "cardSaved": "Karta lîstikê hat tomarkirin",
-    "cardFailed": "Karta lîstikê çênebû. Ji kerema xwe dîsa biceribîne."
+    "cardFailed": "Karta lîstikê çênebû. Ji kerema xwe dîsa biceribîne.",
+    "practiceRating": "Pûana perwerdeyê"
   },
   "film": {
     "watch": "Fîlma lîstika xwe temaşe bike",
@@ -317,7 +324,8 @@
   "header": {
     "rating": "Pûan",
     "viewProfile": "Profîlê bibîne",
-    "signIn": "Têkeve"
+    "signIn": "Têkeve",
+    "proPlans": "Planên Cheskys PRO"
   },
   "aids": {
     "title": "Alîkariyên textê",
@@ -388,7 +396,8 @@
     "noLiveTitle": "Niha tu lîstika zindî tune",
     "noLiveText": "Gava du lîstikvan dest bi lîstikê bikin, ew li vir xuya dibe.",
     "watch": "Temaşe bike",
-    "watchGame": "Lîstika {{white}} li dijî {{black}} temaşe bike"
+    "watchGame": "Lîstika {{white}} li dijî {{black}} temaşe bike",
+    "respectHint": "Bi lîstika paqij tê bidestxistin. Li jêr li pûanên rêzê binêre."
   },
   "leaveGame": {
     "title": "Ji vê lîstikê derdikevî?",
@@ -476,5 +485,245 @@
   "system": {
     "fromTeam": "Ji tîma Cheskys",
     "closeNews": "Vê peyamê bigire"
+  },
+  "race": {
+    "title": "Pêşbaziya mamikan",
+    "intro": "Çend ji te tê çareser bike. Her ku diçe dijwartir dibin û sê şaşî pêşbaziyê diqedînin.",
+    "choose": "Pêşbaziyekê hilbijêre",
+    "three": "3 deqe",
+    "five": "5 deqe",
+    "untimed": "Bê demjimêr",
+    "best": "Ya te ya herî baş: {{n}}",
+    "noBest": "Hê nehatiye ceribandin",
+    "start": "Dest pê bike",
+    "white": "Dora spî ye",
+    "black": "Dora reş e",
+    "goalMate": "Şahmat di {{n}} tevgeran de",
+    "goalWin": "Tevgera serketinê bibîne",
+    "right": "Hat çareserkirin",
+    "wasMove": "Tevger {{move}} bû",
+    "timeLeft": "Dema mayî",
+    "timeUsed": "Dem",
+    "solvedLabel": "Çareserkirî",
+    "misses": "Şaşî",
+    "end": "Pêşbaziyê biqedîne",
+    "trackLabel": "{{solved}} çareserkirî, {{missed}} şaş",
+    "timeUp": "Dem qediya",
+    "threeMisses": "Sê şaşî",
+    "stopped": "Te pêşbazî qedand",
+    "cleared": "Te hemû mamik çareser kirin",
+    "solved": "çareserkirî",
+    "newBest": "Encama te ya nû ya herî baş ji bo {{race}}.",
+    "bestStands": "Encama te ya herî baş ji bo {{race}} {{n}} e.",
+    "hardest": "Ya herî dijwar a çareserkirî: {{rating}}.",
+    "again": "Dîsa pêşbaziyê bike",
+    "other": "Pêşbaziyeke din hilbijêre",
+    "missedTitle": "Yên ku te şaş kirin",
+    "showAnswer": "Bersivê nîşan bide",
+    "linkText": "Di 3 an 5 deqeyan de çend ji te tê"
+  },
+  "routing": {
+    "matchUnavailable": "Ew lîstik qediyaye an êdî tune ye.",
+    "matchCheckFailed": "Ew lîstik ji nû ve venebû. Girêdana xwe kontrol bike û dîsa biceribîne."
+  },
+  "locks": {
+    "friendsLocked": "Beşa hevalan ji aliyê rêveberekî ve hatiye girtin.",
+    "locked": "girtî",
+    "lockedForOthers": "ji bo kesên din girtî",
+    "panelLocked": "Rêveber girtiye",
+    "lockedByAdmin": "Rêveber girtiye",
+    "isLocked": "{{name}} girtî ye",
+    "noAccess": "Niha tenê kesên ku xwedî destûr daye wan dikarin vê vekin.",
+    "goHome": "Biçe destpêkê"
+  },
+  "resume": {
+    "localOpponent": "hevalekî",
+    "title": "Lîstika xwe bidomînî?",
+    "body": "Lîstika te ya li dijî {{opponent}} piştî {{count}} tevgeran hat tomarkirin. Dema tu bidomînî demjimêr dîsa dest pê dikin.",
+    "newGame": "Lîstika nû",
+    "continue": "Bidomîne"
+  },
+  "pro": {
+    "title": "Cheskys PRO",
+    "subtitle": "Cheskys belaş e û li Kurdistanê hatiye çêkirin. Piştgirên PRO wê wisa dihêlin.",
+    "perkBadge": "Nîşana PRO li ser profîla te, piştî dayînê li hesabê te tê zêdekirin",
+    "perkFree": "Her lîstik, mamik û dersê ji bo hemû lîstikvanan belaş û bê reklam dihêle",
+    "perkBuild": "Pereyê mamik, ders û temayên kurdî yên nû dide",
+    "close": "Bigire",
+    "signInFirst": "Berî dayînê bi Google têkeve, da ku nîşana PRO here ser hesabê te.",
+    "signIn": "Têkeve",
+    "save": "{{percent}}% teserûf bike",
+    "choose": "Hilbijêre",
+    "comingSoon": "Di demek nêzîk de",
+    "footer": "Dayîn bi ewlehî bi Stripe tê kirin. Biha bi dolarê amerîkî ne. Pirsa te heye? Di profîla xwe de Ramanê bişîne bi kar bîne.",
+    "plan": {
+      "monthly": "Mehane",
+      "yearly": "Salane",
+      "lifetime": "Piştgirê damezrîner"
+    },
+    "period": {
+      "monthly": "/ meh",
+      "yearly": "/ sal",
+      "lifetime": "carekê"
+    },
+    "desc": {
+      "monthly": "Meh bi meh piştgiriya Cheskys bike.",
+      "yearly": "Salê yek dayîn, bihayê mehane yê herî kêm.",
+      "lifetime": "Carekê bide û PRO her tim bihêle."
+    }
+  },
+  "promotion": {
+    "title": "Bilindkirina peya",
+    "hint": "Kevirekî hilbijêre · Q, R, B an N bitikîne",
+    "choices": "Vebijarkên bilindkirinê",
+    "choose": "Bilind bike bo {{name}} ({{key}})",
+    "q": "Wezîr",
+    "r": "Kela",
+    "b": "Fîl",
+    "n": "Hesp",
+    "qRole": "Her alî, her dûrahî",
+    "rRole": "Rêz û stûn",
+    "bRole": "Xaçerê",
+    "nRole": "Bi şiklê L xwe diavêje"
+  },
+  "home": {
+    "guest": "Mêvan",
+    "tiles": {
+      "online": "Online bilîze",
+      "onlineDetail": "Lîstikên bi pûan",
+      "ai": "Li dijî AI bilîze",
+      "aiResume": "Lîstika xwe bidomîne",
+      "aiDetail": "Botekî hilbijêre",
+      "puzzles": "Mamik",
+      "puzzlesDetail": "Taktîkên xwe tûj bike",
+      "learn": "Fêrbûn",
+      "learnDetail": "Ders bi rahêner re",
+      "tournaments": "Tûrnûva",
+      "tournamentsDetail": "Di bûyeran de pêşbaziyê bike",
+      "friends": "Heval",
+      "friendsDetail": "Lîstikvanan bibîne",
+      "friendsOnline": "{{count}} serhêl"
+    },
+    "eyebrow": "Hunera hûrbîniyê",
+    "tagline": "Tevgerên çêtir. Tu yê bihêztir.",
+    "greeting": {
+      "morning": "Beyanî baş,",
+      "afternoon": "Nîvro baş,",
+      "evening": "Êvar baş,"
+    },
+    "difficulty": {
+      "easy": "Hêsan",
+      "medium": "Navîn",
+      "hard": "Dijwar",
+      "master": "Mamoste"
+    },
+    "ratingAria": "Pûan {{rating}}",
+    "lastGameChange": "Guherîna ji lîstika te ya dawî",
+    "signIn": "Têkeve",
+    "playNow": "Niha bilîze",
+    "playNowDetail": "Li hevrikekî online bigere",
+    "tilesLabel": "Awayên lîstinê",
+    "dailyPuzzle": "Mamika rojane",
+    "solvedToday": "Îro hat çareserkirin",
+    "newToday": "Ya nû ya îro",
+    "streak": "{{count}} roj li pey hev",
+    "noStreak": "Çareser bike da ku rêzekê dest pê bikî",
+    "recentGames": "Lîstikên dawî",
+    "viewAll": "Hemûyan bibîne",
+    "noGames": "Hîn lîstik tune ne. Lîstikên te yên qediyayî dê li vir xuya bibin.",
+    "won": "Serketin",
+    "lost": "Têkçûn",
+    "draw": "Wekhev",
+    "vs": "li dijî",
+    "opponent": "Hevrik",
+    "yourStats": "Amarên te",
+    "games": "Lîstik",
+    "wins": "Serketin",
+    "losses": "Têkçûn",
+    "draws": "Wekhevî",
+    "historyShorter": "Hejmar ji hesabê te ne. Dîroka li vir {{history}} ji {{account}} lîstikan nîşan dide; dibe ku lîstikên kevintir an yên li ser amûrên din tune bin.",
+    "historyLonger": "Hejmar ji hesabê te ne. Dîroka li vir {{history}} lîstikan nîşan dide; hin encam li hejmarên hesabê te nehatin zêdekirin."
+  },
+  "fxSettings": {
+    "heading": "Anîmasyon û deng",
+    "all": "Anîmasyonên textê",
+    "allDesc": "Kiş, girtin, kelabendî, bilindkirin û her dawî. Dema girtî be jî deng dimînin.",
+    "cinematic": "Dawiyên sînemayî",
+    "cinematicDesc": "Di şahmat, devberdan û qedîna demê de text tarî dibe û şah bertek nîşan dide. Dema girtî be tenê sernav xuya dibe.",
+    "captures": "Bandorên girtinê",
+    "capturesDesc": "Her kevirê girtî bi awayê xwe ji textê derdikeve.",
+    "victory": "Serkeftin û têkçûn",
+    "victoryDesc": "Kevirên serketî ronî dibin; aliyê din bi rêz kêmronî dibe.",
+    "themeEffects": "Bandorên temayê",
+    "themeEffectsDesc": "Reng, tevger û dengên taybet ên her textî. Dema girtî be yên asayî tên bikaranîn.",
+    "checkmateStyle": "Şêwaza şahmatê",
+    "checkmateStyleDesc": "Dema kesî darvekirin an efû hilnebijartibe tê bikaranîn. Encam di her du rewşan de yek e.",
+    "styleExecution": "Darvekirin",
+    "styleMercy": "Efû",
+    "styleRandom": "Rasthatî",
+    "styleClassic": "Klasîk",
+    "intensity": "Xurtiya anîmasyonê",
+    "intensityDesc": "Kevir çiqas diçin û çiqas ronahî û çirûsk xuya dibin. Mîhenga kêmkirina tevgerê her tim tê rêzgirtin.",
+    "confetti": "Konfetî di serketinê de",
+    "confettiDesc": "Konfetî li ekrana encamê zêde dike. Di destpêkê de girtî ye.",
+    "volume": "Dengê giştî",
+    "eventLevels": "Asta her dengî",
+    "preview": "{{name}} lê bixe",
+    "sound_move": "Tevger",
+    "sound_check": "Kiş",
+    "sound_checkmate": "Şahmat",
+    "sound_execution": "Darvekirin",
+    "sound_mercy": "Efû",
+    "sound_stalemate": "Pat",
+    "sound_draw": "Wekhev",
+    "sound_resignation": "Devberdan",
+    "sound_timeout": "Qedîna demê",
+    "sound_capture_pawn": "Girtina peya",
+    "sound_capture_knight": "Girtina hesp",
+    "sound_capture_bishop": "Girtina fîl",
+    "sound_capture_rook": "Girtina kela",
+    "sound_capture_queen": "Girtina wezîr",
+    "sound_promotion": "Bilindkirin",
+    "sound_castling": "Kelabendî",
+    "sound_en_passant": "Girtina di derbasbûnê de",
+    "sound_victory": "Serkeftin",
+    "sound_defeat": "Têkçûn",
+    "sound_disconnect": "Qutbûna girêdanê",
+    "sound_reconnect": "Vegera girêdanê"
+  },
+  "fx": {
+    "skip": "Derbas bike",
+    "fiftyLabel": "tevger bê girtin û bê tevgera peya",
+    "title": {
+      "checkmate": "ŞAHMAT",
+      "mercy": "EFÛ",
+      "stalemate": "PAT",
+      "threefold": "SÊ CARAN DUBAREBÛN",
+      "insufficient": "WEKHEV",
+      "fifty": "WEKHEV",
+      "draw": "WEKHEV",
+      "agreed": "LI HEV KIRIN: WEKHEV",
+      "resignation": "DEVBERDAN",
+      "timeout": "DEM QEDIYA",
+      "abandoned": "LÎSTIK HAT BERDAN"
+    },
+    "banner": {
+      "connection_lost_reconnecting": "Girêdan qut bû · ji nû ve tê girêdan…",
+      "opponent_disconnected_waiting_for_them_t": "Girêdana hevrik qut bû · li benda vegera wî ne",
+      "reconnected": "Girêdan vegeriya",
+      "opponent_reconnected": "Girêdana hevrik vegeriya"
+    },
+    "line": {
+      "wins": "{{name}} qezenc kir",
+      "wins_on_time": "{{name}} bi demê qezenc kir",
+      "resigns": "{{name}} dev ji lîstikê berda",
+      "checkmate": "Şahmat",
+      "executed": "Hat darvekirin",
+      "spared": "Hat efûkirin",
+      "draw": "Wekhev",
+      "insufficient_material": "Kevir têr nakin",
+      "fifty_move_rule": "Rêbaza pêncî tevgeran",
+      "no_mating_material": "kevir têra şahmatê nakin"
+    }
   }
 }

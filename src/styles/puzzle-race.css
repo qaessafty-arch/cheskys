@@ -1,0 +1,110 @@
+/* The puzzle race. The board is the page; the score fills a second, small board beside it. */
+.race { width: 100%; max-width: 1180px; margin: 0 auto; padding: 24px clamp(12px, 2.4vw, 32px) 32px; color: var(--ds-text); }
+.race h1 { margin: 0; font-size: clamp(26px, 3.4vw, 36px); font-weight: 700; line-height: 1.12; letter-spacing: -0.015em; text-wrap: balance; }
+.race svg.lucide { width: 16px; height: 16px; flex: none; }
+.race-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: var(--ds-radius-sm, 6px); border: 1px solid var(--ds-control-border); background: var(--ds-fill); color: var(--ds-text); font-size: 15px; font-weight: 600; cursor: pointer; transition: background-color 160ms ease; }
+.race-btn:hover { background: var(--ds-fill-hover); }
+.race-btn--main { background: var(--ds-accent); border-color: transparent; color: var(--ds-on-accent); }
+.race-btn--main:hover { background: var(--ds-accent); filter: brightness(1.08); }
+.race-btn--big { min-height: 56px; font-size: 18px; width: 100%; }
+:is(.race button, .race-link):focus-visible { outline: 2px solid var(--ds-focus, var(--ds-accent)); outline-offset: 2px; }
+
+/* Before */
+.race--start { max-width: 520px; display: grid; gap: 24px; padding-top: clamp(24px, 8vh, 88px); }
+.race-intro p { margin: 10px 0 0; font-size: 16px; line-height: 1.5; color: var(--ds-text-2); max-width: 46ch; }
+.race-kinds { border: 1px solid var(--ds-border-strong); border-radius: var(--ds-radius-md, 8px); background: var(--ds-surface); overflow: hidden; }
+.race-kind { display: flex; align-items: center; gap: 14px; min-height: 64px; padding: 0 18px; cursor: pointer; transition: background-color 160ms ease; }
+.race-kind + .race-kind { border-top: 1px solid var(--ds-border-strong); }
+.race-kind:hover { background: var(--ds-fill); }
+.race-kind:has(:checked) { background: var(--ds-fill-hover); }
+.race-kind:has(:focus-visible) { outline: 2px solid var(--ds-focus, var(--ds-accent)); outline-offset: -3px; }
+.race-kind input { appearance: none; margin: 0; width: 20px; height: 20px; flex: none; border: 2px solid var(--ds-control-border); border-radius: 50%; outline: none; }
+.race-kind input:checked { border: 6px solid var(--ds-accent); }
+.race-kind__name { font-size: 18px; font-weight: 600; }
+.race-kind__best { margin-inline-start: auto; font-size: 14px; color: var(--ds-text-2); font-variant-numeric: tabular-nums; }
+
+/* During */
+.race--run { display: grid; grid-template-columns: minmax(0, min(100%, calc(100dvh - 130px))) 264px; justify-content: center; gap: 28px; align-items: start; }
+.race-board { min-width: 0; border-radius: 8px; box-shadow: 0 0 0 0 transparent; transition: box-shadow 140ms ease; }
+.race--run[data-showing='solved'] .race-board { box-shadow: 0 0 0 4px var(--ds-success); }
+.race--run[data-showing='wrong'] .race-board { box-shadow: 0 0 0 4px var(--ds-danger); }
+.race-side { display: grid; gap: 20px; }
+.race-goal { margin: 0; min-height: 48px; display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 600; line-height: 1.35; }
+.race-goal i { width: 18px; height: 18px; flex: none; border-radius: 50%; border: 2px solid var(--ds-text-2); background: #111418; }
+.race-goal i[data-side='w'] { background: #f4f1ea; }
+.race-score { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.race-score dt { font-size: 13px; color: var(--ds-text-2); }
+.race-score dd { margin: 2px 0 0; font-size: 28px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.race-clock { grid-column: 1 / -1; }
+.race-clock dd { font-size: 56px; letter-spacing: -0.03em; line-height: 1; }
+.race-clock[data-low] dd { color: var(--ds-danger-text, var(--ds-danger)); }
+.race-score .race-misses { display: flex; gap: 6px; align-items: center; min-height: 31px; }
+.race-score .race-misses svg.lucide { width: 22px; height: 22px; stroke-width: 3; color: var(--ds-control-border); }
+.race-score .race-misses svg[data-on] { color: var(--ds-danger-text, var(--ds-danger)); }
+.race-end { justify-self: start; }
+
+.race-track { display: grid; grid-template-columns: repeat(8, 1fr); width: 100%; max-width: 264px; border-radius: 4px; overflow: hidden; }
+.race-track span { aspect-ratio: 1; display: grid; place-items: center; background: color-mix(in srgb, var(--ds-text) 5%, var(--ds-surface)); }
+.race-track span[data-dark] { background: color-mix(in srgb, var(--ds-text) 11%, var(--ds-surface)); }
+.race-track span[data-now] { box-shadow: inset 0 0 0 2px var(--ds-text-2); }
+.race-track .is-solved { background: var(--sq-light); color: #10151c; animation: race-fill 220ms cubic-bezier(0.2, 0, 0, 1); }
+.race-track .is-solved[data-dark] { background: var(--sq-dark); color: #fff; }
+.race-track .is-missed, .race-track .is-missed[data-dark] { background: #b3261e; color: #fff; animation: race-fill 220ms cubic-bezier(0.2, 0, 0, 1); }
+.race-track svg.lucide { width: 58%; height: 58%; stroke-width: 3; }
+@keyframes race-fill { from { scale: 0.4; opacity: 0; } }
+
+/* After */
+.race--over { display: grid; grid-template-columns: 264px minmax(0, 1fr); gap: 32px 56px; padding-top: clamp(20px, 5vh, 56px); align-items: start; max-width: 1000px; }
+.race--over > :only-child { grid-column: 1 / -1; justify-self: center; }
+.race-result { display: grid; gap: 14px; }
+.race-result h1:focus { outline: none; }
+.race-result h1 strong { display: block; font-size: clamp(72px, 12vw, 112px); line-height: 0.95; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+.race-result__why { margin: 0; font-size: 15px; color: var(--ds-text-2); }
+.race-result__facts { margin: 0; font-size: 15px; line-height: 1.5; color: var(--ds-text-2); }
+.race-acts { display: grid; gap: 8px; }
+.race-missed h2 { margin: 0 0 12px; font-size: 18px; font-weight: 600; }
+.race-missed ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.race-missed li button { display: grid; grid-template-columns: 148px minmax(0, 1fr); gap: 18px; align-items: center; width: 100%; padding: 12px; border: 1px solid var(--ds-border-strong); border-radius: var(--ds-radius-md, 8px); background: var(--ds-surface); color: inherit; text-align: start; cursor: pointer; transition: background-color 160ms ease; }
+.race-missed li button:hover { background: var(--ds-fill); }
+.race-missed .home-mini { width: 148px; height: 148px; grid-template-rows: repeat(8, 1fr); }
+.race-missed li button > span:last-child { display: grid; gap: 4px; font-size: 14px; color: var(--ds-text-2); }
+.race-missed b { font-size: 16px; font-weight: 600; color: var(--ds-text); }
+.race-missed u { color: var(--ds-text); text-underline-offset: 3px; margin-top: 6px; }
+.race-answer { margin-top: 6px; font-size: 16px; font-weight: 600; color: var(--ds-text); text-align: start; }
+
+/* The way in */
+.race-link { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 60px; padding: 10px 18px; border: 1px solid var(--ds-border-strong); border-radius: var(--ds-radius-md, 8px); background: var(--ds-surface); color: var(--ds-text); text-align: start; cursor: pointer; transition: background-color 160ms ease; }
+.race-link:hover { background: var(--ds-fill-hover); }
+.race-link svg { width: 22px; height: 22px; flex: none; }
+.race-link > span { display: grid; gap: 1px; font-size: 14px; color: var(--ds-text-2); }
+.race-link b { font-size: 16px; font-weight: 600; color: var(--ds-text); }
+
+@media (max-width: 860px), (max-height: 520px) and (orientation: landscape) {
+  .race--over { grid-template-columns: minmax(0, 1fr); }
+  .race-result { justify-items: stretch; }
+}
+@media (max-width: 860px) and (orientation: portrait), (max-width: 640px) {
+  .race--run { grid-template-columns: minmax(0, min(100%, 640px)); gap: 12px; padding: 12px 8px 24px; }
+  .race-side { display: contents; }
+  .race-score { order: -2; grid-template-columns: auto auto auto; justify-content: space-between; align-items: end; padding: 0 6px; }
+  .race-clock { grid-column: auto; }
+  .race-clock dd { font-size: 34px; line-height: 31px; min-width: 4.2ch; }
+  .race-goal { order: -1; min-height: 28px; padding: 0 6px; font-size: 16px; }
+  /* one row: the rank being filled now */
+  .race--run .race-track { max-width: none; }
+  .race--run .race-track span { display: none; }
+  .race--run .race-track:not(:has([data-row='1'].is-solved, [data-row='1'].is-missed, [data-row='1'][data-now])) [data-row='0'] { display: grid; }
+  .race--run .race-track:has([data-row='1'].is-solved, [data-row='1'].is-missed, [data-row='1'][data-now]) :is([data-row='0'], [data-row='1']) { display: grid; }
+  .race--run .race-track:has([data-row='2'].is-solved, [data-row='2'].is-missed, [data-row='2'][data-now]) [data-row='2'] { display: grid; }
+  .race--run .race-track:has([data-row='3'].is-solved, [data-row='3'].is-missed, [data-row='3'][data-now]) [data-row='3'] { display: grid; }
+  .race--run .race-track span { aspect-ratio: auto; height: 26px; }
+  .race--run .race-track svg.lucide { width: 16px; height: 16px; }
+  .race-end { margin-inline: 6px; }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .race--run { grid-template-columns: minmax(0, calc(100dvh - 76px)) minmax(200px, 264px); padding-block: 8px; gap: 20px; }
+  .race-side { gap: 10px; }
+  .race-clock dd { font-size: 36px; }
+  .race--run .race-track { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .race-track :is(.is-solved, .is-missed) { animation: none; } .race-board { transition: none; } }

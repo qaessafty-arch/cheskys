@@ -16,6 +16,7 @@ export const SCREEN_PATHS: Record<GameMode, string> = {
   watch: 'watch',
   puzzle: 'puzzles',
   puzzle_practice: 'practice',
+  puzzle_race: 'race',
   daily_puzzle: 'daily',
   analysis: 'analysis',
   coach: 'learn',

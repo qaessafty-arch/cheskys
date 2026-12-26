@@ -30,7 +30,11 @@
     "social": "Social",
     "onlineCount": "{{count}} Online",
     "friendsCount_one": "{{count}} Friend",
-    "friendsCount_other": "{{count}} Friends"
+    "friendsCount_other": "{{count}} Friends",
+    "academy": "Academy",
+    "shop": "Shop",
+    "goPro": "Go PRO",
+    "proPlans": "Cheskys PRO plans"
   },
   "settingsModal": {
     "title": "Settings",
@@ -113,7 +117,8 @@
   "profile": {
     "gameStats": "Game Stats",
     "matchHistory": "Match History",
-    "peakRating": "Peak Rating"
+    "peakRating": "Peak Rating",
+    "accountProfile": "Account profile"
   },
   "settings": {
     "language": "Language",
@@ -204,7 +209,8 @@
     "off": "Off",
     "gfxLost": "The graphics were interrupted by the browser. Your game is safe; the board will come back by itself.",
     "statusMate": "Checkmate",
-    "statusCheck": "{{side}} is in check"
+    "statusCheck": "{{side}} is in check",
+    "spatialKeys": "Arrow keys turn the view, plus and minus zoom, 0 resets, 1 to 5 choose a view."
   },
   "result": {
     "victory": "Victory",
@@ -228,7 +234,8 @@
     "close": "Close",
     "shareCard": "Share this game",
     "cardSaved": "Game card saved",
-    "cardFailed": "Could not make the game card. Please try again."
+    "cardFailed": "Could not make the game card. Please try again.",
+    "practiceRating": "Practice rating"
   },
   "film": {
     "watch": "Watch your game film",
@@ -318,7 +325,8 @@
   "header": {
     "rating": "Rating",
     "viewProfile": "View profile",
-    "signIn": "Sign in"
+    "signIn": "Sign in",
+    "proPlans": "Cheskys PRO plans"
   },
   "aids": {
     "title": "Board Aids",
@@ -389,7 +397,8 @@
     "noLiveTitle": "No live games right now",
     "noLiveText": "Games appear here as soon as two players start one.",
     "watch": "Watch",
-    "watchGame": "Watch {{white}} against {{black}}"
+    "watchGame": "Watch {{white}} against {{black}}",
+    "respectHint": "Earned by fair play. See Respect Points below."
   },
   "leaveGame": {
     "title": "Leave this game?",
@@ -477,5 +486,245 @@
   "system": {
     "fromTeam": "From the Cheskys team",
     "closeNews": "Close this message"
+  },
+  "race": {
+    "title": "Puzzle race",
+    "intro": "Solve as many as you can. They get harder as you go, and three misses end the race.",
+    "choose": "Choose a race",
+    "three": "3 minutes",
+    "five": "5 minutes",
+    "untimed": "No clock",
+    "best": "Your best: {{n}}",
+    "noBest": "Not tried yet",
+    "start": "Start",
+    "white": "White to move",
+    "black": "Black to move",
+    "goalMate": "Mate in {{n}}",
+    "goalWin": "Find the winning move",
+    "right": "Solved",
+    "wasMove": "The move was {{move}}",
+    "timeLeft": "Time left",
+    "timeUsed": "Time",
+    "solvedLabel": "Solved",
+    "misses": "Misses",
+    "end": "End race",
+    "trackLabel": "{{solved}} solved, {{missed}} missed",
+    "timeUp": "Time is up",
+    "threeMisses": "Three misses",
+    "stopped": "You ended the race",
+    "cleared": "You solved every puzzle there is",
+    "solved": "solved",
+    "newBest": "A new best for {{race}}.",
+    "bestStands": "Your best for {{race}} is {{n}}.",
+    "hardest": "Hardest one solved: {{rating}}.",
+    "again": "Race again",
+    "other": "Choose another race",
+    "missedTitle": "The ones you missed",
+    "showAnswer": "Show the answer",
+    "linkText": "As many as you can in 3 or 5 minutes"
+  },
+  "routing": {
+    "matchUnavailable": "That match has ended or is no longer available.",
+    "matchCheckFailed": "Could not reopen that match. Check your connection and try again."
+  },
+  "locks": {
+    "friendsLocked": "Friends is locked by an admin.",
+    "locked": "locked",
+    "lockedForOthers": "locked for others",
+    "panelLocked": "Locked by admin",
+    "lockedByAdmin": "Locked by admin",
+    "isLocked": "{{name}} is locked",
+    "noAccess": "Only people the owner has given access can open this right now.",
+    "goHome": "Go home"
+  },
+  "resume": {
+    "localOpponent": "a friend",
+    "title": "Continue your game?",
+    "body": "Your game against {{opponent}} was saved after {{count}} moves. Your clocks start again when you continue.",
+    "newGame": "New game",
+    "continue": "Continue"
+  },
+  "pro": {
+    "title": "Cheskys PRO",
+    "subtitle": "Cheskys is free and made in Kurdistan. PRO supporters keep it that way.",
+    "perkBadge": "A PRO badge on your profile, added to your account after payment",
+    "perkFree": "Keeps every game, puzzle and lesson free and ad-free for all players",
+    "perkBuild": "Pays for new puzzles, lessons and Kurdish themes",
+    "close": "Close",
+    "signInFirst": "Sign in with Google before paying, so the PRO badge goes on your account.",
+    "signIn": "Sign in",
+    "save": "Save {{percent}}%",
+    "choose": "Choose",
+    "comingSoon": "Coming soon",
+    "footer": "Payments are processed securely by Stripe. Prices in US dollars. Questions? Use Send Feedback in your profile.",
+    "plan": {
+      "monthly": "Monthly",
+      "yearly": "Yearly",
+      "lifetime": "Founding Supporter"
+    },
+    "period": {
+      "monthly": "/ month",
+      "yearly": "/ year",
+      "lifetime": "once"
+    },
+    "desc": {
+      "monthly": "Support Cheskys month to month.",
+      "yearly": "One payment a year, lowest price per month.",
+      "lifetime": "Pay once and keep PRO for good."
+    }
+  },
+  "promotion": {
+    "title": "Pawn Promotion",
+    "hint": "Choose a piece · press Q, R, B or N",
+    "choices": "Promotion choices",
+    "choose": "Promote to {{name}} ({{key}})",
+    "q": "Queen",
+    "r": "Rook",
+    "b": "Bishop",
+    "n": "Knight",
+    "qRole": "Any line, any distance",
+    "rRole": "Ranks and files",
+    "bRole": "Diagonals",
+    "nRole": "Jumps in an L"
+  },
+  "home": {
+    "guest": "Guest",
+    "tiles": {
+      "online": "Play Online",
+      "onlineDetail": "Rated games",
+      "ai": "Play vs AI",
+      "aiResume": "Resume your game",
+      "aiDetail": "Choose a bot",
+      "puzzles": "Puzzles",
+      "puzzlesDetail": "Sharpen tactics",
+      "learn": "Learn",
+      "learnDetail": "Lessons with a coach",
+      "tournaments": "Tournaments",
+      "tournamentsDetail": "Compete in events",
+      "friends": "Friends",
+      "friendsDetail": "Find players",
+      "friendsOnline": "{{count}} online"
+    },
+    "eyebrow": "The art of precision",
+    "tagline": "Better moves. A stronger you.",
+    "greeting": {
+      "morning": "Good morning,",
+      "afternoon": "Good afternoon,",
+      "evening": "Good evening,"
+    },
+    "difficulty": {
+      "easy": "Easy",
+      "medium": "Medium",
+      "hard": "Hard",
+      "master": "Master"
+    },
+    "ratingAria": "Rating {{rating}}",
+    "lastGameChange": "Change from your last game",
+    "signIn": "Sign in",
+    "playNow": "Play Now",
+    "playNowDetail": "Find an opponent online",
+    "tilesLabel": "Ways to play",
+    "dailyPuzzle": "Daily Puzzle",
+    "solvedToday": "Solved today",
+    "newToday": "New today",
+    "streak": "{{count}}-day streak",
+    "noStreak": "Solve it to start a streak",
+    "recentGames": "Recent Games",
+    "viewAll": "View all",
+    "noGames": "No games yet. Your finished games will show here.",
+    "won": "Won",
+    "lost": "Lost",
+    "draw": "Draw",
+    "vs": "vs",
+    "opponent": "Opponent",
+    "yourStats": "Your Stats",
+    "games": "Games",
+    "wins": "Wins",
+    "losses": "Losses",
+    "draws": "Draws",
+    "historyShorter": "Totals are from your account. Game history here lists {{history}} of {{account}} games; older games or games on other devices may not be listed.",
+    "historyLonger": "Totals are from your account. Game history here lists {{history}} games; some results were not added to your account totals."
+  },
+  "fxSettings": {
+    "heading": "Animations & sound",
+    "all": "Board animations",
+    "allDesc": "Check, captures, castling, promotion and every ending. Sounds still play when off.",
+    "cinematic": "Cinematic endings",
+    "cinematicDesc": "The board darkens and the king reacts at checkmate, resignation and time-out. Off shows the title only.",
+    "captures": "Capture effects",
+    "capturesDesc": "Each captured piece leaves the board its own way.",
+    "victory": "Victory and defeat",
+    "victoryDesc": "The winner's pieces light up; the other side dims, respectfully.",
+    "themeEffects": "Theme effects",
+    "themeEffectsDesc": "Each board theme's own colours, motion and sounds. Off uses the standard set.",
+    "checkmateStyle": "Checkmate style",
+    "checkmateStyleDesc": "Used when nobody chose Execute or Spare. The result is the same either way.",
+    "styleExecution": "Execution",
+    "styleMercy": "Mercy",
+    "styleRandom": "Random",
+    "styleClassic": "Classic",
+    "intensity": "Animation intensity",
+    "intensityDesc": "How far pieces move and how much light and particles appear. Reduced-motion settings are always respected.",
+    "confetti": "Confetti on a win",
+    "confettiDesc": "Adds confetti to the result screen. Off by default.",
+    "volume": "Master volume",
+    "eventLevels": "Levels for each sound",
+    "preview": "Play {{name}}",
+    "sound_move": "Move",
+    "sound_check": "Check",
+    "sound_checkmate": "Checkmate",
+    "sound_execution": "Execution",
+    "sound_mercy": "Mercy",
+    "sound_stalemate": "Stalemate",
+    "sound_draw": "Draw",
+    "sound_resignation": "Resignation",
+    "sound_timeout": "Timeout",
+    "sound_capture_pawn": "Capture pawn",
+    "sound_capture_knight": "Capture knight",
+    "sound_capture_bishop": "Capture bishop",
+    "sound_capture_rook": "Capture rook",
+    "sound_capture_queen": "Capture queen",
+    "sound_promotion": "Promotion",
+    "sound_castling": "Castling",
+    "sound_en_passant": "En passant",
+    "sound_victory": "Victory",
+    "sound_defeat": "Defeat",
+    "sound_disconnect": "Disconnect",
+    "sound_reconnect": "Reconnect"
+  },
+  "fx": {
+    "skip": "Skip",
+    "fiftyLabel": "moves without a capture or pawn move",
+    "title": {
+      "checkmate": "CHECKMATE",
+      "mercy": "MERCY",
+      "stalemate": "STALEMATE",
+      "threefold": "THREEFOLD REPETITION",
+      "insufficient": "DRAW",
+      "fifty": "DRAW",
+      "draw": "DRAW",
+      "agreed": "DRAW AGREED",
+      "resignation": "RESIGNATION",
+      "timeout": "TIME OUT",
+      "abandoned": "GAME ABANDONED"
+    },
+    "banner": {
+      "connection_lost_reconnecting": "Connection lost · reconnecting…",
+      "opponent_disconnected_waiting_for_them_t": "Opponent disconnected · waiting for them to reconnect",
+      "reconnected": "Reconnected",
+      "opponent_reconnected": "Opponent reconnected"
+    },
+    "line": {
+      "wins": "{{name}} wins",
+      "wins_on_time": "{{name}} wins on time",
+      "resigns": "{{name}} resigns",
+      "checkmate": "Checkmate",
+      "executed": "Executed",
+      "spared": "Spared",
+      "draw": "Draw",
+      "insufficient_material": "Insufficient material",
+      "fifty_move_rule": "Fifty-move rule",
+      "no_mating_material": "no mating material"
+    }
   }
 }

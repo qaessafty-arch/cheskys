@@ -104,6 +104,7 @@ const GameOverModal = lazyPreload(() => import('./components/GameOverModal').the
 const NewGameModal = lazyPreload(() => import('./components/NewGameModal').then(m => ({ default: m.NewGameModal })));
 const SettingsModal = lazyPreload(() => import('./components/SettingsModal').then(m => ({ default: m.SettingsModal })));
 const PuzzlePractice = lazyPreload(() => import('./components/PuzzlePractice').then(m => ({ default: m.PuzzlePractice })));
+const PuzzleRace = lazyPreload(() => import('./components/PuzzleRace').then(m => ({ default: m.PuzzleRace })));
 const PuzzleMode = lazyPreload(() => import('./components/PuzzleMode').then(m => ({ default: m.PuzzleMode })));
 const DailyPuzzleView = lazyPreload(() => import('./components/DailyPuzzleView').then(m => ({ default: m.DailyPuzzleView })));
 const AnalysisPanel = lazyPreload(() => import('./components/AnalysisPanel').then(m => ({ default: m.AnalysisPanel })));
@@ -1609,9 +1610,13 @@ export default function App() {
             </motion.div>
           ) : activeMode === 'puzzle' ? (
             <motion.div key="puzzle-mode" className="w-full h-full">
-              <PuzzleMode settings={settings} />
+              <PuzzleMode settings={settings} onOpenRace={() => setActiveMode('puzzle_race')} />
             </motion.div>
-      ) : activeMode === 'puzzle_practice' ? (
+          ) : activeMode === 'puzzle_race' ? (
+            <motion.div key="puzzle-race" className="w-full h-full">
+              <PuzzleRace settings={settings} />
+            </motion.div>
+          ) : activeMode === 'puzzle_practice' ? (
             <motion.div key="puzzle-practice" className="w-full h-full">
               <PuzzlePractice settings={settings} onNavigateHome={() => setActiveMode('home')} />
             </motion.div>

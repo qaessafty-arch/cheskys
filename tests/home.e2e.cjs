@@ -80,7 +80,7 @@ suites.entry = async browser => {
 // Every screen has an address that survives a refresh; unknown addresses are 404.
 suites.deeplinks = async browser => {
   const { ctx, page, errors } = await newPage(browser);
-  const screens = ['/play', '/ai', '/local', '/watch', '/puzzles', '/practice', '/daily', '/analysis', '/learn', '/tournaments', '/leaderboard', '/profile', '/login', '/room', '/history'];
+  const screens = ['/play', '/ai', '/local', '/watch', '/puzzles', '/practice', '/race', '/daily', '/analysis', '/learn', '/tournaments', '/leaderboard', '/profile', '/login', '/room', '/history'];
   for (const p of screens) {
     await go(page, p);
     const sys = await has(page, '.sys-root[data-state]');
