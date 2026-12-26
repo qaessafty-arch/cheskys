@@ -143,7 +143,7 @@ export function buildHall(mood: RoomMood): Room {
     group: k.group,
     fog: new THREE.Fog(p.fog, 40, 90),
     background: new THREE.Color(p.fog),
-    lighting: night ? { exposure: 0.95, key: '#ffd9a8', keyIntensity: 1.5, env: 0.45 } : { exposure: 0.8, key: '#fff4e2', keyIntensity: 1.4, env: 0.5 },
+    lighting: night ? { exposure: 0.95, key: '#ffd9a8', keyIntensity: 2.9, env: 0.22 } : { exposure: 0.8, key: '#fff4e2', keyIntensity: 2.7, env: 0.28 },
     // the chandelier's lowest point; its rings reach 2.8 from the centre and the board 4 more
     overhead: [{ objects: chandelier, y: cy - 1.9, radius: 6.8 }],
     dispose: k.dispose,

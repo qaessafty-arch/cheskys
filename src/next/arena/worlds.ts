@@ -40,7 +40,7 @@ export const WORLDS: World[] = [
   {
     id: 'arena', place: 'arena', name: 'Obsidian Arena', sound: 'obsidian', about: 'Marble against gold-veined obsidian, under stage light',
     white: { color: '#cfc7b8', rough: 0.3, metal: 0, coat: 0.6, vein: '#7d7362', veinAmount: 0.6, veinScale: 2.6, rim: '#fff1d6', rimPower: 0.25 },
-    black: { color: '#0d0f14', rough: 0.26, metal: 0.1, coat: 1, vein: '#e0a63c', veinAmount: 0.8, veinScale: 1.5, glow: 0.25, rim: '#6fa8ff', rimPower: 0.7 },
+    black: { color: '#1a1f2a', rough: 0.24, metal: 0.1, coat: 1, vein: '#e0a63c', veinAmount: 0.8, veinScale: 1.5, glow: 0.3, rim: '#7fb2ff', rimPower: 1.2 },
     light: { color: '#8f8b83', rough: 0.2, metal: 0, coat: 0.8, vein: '#6d6a64', veinAmount: 0.5, veinScale: 0.9 },
     dark: { color: '#1a1e27', rough: 0.14, metal: 0.1, coat: 1, vein: '#3b465c', veinAmount: 0.3, veinScale: 0.8 },
     frame: { color: '#0b0d12', rough: 0.5, metal: 0.4, coat: 0.8, vein: '#8a6526', veinAmount: 0.35, veinScale: 0.7 },
@@ -48,8 +48,8 @@ export const WORLDS: World[] = [
     edge: '#ffc65c', edgeGlow: 1.5, polish: 0.3,
     sky: { top: '#030509', low: '#101a2c', glow: '#36507e' },
     key: { color: '#ffe9c9', power: 3.4, from: [4.5, 11, 5] }, back: { color: '#5b93ff', power: 3.2 },
-    fill: { sky: '#8fb0e8', ground: '#1a1208', power: 0.35 },
-    env: 0.5, exposure: 0.98, bloom: 0.4, accent: '#ffc65c', last: '#ffb43a', air: 'motes',
+    fill: { sky: '#8fb0e8', ground: '#1a1208', power: 0.5 },
+    env: 0.62, exposure: 1, bloom: 0.4, accent: '#ffc65c', last: '#ffb43a', air: 'motes',
   },
   {
     id: 'circuit', place: 'circuit', tones: { accent: '#2fc3ff', ground: '#1d2023', light: '#bccbd8', dark: '#3d5f78' }, name: 'Circuit', sound: 'obsidian', about: 'Glass and light on a racing grid',

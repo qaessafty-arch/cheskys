@@ -84,7 +84,7 @@ export function buildStudio(mood: RoomMood, tint = '#5b6b88'): Room {
     group: k.group,
     fog: new THREE.Fog(back, 55, 120),
     background: new THREE.Color(back),
-    lighting: night ? { exposure: 0.95, key: '#e9eeff', keyIntensity: 1.5, env: 0.5 } : { exposure: 0.85, key: '#ffffff', keyIntensity: 1.5, env: 0.6 },
+    lighting: night ? { exposure: 0.88, key: '#f3f4ff', keyIntensity: 3, env: 0.24 } : { exposure: 0.85, key: '#ffffff', keyIntensity: 2.8, env: 0.3 },
     dispose: k.dispose,
   };
 }
