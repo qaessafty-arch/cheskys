@@ -46,7 +46,6 @@ export const LOCK_TARGETS: LockTarget[] = [
   { id: 'screen.pass_and_play', label: 'Pass and play', kind: 'screen', parent: 'play', modes: ['pass_and_play'], impact: 'Two players on one device.' },
   { id: 'screen.private_room', label: 'Private room', kind: 'screen', parent: 'play', modes: ['private_room'], impact: 'Private rooms.' },
   { id: 'screen.daily_puzzle', label: 'Daily puzzle', kind: 'screen', parent: 'puzzles', modes: ['daily_puzzle'], impact: 'The daily puzzle.' },
-  { id: 'screen.puzzle_race', label: 'Puzzle race', kind: 'screen', parent: 'puzzles', modes: ['puzzle_race'], impact: 'The puzzle race.' },
   { id: 'screen.puzzle_practice', label: 'Tactics trainer', kind: 'screen', parent: 'puzzles', modes: ['puzzle_practice'], impact: 'The tactics trainer.' },
   { id: 'screen.academy', label: 'Academy', kind: 'screen', parent: 'learn', modes: ['academy'], impact: 'The Academy, KÛRO earning and the shop.' },
   { id: 'screen.coach', label: 'Coach', kind: 'screen', parent: 'learn', modes: ['coach'], impact: 'The AI coach.' },
