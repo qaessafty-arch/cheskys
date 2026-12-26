@@ -64,8 +64,10 @@ export const PuzzleRace: React.FC<{ settings: AppSettings }> = ({ settings }) =>
     setShowing(null);
     setRace(r);
     if (solvedCount(r)) soundManager.playVictory(); else soundManager.playDefeat();
-    requestAnimationFrame(() => heading.current?.focus());
   }, []);
+
+  const over = !!race?.over;
+  useEffect(() => { if (over) heading.current?.focus(); }, [over]);
 
   const running = !!race && !race.over;
   useEffect(() => {

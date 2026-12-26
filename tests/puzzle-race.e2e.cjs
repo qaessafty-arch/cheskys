@@ -8,10 +8,15 @@ const APP = process.env.E2E_APP || 'http://127.0.0.1:5174', SHOTS = process.env.
 const BANK = new Map(fs.readFileSync(path.join(__dirname, '../src/data/racePuzzles.ts'), 'utf8').split('\n').filter(l => /^[^|]+\|[^|]+\|[^|]+\|\d+$/.test(l)).map(l => { const [fen, moves] = l.split('|'); return [fen.split(' ')[0], { fen, moves: moves.split(' ') }]; }));
 let pass = 0, fail = 0;
 const ok = (name, cond, extra = '') => { cond ? pass++ : fail++; console.log(`${cond ? 'PASS' : 'FAIL'}: ${name}${cond ? '' : '  ' + extra}`); };
-async function open(b, { vp = { width: 1366, height: 768 }, lang = 'en', clock = false, reduced = false, at = '/race' } = {}) {
+async function open(b, { vp = { width: 1366, height: 768 }, lang = 'en', clock = false, reduced = false, at = '/race', bank = null } = {}) {
   const c = await b.newContext({ viewport: vp, bypassCSP: true, hasTouch: vp.width < 700, reducedMotion: reduced ? 'reduce' : 'no-preference' });
   await c.route(/^https?:\/\/(?!127\.0\.0\.1|localhost)/, r => r.abort());
   await c.addInitScript(l => { sessionStorage.setItem('chess_username_later', '1'); localStorage.setItem('app_language', l); }, lang);
+  // Only some of the puzzles, so that a race goes through every one of them
+  if (bank) await c.route(/\/data\/racePuzzles\.ts/, async r => {
+    const res = await r.fetch(); let n = 0;
+    await r.fulfill({ response: res, body: (await res.text()).split('\n').filter(l => !/^[^|]+\|[^|]+\|[^|]+\|\d+$/.test(l) || bank(n++)).join('\n') });
+  });
   const p = await c.newPage(), errs = []; p.on('pageerror', e => errs.push(e.message));
   if (clock) await p.clock.install();
   await p.goto(APP + at, { waitUntil: 'load' });
@@ -38,7 +43,8 @@ const placement = p => p.evaluate(L => {
   }
   return out;
 }, LETTER);
-const puzzle = async p => { for (let i = 0; i < 60; i++) { const q = BANK.get(await placement(p)); if (q && !await p.locator('[data-showing]').count()) return q; await p.waitForTimeout(50); } throw new Error('unknown position ' + await placement(p)); };
+/** The puzzle to solve now. The last one stays up for a moment after a miss, so that is waited out first. */
+const puzzle = async p => { for (let i = 0; i < 60; i++) { if (!await p.locator('[data-showing]').count()) { const q = BANK.get(await placement(p)); if (q) return q; } await p.waitForTimeout(50); } throw new Error('unknown position ' + await placement(p)); };
 const click = (p, sq) => p.locator(`.race-board [aria-label^="${sq},"]`).first().click();
 async function solve(p) {
   const q = await puzzle(p), g = new Chess(q.fen), before = await solved(p);
@@ -46,8 +52,10 @@ async function solve(p) {
     const m = g.move(q.moves[i]); await click(p, m.from); await click(p, m.to);
     if (q.moves[i + 1]) { g.move(q.moves[i + 1]); const want = g.fen().split(' ')[0]; for (let k = 0; k < 60 && await placement(p) !== want; k++) await p.waitForTimeout(50); }
   }
-  for (let k = 0; k < 60 && await solved(p) === before; k++) await p.waitForTimeout(50);
-  return await solved(p) === before + 1;
+  // The last puzzle ends the race, and its score is on the result
+  const now = async () => (await p.locator('[data-phase=over]').count() ? Number(await p.locator('.race-result strong').innerText()) : solved(p));
+  for (let k = 0; k < 60 && await now() === before; k++) await p.waitForTimeout(50);
+  return await now() === before + 1;
 }
 async function miss(p) {
   const q = await puzzle(p), g = new Chess(q.fen);
@@ -90,6 +98,22 @@ const parts = {
     ok('the best is there after a reload', /Your best: 10/.test(await p.locator('.race-kinds').innerText()));
     ok('no page errors', !errs.length, errs.join(' | '));
     await c.close();
+  },
+  // Every puzzle there is, played on the board, in three races side by side
+  async every(b) {
+    const of = 3;
+    await Promise.all(Array.from({ length: of }, async (_, k) => {
+      const { c, p, errs } = await open(b, { reduced: true, bank: n => n % of === k }), stuck = [];
+      await p.getByRole('radio', { name: /No clock/ }).check({ timeout: 40000 }); await p.locator('[data-testid=race-start]').click(); await phase(p, 'run');
+      let n = 0;
+      while (await p.locator('[data-phase=run]').count() && stuck.length < 3) {
+        const q = await puzzle(p);
+        if (await solve(p)) n++; else { stuck.push(`${q.fen} ${q.moves}`); break; }
+        await p.locator('[data-showing]').waitFor({ state: 'detached', timeout: 5000 }).catch(() => {});
+      }
+      ok(`race ${k + 1} of ${of}: every puzzle can be solved on the board`, !stuck.length && n >= Math.floor(BANK.size / of) && !errs.length, `${n} solved, stuck on ${stuck}`);
+      await c.close();
+    }));
   },
   async clock(b) {
     const { c, p, errs } = await open(b, { clock: true });
