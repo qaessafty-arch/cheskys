@@ -255,13 +255,6 @@ html:is([data-brand='obsidian-blue'], [data-brand='obsidian-cobalt'])[data-ui-st
   border-color: var(--cks-line-strong) !important;
 }
 
-/* Game controls: one row of tools, the primary one lit */
-html:is([data-brand='obsidian-blue'], [data-brand='obsidian-cobalt'])[data-ui-style='apple'] .game-controls button {
-  border-radius: var(--ds-radius-md) !important;
-  font-family: var(--ds-font-display);
-  font-weight: 500;
-}
-
 /* Switches: one "on" colour everywhere, the brand blue */
 html:is([data-brand='obsidian-blue'], [data-brand='obsidian-cobalt'])[data-ui-style='apple'] :is([role='switch'][aria-checked='true']:not(:has(.switch-track)), [role='switch'][aria-checked='true'] .switch-track) {
   background-color: var(--cks-electric) !important;
@@ -418,13 +411,6 @@ html:is([data-brand='obsidian-blue'], [data-brand='obsidian-cobalt'])[data-ui-st
   padding-left: 0 !important;
   padding-right: 0 !important;
 }
-html:is([data-brand='obsidian-blue'], [data-brand='obsidian-cobalt'])[data-ui-style='apple'] .cks-board-caption {
-  background: var(--cks-panel) !important;
-  border: 1px solid var(--cks-line) !important;
-  border-radius: var(--ds-radius-md) !important;
-  backdrop-filter: none !important;
-}
-
 /* Move list: the current move is lit, not shouted */
 html:is([data-brand='obsidian-blue'], [data-brand='obsidian-cobalt'])[data-ui-style='apple'] .move-row { border-radius: var(--ds-radius-sm) !important; box-shadow: none !important; }
 html:is([data-brand='obsidian-blue'], [data-brand='obsidian-cobalt'])[data-ui-style='apple'] .move-cell {

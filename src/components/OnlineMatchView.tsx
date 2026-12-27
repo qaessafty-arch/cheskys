@@ -1358,6 +1358,20 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
           </section>
 
           <div className="w-full max-w-[640px] mx-auto flex flex-col gap-2 min-w-0">
+            <div className="match-status" data-live={isGameLive}>
+              <strong><span className="truncate">{isSpectator
+                      ? (!isGameLive
+                          ? `Match ${session?.status?.toUpperCase() || 'ENDED'}`
+                          : session?.turn === 'w'
+                            ? `${session?.whitePlayer?.displayName || 'White'} to Move`
+                            : `${session?.blackPlayer?.displayName || 'Black'} to Move`)
+                      : (!isGameLive
+                          ? `Match ${session?.status?.toUpperCase() || 'CONNECTING'}`
+                          : isMyTurn
+                            ? 'Your Turn'
+                            : `${opponent?.displayName || 'Opponent'} is thinking...`)}</span></strong>
+              <span>{isSpectator ? 'You are watching' : `You play as ${isWhitePlayer ? 'White' : 'Black'}`}</span>
+            </div>
             {isSpectator ? (
               <div className="w-full p-3 rounded-2xl bg-ui-fill border border-ui-success-line flex items-center justify-between gap-2 shadow-lg backdrop-blur-md flex-wrap">
                 <div className="flex items-center gap-2.5">
@@ -1418,29 +1432,6 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
                 </div>
               )}
 
-              <div className="px-4 py-2 rounded-2xl bg-ui-well backdrop-blur-md border border-ui-accent-line flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs">
-                <div className="flex items-center gap-2 min-w-0">
-                  <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${isSpectator ? 'bg-ui-success animate-ping' : 'bg-ui-accent animate-ping'}`} />
-                  <span className="font-bold text-ui-text truncate">
-                    {isSpectator
-                      ? (!isGameLive
-                          ? `Match ${session?.status?.toUpperCase() || 'ENDED'}`
-                          : session?.turn === 'w'
-                            ? `${session?.whitePlayer?.displayName || 'White'} to Move`
-                            : `${session?.blackPlayer?.displayName || 'Black'} to Move`)
-                      : (!isGameLive
-                          ? `Match ${session?.status?.toUpperCase() || 'CONNECTING'}`
-                          : isMyTurn
-                            ? 'Your Turn'
-                            : `${opponent?.displayName || 'Opponent'} is thinking...`)}
-                  </span>
-                </div>
-                <span className="text-ui-text-2 font-mono text-[11px] whitespace-nowrap">
-                  {isSpectator
-                    ? '👁️ Watching (you cannot move)'
-                    : `You play as ${isWhitePlayer ? 'White' : 'Black'}`}
-                </span>
-              </div>
           </div>
 
           <div className="w-full max-w-[640px] lg:max-w-none mx-auto lg:col-start-2 lg:row-start-1 lg:row-span-2 short-land:col-start-2 flex flex-col gap-4 min-w-0">
@@ -1454,20 +1445,9 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
                 <h2 className="text-base sm:text-lg font-black text-ui-text tracking-tight">
                   {isSpectator ? 'Watching Live' : 'Online Game'}
                 </h2>
-                <span className="px-2 py-0.5 rounded-md bg-ui-danger-soft text-ui-accent-text text-[10px] font-black border border-ui-accent-line uppercase">
+                <span className="text-[14px] text-ui-text-2 tabular-nums">
                   {session?.timeControl?.name || 'Rapid'}
                 </span>
-                {isSpectator ? (
-                  <span className="px-2 py-0.5 rounded-md bg-ui-success-soft text-ui-success-text text-[10px] font-black border border-ui-success-line uppercase flex items-center gap-1 shadow-sm">
-                    <Eye className="w-3 h-3 text-ui-success-text animate-pulse" />
-                    Watching
-                  </span>
-                ) : (
-                  <span className="px-2 py-0.5 rounded-md bg-ui-success-soft text-ui-success-text text-[10px] font-black border border-ui-success-line uppercase flex items-center gap-1">
-                    <span className="w-1.5 h-1.5 rounded-full bg-ui-success animate-pulse" />
-                    Real Player
-                  </span>
-                )}
               </div>
               <p className="text-xs text-ui-text-2">
                 {isSpectator

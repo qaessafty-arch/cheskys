@@ -298,7 +298,12 @@
     "soundOff": "Muted",
     "keys": "Keys",
     "moves": "Moves",
-    "chat": "Chat"
+    "chat": "Chat",
+    "game": "Game controls",
+    "claimDraw": "Claim draw",
+    "draw": "Draw",
+    "drawOffered": "Offered",
+    "tilt": "Tilt board"
   },
   "reasons": {
     "white": "White",

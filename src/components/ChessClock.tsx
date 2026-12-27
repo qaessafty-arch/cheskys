@@ -1,5 +1,6 @@
 import React from 'react';
 import { CheckCircle2 } from 'lucide-react';
+import '../styles/match.css';
 import { ComponentErrorBoundary } from "./ComponentErrorBoundary";
 
 interface ChessClockProps {
@@ -124,8 +125,7 @@ const ChessClockInner = React.memo<ChessClockProps>(({
 
       <div className="relative shrink-0 short-land:w-full">
         <div
-          className={`min-w-[84px] short-land:w-full text-center px-3 py-1.5 rounded-[10px] text-xl font-semibold leading-none tabular-nums transition-colors duration-200 ${clockClass}`}
-          style={{ fontFamily: 'var(--ds-font-mono, ui-monospace, monospace)' }}
+          className={`match-clock short-land:w-full text-center rounded-[10px] transition-colors duration-200 ${clockClass}`}
         >
           {formattedTime}
         </div>

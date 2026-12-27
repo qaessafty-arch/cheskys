@@ -297,7 +297,12 @@
     "soundOff": "Bêdeng",
     "keys": "Bişkok",
     "moves": "Tevger",
-    "chat": "Sohbet"
+    "chat": "Sohbet",
+    "game": "Kontrolên lîstikê",
+    "claimDraw": "Wekheviyê bixwaze",
+    "draw": "Wekhevî",
+    "drawOffered": "Hat pêşniyarkirin",
+    "tilt": "Textê xwar bike"
   },
   "reasons": {
     "white": "Spî",

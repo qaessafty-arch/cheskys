@@ -1,0 +1,32 @@
+/* The game screen: a row of actions under the board, and a calm status line. */
+.match-bar { border-block: 1px solid var(--ds-border-strong, rgba(255, 255, 255, 0.12)); }
+.match-bar__row { display: flex; }
+.match-bar__row[hidden] { display: none; }
+.match-bar__more { border-top: 1px solid var(--ds-border, rgba(255, 255, 255, 0.08)); animation: match-more var(--ds-duration, 200ms) ease-out; }
+@keyframes match-more { from { opacity: 0; transform: translateY(-4px); } }
+.match-action {
+  flex: 1 1 0; min-width: 0; display: grid; justify-items: center; align-content: center; gap: 5px; min-height: 60px; padding: 8px 2px; cursor: pointer;
+  border: 0; border-radius: var(--ds-radius-md, 10px); background: none; color: var(--ds-text-2, #a5b5cb); font-size: 13px; font-weight: 550; line-height: 1.1;
+  transition: background-color var(--ds-duration-fast, 150ms), color var(--ds-duration-fast, 150ms);
+}
+.match-action svg { width: 20px; height: 20px; color: var(--ds-text, #eaf2ff); }
+.match-action > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.match-action:hover:not(:disabled) { background: var(--ds-surface-2, #111c2e); color: var(--ds-text, #eaf2ff); }
+.match-action:active:not(:disabled) { background: var(--ds-raised, #1d2d45); }
+.match-action:focus-visible { outline-offset: -2px; }
+.match-action:disabled { opacity: 0.4; cursor: default; }
+.match-action[data-tone='danger'] svg { color: var(--ds-c-red-text, var(--ds-danger, #f06470)); }
+.match-action[data-tone='success'], .match-action[data-tone='success'] svg { color: var(--ds-c-green-text, var(--ds-success, #3ccf91)); }
+.match-action[aria-pressed='true'] svg, .match-action[aria-expanded='true'] svg { color: var(--ds-accent-ink, var(--ds-accent, #77afff)); }
+@media (hover: none) and (pointer: coarse) { .match-action[data-keyboard-only] { display: none; } }
+@media (prefers-reduced-motion: reduce) { .match-bar__more { animation: none; } }
+
+.match-status { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 12px; padding: 4px 4px 0; font-size: 14px; color: var(--ds-text-2, #a5b5cb); }
+.match-status strong { display: inline-flex; align-items: center; gap: 8px; min-width: 0; font-weight: 600; color: var(--ds-text, #eaf2ff); }
+.match-status strong::before { content: ''; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--ds-control-border, #71839b); }
+.match-status[data-live='true'] strong::before { background: var(--ds-accent-ink, var(--ds-accent, #77afff)); }
+
+/* Clocks: the largest figures on the screen after the board */
+.match-clock { min-width: 104px; padding: 5px 10px 6px; font-size: 28px; font-weight: 650; line-height: 1.05; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+@media (min-width: 1024px) { .match-clock { min-width: 124px; font-size: 34px; } }
+@media (max-height: 480px) { .match-clock { font-size: 28px; } }

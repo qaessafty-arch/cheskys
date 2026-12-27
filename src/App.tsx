@@ -1144,6 +1144,7 @@ export default function App() {
   // Parts of the app the team switched off (Command Center → Global Controls).
   const platform = usePlatform();
   const modeOff = isModeDisabled(platform, activeMode);
+  const focusedGame = activeMode === 'online_match' && !isSpectatingOnlineMatch && !!activeOnlineMatchId;
   const hiddenNav = (['puzzles', 'analysis', 'learn', 'tournaments', 'friends'] as const)
     .filter(id => platform.panels[id as PanelId] === false) as NavId[];
   // Chain locks (Command Center → Chain Security): locked parts stay in the menus with chains on
@@ -1483,7 +1484,7 @@ export default function App() {
       />
 
       {SCENERY_MODES.has(activeMode) && <Scenery />}
-      <main data-rail={railCompact ? 'compact' : 'wide'} className={`flex-1 flex flex-col justify-start overflow-x-clip relative w-full lg:w-auto short-land:w-auto min-h-0 pb-[calc(56px+env(safe-area-inset-bottom))] lg:pb-0 short-land:pb-0 lg:ms-[68px] short-land:ms-[68px] ${railCompact ? '' : 'xl:ms-[232px]'} transition-[margin] duration-200`}>
+      <main data-rail={railCompact ? 'compact' : 'wide'} className={`flex-1 flex flex-col justify-start overflow-x-clip relative w-full lg:w-auto short-land:w-auto min-h-0 ${focusedGame ? 'pb-[env(safe-area-inset-bottom)]' : 'pb-[calc(56px+env(safe-area-inset-bottom))]'} lg:pb-0 short-land:pb-0 lg:ms-[68px] short-land:ms-[68px] ${railCompact ? '' : 'xl:ms-[232px]'} transition-[margin] duration-200`}>
         <NewsStrip atBoard={onGameScreen} />
         <Suspense fallback={<ViewFallback variant={skeletonFor(activeMode)} />}>
         <AnimatePresence mode="wait" initial={false}>
@@ -1736,7 +1737,8 @@ export default function App() {
         </Suspense>
       </main>
 
-      <AppTabBar active={activeNavId} onSelect={handleNavSelect} hidden={hiddenNav} lockOf={lockOf} onOpenMore={() => setIsSidebarOpen(true)} moreOpen={isSidebarOpen} />
+      {/* A live game has the whole phone screen; Leave and the menu are still there */}
+      {!focusedGame && <AppTabBar active={activeNavId} onSelect={handleNavSelect} hidden={hiddenNav} lockOf={lockOf} onOpenMore={() => setIsSidebarOpen(true)} moreOpen={isSidebarOpen} />}
       {dockedMatchId && activeMode !== 'online_match' && !matchToRestore && <ReturnToGamePill onReturn={returnToDockedMatch} />}
       {pendingLeave && (
         <LeaveGameDialog
