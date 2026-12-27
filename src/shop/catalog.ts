@@ -72,7 +72,7 @@ const rarityFor = (price: number): Rarity => (price >= 350 ? 'legendary' : price
 
 const BOARD_COLLECTION: Partial<Record<BoardThemeId, CollectionId>> = {
   kurdish: 'kurdish-heritage', peshmerga: 'kurdish-heritage', ukh: 'kurdish-heritage',
-  'obsidian-blue': 'cheskys-signature', midnight: 'cheskys-signature',
+  cobalt: 'cheskys-signature', 'obsidian-blue': 'cheskys-signature', midnight: 'cheskys-signature',
   wood: 'classic-club', 'natural-wood': 'classic-club', marble: 'classic-club', emerald: 'classic-club', ivory: 'classic-club',
   aot: 'anime-worlds',
   titanium: 'modern-studio', silver: 'modern-studio', 'apple-midnight': 'modern-studio', brutalist: 'modern-studio',

@@ -28,7 +28,7 @@ interface ChessClockProps {
 const TITLE_STYLES: Record<string, string> = {
   GM: 'text-[var(--ds-danger,#f87171)]',
   IM: 'text-[var(--ds-warning,#fbbf24)]',
-  FM: 'text-[var(--ds-accent,#60a5fa)]',
+  FM: 'text-[var(--ds-accent-ink,var(--ds-accent,#60a5fa))]',
   NM: 'text-[var(--ds-success,#34d399)]',
 };
 
@@ -106,7 +106,7 @@ const ChessClockInner = React.memo<ChessClockProps>(({
           <span className="min-w-0 truncate text-[15px] font-semibold leading-tight text-[var(--ds-text,#f8fafc)]">
             {playerName}
           </span>
-          {isVerified && <CheckCircle2 className="w-3.5 h-3.5 shrink-0 text-[var(--ds-accent,#38bdf8)]" aria-label="Verified" />}
+          {isVerified && <CheckCircle2 className="w-3.5 h-3.5 shrink-0 text-[var(--ds-accent-ink,var(--ds-accent,#38bdf8))]" aria-label="Verified" />}
           {playerTitle && TITLE_STYLES[playerTitle] && (
             <span className={`text-[11px] font-semibold ${TITLE_STYLES[playerTitle]}`}>{playerTitle}</span>
           )}

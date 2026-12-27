@@ -83,9 +83,63 @@ export const PRESET_THEMES: UITheme[] = [
     }
   },
   {
+    id: 'obsidian-cobalt',
+    name: 'Obsidian Cobalt',
+    description: 'Deep navy surfaces with one cobalt blue for the action that matters, and gold kept for learning. The Cheskys default.',
+    category: 'dark',
+    colors: {
+      // docs/redesign/OBSIDIAN-COBALT.md. The brief's #2878DB is one step darker here (#2775D7) so the
+      // white label on a button reads 4.5:1.
+      primary: '#2775D7',
+      primaryHover: '#1766C9',
+      secondary: '#77AFFF',
+      accentGlow: 'rgba(0, 0, 0, 0)',
+      appBg: '#080D17',
+      mesh1: 'rgba(0, 0, 0, 0)',
+      mesh2: 'rgba(0, 0, 0, 0)',
+      mesh3: 'rgba(0, 0, 0, 0)',
+      cardBg: '#0D1625',
+      cardBorder: '#23334A',
+      cardHoverBg: '#111C2E',
+      cardHoverBorder: '#2E4260',
+      panelBg: '#0D1625',
+      textMain: '#EAF2FF',
+      textMuted: '#A5B5CB',
+      boardLight: '#DCE5EF',
+      boardDark: '#52749A',
+      boardBorder: '#23334A'
+    },
+    exact: {
+      surface2: '#111C2E', elevated: '#17263B', raised: '#1D2D45', mid: '#2A3D59',
+      accent: '#2775D7', accentHover: '#1766C9', accentText: '#77AFFF', textFaint: '#8696AD',
+      vars: {
+        '--ds-bg-deep': '#050A12',
+        '--ds-border': '#1B2940',
+        '--ds-border-strong': '#23334A',
+        '--ds-gold': '#D6AF61',
+        '--ds-on-gold': '#14100A',
+        '--ds-board-last': 'rgba(40, 120, 219, 0.42)',
+        '--ds-board-selected': 'rgba(40, 120, 219, 0.62)',
+        '--ds-board-legal': 'rgba(12, 34, 66, 0.42)',
+        '--ds-board-check': '#F06470',
+      },
+    },
+    categoryColors: {
+      purple: ['#77AFFF', '#1766C9'],
+      indigo: ['#77AFFF', '#1766C9'],
+      cyan: ['#77AFFF', '#1766C9'],
+      mint: ['#3CCF91', '#1a8a43'],
+      green: ['#3CCF91', '#1a8a43'],
+      orange: ['#F2B84B', '#8F6A1F'],
+      yellow: ['#F2B84B', '#8F6A1F'],
+      red: ['#F06470', '#C23340'],
+      pink: ['#F06470', '#C23340'],
+    }
+  },
+  {
     id: 'midnight-industrial',
     name: 'Midnight Industrial',
-    description: 'Midnight slate and steel blue with Kurdish editorial accents: antique gold, turquoise, burgundy. Solid surfaces, no glow. The Cheskys default.',
+    description: 'Midnight slate and steel blue with Kurdish editorial accents: antique gold, turquoise, burgundy. Solid surfaces, no glow.',
     category: 'dark',
     colors: {
       // Midnight Industrial × Kurdish Editorial: #111820 night, #202B36 slate, #344B60 steel,
@@ -739,9 +793,9 @@ export const PRESET_THEMES: UITheme[] = [
 ];
 
 const LOCAL_STORAGE_KEY_THEME = 'chesskys_active_theme_id';
-// Night Summit is the default look: anyone who has not picked a theme starts on it; a theme they
-// pick is remembered instead. Obsidian Blue stays as it was, one tap away in Themes.
-export const DEFAULT_THEME_ID = 'midnight-industrial';
+// Obsidian Cobalt is the default look: anyone who has not picked a theme starts on it; a theme they
+// pick is remembered instead. The earlier defaults stay as they were, one tap away in Themes.
+export const DEFAULT_THEME_ID = 'obsidian-cobalt';
 
 /**
  * Which backdrop a preset shows behind screens without a board: Obsidian Blue keeps its layered
@@ -762,7 +816,7 @@ export const SCENERY_BY_THEME: Record<string, SceneryKind> = {
 const BRAND_MIGRATION_KEY = 'cheskys_brand_obsidian_blue_v1';
 
 /** The Apple-inspired presets and the colour mode each one uses. */
-export const APPLE_THEME_MODES: Record<string, 'dark' | 'light'> = { 'midnight-industrial': 'dark', falcon: 'dark', 'night-summit': 'dark', 'obsidian-blue': 'dark', midnight: 'dark', daylight: 'light' };
+export const APPLE_THEME_MODES: Record<string, 'dark' | 'light'> = { 'obsidian-cobalt': 'dark', 'midnight-industrial': 'dark', falcon: 'dark', 'night-summit': 'dark', 'obsidian-blue': 'dark', midnight: 'dark', daylight: 'light' };
 const LOCAL_STORAGE_KEY_CUSTOM_THEMES = 'chesskys_custom_themes_list';
 
 // Helper: Convert HEX to RGBA string
@@ -777,7 +831,7 @@ export function hexToRgba(hex: string, alpha: number): string {
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
 
-export const PROTECTED_PRESET_IDS = ['midnight-industrial', 'night-summit', 'obsidian-blue', 'peshmerga', 'ukh', 'midnight', 'daylight'];
+export const PROTECTED_PRESET_IDS = ['obsidian-cobalt', 'midnight-industrial', 'night-summit', 'obsidian-blue', 'peshmerga', 'ukh', 'midnight', 'daylight'];
 
 export function isProtectedTheme(themeId: string): boolean {
   return PROTECTED_PRESET_IDS.includes(themeId) || PRESET_THEMES.some(t => t.id === themeId);
@@ -854,6 +908,9 @@ let appliedTokenNames: string[] = [];
 const LEGACY_VARS = ['--app-bg', '--primary-accent', '--primary-accent-hover', '--secondary-accent', '--accent-glow', '--mesh-1', '--mesh-2', '--mesh-3',
   '--glass-bg', '--glass-border', '--glass-bg-hover', '--glass-border-hover', '--glass-panel', '--text-main', '--text-muted'];
 
+/** Cheskys' own looks, with materials of their own in brand.css and cobalt.css. */
+const BRAND_THEME_IDS = ['obsidian-cobalt', 'obsidian-blue', 'night-summit', 'midnight-industrial', 'falcon'];
+
 // Apply theme to document element :root
 export function applyThemeToDOM(theme: UITheme, background: CustomBackgroundConfig = getSavedCustomBackground()) {
   if (typeof document === 'undefined') return;
@@ -866,7 +923,7 @@ export function applyThemeToDOM(theme: UITheme, background: CustomBackgroundConf
     root.removeAttribute('data-theme');
   }
   // The brand's materials (obsidian surfaces, chrome edges, blue light) layer on top of the tokens
-  if (theme.id === 'obsidian-blue' || theme.id === 'night-summit' || theme.id === 'midnight-industrial' || theme.id === 'falcon') root.setAttribute('data-brand', theme.id);
+  if (BRAND_THEME_IDS.includes(theme.id)) root.setAttribute('data-brand', theme.id);
   else root.removeAttribute('data-brand');
   // The picture behind screens without a board (src/brand/Scenery.tsx). Only Cheskys' own presets have one.
   const scenery = SCENERY_BY_THEME[theme.id];

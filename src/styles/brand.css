@@ -4,7 +4,8 @@
  * The colours live in the theme (src/utils/themePresets.ts, 'obsidian-blue') and reach every
  * component through the design tokens (--ds-*). This file adds what tokens cannot express:
  * the materials. Polished obsidian surfaces, chrome hairline edges, controlled blue light.
- * Everything here applies only while the Obsidian Blue theme is active (data-brand), so other
+ * Obsidian Cobalt shares these materials and sets its own values in cobalt.css.
+ * Everything here applies only while one of the two is active (data-brand), so other
  * themes a player picks are untouched.
  */
 
@@ -45,7 +46,7 @@
  * See docs/redesign-blue-obsidian.md.
  */
 
-html[data-brand='obsidian-blue'] {
+html:is([data-brand='obsidian-blue'], [data-brand='obsidian-cobalt']) {
   --ds-font-display: 'Space Grotesk', 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --ds-font-text: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --ds-font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
@@ -100,13 +101,13 @@ html[data-brand='obsidian-blue'] {
 /* ------------------------------------------------ the page */
 
 /* Obsidian: one flat colour. */
-html[data-brand='obsidian-blue'][data-ui-style='apple'] body {
+html:is([data-brand='obsidian-blue'], [data-brand='obsidian-cobalt'])[data-ui-style='apple'] body {
   background-color: var(--cks-page) !important;
   background-image: none !important;
 }
 
 /* The screen frame (PanelContainer) is not a box: the page is the table */
-html[data-brand='obsidian-blue'][data-ui-style='apple'] .cks-view {
+html:is([data-brand='obsidian-blue'], [data-brand='obsidian-cobalt'])[data-ui-style='apple'] .cks-view {
   background: none !important;
   border: 0 !important;
   box-shadow: none !important;
@@ -118,7 +119,7 @@ html[data-brand='obsidian-blue'][data-ui-style='apple'] .cks-view {
 }
 
 /* Each screen opens with a title row on the page, not a card: the title, its tools, a hairline */
-html[data-brand='obsidian-blue'][data-ui-style='apple'] .cks-view > .glass-panel:first-child {
+html:is([data-brand='obsidian-blue'], [data-brand='obsidian-cobalt'])[data-ui-style='apple'] .cks-view > .glass-panel:first-child {
   background: none !important;
   border: 0 !important;
   border-bottom: 1px solid var(--cks-line) !important;
@@ -126,42 +127,42 @@ html[data-brand='obsidian-blue'][data-ui-style='apple'] .cks-view > .glass-panel
   box-shadow: none !important;
   padding: 0 0 20px !important;
 }
-html[data-brand='obsidian-blue'][data-ui-style='apple'] .cks-view > .glass-panel:first-child :is(h1, h2) {
+html:is([data-brand='obsidian-blue'], [data-brand='obsidian-cobalt'])[data-ui-style='apple'] .cks-view > .glass-panel:first-child :is(h1, h2) {
   font-size: clamp(1.5rem, 1.1rem + 1.2vw, 2rem) !important;
   font-weight: 600 !important;
 }
 /* The screen's icon: a small engraved plate instead of a glowing gradient tile */
-html[data-brand='obsidian-blue'][data-ui-style='apple'] .cks-view > .glass-panel:first-child :is([class*='bg-gradient-to-tr'], [class*='bg-gradient-to-br'], .ui-icon-tile) {
+html:is([data-brand='obsidian-blue'], [data-brand='obsidian-cobalt'])[data-ui-style='apple'] .cks-view > .glass-panel:first-child :is([class*='bg-gradient-to-tr'], [class*='bg-gradient-to-br'], .ui-icon-tile) {
   background: var(--cks-plate) !important;
   border: 1px solid var(--cks-line-strong) !important;
   box-shadow: none !important;
   border-radius: 10px !important;
   color: var(--ds-accent) !important;
 }
-html[data-brand='obsidian-blue'][data-ui-style='apple'] .cks-view > .glass-panel:first-child :is([class*='bg-gradient-to-tr'], [class*='bg-gradient-to-br'], .ui-icon-tile) > div {
+html:is([data-brand='obsidian-blue'], [data-brand='obsidian-cobalt'])[data-ui-style='apple'] .cks-view > .glass-panel:first-child :is([class*='bg-gradient-to-tr'], [class*='bg-gradient-to-br'], .ui-icon-tile) > div {
   background: transparent !important;
   color: var(--ds-accent) !important;
 }
 
 /* ------------------------------------------------ bars */
 
-html[data-brand='obsidian-blue'][data-ui-style='apple'] #top-header-bar {
+html:is([data-brand='obsidian-blue'], [data-brand='obsidian-cobalt'])[data-ui-style='apple'] #top-header-bar {
   background: var(--cks-page) !important;
   border-radius: 0 !important;
   border-bottom: 1px solid var(--cks-line) !important;
   box-shadow: none !important;
 }
 /* Main navigation: text, with a machined slot under the current section */
-html[data-brand='obsidian-blue'][data-ui-style='apple'] .app-nav-bar {
+html:is([data-brand='obsidian-blue'], [data-brand='obsidian-cobalt'])[data-ui-style='apple'] .app-nav-bar {
   background: transparent !important;
   gap: 2px;
 }
-html[data-brand='obsidian-blue'][data-ui-style='apple'] .app-nav-bar button {
+html:is([data-brand='obsidian-blue'], [data-brand='obsidian-cobalt'])[data-ui-style='apple'] .app-nav-bar button {
   font-family: var(--ds-font-display);
   letter-spacing: 0.01em;
   border-radius: var(--ds-radius-sm) !important;
 }
-html[data-brand='obsidian-blue'][data-ui-style='apple'] .app-rail button {
+html:is([data-brand='obsidian-blue'], [data-brand='obsidian-cobalt'])[data-ui-style='apple'] .app-rail button {
   font-family: var(--ds-font-display);
   letter-spacing: 0.01em;
 }
@@ -169,39 +170,39 @@ html[data-brand='obsidian-blue'][data-ui-style='apple'] .app-rail button {
 /* ------------------------------------------------ surfaces */
 
 /* Panels: midnight, one chrome hairline on the top edge, a hard shadow below */
-html[data-brand='obsidian-blue'][data-ui-style='apple'] :is(.glass-premium, .glass-panel, .glass-card, .glass-interactive, .glass-panel-hover, .glass-frost, .glass-platform:not(.board-stage), .glass-friend-panel, .room-glass-card, .room-card-primary, .room-chat-container, .toast-card, .obsidian-panel) {
+html:is([data-brand='obsidian-blue'], [data-brand='obsidian-cobalt'])[data-ui-style='apple'] :is(.glass-premium, .glass-panel, .glass-card, .glass-interactive, .glass-panel-hover, .glass-frost, .glass-platform:not(.board-stage), .glass-friend-panel, .room-glass-card, .room-card-primary, .room-chat-container, .toast-card, .obsidian-panel) {
   background: var(--cks-panel) !important;
   border: 1px solid var(--cks-line) !important;
   border-radius: var(--ds-radius-xl) !important;
   box-shadow: var(--cks-sheen), var(--cks-drop) !important;
 }
-html[data-brand='obsidian-blue'][data-ui-style='apple'] :is(.glass-interactive, .glass-panel-hover, .room-glass-card):hover {
+html:is([data-brand='obsidian-blue'], [data-brand='obsidian-cobalt'])[data-ui-style='apple'] :is(.glass-interactive, .glass-panel-hover, .room-glass-card):hover {
   border-color: var(--cks-line-strong) !important;
 }
 
 /* A panel inside a panel dissolves into its parent: one surface, not a stack of boxes.
  * What it holds (rows, tiles, fields) are the inset plates. */
-html[data-brand='obsidian-blue'][data-ui-style='apple'] :is(.glass-premium, .glass-panel, .glass-card, .obsidian-panel, .room-glass-card, .room-card-primary) :is(.glass-premium, .glass-panel, .glass-card, .glass-frost, .obsidian-panel) {
+html:is([data-brand='obsidian-blue'], [data-brand='obsidian-cobalt'])[data-ui-style='apple'] :is(.glass-premium, .glass-panel, .glass-card, .obsidian-panel, .room-glass-card, .room-card-primary) :is(.glass-premium, .glass-panel, .glass-card, .glass-frost, .obsidian-panel) {
   background: transparent !important;
   border-color: transparent !important;
   box-shadow: none !important;
   border-radius: var(--ds-radius-md) !important;
 }
 /* Interactive cards inside a panel are plates */
-html[data-brand='obsidian-blue'][data-ui-style='apple'] :is(.glass-premium, .glass-panel, .glass-card, .obsidian-panel, .room-glass-card, .room-card-primary) :is(.glass-interactive, .glass-panel-hover, .room-glass-card) {
+html:is([data-brand='obsidian-blue'], [data-brand='obsidian-cobalt'])[data-ui-style='apple'] :is(.glass-premium, .glass-panel, .glass-card, .obsidian-panel, .room-glass-card, .room-card-primary) :is(.glass-interactive, .glass-panel-hover, .room-glass-card) {
   background: var(--cks-plate) !important;
   box-shadow: none !important;
   border-radius: var(--ds-radius-md) !important;
 }
 
 /* Bordered blocks drawn with utilities inside a panel: flat plates too (no stacked shadows) */
-html[data-brand='obsidian-blue'][data-ui-style='apple'] :is(.glass-panel, .glass-card, .glass-premium, .obsidian-panel) :is([class*='rounded-2xl'], [class*='rounded-3xl'])[class*='border'] {
+html:is([data-brand='obsidian-blue'], [data-brand='obsidian-cobalt'])[data-ui-style='apple'] :is(.glass-panel, .glass-card, .glass-premium, .obsidian-panel) :is([class*='rounded-2xl'], [class*='rounded-3xl'])[class*='border'] {
   box-shadow: none !important;
   border-radius: var(--ds-radius-md) !important;
 }
 
 /* Secondary surfaces (rows, slots, settings cards) */
-html[data-brand='obsidian-blue'][data-ui-style='apple'] :is(.glass-card-subtle, .player-slot, .room-card-secondary, .room-player, .room-setting, .bg-settings-card) {
+html:is([data-brand='obsidian-blue'], [data-brand='obsidian-cobalt'])[data-ui-style='apple'] :is(.glass-card-subtle, .player-slot, .room-card-secondary, .room-player, .room-setting, .bg-settings-card) {
   background: var(--cks-plate) !important;
   border-color: var(--cks-line) !important;
   box-shadow: none !important;
@@ -209,16 +210,16 @@ html[data-brand='obsidian-blue'][data-ui-style='apple'] :is(.glass-card-subtle, 
 
 /* ------------------------------------------------ type */
 
-html[data-brand='obsidian-blue'][data-ui-style='apple'] :is(h1, h2, h3) {
+html:is([data-brand='obsidian-blue'], [data-brand='obsidian-cobalt'])[data-ui-style='apple'] :is(h1, h2, h3) {
   font-family: var(--ds-font-display);
   font-weight: 600;
   letter-spacing: -0.02em;
   line-height: 1.15;
 }
-html[data-brand='obsidian-blue'][data-ui-style='apple'] h1 { letter-spacing: -0.03em; }
+html:is([data-brand='obsidian-blue'], [data-brand='obsidian-cobalt'])[data-ui-style='apple'] h1 { letter-spacing: -0.03em; }
 
 /* Figures (ratings, clocks, scores, counts) in the display face, aligned */
-html[data-brand='obsidian-blue'][data-ui-style='apple'] :is(.font-mono, [class*='font-mono'], .tabular-nums) {
+html:is([data-brand='obsidian-blue'], [data-brand='obsidian-cobalt'])[data-ui-style='apple'] :is(.font-mono, [class*='font-mono'], .tabular-nums) {
   font-family: var(--ds-font-display);
   font-variant-numeric: tabular-nums;
   font-feature-settings: 'tnum' 1;
@@ -233,7 +234,7 @@ html[data-brand='obsidian-blue'][data-ui-style='apple'] :is(.font-mono, [class*=
   line-height: 1.2;
   color: var(--ds-text-3, #8796aa);
 }
-html[data-brand='obsidian-blue'][data-ui-style='apple'] .cks-label {
+html:is([data-brand='obsidian-blue'], [data-brand='obsidian-cobalt'])[data-ui-style='apple'] .cks-label {
   text-transform: uppercase !important;
   letter-spacing: 0.12em !important;
 }
@@ -241,50 +242,50 @@ html[data-brand='obsidian-blue'][data-ui-style='apple'] .cks-label {
 /* ------------------------------------------------ controls */
 
 /* Primary actions: solid electric blue, a machined top edge, no bloom */
-html[data-brand='obsidian-blue'][data-ui-style='apple'] :is(.glass-card-selected, .player-slot.active, .glass-pill-tab.active, .bg-mode-chip.active, .glass-button-gold, .room-btn-action.gold, .room-btn-primary) {
+html:is([data-brand='obsidian-blue'], [data-brand='obsidian-cobalt'])[data-ui-style='apple'] :is(.glass-card-selected, .player-slot.active, .glass-pill-tab.active, .bg-mode-chip.active, .glass-button-gold, .room-btn-action.gold, .room-btn-primary) {
   background: var(--ds-accent) !important;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), inset 0 -1px 0 rgba(0, 0, 0, 0.18) !important;
 }
 
 /* Secondary actions: a quiet fill with a hairline */
-html[data-brand='obsidian-blue'][data-ui-style='apple'] :is(.glass-pill-tab, .bg-mode-chip, .glass-action-btn, .glass-button, .room-btn-action.ghost, .room-btn-secondary) {
+html:is([data-brand='obsidian-blue'], [data-brand='obsidian-cobalt'])[data-ui-style='apple'] :is(.glass-pill-tab, .bg-mode-chip, .glass-action-btn, .glass-button, .room-btn-action.ghost, .room-btn-secondary) {
   border: 1px solid var(--cks-line) !important;
 }
-html[data-brand='obsidian-blue'][data-ui-style='apple'] :is(.glass-pill-tab, .bg-mode-chip, .glass-action-btn, .glass-button, .room-btn-action.ghost, .room-btn-secondary):not(:disabled):hover {
+html:is([data-brand='obsidian-blue'], [data-brand='obsidian-cobalt'])[data-ui-style='apple'] :is(.glass-pill-tab, .bg-mode-chip, .glass-action-btn, .glass-button, .room-btn-action.ghost, .room-btn-secondary):not(:disabled):hover {
   border-color: var(--cks-line-strong) !important;
 }
 
 /* Game controls: one row of tools, the primary one lit */
-html[data-brand='obsidian-blue'][data-ui-style='apple'] .game-controls button {
+html:is([data-brand='obsidian-blue'], [data-brand='obsidian-cobalt'])[data-ui-style='apple'] .game-controls button {
   border-radius: var(--ds-radius-md) !important;
   font-family: var(--ds-font-display);
   font-weight: 500;
 }
 
 /* Switches: one "on" colour everywhere, the brand blue */
-html[data-brand='obsidian-blue'][data-ui-style='apple'] :is([role='switch'][aria-checked='true']:not(:has(.switch-track)), [role='switch'][aria-checked='true'] .switch-track) {
+html:is([data-brand='obsidian-blue'], [data-brand='obsidian-cobalt'])[data-ui-style='apple'] :is([role='switch'][aria-checked='true']:not(:has(.switch-track)), [role='switch'][aria-checked='true'] .switch-track) {
   background-color: var(--cks-electric) !important;
 }
 
 /* Inputs sit in the plate colour */
-html[data-brand='obsidian-blue'][data-ui-style='apple'] :is(input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']), select, textarea, .glass-input, .input-tactical) {
+html:is([data-brand='obsidian-blue'], [data-brand='obsidian-cobalt'])[data-ui-style='apple'] :is(input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']), select, textarea, .glass-input, .input-tactical) {
   background: var(--cks-plate) !important;
   border: 1px solid var(--cks-line-strong) !important;
   border-radius: var(--ds-radius-md) !important;
 }
 
 /* Focus: neon cyan, always visible */
-html[data-brand='obsidian-blue'][data-ui-style='apple'] :is(button, a, input, select, textarea, [role='button'], [role='tab'], [role='radio'], [role='switch'], [tabindex]):focus-visible {
+html:is([data-brand='obsidian-blue'], [data-brand='obsidian-cobalt'])[data-ui-style='apple'] :is(button, a, input, select, textarea, [role='button'], [role='tab'], [role='radio'], [role='switch'], [tabindex]):focus-visible {
   /* Only the colour: the token style draws the ring, and elements that opt out (a focused page title) keep none */
   outline-color: var(--cks-cyan) !important;
 }
 
 /* ------------------------------------------------ dialogs */
 
-html[data-brand='obsidian-blue'][data-ui-style='apple'] .fixed.inset-0:is([class*='bg-black/'], [class*='bg-slate-9'], [class*='bg-[#0'], [class*='bg-[#1']) {
+html:is([data-brand='obsidian-blue'], [data-brand='obsidian-cobalt'])[data-ui-style='apple'] .fixed.inset-0:is([class*='bg-black/'], [class*='bg-slate-9'], [class*='bg-[#0'], [class*='bg-[#1']) {
   background-color: rgba(2, 4, 9, 0.72) !important;
 }
-html[data-brand='obsidian-blue'][data-ui-style='apple'] :is([role='dialog'], .fixed.inset-0 > :is(.glass-premium, .glass-panel, [class*='rounded-'])) {
+html:is([data-brand='obsidian-blue'], [data-brand='obsidian-cobalt'])[data-ui-style='apple'] :is([role='dialog'], .fixed.inset-0 > :is(.glass-premium, .glass-panel, [class*='rounded-'])) {
   background-color: var(--cks-panel-raised);
   border-color: var(--cks-line-strong) !important;
   border-radius: 16px !important;
@@ -294,7 +295,7 @@ html[data-brand='obsidian-blue'][data-ui-style='apple'] :is([role='dialog'], .fi
 /* ------------------------------------------------ the board */
 
 /* A machined frame: a steel line, an obsidian bezel, a chrome edge. Lit by the room, not glowing. */
-html[data-brand='obsidian-blue'][data-ui-style='apple'] #chess-board-container {
+html:is([data-brand='obsidian-blue'], [data-brand='obsidian-cobalt'])[data-ui-style='apple'] #chess-board-container {
   border-radius: 6px !important;
   box-shadow:
     0 0 0 1px rgba(148, 178, 214, 0.18),
@@ -302,13 +303,13 @@ html[data-brand='obsidian-blue'][data-ui-style='apple'] #chess-board-container {
     0 0 0 8px rgba(221, 229, 240, 0.09) !important;
 }
 @media (max-width: 639px) {
-  html[data-brand='obsidian-blue'][data-ui-style='apple'] #chess-board-container {
+  html:is([data-brand='obsidian-blue'], [data-brand='obsidian-cobalt'])[data-ui-style='apple'] #chess-board-container {
     box-shadow: 0 0 0 1px rgba(148, 178, 214, 0.18), 0 0 0 4px #080d18, 0 0 0 5px rgba(221, 229, 240, 0.08) !important;
   }
 }
 
 /* Coordinates: engraved in the display face, small enough to stay clear of the pieces */
-html[data-brand='obsidian-blue'] #chess-board-container .board-coord {
+html:is([data-brand='obsidian-blue'], [data-brand='obsidian-cobalt']) #chess-board-container .board-coord {
   font-family: var(--ds-font-display);
   font-weight: 600;
   font-size: 11px;
@@ -316,12 +317,12 @@ html[data-brand='obsidian-blue'] #chess-board-container .board-coord {
   opacity: 0.85;
 }
 @media (max-width: 479px) {
-  html[data-brand='obsidian-blue'] #chess-board-container .board-coord {
+  html:is([data-brand='obsidian-blue'], [data-brand='obsidian-cobalt']) #chess-board-container .board-coord {
     font-size: 11px;
     top: 2px !important;
     left: 3px !important;
   }
-  html[data-brand='obsidian-blue'] #chess-board-container .board-coord.board-coord-file {
+  html:is([data-brand='obsidian-blue'], [data-brand='obsidian-cobalt']) #chess-board-container .board-coord.board-coord-file {
     top: auto !important;
     left: auto !important;
     bottom: 2px !important;
@@ -329,17 +330,17 @@ html[data-brand='obsidian-blue'] #chess-board-container .board-coord {
   }
 }
 
-html[data-brand='obsidian-blue'] ::selection {
+html:is([data-brand='obsidian-blue'], [data-brand='obsidian-cobalt']) ::selection {
   background: rgba(40, 120, 219, 0.45);
   color: #f5f8ff;
 }
 
-html[data-brand='obsidian-blue'][data-ui-style='apple'] ::-webkit-scrollbar-thumb {
+html:is([data-brand='obsidian-blue'], [data-brand='obsidian-cobalt'])[data-ui-style='apple'] ::-webkit-scrollbar-thumb {
   background: #1c2738;
   border: 3px solid transparent;
   background-clip: padding-box;
 }
-html[data-brand='obsidian-blue'][data-ui-style='apple'] ::-webkit-scrollbar-thumb:hover {
+html:is([data-brand='obsidian-blue'], [data-brand='obsidian-cobalt'])[data-ui-style='apple'] ::-webkit-scrollbar-thumb:hover {
   background: #2e3f58;
   background-clip: padding-box;
   border: 3px solid transparent;
@@ -348,7 +349,7 @@ html[data-brand='obsidian-blue'][data-ui-style='apple'] ::-webkit-scrollbar-thum
 /* ------------------------------------------------ odds and ends */
 
 /* The developer credit stays, but as a signature, not a floating card */
-html[data-brand='obsidian-blue'][data-ui-style='apple'] .watermark-glass-panel {
+html:is([data-brand='obsidian-blue'], [data-brand='obsidian-cobalt'])[data-ui-style='apple'] .watermark-glass-panel {
   background: transparent !important;
   border-color: transparent !important;
   box-shadow: none !important;
@@ -357,31 +358,31 @@ html[data-brand='obsidian-blue'][data-ui-style='apple'] .watermark-glass-panel {
   opacity: 0.55;
   transition: opacity var(--ds-duration) var(--ds-ease);
 }
-html[data-brand='obsidian-blue'][data-ui-style='apple'] .watermark-glass-panel:is(:hover, :focus-visible) {
+html:is([data-brand='obsidian-blue'], [data-brand='obsidian-cobalt'])[data-ui-style='apple'] .watermark-glass-panel:is(:hover, :focus-visible) {
   opacity: 1;
 }
 
 /* Toasts: the text face and the control radius */
-html[data-brand='obsidian-blue'] [data-sonner-toast] {
+html:is([data-brand='obsidian-blue'], [data-brand='obsidian-cobalt']) [data-sonner-toast] {
   font-family: var(--ds-font-text);
   border-radius: 10px !important;
 }
 /* Every toast sits on the raised panel; the type shows in the icon and a left edge, not a fill */
-html[data-brand='obsidian-blue'] [data-sonner-toast][data-styled='true'] {
+html:is([data-brand='obsidian-blue'], [data-brand='obsidian-cobalt']) [data-sonner-toast][data-styled='true'] {
   background: var(--cks-panel-raised) !important;
   color: #e6edf7 !important;
   border: 1px solid var(--cks-line-strong) !important;
   box-shadow: 0 18px 40px -16px rgba(0, 0, 0, 0.8) !important;
 }
-html[data-brand='obsidian-blue'] [data-sonner-toast] [data-icon] { color: var(--cks-cyan); }
-html[data-brand='obsidian-blue'] [data-sonner-toast][data-type='success'] { border-left: 2px solid #34d399 !important; }
-html[data-brand='obsidian-blue'] [data-sonner-toast][data-type='success'] [data-icon] { color: #34d399; }
-html[data-brand='obsidian-blue'] [data-sonner-toast][data-type='error'] { border-left: 2px solid #ff4d65 !important; }
-html[data-brand='obsidian-blue'] [data-sonner-toast][data-type='error'] [data-icon] { color: #ff6b7f; }
-html[data-brand='obsidian-blue'] [data-sonner-toast][data-type='warning'] { border-left: 2px solid #f5b544 !important; }
-html[data-brand='obsidian-blue'] [data-sonner-toast][data-type='warning'] [data-icon] { color: #f5b544; }
-html[data-brand='obsidian-blue'] [data-sonner-toast][data-type='info'] { border-left: 2px solid var(--cks-electric) !important; }
-html[data-brand='obsidian-blue'] [data-sonner-toast] [data-description] { color: #9fb0c6 !important; }
+html:is([data-brand='obsidian-blue'], [data-brand='obsidian-cobalt']) [data-sonner-toast] [data-icon] { color: var(--cks-cyan); }
+html:is([data-brand='obsidian-blue'], [data-brand='obsidian-cobalt']) [data-sonner-toast][data-type='success'] { border-left: 2px solid #34d399 !important; }
+html:is([data-brand='obsidian-blue'], [data-brand='obsidian-cobalt']) [data-sonner-toast][data-type='success'] [data-icon] { color: #34d399; }
+html:is([data-brand='obsidian-blue'], [data-brand='obsidian-cobalt']) [data-sonner-toast][data-type='error'] { border-left: 2px solid #ff4d65 !important; }
+html:is([data-brand='obsidian-blue'], [data-brand='obsidian-cobalt']) [data-sonner-toast][data-type='error'] [data-icon] { color: #ff6b7f; }
+html:is([data-brand='obsidian-blue'], [data-brand='obsidian-cobalt']) [data-sonner-toast][data-type='warning'] { border-left: 2px solid #f5b544 !important; }
+html:is([data-brand='obsidian-blue'], [data-brand='obsidian-cobalt']) [data-sonner-toast][data-type='warning'] [data-icon] { color: #f5b544; }
+html:is([data-brand='obsidian-blue'], [data-brand='obsidian-cobalt']) [data-sonner-toast][data-type='info'] { border-left: 2px solid var(--cks-electric) !important; }
+html:is([data-brand='obsidian-blue'], [data-brand='obsidian-cobalt']) [data-sonner-toast] [data-description] { color: #9fb0c6 !important; }
 
 /* ---------------------------------------------------------------- motion */
 
@@ -402,7 +403,7 @@ html[data-brand='obsidian-blue'] [data-sonner-toast] [data-description] { color:
 /* ------------------------------------------------ profile cards, board stages, move list */
 
 /* Profile cards join the panel system */
-html[data-brand='obsidian-blue'][data-ui-style='apple'] .pf-card {
+html:is([data-brand='obsidian-blue'], [data-brand='obsidian-cobalt'])[data-ui-style='apple'] .pf-card {
   background: var(--cks-panel) !important;
   border: 1px solid var(--cks-line) !important;
   border-radius: var(--ds-radius-xl) !important;
@@ -410,14 +411,14 @@ html[data-brand='obsidian-blue'][data-ui-style='apple'] .pf-card {
 }
 
 /* Puzzle boards stand on the page; the board frame is the only edge */
-html[data-brand='obsidian-blue'][data-ui-style='apple'] .cks-board-stage {
+html:is([data-brand='obsidian-blue'], [data-brand='obsidian-cobalt'])[data-ui-style='apple'] .cks-board-stage {
   background: transparent !important;
   border-color: transparent !important;
   box-shadow: none !important;
   padding-left: 0 !important;
   padding-right: 0 !important;
 }
-html[data-brand='obsidian-blue'][data-ui-style='apple'] .cks-board-caption {
+html:is([data-brand='obsidian-blue'], [data-brand='obsidian-cobalt'])[data-ui-style='apple'] .cks-board-caption {
   background: var(--cks-panel) !important;
   border: 1px solid var(--cks-line) !important;
   border-radius: var(--ds-radius-md) !important;
@@ -425,13 +426,13 @@ html[data-brand='obsidian-blue'][data-ui-style='apple'] .cks-board-caption {
 }
 
 /* Move list: the current move is lit, not shouted */
-html[data-brand='obsidian-blue'][data-ui-style='apple'] .move-row { border-radius: var(--ds-radius-sm) !important; box-shadow: none !important; }
-html[data-brand='obsidian-blue'][data-ui-style='apple'] .move-cell {
+html:is([data-brand='obsidian-blue'], [data-brand='obsidian-cobalt'])[data-ui-style='apple'] .move-row { border-radius: var(--ds-radius-sm) !important; box-shadow: none !important; }
+html:is([data-brand='obsidian-blue'], [data-brand='obsidian-cobalt'])[data-ui-style='apple'] .move-cell {
   font-family: var(--ds-font-display, inherit);
   font-feature-settings: 'tnum' 1;
   border-radius: var(--ds-radius-sm) !important;
 }
-html[data-brand='obsidian-blue'][data-ui-style='apple'] .move-cell[data-active] {
+html:is([data-brand='obsidian-blue'], [data-brand='obsidian-cobalt'])[data-ui-style='apple'] .move-cell[data-active] {
   background: rgba(40, 120, 219, 0.16) !important;
   color: #e6f0ff !important;
   box-shadow: inset 0 0 0 1px rgba(73, 165, 255, 0.45) !important;

@@ -104,7 +104,21 @@ const THEME_STYLES: Record<
     lastMove: 'bg-[#FFD60A]/35',
     check: 'bg-[radial-gradient(circle,rgba(255,69,58,0.85)_0%,rgba(255,69,58,0.35)_55%,transparent_80%)]'
   },
-  // The Cheskys board (Blue Obsidian): muted silver and deep steel squares (low glare), blue highlights
+  // The Cheskys board: cool ivory and steel blue, every highlight in cobalt, check in red
+  cobalt: {
+    light: 'bg-[#DCE5EF]',
+    dark: 'bg-[#52749A]',
+    lightText: 'text-[#3D5C80]',
+    darkText: 'text-[#EAF2FF]',
+    border: 'border-[#23334A]',
+    glow: 'shadow-[0_18px_40px_-20px_rgba(0,0,0,0.8)]',
+    marker: 'bg-[#0C2242]/40',
+    captureRing: 'border-[#0C2242]/45',
+    selected: 'bg-[#2878DB]/60 shadow-[inset_0_0_0_3px_rgba(23,102,201,0.95)]',
+    lastMove: 'bg-[#2878DB]/40',
+    check: 'bg-[radial-gradient(circle,rgba(240,100,112,0.95)_0%,rgba(240,100,112,0.5)_55%,transparent_82%)]'
+  },
+  // Blue Obsidian: muted silver and deep steel squares (low glare), blue highlights
   'obsidian-blue': {
     light: 'bg-[#C8D2DF]',
     dark: 'bg-[#43617F]',

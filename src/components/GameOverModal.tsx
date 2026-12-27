@@ -232,11 +232,11 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
           </div>
 
           <div className="flex items-center justify-center gap-5 pt-2 text-[14px]">
-            <button type="button" onClick={onNewGame} className="flex items-center gap-1.5 text-[var(--ds-accent,#60a5fa)] hover:underline underline-offset-4">
+            <button type="button" onClick={onNewGame} className="flex items-center gap-1.5 text-[var(--ds-accent-ink,var(--ds-accent,#60a5fa))] hover:underline underline-offset-4">
               <Swords className="w-4 h-4" /> {t('result.newOpponent', 'New opponent')}
             </button>
             {onPracticePuzzles && (
-              <button type="button" onClick={onPracticePuzzles} className="flex items-center gap-1.5 text-[var(--ds-accent,#60a5fa)] hover:underline underline-offset-4">
+              <button type="button" onClick={onPracticePuzzles} className="flex items-center gap-1.5 text-[var(--ds-accent-ink,var(--ds-accent,#60a5fa))] hover:underline underline-offset-4">
                 <Award className="w-4 h-4" /> {t('result.practicePuzzles', 'Practice puzzles')}
               </button>
             )}

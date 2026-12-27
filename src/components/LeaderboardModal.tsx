@@ -93,7 +93,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({ profile, onC
         <div className="flex items-center justify-between pb-6 border-b border-[var(--glass-border)] relative z-10">
           <div className="flex items-center gap-4">
             <div className="w-14 h-14 rounded-2xl bg-[var(--app-bg)] border border-[var(--secondary-accent)] flex items-center justify-center text-2xl shadow-2xl">
-              <Trophy className="w-7 h-7 text-[var(--secondary-accent)]" />
+              <Trophy className="w-7 h-7 text-[var(--ds-accent-ink,var(--secondary-accent))]" />
             </div>
             <div>
               <h2 className="text-xl sm:text-2xl font-black text-[var(--text-main)] tracking-tight uppercase">
@@ -108,7 +108,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({ profile, onC
             <button
               onClick={() => fetchCloudData(leaderboardType)}
               disabled={isLoadingCloud}
-              className="w-10 h-10 rounded-xl bg-[var(--glass-bg)] hover:bg-[var(--glass-bg-hover)] text-[var(--secondary-accent)] transition-all border border-[var(--glass-border)] active:scale-95 flex items-center justify-center disabled:opacity-50 cursor-pointer"
+              className="w-10 h-10 rounded-xl bg-[var(--glass-bg)] hover:bg-[var(--glass-bg-hover)] text-[var(--ds-accent-ink,var(--secondary-accent))] transition-all border border-[var(--glass-border)] active:scale-95 flex items-center justify-center disabled:opacity-50 cursor-pointer"
               title="Refresh Leaderboard"
             >
               <RefreshCw className={`w-4 h-4 ${isLoadingCloud ? 'animate-spin' : ''}`} />
@@ -133,7 +133,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({ profile, onC
               </div>
               <div>
                 <div className="flex items-center gap-2 mb-1">
-                  <span className="text-[10px] uppercase tracking-widest text-[var(--secondary-accent)] font-black">Your Rank</span>
+                  <span className="text-[10px] uppercase tracking-widest text-[var(--ds-accent-ink,var(--secondary-accent))] font-black">Your Rank</span>
                   <span className="w-1.5 h-1.5 bg-[#10B981] rounded-full animate-pulse" />
                 </div>
                 <h3 className="text-xl font-black text-[var(--text-main)] uppercase tracking-tight">{profile.honorRank}</h3>
@@ -143,7 +143,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({ profile, onC
             <div className="flex items-center gap-4">
               <div className="text-center px-4 py-2 rounded-xl bg-[var(--glass-bg)] border border-[var(--glass-border)]">
                 <span className="text-[10px] text-[var(--text-muted)] uppercase block font-black mb-1">Respect</span>
-                <span className="text-lg font-black text-[var(--secondary-accent)] flex items-center justify-center gap-1">
+                <span className="text-lg font-black text-[var(--ds-accent-ink,var(--secondary-accent))] flex items-center justify-center gap-1">
                   <EmojiText text="✊" /> {profile.respectPoints}
                 </span>
               </div>
@@ -162,7 +162,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({ profile, onC
             <div className="mt-5 pt-5 border-t border-[var(--glass-border)]">
               <div className="flex items-center justify-between text-[10px] font-black uppercase tracking-widest mb-2">
                 <span className="text-[var(--text-muted)]">Next Rank: <strong className="text-[var(--text-main)]">{rankInfo.nextRank.title}</strong></span>
-                <span className="text-[var(--secondary-accent)]">{isNaN(rankInfo.nextRank.pointsNeeded) ? 0 : rankInfo.nextRank.pointsNeeded} <EmojiText text="✊" /> Remaining</span>
+                <span className="text-[var(--ds-accent-ink,var(--secondary-accent))]">{isNaN(rankInfo.nextRank.pointsNeeded) ? 0 : rankInfo.nextRank.pointsNeeded} <EmojiText text="✊" /> Remaining</span>
               </div>
               <div className="w-full h-1.5 bg-[var(--app-bg)] rounded-full overflow-hidden">
                 <motion.div
@@ -289,7 +289,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({ profile, onC
                             <span className="text-xs"><EmojiText text={entry.flag} /></span>
                           </div>
                           <div className="flex items-center gap-2 text-[10px] font-black uppercase text-[var(--text-muted)] tracking-widest">
-                            <span className={isCelestial ? 'text-purple-300' : 'text-[var(--secondary-accent)]'}>
+                            <span className={isCelestial ? 'text-purple-300' : 'text-[var(--ds-accent-ink,var(--secondary-accent))]'}>
                               <EmojiText text={isCelestial ? '🦋 DESIGNER' : isThrone ? '👑 DEVELOPER' : entry.title} />
                             </span>
                             <span>•</span>
@@ -343,7 +343,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({ profile, onC
                           </div>
                         </div>
                         <div className="text-right">
-                          <span className="text-xs font-black text-[var(--secondary-accent)] block">
+                          <span className="text-xs font-black text-[var(--ds-accent-ink,var(--secondary-accent))] block">
                             {rank.minRespect} <EmojiText text="✊" />
                           </span>
                           <span className="text-[10px] font-black uppercase tracking-tighter text-[var(--text-muted)]">

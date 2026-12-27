@@ -130,15 +130,18 @@ export function deriveTokens(base: UITheme, options: DeriveOptions = {}): ThemeT
   // A card must stand apart from the page it sits on; a near-transparent card colour does not
   const lifted = mode === 'dark' ? mix(bg, rawText, 0.05) : mix(bg, WHITE, 0.6);
   const surface = contrast(surfaceRaw, bg) < 1.06 ? lifted : surfaceRaw;
-  const surface2 = mix(surface, toward, 0.06);
-  const elevated = mode === 'dark' ? mix(surface, toward, 0.1) : mix(surface, WHITE, 0.6);
-  const raised = mix(surface, toward, 0.14);
-  const mid = mix(surface, toward, 0.22);
+  const exact = options.background ? undefined : theme.exact;
+  const given = (value: string | undefined, worked: RGBA) => (value ? opaque(value, bg, worked) : worked);
+  const surface2 = given(exact?.surface2, mix(surface, toward, 0.06));
+  const elevated = given(exact?.elevated, mode === 'dark' ? mix(surface, toward, 0.1) : mix(surface, WHITE, 0.6));
+  const raised = given(exact?.raised, mix(surface, toward, 0.14));
+  const mid = given(exact?.mid, mix(surface, toward, 0.22));
   const panel = opaque(c.panelBg, bg, surface);
   // Everything text can sit on: the page, cards, raised cards and the darker pills and hover fills
   const extra = (options.extraBackgrounds ?? []).map(b => opaque(b, BLACK, bg));
   const grounds = [bg, surface, surface2, elevated, raised, ...extra];
-  const strongGrounds = [...grounds, ...extra, mix(surface, toward, 0.26)];
+  // An exact theme has no surface lighter than its own `mid`; the others are held to a worked-out one
+  const strongGrounds = [...grounds, ...extra, exact ? mid : mix(surface, toward, 0.26)];
 
   // Text
   const adjust = (token: string, label: string, raw: RGBA, fixedColor: RGBA, reason: string) => {
@@ -149,7 +152,7 @@ export function deriveTokens(base: UITheme, options: DeriveOptions = {}): ThemeT
   const mutedRaw = opaque(c.textMuted, surface, rawText);
   const text2 = ensureContrast(mutedRaw, strongGrounds, MIN_TEXT);
   adjust('--ds-text-2', 'Secondary text', mutedRaw, text2, `Needed at least ${MIN_TEXT}:1 against the page and cards.`);
-  const text3 = ensureContrast(mix(text2, bg, 0.22), grounds, MIN_TEXT);
+  const text3 = ensureContrast(given(exact?.textFaint, mix(text2, bg, 0.22)), grounds, MIN_TEXT);
 
   // Accent colours
   const accentRaw = opaque(c.primary, bg, parseColor('#0a84ff')!);
@@ -177,9 +180,15 @@ export function deriveTokens(base: UITheme, options: DeriveOptions = {}): ThemeT
     const asText = ensureContrast(fill, [...grounds, mix(surface, fill, 0.3)], MIN_TEXT);
     return { fill, on, asText };
   };
-  const accent = asFill(accentRaw, '--ds-accent', 'Accent');
+  /** A fill the theme named itself: kept as it is, moved only if a white label would not read on it. */
+  const asSolid = (raw: RGBA, ink: string) => {
+    const fill = ensureContrast(raw, WHITE, MIN_TEXT);
+    adjust('--ds-accent', 'Accent', raw, fill, `A white label on it needed at least ${MIN_TEXT}:1.`);
+    return { fill, on: WHITE, asText: ensureContrast(opaque(ink, bg, raw), [...grounds, mix(surface, fill, 0.3)], MIN_TEXT) };
+  };
+  const accent = exact ? asSolid(accentRaw, exact.accentText) : asFill(accentRaw, '--ds-accent', 'Accent');
   const accent2 = asFill(accent2Raw, '--ds-accent-2', 'Second accent');
-  const accentHover = mode === 'dark' ? mix(accent.fill, WHITE, 0.14) : mix(accent.fill, BLACK, 0.12);
+  const accentHover = exact ? opaque(exact.accentHover, bg, accent.fill) : mode === 'dark' ? mix(accent.fill, WHITE, 0.14) : mix(accent.fill, BLACK, 0.12);
 
   // Categorical colours. As with the accent, a colour is used as text as often as a
   // fill, so each one reads as text (4.5:1) on the page, cards and on the faint
@@ -218,7 +227,7 @@ export function deriveTokens(base: UITheme, options: DeriveOptions = {}): ThemeT
   const controlBorder = ensureContrast(mix(surface, text, 0.5), [surface, bg], MIN_GRAPHIC);
 
   // Focus: the accent when it reads against both page and card, otherwise the text colour
-  const focus = contrast(accent.fill, surface) >= MIN_GRAPHIC && contrast(accent.fill, bg) >= MIN_GRAPHIC ? accent.fill : text;
+  const focus = exact ? accent.asText : contrast(accent.fill, surface) >= MIN_GRAPHIC && contrast(accent.fill, bg) >= MIN_GRAPHIC ? accent.fill : text;
 
   // Board overlays
   const boardLight = opaque(c.boardLight || '#eeeed2', bg, WHITE);
@@ -251,6 +260,7 @@ export function deriveTokens(base: UITheme, options: DeriveOptions = {}): ThemeT
     '--ds-accent-2': toHex(accent2.fill),
     '--ds-accent-2-text': toHex(accent2.asText),
     '--ds-on-accent-2': toHex(accent2.on),
+    ...(exact && { '--ds-accent-ink': toHex(accent.asText) }),
     '--ds-focus': toHex(focus),
     '--ds-overlay': mode === 'dark' ? 'rgba(0, 0, 0, 0.62)' : 'rgba(10, 12, 20, 0.4)',
     '--ds-material': rgbaStr(panel, 0.96),
@@ -301,6 +311,8 @@ export function deriveTokens(base: UITheme, options: DeriveOptions = {}): ThemeT
   };
   for (const [k, v] of Object.entries(alias)) vars[k] = `var(${v})`;
 
+  if (exact?.vars) Object.assign(vars, exact.vars);
+
   // Checks of the final tokens
   const T = (id: string) => parseColor(vars[id])!;
   pushCheck(checks, 'text-bg', 'Main text on the page', text, bg, MIN_TEXT);
@@ -323,8 +335,9 @@ export function deriveTokens(base: UITheme, options: DeriveOptions = {}): ThemeT
   pushCheck(rawChecks, 'text-surface', 'Main text on cards', rawText, surface, MIN_TEXT);
   pushCheck(rawChecks, 'text2-surface', 'Secondary text on cards', mutedRaw, surface, MIN_TEXT);
   // The accent as text must read on the page and every card tone, so check against the weakest of them
-  const weakest = grounds.reduce((w, g) => (contrast(rawAccentFill, g) < contrast(rawAccentFill, w) ? g : w), grounds[0]);
-  pushCheck(rawChecks, 'accent-text', 'Accent-coloured text on cards', rawAccentFill, weakest, MIN_TEXT);
+  const rawInk = exact ? opaque(exact.accentText, bg, accentRaw) : accentRaw;
+  const weakest = grounds.reduce((w, g) => (contrast(rawInk, g) < contrast(rawInk, w) ? g : w), grounds[0]);
+  pushCheck(rawChecks, 'accent-text', 'Accent-coloured text on cards', rawInk, weakest, MIN_TEXT);
   pushCheck(rawChecks, 'accent-label', 'Button label on the accent', readableOn(rawAccentFill, WHITE, INK), rawAccentFill, MIN_TEXT);
   if (!theme.outlined) pushCheck(rawChecks, 'accent-graphic', 'Accent against the page', rawAccentFill, bg, MIN_GRAPHIC);
   void labelOf;

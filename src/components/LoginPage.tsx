@@ -238,7 +238,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onCancel, onNav
                 disabled={loading}
                 className="w-full py-3.5 bg-[var(--ds-fill)] hover:bg-[var(--ds-fill-hover)] border border-[var(--ds-border-strong)] rounded-xl text-[var(--ds-text)] font-bold transition-all flex items-center justify-center gap-3 disabled:opacity-50"
               >
-                <Zap className="w-5 h-5 text-[var(--ds-accent)]" /> Play as Guest
+                <Zap className="w-5 h-5 text-[var(--ds-accent-ink,var(--ds-accent))]" /> Play as Guest
               </button>
               <p className="text-[11px] text-[var(--ds-text-3)] text-center -mt-1">Guests can play the bots and other people online. Friends and the leaderboard need a Google account.</p>
 

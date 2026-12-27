@@ -27,8 +27,8 @@ export const GlassButton: React.FC<GlassButtonProps> = ({
   title
 }) => {
   const variants = {
-    primary: 'border-[var(--secondary-accent)]/30 hover:border-[var(--secondary-accent)]/60 hover:bg-[var(--secondary-accent)]/10 text-[var(--secondary-accent)]',
-    secondary: 'border-[var(--primary-accent)]/30 hover:border-[var(--primary-accent)]/60 hover:bg-[var(--primary-accent)]/10 text-[var(--primary-accent)]',
+    primary: 'border-[var(--secondary-accent)]/30 hover:border-[var(--secondary-accent)]/60 hover:bg-[var(--secondary-accent)]/10 text-[var(--ds-accent-ink,var(--secondary-accent))]',
+    secondary: 'border-[var(--primary-accent)]/30 hover:border-[var(--primary-accent)]/60 hover:bg-[var(--primary-accent)]/10 text-[var(--ds-accent-ink,var(--primary-accent))]',
     red: 'border-[#ef4444]/30 hover:border-[#ef4444]/60 hover:bg-[#ef4444]/10 text-[#ef4444]',
     default: 'border-white/10 hover:border-white/20 hover:bg-white/5 text-white',
     ghost: 'border-transparent hover:bg-white/5 text-white/70 hover:text-white'
