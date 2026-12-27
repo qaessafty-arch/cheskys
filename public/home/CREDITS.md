@@ -26,7 +26,6 @@ Graded to navy (or, for the Academy, to gold) for Obsidian Cobalt, colours baked
 | File | Made from |
 |---|---|
 | cobalt-ridge-*.webp | hero-mountains |
-| cobalt-board-*.webp | play-now |
 | cobalt-academy-*.webp | hero-king |
 | cobalt-trophies-*.webp | tile-tournaments |
 | cobalt-hero-*.webp | banner-kurdistan, the picture supplied by the project owner (cropped, mirrored) |

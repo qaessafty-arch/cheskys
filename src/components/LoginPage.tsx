@@ -173,7 +173,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onCancel, onNav
         </div>
 
         <div className="flex flex-col items-center mb-6">
-          <div className="login-banner w-full"><BrandBanner eager className="rounded-2xl border border-[var(--ds-border)] mb-4" /></div>
+          <BrandBanner eager className="rounded-2xl border border-[var(--ds-border)] mb-4" />
           <h1 className="text-2xl font-black text-[var(--ds-text)] tracking-tight flex items-center gap-2">
             <Wordmark /> <span className="text-[var(--ds-accent-text)]">PRO</span>
           </h1>
