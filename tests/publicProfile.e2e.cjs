@@ -136,8 +136,8 @@ async function session(browser, viewport) {
       await page.click('[data-testid=public-profile-block-confirm] + button'); // Keep: no block
       await page.click('[data-testid=public-profile-report]');
       check('report: send waits for a reason', await page.locator('[data-testid=public-profile-report-send]').isDisabled());
-      await page.selectOption('#ppf-report-reason', 'abuse');
-      await page.fill('#ppf-report-note', 'Insulted me in chat (test)');
+      await page.getByLabel('What is wrong?').selectOption('abuse');
+      await page.getByLabel('Details (optional)').fill('Insulted me in chat (test)');
       await page.click('[data-testid=public-profile-report-send]');
       await page.waitForFunction(() => /Report sent/.test(document.querySelector('[data-testid=public-profile-note]')?.textContent || ''), null, { timeout: 10000 }).catch(() => {});
       check('report: confirmed', /Report sent/.test(await page.locator('[data-testid=public-profile-note]').innerText().catch(() => '')));

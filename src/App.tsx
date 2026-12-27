@@ -59,7 +59,8 @@ import { ReturnToGamePill } from './components/ReturnToGamePill';
 import { isDialogOpen } from './system/useDialogRef';
 import { appBase } from './system/routes';
 import { storedGuestUid } from './services/guestSession';
-import { screenFromLocation, pathForScreen, sameScreen, PLAYER_KEY, type ScreenLocation } from './system/screenRoutes';
+import { pageMeta } from './system/pageMeta';
+import { SCREEN_PATHS, screenFromLocation, pathForScreen, sameScreen, PLAYER_KEY, type ScreenLocation } from './system/screenRoutes';
 import { OPEN_PROFILE_EVENT } from './services/profileNav';
 import { loadSavedLocalGame, storeLocalGame, clearLocalGame, replayMoves, isMatchParticipant, type SavedLocalGame } from './system/gameResume';
 import { NewsStrip, SystemBanners } from './system/SystemBanners';
@@ -233,6 +234,9 @@ export default function App() {
   }, []);
   // The match on screen and whether the player is in it while it is under way (read by Back/Forward).
   const liveMatchRef = useRef<{ id: string | null; live: boolean }>({ id: null, live: false });
+
+  // The tab, history and shared links name the screen, not only the site.
+  useEffect(() => { document.title = pageMeta(SCREEN_PATHS[activeMode] ?? '').title; }, [activeMode]);
 
   useEffect(() => {
     if (matchToRestore) return; // the address stays on the match until it is checked

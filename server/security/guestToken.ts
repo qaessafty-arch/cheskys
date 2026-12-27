@@ -13,6 +13,7 @@ import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 export const GUEST_TOKEN_HEADER = 'x-guest-token';
 const PREFIX = 'g1';
 const GUEST_ID = /^guest_[A-Za-z0-9_-]{1,80}$/;
+export const isGuestId = (id: string) => GUEST_ID.test(id);
 const MAX_TOKEN = 200;
 
 function sign(secret: string, guestId: string): string {
