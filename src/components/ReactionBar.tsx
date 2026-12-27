@@ -44,7 +44,7 @@ export const ReactionBar: React.FC<ReactionBarProps> = ({ onSend, disabled = fal
   };
 
   return (
-    <div role="group" aria-label={t('reactions.group', 'Reactions')} className="flex items-center justify-between gap-1 p-1 rounded-[12px] bg-[var(--ds-fill,rgba(255,255,255,0.05))]" data-ds-keep>
+    <div role="group" aria-label={t('reactions.group', 'Reactions')} className="reaction-bar flex items-center justify-between gap-1 p-1 rounded-[12px] bg-[var(--ds-fill,rgba(255,255,255,0.05))]" data-ds-keep>
       {REACTIONS.map(r => {
         const label = t(`reactions.${r.key}`, r.label);
         return (

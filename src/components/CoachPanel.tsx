@@ -839,8 +839,8 @@ export const CoachPanel: React.FC<CoachPanelProps> = ({
   };
 
   return (
-    <PanelContainer className="flex flex-col lg:flex-row items-center lg:items-start justify-center gap-5">
-      <div className="flex items-stretch justify-center gap-2 sm:gap-3 w-full lg:flex-1 lg:max-w-[640px]">
+    <PanelContainer className="coach-view flex flex-col lg:flex-row items-center lg:items-start justify-center gap-5">
+      <div className="flex items-stretch justify-center gap-2 sm:gap-3 w-full lg:flex-1 board-fit board-fit--coach">
         {settings.showEvalBar && settings.boardView !== '3d' && (
           <div className="w-5 sm:w-8 shrink-0 flex glass-premium overflow-hidden !rounded-xl border-ui-line">
             <EvalBar score={evalScore} isFlipped={isFlipped} mateIn={evalMate} />
@@ -862,7 +862,7 @@ export const CoachPanel: React.FC<CoachPanelProps> = ({
         />
       </div>
 
-      <div className="w-full lg:w-96 flex flex-col gap-3">
+      <div className="coach-side w-full lg:w-96 flex flex-col gap-3">
         {onOpenAcademy && (
           <button
             type="button"

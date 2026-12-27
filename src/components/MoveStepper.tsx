@@ -40,7 +40,7 @@ export const MoveStepper: React.FC<MoveStepperProps> = ({ ply, total, onChange, 
 
   return (
     <div className="flex flex-col gap-1.5" dir="ltr">
-      <div className="flex items-center gap-1.5" role="group" aria-label="Look through the moves">
+      <div className="move-steps flex items-center gap-1.5" role="group" aria-label="Look through the moves">
         <button type="button" className={btn} onClick={() => go(0)} disabled={at === 0} aria-label="First position" title="First position (Home)">
           <ChevronFirst className="w-4 h-4" />
         </button>

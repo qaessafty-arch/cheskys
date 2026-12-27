@@ -190,7 +190,7 @@ export const PuzzleMode: React.FC<PuzzleModeProps> = ({ settings, onOpenRace }) 
   };
 
   return (
-    <PanelContainer>
+    <PanelContainer className="puzzle-view">
       <div className="puzzle-head">
         <h1>Puzzles</h1>
         <div className="lobby-tabs no-scrollbar">
@@ -206,10 +206,10 @@ export const PuzzleMode: React.FC<PuzzleModeProps> = ({ settings, onOpenRace }) 
       </div>
 
       {/* Main Board & Tactical Info Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <div className="puzzle-grid grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* LEFT / CENTER: Chess Board View */}
-        <div className="lg:col-span-7 flex flex-col items-center justify-center">
-          <div className="cks-board-stage relative w-full max-w-[640px] p-2.5 sm:p-3.5 rounded-3xl bg-ui-well border-2 border-ui-accent-line shadow-2xl">
+        <div className="puzzle-board lg:col-span-7 flex flex-col items-center justify-center">
+          <div className="cks-board-stage board-fit board-fit--puzzle relative w-full p-2.5 sm:p-3.5 rounded-3xl bg-ui-well border-2 border-ui-accent-line shadow-2xl">
             {/* What to do, over the board */}
             <div className="puzzle-ask">
               <SideDot color={currentPuzzle.playerColor === 'w' ? 'w' : 'b'} />
@@ -233,7 +233,7 @@ export const PuzzleMode: React.FC<PuzzleModeProps> = ({ settings, onOpenRace }) 
         </div>
 
         {/* RIGHT COLUMN: Puzzle Lore, Details, Actions & Stats */}
-        <div className="lg:col-span-5 space-y-4">
+        <div className="puzzle-side lg:col-span-5 space-y-4">
           {/* Daily Mission Header or Library Progress Card */}
           {activeTab === 'daily' ? (
             <div className="puzzle-card glass-panel p-5 rounded-3xl border border-ui-accent-line shadow-xl relative overflow-hidden">

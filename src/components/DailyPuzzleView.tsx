@@ -297,7 +297,7 @@ export const DailyPuzzleView: React.FC<DailyPuzzleViewProps> = ({
   );
 
   return (
-    <PanelContainer>
+    <PanelContainer className="puzzle-view">
       <div className="puzzle-head">
         <div className="puzzle-head__row">
           <h1>Daily Puzzle</h1>
@@ -314,10 +314,10 @@ export const DailyPuzzleView: React.FC<DailyPuzzleViewProps> = ({
       </div>
 
       {/* Main Tactical Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <div className="puzzle-grid grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         {/* Left Column: Interactive Board */}
-        <div className="lg:col-span-7 flex flex-col items-center justify-center">
-          <div className="cks-board-stage relative p-3 sm:p-4 rounded-3xl bg-ui-well border-2 border-ui-accent-line shadow-2xl w-full max-w-[560px] mx-auto">
+        <div className="puzzle-board lg:col-span-7 flex flex-col items-center justify-center">
+          <div className="cks-board-stage board-fit board-fit--puzzle relative p-3 sm:p-4 rounded-3xl bg-ui-well border-2 border-ui-accent-line shadow-2xl w-full">
             {/* What to do, over the board */}
             <div className="puzzle-ask">
               <SideDot color={dailyPuzzle.playerColor === 'w' ? 'w' : 'b'} />
@@ -408,7 +408,7 @@ export const DailyPuzzleView: React.FC<DailyPuzzleViewProps> = ({
         </div>
 
         {/* Right Column: Mission Lore, Details, Feedback & Controls */}
-        <div className="lg:col-span-5 space-y-4">
+        <div className="puzzle-side lg:col-span-5 space-y-4">
           <div className="puzzle-card glass-panel p-5 sm:p-6 rounded-3xl border border-ui-accent-line shadow-xl space-y-4 relative overflow-hidden">
             {/* Header Info: Date & Solved Status */}
             <div className="flex items-center justify-between pb-3 border-b border-ui-line">

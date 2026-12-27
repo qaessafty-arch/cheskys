@@ -1651,10 +1651,10 @@ export default function App() {
               />
             </motion.div>
           ) : (
-            <motion.div key="local-game-view" className="w-full max-w-[1400px] mx-auto px-3 sm:px-6 lg:px-8 py-3 sm:py-5 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(320px,380px)] short-land:grid-cols-[auto_minmax(0,1fr)] short-land:py-2 gap-4 lg:gap-8 items-start justify-center relative z-10">
-              <section aria-label="Game board" className="flex flex-col items-center relative min-w-0">
+            <motion.div key="local-game-view" className="match-grid w-full max-w-[1400px] mx-auto px-3 sm:px-6 lg:px-8 py-3 sm:py-5 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(320px,380px)] short-land:grid-cols-[auto_minmax(0,1fr)] short-land:py-2 gap-4 lg:gap-8 items-start justify-center relative z-10">
+              <section aria-label="Game board" className="match-board flex flex-col items-center relative min-w-0">
                 {/* The board is sized to the viewport so both player rows stay on screen */}
-                <div className={`w-full max-w-[min(760px,max(250px,calc(100svh-400px)))] ${settings.boardView === '3d' ? 'lg:max-w-[min(980px,calc((100svh-280px)*1.25))]' : 'lg:max-w-[min(760px,calc(100svh-190px))]'} grid grid-cols-[auto_1fr] gap-x-2 sm:gap-x-3 gap-y-2 items-stretch short-land:w-auto short-land:max-w-none short-land:grid-cols-[auto_calc(100svh-90px)_130px] ${settings.boardView === '3d' ? 'short-land:grid-rows-[auto_auto_1fr]' : 'short-land:grid-rows-[auto_1fr_auto]'}`}>
+                <div className={`w-full max-w-[min(760px,max(250px,calc(100svh-400px)))] sm:max-w-[min(760px,calc(100svh-310px))] ${settings.boardView === '3d' ? 'lg:max-w-[min(980px,calc((100svh-280px)*1.25))]' : 'lg:max-w-[min(760px,calc(100svh-190px))]'} grid grid-cols-[auto_1fr] gap-x-2 sm:gap-x-3 gap-y-2 items-stretch short-land:w-auto short-land:max-w-none short-land:grid-cols-[auto_max(240px,calc(100svh-90px))_clamp(92px,16vw,130px)] ${settings.boardView === '3d' ? 'short-land:grid-rows-[auto_auto_1fr]' : 'short-land:grid-rows-[auto_1fr_auto]'}`}>
                   <div className="col-start-2 min-w-0 short-land:col-start-3 short-land:row-start-1">
                     {renderClock(isBoardFlipped ? 'w' : 'b', (
                       <>
@@ -1696,7 +1696,7 @@ export default function App() {
                   </div>
                 </div>
               </section>
-              <aside aria-label="Game panel" className="flex flex-col gap-4 w-full max-w-[760px] mx-auto lg:max-w-none min-w-0">
+              <aside aria-label="Game panel" className="match-panel flex flex-col gap-4 w-full max-w-[760px] mx-auto lg:max-w-none min-w-0">
                 {warned && <div className="hidden lg:block"><CoachWarning mistake={warned} onTakeBack={handleUndo} onPlayOn={() => setCoachStop(null)} /></div>}
                 {moveLogs.length > 0 && (
                   <div className="order-0 px-1">
@@ -1706,7 +1706,7 @@ export default function App() {
                 <div className="order-1 lg:order-2">
                   <GameControls onNewGame={() => setIsNewGameModalOpen(true)} onFlipBoard={() => setSettings(s => ({ ...s, flipBoard: !s.flipBoard }))} onUndo={handleUndo} onRedo={handleRedo} onResign={handleResign} onHint={handleGetHint} soundEnabled={settings.sound} onToggleSound={() => setSettings(s => ({ ...s, sound: !s.sound }))} canUndo={moveLogs.length > 0 && !gameResult && !isAiThinking && (activeMode as string) !== 'multiplayer' && (activeMode as string) !== 'puzzle' && (activeMode as string) !== 'online_match'} canRedo={redoStack.length > 0 && !gameResult && !isAiThinking && (activeMode as string) !== 'multiplayer' && (activeMode as string) !== 'puzzle' && (activeMode as string) !== 'online_match'} isAiMode={activeMode === 'ai'} onOpenShortcuts={() => setIsShortcutsModalOpen(true)} />
                 </div>
-                <div className="flex flex-col gap-4 h-full order-3">
+                <div className="match-moves flex flex-col gap-4 h-full order-3">
                   <GlassCard className="flex-1 !rounded-[2rem] border-white/10 shadow-2xl overflow-hidden flex flex-col">
                     <h2 className="flex items-center gap-2 px-4 pt-3 pb-1 text-[13px] font-medium text-[var(--ds-text,#fff)] shrink-0">
                       <Layers className="w-3.5 h-3.5" aria-hidden="true" />
