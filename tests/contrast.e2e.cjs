@@ -4,7 +4,7 @@
  */
 const { chromium } = require('playwright');
 const APP = process.env.E2E_APP || 'http://127.0.0.1:3000';
-const THEMES = (process.argv[2] || 'obsidian-blue,daylight').split(',');
+const THEMES = (process.argv[2] || 'obsidian-cobalt,obsidian-blue,daylight').split(',');
 const SCREENS = (process.argv[3] || '/,/play,/play#Create Room,/play#Join by Code,/play#Rooms,/play#Tournaments,/ai,/local,/watch,/puzzles,/practice,/race,/daily,/authoring,/analysis,/learn,/academy,/academy#Quizzes,/academy#Wallet,/academy#Start:,/shop,/shop#My inventory,/shop#Purchase history,/shop#Boards,/tournaments,/leaderboard,/profile,/history,/login,/room,/database').split(',');
 
 const unreadable = () => {
