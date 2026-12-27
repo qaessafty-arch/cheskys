@@ -1,0 +1,26 @@
+/* Puzzle screens: a title, what to do, the board. Everything else comes after. */
+.puzzle-head { display: grid; gap: 4px; }
+.puzzle-head h1 { margin: 0; font-size: 28px; font-weight: 700; line-height: 1.15; color: var(--ds-text, #eaf2ff); }
+.puzzle-head__row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.puzzle-head__past { flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border: 1px solid var(--ds-border-strong, #23334a); border-radius: var(--ds-radius-md, 10px); background: transparent; color: var(--ds-text, #eaf2ff); font-size: 14px; font-weight: 600; cursor: pointer; }
+.puzzle-head__past:hover { background: var(--ds-surface-2, #111c2e); }
+.puzzle-head__past svg { width: 18px; height: 18px; }
+.puzzle-head__facts { margin: 0; display: flex; flex-wrap: wrap; gap: 2px 18px; font-size: 14px; color: var(--ds-text-2, #a5b5cb); }
+.puzzle-head__facts strong { color: var(--ds-text, #eaf2ff); font-weight: 650; font-variant-numeric: tabular-nums; }
+
+/* Shares its line with the 2D/3D switch that the board puts at the far end */
+.puzzle-ask { display: flex; align-items: center; gap: 10px; min-height: 48px; margin-bottom: -48px; padding-inline-end: 104px; }
+.puzzle-ask h2 { margin: 0; font-size: 17px; font-weight: 650; line-height: 1.2; color: var(--ds-text, #eaf2ff); }
+.puzzle-ask > span:last-child { font-size: 13px; color: var(--ds-text-2, #a5b5cb); white-space: nowrap; font-variant-numeric: tabular-nums; }
+@media (max-width: 420px) { .puzzle-ask { flex-wrap: wrap; align-content: center; column-gap: 8px; row-gap: 0; } .puzzle-ask > span:last-child { flex-basis: 100%; padding-inline-start: 22px; } .puzzle-ask h2 { font-size: 16px; } }
+
+.puzzle-actions button { min-height: 48px; font-size: 15px; }
+/* On a phone the answer and the buttons sit right under the board; the story of the puzzle follows */
+@media (max-width: 1023px) {
+  .puzzle-card { display: flex; flex-direction: column; gap: 12px; }
+  .puzzle-card > * { margin-block: 0 !important; }
+  .puzzle-card > .puzzle-note { order: -2; }
+  .puzzle-card > .puzzle-actions { order: -1; padding-top: 0; }
+}
+[dir='rtl'] .puzzle-ask { padding-inline-end: 160px; text-align: start; }
+@media (max-width: 420px) { [dir='rtl'] .puzzle-ask h2 { flex: 1 1 0; } }

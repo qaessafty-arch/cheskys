@@ -117,3 +117,13 @@ html[data-brand='obsidian-cobalt'] .academy :is(.academy-surface, .academy-paper
 html[data-brand='obsidian-cobalt'] .academy :is(.academy-btn, .academy-choice) { border-radius: 10px; }
 html[data-brand='obsidian-cobalt'] .academy .academy-squares .is-light { background: #dce5ef; }
 html[data-brand='obsidian-cobalt'] .academy .academy-squares .is-dark { background: #52749a; }
+
+/* Tournaments and Sign in: the calm pictures of this theme in place of the neon artwork */
+html[data-brand='obsidian-cobalt'] .cks-arena { display: none; }
+html[data-brand='obsidian-cobalt'] .login-banner { height: 168px; margin-bottom: 16px; border-radius: 12px; background: #050a12 url('/home/cobalt-board-700.webp') center 40% / cover no-repeat; }
+html[data-brand='obsidian-cobalt'] .login-banner > * { display: none; }
+
+/* A red or green button is a solid colour under a white label, like the blue one */
+html[data-brand='obsidian-cobalt'] { --ui-on-danger: #fff; --ui-on-success: #fff; }
+html[data-brand='obsidian-cobalt'] .bg-ui-danger { background-color: #c93546 !important; }
+html[data-brand='obsidian-cobalt'] .bg-ui-success { background-color: #147a53 !important; }

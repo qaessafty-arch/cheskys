@@ -164,9 +164,9 @@ export const Header: React.FC<HeaderProps> = ({
               type="button"
               onClick={onOpenPro}
               aria-label={t('header.proPlans', 'Cheskys PRO plans')}
-              className={`hidden sm:inline ${nav ? 'lg:max-xl:hidden' : ''} text-[10px] font-black px-2 py-0.5 rounded-md bg-[var(--secondary-accent)] text-[var(--app-bg)] shadow-lg uppercase tracking-tighter font-mono hover:brightness-110 transition cursor-pointer`}
+              className={`hidden sm:inline ${nav ? 'lg:max-xl:hidden' : ''} hover:brightness-110 transition cursor-pointer`}
             >
-              PRO
+              <span className="block text-[11px] font-bold px-2 py-0.5 rounded-md bg-[var(--secondary-accent)] text-[var(--app-bg)]">PRO</span>
             </button>
           </div>
         </div>

@@ -2,7 +2,7 @@
  * Remaps the hard-coded colour utilities used in src/ onto the theme's semantic
  * tokens (--ds-*, derived and contrast-checked by src/utils/themeTokens.ts),
  * so any theme renders through the same rules.
- * 676 utilities scanned, 3 skipped (unsupported variants).
+ * 675 utilities scanned, 3 skipped (unsupported variants).
  */
 
 /* ---- dark ---- */
@@ -1322,10 +1322,6 @@
 
 [data-ui-style='apple'][data-color-mode='dark'] .hover\:bg-ui-accent-soft-2:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)):hover {
   background-color: var(--ui-accent-soft-2);
-}
-
-[data-ui-style='apple'][data-color-mode='dark'] .hover\:bg-ui-fill:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)):hover {
-  background-color: var(--ui-fill);
 }
 
 [data-ui-style='apple'][data-color-mode='dark'] .hover\:bg-ui-fill-2:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)):hover {
@@ -2681,10 +2677,6 @@
 
 [data-ui-style='apple'][data-color-mode='light'] .hover\:bg-ui-accent-soft-2:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)):hover {
   background-color: var(--ui-accent-soft-2);
-}
-
-[data-ui-style='apple'][data-color-mode='light'] .hover\:bg-ui-fill:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)):hover {
-  background-color: var(--ui-fill);
 }
 
 [data-ui-style='apple'][data-color-mode='light'] .hover\:bg-ui-fill-2:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)):hover {

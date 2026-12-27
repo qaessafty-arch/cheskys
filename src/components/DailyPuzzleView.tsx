@@ -47,6 +47,7 @@ import {
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { isCorrectPuzzleMove, isPuzzleFinished } from '../utils/puzzleCheck';
+import '../styles/puzzles.css';
 import { copyText } from '../utils/clipboard';
 
 interface DailyPuzzleViewProps {
@@ -297,78 +298,19 @@ export const DailyPuzzleView: React.FC<DailyPuzzleViewProps> = ({
 
   return (
     <PanelContainer>
-      {/* 24-Hour Top Mission Banner */}
-      <div className="glass-panel p-4 sm:p-5 rounded-3xl border border-ui-accent-line shadow-2xl relative overflow-hidden bg-ui-panel ">
-        {/* Kurdish Sun Glow Effect */}
-        <div className="absolute -top-12 -right-12 w-48 h-48 bg-ui-accent-soft rounded-full blur-3xl pointer-events-none" />
-
-        <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 relative z-10">
-          {/* Title & Brand */}
-          <div className="flex items-center gap-3.5">
-            <div className="w-12 h-12 rounded-2xl ui-icon-tile bg-ui-accent p-0.5 flex-shrink-0">
-              <div className="w-full h-full bg-ui-panel rounded-[14px] flex items-center justify-center text-ui-accent-text">
-                <Sun className="w-6 h-6" />
-              </div>
-            </div>
-            <div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <h1 className="text-lg sm:text-2xl font-black font-heading text-ui-text tracking-tight">
-                  Daily Puzzle
-                </h1>
-                <span className="text-[10px] font-black px-2.5 py-0.5 rounded-full bg-ui-accent-soft text-ui-accent-text border border-ui-accent-line uppercase tracking-wide">
-                  New Every Day
-                </span>
-                {isLoadingLive && (
-                  <span className="text-[10px] text-ui-success-text font-mono flex items-center gap-1">
-                    <RefreshCw className="w-3 h-3 animate-spin" /> Loading...
-                  </span>
-                )}
-              </div>
-              <p className="text-xs text-ui-text-2 mt-0.5">
-                A new puzzle every 24 hours. Solve it each day to keep your streak and earn Respect points.
-              </p>
-            </div>
-          </div>
-
-          {/* 24-Hour Countdown & Streak Metrics Pill */}
-          <div className="flex items-center gap-2 sm:gap-3 w-full lg:w-auto justify-between lg:justify-end flex-wrap">
-            {/* 24h Countdown Badge */}
-            <div className="flex items-center gap-2 bg-ui-inset px-3.5 py-2 rounded-2xl border border-ui-line backdrop-blur-md">
-              <Clock className="w-4 h-4 text-ui-accent-text animate-pulse" />
-              <div>
-                <div className="text-[10px] uppercase font-bold text-ui-text-2 leading-none">
-                  Next Puzzle In
-                </div>
-                <div className="text-xs sm:text-sm font-mono font-black text-ui-text tracking-wide">
-                  {timeUntilReset.formatted}
-                </div>
-              </div>
-            </div>
-
-            {/* Streak Counter */}
-            <div className="flex items-center gap-2 bg-ui-warning-soft px-3.5 py-2 rounded-2xl border border-ui-warning-line text-ui-warning-text">
-              <Flame className="w-4 h-4 text-ui-warning-text animate-pulse" />
-              <div>
-                <div className="text-[10px] uppercase font-bold text-ui-warning-text leading-none">
-                  Daily Streak
-                </div>
-                <div className="text-xs sm:text-sm font-mono font-black text-ui-warning-text">
-                  {dailyProgress.streak || (dailyProgress.solved ? 1 : 0)} Days
-                </div>
-              </div>
-            </div>
-
-            {/* Calendar / Archive Toggle */}
-            <button
-              onClick={() => setIsCalendarOpen(true)}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-ui-fill-2 hover:bg-ui-fill-3 border border-ui-line text-ui-text text-xs font-bold transition-all hover:scale-105 cursor-pointer shadow-sm"
-              title="Open past puzzles calendar"
-            >
-              <Calendar className="w-4 h-4 text-ui-accent-text" />
-              <span className="hidden sm:inline">Past Puzzles</span>
-            </button>
-          </div>
+      <div className="puzzle-head">
+        <div className="puzzle-head__row">
+          <h1>Daily Puzzle</h1>
+          <button type="button" onClick={() => setIsCalendarOpen(true)} className="puzzle-head__past" title="Open past puzzles calendar">
+            <Calendar aria-hidden />
+            <span>Past Puzzles</span>
+          </button>
         </div>
+        <p className="puzzle-head__facts">
+          <span>Next in <strong>{timeUntilReset.formatted}</strong></span>
+          <span><strong>{dailyProgress.streak || (dailyProgress.solved ? 1 : 0)}</strong> day streak</span>
+          {isLoadingLive && <span>Loading…</span>}
+        </p>
       </div>
 
       {/* Main Tactical Grid */}
@@ -376,6 +318,13 @@ export const DailyPuzzleView: React.FC<DailyPuzzleViewProps> = ({
         {/* Left Column: Interactive Board */}
         <div className="lg:col-span-7 flex flex-col items-center justify-center">
           <div className="cks-board-stage relative p-3 sm:p-4 rounded-3xl bg-ui-well border-2 border-ui-accent-line shadow-2xl w-full max-w-[560px] mx-auto">
+            {/* What to do, over the board */}
+            <div className="puzzle-ask">
+              <SideDot color={dailyPuzzle.playerColor === 'w' ? 'w' : 'b'} />
+              <h2>{dailyPuzzle.playerColor === 'w' ? 'White to move and win' : 'Black to move and win'}</h2>
+              <span>Step {Math.min(Math.floor(moveStep / 2) + 1, Math.ceil(dailyPuzzle.solutionMoves.length / 2))} of{' '}
+                {Math.ceil(dailyPuzzle.solutionMoves.length / 2)}</span>
+            </div>
             <ChessBoard
               game={puzzleGame}
               isFlipped={dailyPuzzle.playerColor === 'b'}
@@ -455,41 +404,12 @@ export const DailyPuzzleView: React.FC<DailyPuzzleViewProps> = ({
               </div>
             )}
 
-            {/* Move Instruction / Step Progress Chip */}
-            <div className="cks-board-caption mt-3 px-4 py-2.5 rounded-2xl bg-ui-well backdrop-blur-md border border-ui-accent-line flex items-center justify-between text-xs">
-              <div className="flex items-center gap-2">
-                <SideDot color={dailyPuzzle.playerColor === 'w' ? 'w' : 'b'} />
-                <span className="font-black text-ui-text">
-                  {dailyPuzzle.playerColor === 'w' ? 'White to move and win' : 'Black to move and win'}
-                </span>
-              </div>
-              <div className="flex items-center gap-2 text-ui-text-2 font-mono text-[11px]">
-                <span>
-                  Step {Math.min(Math.floor(moveStep / 2) + 1, Math.ceil(dailyPuzzle.solutionMoves.length / 2))} /{' '}
-                  {Math.ceil(dailyPuzzle.solutionMoves.length / 2)}
-                </span>
-                <div className="flex items-center gap-1">
-                  {Array.from({ length: Math.ceil(dailyPuzzle.solutionMoves.length / 2) }).map((_, idx) => (
-                    <span
-                      key={idx}
-                      className={`w-2 h-2 rounded-full transition-all ${
-                        idx < Math.floor(moveStep / 2)
-                          ? 'bg-ui-success'
-                          : idx === Math.floor(moveStep / 2)
-                          ? 'bg-ui-accent animate-ping'
-                          : 'bg-ui-fill-3'
-                      }`}
-                    />
-                  ))}
-                </div>
-              </div>
-            </div>
           </div>
         </div>
 
         {/* Right Column: Mission Lore, Details, Feedback & Controls */}
         <div className="lg:col-span-5 space-y-4">
-          <div className="glass-panel p-5 sm:p-6 rounded-3xl border border-ui-accent-line shadow-xl space-y-4 relative overflow-hidden">
+          <div className="puzzle-card glass-panel p-5 sm:p-6 rounded-3xl border border-ui-accent-line shadow-xl space-y-4 relative overflow-hidden">
             {/* Header Info: Date & Solved Status */}
             <div className="flex items-center justify-between pb-3 border-b border-ui-line">
               <div className="flex items-center gap-2">
@@ -546,7 +466,7 @@ export const DailyPuzzleView: React.FC<DailyPuzzleViewProps> = ({
 
             {/* Solved Victory Banner */}
             {puzzleStatus === 'completed' && (
-              <div className="p-4 rounded-2xl bg-ui-panel border border-ui-success-line text-ui-success-text space-y-2 animate-in zoom-in-95 shadow-lg">
+              <div className="puzzle-note p-4 rounded-2xl bg-ui-panel border border-ui-success-line text-ui-success-text space-y-2 animate-in zoom-in-95 shadow-lg">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <CheckCircle2 className="w-5 h-5 text-ui-success-text" />
@@ -575,7 +495,7 @@ export const DailyPuzzleView: React.FC<DailyPuzzleViewProps> = ({
 
             {/* Inaccuracy Banner */}
             {puzzleStatus === 'wrong' && (
-              <div className="p-3.5 rounded-2xl bg-ui-danger-soft border border-ui-danger-line text-ui-danger-text flex items-center gap-2.5 animate-in zoom-in-95">
+              <div className="puzzle-note p-3.5 rounded-2xl bg-ui-danger-soft border border-ui-danger-line text-ui-danger-text flex items-center gap-2.5 animate-in zoom-in-95">
                 <XCircle className="w-5 h-5 text-ui-danger-text shrink-0" />
                 <div className="text-xs">
                   <strong className="block font-bold">Wrong Move</strong>
@@ -586,7 +506,7 @@ export const DailyPuzzleView: React.FC<DailyPuzzleViewProps> = ({
 
             {/* Hint Box */}
             {showHint && !puzzleStatus.includes('completed') && (
-              <div className="p-3.5 rounded-2xl bg-ui-warning-soft border border-ui-warning-line text-ui-warning-text text-xs space-y-1 animate-in fade-in">
+              <div className="puzzle-note p-3.5 rounded-2xl bg-ui-warning-soft border border-ui-warning-line text-ui-warning-text text-xs space-y-1 animate-in fade-in">
                 <div className="flex items-center gap-1.5 font-bold text-ui-warning-text">
                   <Lightbulb className="w-4 h-4 text-ui-warning-text" />
                   <span>Hint</span>
@@ -630,7 +550,7 @@ export const DailyPuzzleView: React.FC<DailyPuzzleViewProps> = ({
             )}
 
             {/* Action Buttons */}
-            <div className="grid grid-cols-2 gap-2 pt-1">
+            <div className="puzzle-actions grid grid-cols-2 gap-2 pt-1">
               {puzzleStatus === 'wrong' ? (
                 <button
                   onClick={handleReset}

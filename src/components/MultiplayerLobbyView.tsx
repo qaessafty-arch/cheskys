@@ -564,10 +564,12 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
   return (
     <PanelContainer className="short-land:!p-2 short-land:!gap-2">
       {/* Title over the night ridge, with who is playing */}
-      <header className="lobby-hero">
-        <img src="./home/cobalt-ridge-700.webp" srcSet="./home/cobalt-ridge-700.webp 700w, ./home/cobalt-ridge-1200.webp 1200w" sizes="(min-width: 1024px) 1100px, 100vw" alt="" decoding="async" />
+      <div className="lobby-hero">
+        {activeTab === 'tournaments'
+          ? <img key="cups" src="./home/cobalt-trophies-800.webp" alt="" decoding="async" />
+          : <img src="./home/cobalt-ridge-700.webp" srcSet="./home/cobalt-ridge-700.webp 700w, ./home/cobalt-ridge-1200.webp 1200w" sizes="(min-width: 1024px) 1100px, 100vw" alt="" decoding="async" />}
         <div className="lobby-hero__text">
-          <h1 className="lobby-hero__title">{t('lobby.title', 'Play Online')}</h1>
+          <h1 className="lobby-hero__title">{activeTab === 'tournaments' ? t('nav.tournaments', 'Tournaments') : t('lobby.title', 'Play Online')}</h1>
           <p className="lobby-hero__who">
             <span>{profile?.displayName || user?.displayName || t('players.guest', 'Guest')}</span>
             {profile?.honorRank && <span><EmojiText text={profile.rankBadge ? `${profile.rankBadge} ` : ''} />{profile.honorRank}</span>}
@@ -581,7 +583,7 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
             <span>{t('lobby.leaderboard', 'Leaderboard')}</span>
           </button>
         )}
-      </header>
+      </div>
 
       <div className="lobby-tabs no-scrollbar">
         {([
@@ -593,7 +595,8 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
           { id: 'spectate', label: t('lobby.watchLive', 'Watch Live'), count: activeLiveMatches.length },
           { id: 'tournaments', label: t('nav.tournaments', 'Tournaments') },
         ] as { id: typeof activeTab; label: string; count?: number }[]).map(tab => (
-          <button key={tab.id} type="button" aria-pressed={activeTab === tab.id} onClick={() => setActiveTab(tab.id)} className="lobby-tab">
+          <button key={tab.id} type="button" aria-pressed={activeTab === tab.id} onClick={() => setActiveTab(tab.id)} className="lobby-tab"
+            ref={el => { if (el && activeTab === tab.id && el.parentElement) el.parentElement.scrollLeft = el.offsetLeft - (el.parentElement.clientWidth - el.offsetWidth) / 2; }}>
             <span>{tab.label}</span>
             {!!tab.count && <span className="lobby-tab__count">{tab.count}</span>}
           </button>
@@ -673,7 +676,7 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
                   onClick={() => chooseQuickTime(tc)}
                   className="lobby-time"
                 >
-                  <span className="lobby-time__label">{tcLabel(tc)}</span>
+                  <span className="lobby-time__label"><bdi>{tcLabel(tc)}</bdi></span>
                   <span className="lobby-time__kind">{t(`lobby.${tc.category}`, tc.category.charAt(0).toUpperCase() + tc.category.slice(1))}</span>
                   <span className="lobby-time__detail">
                     {tc.initialSeconds === 0

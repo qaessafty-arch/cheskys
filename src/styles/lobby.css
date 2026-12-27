@@ -17,9 +17,9 @@
 @media (max-width: 479px) { .lobby-hero__board { width: 44px; padding: 0; justify-content: center; } .lobby-hero__board span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
 @media (max-width: 639px) { .lobby-hero { margin-top: -16px; } }
 @media (min-width: 640px) { .lobby-hero { margin-inline: 0; min-height: 190px; padding: 24px 28px; border-radius: var(--ds-radius-xl, 14px); border: 1px solid var(--ds-border-strong, #23334a); } }
-@media (max-height: 480px) { .lobby-hero { min-height: 92px; padding: 10px 16px; } }
 
-.lobby-tabs { display: flex; gap: 4px; overflow-x: auto; border-bottom: 1px solid var(--ds-border-strong, #23334a); }
+
+.lobby-tabs { position: relative; display: flex; gap: 4px; overflow-x: auto; border-bottom: 1px solid var(--ds-border-strong, #23334a); }
 @media (max-width: 639px) { .lobby-tabs { margin-inline: calc(-1 * clamp(12px, 3vw, 32px)); padding-inline: 8px; mask-image: linear-gradient(to right, transparent 0, #000 14px, #000 calc(100% - 28px), transparent 100%); } }
 .lobby-tab {
   position: relative; flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 46px; padding: 0 12px;
@@ -50,7 +50,7 @@
 .lobby-time:disabled:not([aria-pressed='true']) { opacity: 0.45; }
 .lobby-time__label { font-size: 20px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .lobby-time__kind { font-size: 13px; color: var(--ds-text-2, #a5b5cb); }
-.lobby-time__detail { display: none; font-size: 13px; color: var(--ds-text-3, #8696ad); }
+.lobby-time__detail { display: none; font-size: 13px; color: var(--ds-text-2, #a5b5cb); }
 @media (min-width: 640px) { .lobby-time { min-height: 112px; } .lobby-time__label { font-size: 26px; } .lobby-time__detail { display: block; } }
 
 .lobby-find {
@@ -94,3 +94,18 @@
 .lobby-how dt { margin-top: 10px; font-weight: 600; color: var(--ds-text, #eaf2ff); }
 .lobby-how dd { margin: 2px 0 0; }
 @media (min-width: 1024px) { .lobby-how { padding: 6px 18px; border: 1px solid var(--ds-border-strong, #23334a); border-radius: var(--ds-radius-xl, 14px); background: var(--ds-surface, #0d1625); } }
+
+/* A phone on its side: the button must be on the first screen */
+@media (max-height: 480px) {
+  .lobby-hero { min-height: 60px; padding: 8px 14px; align-items: center; }
+  .lobby-hero .lobby-hero__title { font-size: 24px; }
+  .lobby-hero__text { display: flex; align-items: baseline; gap: 16px; }
+  .lobby-hero__who { margin: 0; }
+  .lobby-pick { gap: 6px; }
+  .lobby-time { min-height: 60px; padding: 6px 4px; }
+  .lobby-time__label { font-size: 20px; }
+  .lobby-time__detail { display: none; }
+  .lobby-find { min-height: 48px; }
+}
+
+@media (max-width: 479px) { [dir='rtl'] .lobby-time__label { font-size: 16px; letter-spacing: -0.02em; } }
