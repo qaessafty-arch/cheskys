@@ -563,11 +563,11 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
 
   return (
     <PanelContainer className="short-land:!p-2 short-land:!gap-2">
-      {/* Title over the night ridge, with who is playing */}
+      {/* Title over the flag and the mountains, with who is playing */}
       <div className="lobby-hero">
         {activeTab === 'tournaments'
-          ? <img key="cups" src="./home/cobalt-trophies-800.webp" alt="" decoding="async" />
-          : <img src="./home/cobalt-ridge-700.webp" srcSet="./home/cobalt-ridge-700.webp 700w, ./home/cobalt-ridge-1200.webp 1200w" sizes="(min-width: 1024px) 1100px, 100vw" alt="" decoding="async" />}
+          ? <img key="cups" src="./home/scene-kings-700.webp" srcSet="./home/scene-kings-700.webp 700w, ./home/scene-kings-1000.webp 1000w" sizes="(min-width: 1024px) 1100px, 100vw" alt="" decoding="async" />
+          : <img key="night" src="./brand/scenery/night-960.webp" srcSet="./brand/scenery/night-960.webp 960w, ./brand/scenery/night-1920.webp 1920w" sizes="(min-width: 1024px) 1100px, 100vw" alt="" decoding="async" />}
         <div className="lobby-hero__text">
           <h1 className="lobby-hero__title">{activeTab === 'tournaments' ? t('nav.tournaments', 'Tournaments') : t('lobby.title', 'Play Online')}</h1>
           <p className="lobby-hero__who">

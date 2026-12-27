@@ -42,6 +42,8 @@ export interface Adjustment {
 
 export interface ThemeTokens {
   mode: ThemeMode;
+  /** False when a custom page colour replaced the theme's own cards and text. */
+  ownSurfaces: boolean;
   /** CSS custom properties to set on :root. */
   vars: Record<string, string>;
   /** Checks of the final tokens; every one passes. */
@@ -88,13 +90,20 @@ export interface DeriveOptions {
   background?: string;
   /** Further colours the page text must also read on (the far end of a gradient). */
   extraBackgrounds?: string[];
+  /** The page colour was chosen to go behind the theme's own cards: keep them, and its accent, when it is as dark as the theme's page. */
+  keepSurfaces?: boolean;
 }
 
 export function deriveTokens(base: UITheme, options: DeriveOptions = {}): ThemeTokens {
   // A custom page colour replaces the theme's page, cards and text together: its cards and text
   // were chosen for the theme's own page and would not read on the new one
   let theme: UITheme = base;
-  if (options.background) {
+  const asked = options.background ? parseColor(options.background) : null;
+  const ownPage = parseColor(base.colors.appBg);
+  const pageOnly = !!(options.keepSurfaces && base.exact && asked && ownPage && luminance(asked) <= luminance(ownPage));
+  if (pageOnly) {
+    theme = { ...base, colors: { ...base.colors, appBg: options.background! } };
+  } else if (options.background) {
     const page = parseColor(options.background) ?? BLACK;
     const pageText = readableOn(page, WHITE, INK);
     theme = {
@@ -130,7 +139,7 @@ export function deriveTokens(base: UITheme, options: DeriveOptions = {}): ThemeT
   // A card must stand apart from the page it sits on; a near-transparent card colour does not
   const lifted = mode === 'dark' ? mix(bg, rawText, 0.05) : mix(bg, WHITE, 0.6);
   const surface = contrast(surfaceRaw, bg) < 1.06 ? lifted : surfaceRaw;
-  const exact = options.background ? undefined : theme.exact;
+  const exact = options.background && !pageOnly ? undefined : theme.exact;
   const given = (value: string | undefined, worked: RGBA) => (value ? opaque(value, bg, worked) : worked);
   const surface2 = given(exact?.surface2, mix(surface, toward, 0.06));
   const elevated = given(exact?.elevated, mode === 'dark' ? mix(surface, toward, 0.1) : mix(surface, WHITE, 0.6));
@@ -235,6 +244,8 @@ export function deriveTokens(base: UITheme, options: DeriveOptions = {}): ThemeT
 
   const vars: Record<string, string> = {
     '--ds-bg': toHex(bg),
+    // The bars that stay on screen while the page scrolls under them: always a solid colour
+    '--ds-bg-deep': toHex(mode === 'dark' ? mix(bg, BLACK, 0.35) : surface),
     '--ds-surface': toHex(surface),
     '--ds-surface-2': toHex(surface2),
     '--ds-elevated': toHex(elevated),
@@ -342,7 +353,7 @@ export function deriveTokens(base: UITheme, options: DeriveOptions = {}): ThemeT
   if (!theme.outlined) pushCheck(rawChecks, 'accent-graphic', 'Accent against the page', rawAccentFill, bg, MIN_GRAPHIC);
   void labelOf;
 
-  return { mode, vars, checks, adjustments, rawChecks };
+  return { mode, ownSurfaces: !options.background || pageOnly, vars, checks, adjustments, rawChecks };
 }
 
 /** Sets the derived tokens on an element (the document root). */

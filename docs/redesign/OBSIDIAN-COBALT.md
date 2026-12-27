@@ -47,5 +47,5 @@ from `#2878DB` to `#2775D7` (white on it was 4.38:1), and the faint text from `#
 
 - Colours: `src/utils/themePresets.ts` (`obsidian-cobalt`). Type, materials, motion: `src/styles/cobalt.css`.
 - Board: `cobalt` in `src/components/ChessBoard.tsx`, `src/utils/boardPalette.ts`, `src/themes/chessLooks.ts`.
-- Pictures: `public/home/cobalt-*`, made from pictures the app already had (`public/home/CREDITS.md`).
+- Pictures: the owner's own art in its own colours (`public/home/scene-*`, `banner-kurdistan-*`, `public/brand/scenery/night-*`). Not tinted, not mirrored (`public/home/CREDITS.md`).
 - Every earlier theme and board is still in Themes. Someone who picked a theme keeps it.

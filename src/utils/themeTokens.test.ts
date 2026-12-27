@@ -34,5 +34,20 @@ for (const bg of ['#ffffff', '#fff3dc', '#87ceeb', '#808080', '#112233', '#00000
   check(`custom page ${bg}: every final check passes`, d.checks.every(c => c.pass));
 }
 
+// A page colour chosen in Settings: the bars stay solid, and a dark page keeps an exact theme's own look
+for (const t of PRESET_THEMES) {
+  for (const background of [undefined, '#05070a', '#080C14', '#f2f2f2']) {
+    const bar = parseColor(deriveTokens(t, { background, keepSurfaces: true }).vars['--ds-bg-deep'] ?? '');
+    check(`${t.id} on ${background ?? 'its own page'}: the fixed bars are a solid colour`, !!bar && bar.a === 1);
+  }
+}
+const cobalt = PRESET_THEMES.find(t => t.id === 'obsidian-cobalt')!;
+const own = deriveTokens(cobalt);
+const black = deriveTokens(cobalt, { background: '#05070a', keepSurfaces: true });
+check('cobalt on black keeps its blue, cards and label', ['--ds-accent', '--ds-on-accent', '--ds-surface', '--ds-text'].every(k => black.vars[k] === own.vars[k]) && black.ownSurfaces);
+check('cobalt on black: every check passes', black.checks.every(c => c.pass) && black.vars['--ds-bg'].toLowerCase() === '#05070a');
+const pale = deriveTokens(cobalt, { background: '#f2f2f2', keepSurfaces: true });
+check('cobalt on a light page takes light cards and dark text', pale.mode === 'light' && !pale.ownSurfaces && pale.checks.every(c => c.pass));
+
 console.log(`\nResults: ${passed} passed, ${failed} failed.`);
 process.exit(failed ? 1 : 0);

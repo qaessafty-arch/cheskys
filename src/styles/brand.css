@@ -102,7 +102,7 @@ html:is([data-brand='obsidian-blue'], [data-brand='obsidian-cobalt']) {
 
 /* Obsidian: one flat colour. */
 html:is([data-brand='obsidian-blue'], [data-brand='obsidian-cobalt'])[data-ui-style='apple'] body {
-  background-color: var(--cks-page) !important;
+  background-color: var(--ds-bg, var(--cks-page)) !important;
   background-image: none !important;
 }
 
@@ -147,7 +147,7 @@ html:is([data-brand='obsidian-blue'], [data-brand='obsidian-cobalt'])[data-ui-st
 /* ------------------------------------------------ bars */
 
 html:is([data-brand='obsidian-blue'], [data-brand='obsidian-cobalt'])[data-ui-style='apple'] #top-header-bar {
-  background: var(--cks-page) !important;
+  background: var(--ds-bg, var(--cks-page)) !important;
   border-radius: 0 !important;
   border-bottom: 1px solid var(--cks-line) !important;
   box-shadow: none !important;

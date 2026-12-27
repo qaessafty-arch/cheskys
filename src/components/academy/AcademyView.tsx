@@ -177,7 +177,7 @@ export const AcademyView: React.FC<AcademyViewProps> = ({ settings, onOpenCoach,
     <>
       {/* Masthead: the way in, or the way back to where you were */}
       <section className="academy-hero" aria-labelledby="academy-title">
-        <img src="./home/cobalt-academy-480.webp" srcSet="./home/cobalt-academy-480.webp 480w, ./home/cobalt-academy-960.webp 960w" sizes="(min-width: 640px) 700px, 100vw" alt="" decoding="async" />
+        <img src="./home/scene-knight-480.webp" srcSet="./home/scene-knight-480.webp 480w, ./home/scene-knight-960.webp 960w" sizes="(min-width: 640px) 700px, 100vw" alt="" decoding="async" />
         <div className="academy-hero__text">
           <h1 className="academy-hero__title" id="academy-title">Learn chess, level by level</h1>
           <p>Eleven levels, from the board itself to master combinations. Watch, practise on the board, then prove it.</p>
