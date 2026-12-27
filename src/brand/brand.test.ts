@@ -139,5 +139,11 @@ for (const file of ['logo-512.png', 'icon-192.png', 'apple-touch-icon.png', 'ban
 }
 check('the logo and the banner both carry the flag', !!placements['logo-512.png']?.length && !!placements['banner-1500x500.png']?.length);
 
+// The owner's logo is the logo in every theme: a theme may not hide it or put another mark in its place.
+const read = (f: string) => readFileSync(join(process.cwd(), f), 'utf8');
+check('the header shows the brand logo', read('src/components/Header.tsx').includes('<BrandLogo'));
+check('the sign-in page shows the brand banner', read('src/components/LoginPage.tsx').includes('<BrandBanner'));
+check('the default theme leaves the logo and name alone', !/header-logo|login-banner|brand-wordmark|brand-logo/.test(read('src/styles/cobalt.css')));
+
 console.log(`\nResults: ${passed} passed, ${failed} failed.`);
 if (failed) process.exit(1);

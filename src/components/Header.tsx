@@ -157,7 +157,7 @@ export const Header: React.FC<HeaderProps> = ({
 
         {/* 2. Brand Logo */}
         <div className="flex items-center gap-3 group cursor-pointer min-w-0">
-          <span className="header-logo"><BrandLogo size={40} decorative /></span>
+          <BrandLogo size={40} decorative />
           <div className="flex items-center gap-2 min-w-0">
             <Wordmark className={`max-[389px]:hidden ${showKuro && kuro !== null ? 'max-sm:hidden' : ''} ${nav ? 'lg:max-xl:hidden' : ''} text-[16px] sm:text-[21px] !tracking-[0.04em] sm:!tracking-[0.06em] truncate`} />
             <button
