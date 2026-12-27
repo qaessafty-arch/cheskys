@@ -3,7 +3,7 @@ import express from 'express';
 import path from 'path';
 import cookieParser from 'cookie-parser';
 import { resolveCaller, sessionFromCookie, playsIn } from './server/security/callerIdentity';
-import { GUEST_TOKEN_HEADER, guestTokenFor, newGuestId, verifyGuestToken } from './server/security/guestToken';
+import { isGuestId, GUEST_TOKEN_HEADER, guestTokenFor, newGuestId, verifyGuestToken } from './server/security/guestToken';
 import { claimedRating } from './server/matchmaking/queueClaims';
 import { createPool } from './server/db/pool';
 import { createApiRouter } from './server/db/api/router';
@@ -38,6 +38,7 @@ import { cachedLedger, type CachedLedger } from './server/academy/ledgerCache';
 import { createCheckout, verifySignature, decide, paymentsEnabled, PaymentError, type StripeConfig } from './server/payments/stripe';
 import { privilegedAccountForEmail, DEVELOPER_EMAILS, SKY_EMAILS } from './src/config/privilegedAccounts';
 import { publicProfileLoader, type ProfileDb } from './server/profile/publicProfile';
+import { pageHandler } from './server/system/pageHtml';
 import { checkReport, reportId, reportRecord } from './server/profile/reports';
 import { checkAvatarBody, avatarPath } from './server/profile/avatarImage';
 import { resetDemoData, resetDemoWithoutReads } from './server/account/resetDemo';
@@ -1365,7 +1366,8 @@ app.post('/api/profile/:uid/report', reportRateLimit, async (req, res) => {
     const check = checkReport({ reporterUid, reporterIsGuest, targetUid, body: req.body });
     if (!check.ok) return res.status(check.status).json({ error: check.error });
     const db = leaderboardDb();
-    if (!(await db.doc(`users/${targetUid}`).get()).exists) return res.status(404).json({ error: 'Player not found.' });
+    // Guests have no profile, but they play and chat, so they can be reported too.
+    if (!isGuestId(targetUid) && !(await db.doc(`users/${targetUid}`).get()).exists) return res.status(404).json({ error: 'Player not found.' });
     const ref = db.doc(`moderation_events/${reportId(reporterUid!, targetUid, new Date())}`);
     try {
       await ref.create({ ...reportRecord(reporterUid!, targetUid, check.reason, check.note), at: FieldValue.serverTimestamp() });
@@ -1914,10 +1916,7 @@ if (process.env.NODE_ENV !== 'production') {
       res.set('Cache-Control', 'no-cache');
       res.sendFile(nextPage);
     });
-    app.get('*', (req, res) => {
-      res.set('Cache-Control', 'no-cache');
-      res.sendFile(path.join(distPath, 'index.html'));
-    });
+    app.get('*', pageHandler(path.join(distPath, 'index.html')));
   }
 
   server.listen(PORT, '0.0.0.0', () => {

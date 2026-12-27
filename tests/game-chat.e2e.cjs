@@ -1,6 +1,7 @@
 // In-game chat must never move the page: new messages scroll the chat list only, so the
 // board stays where the player left it. Needs the dev server with emulators (see home.e2e.cjs).
 // Run: node tests/game-chat.e2e.cjs
+// With E2E_API=1 and E2E_APP at the full server it also sends a report from the chat.
 const { chromium } = require('playwright');
 const FIREBASE_REAL = /^https?:\/\/([\w-]+\.)*(googleapis\.com|firebaseio\.com|firebaseapp\.com)\//;
 const APP = process.env.E2E_APP || 'http://127.0.0.1:5174';
@@ -33,8 +34,8 @@ async function run(browser, label, viewport) {
   const id = 'chat' + label + Date.now().toString(36);
   const fen = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1';
   const player = u => ({ uid: u, displayName: u, elo: 800 });
-  await patch(`online_matches/${id}`, { id, code: id, status: 'active', hostId: uid, guestId: 'other-1', whiteId: uid, blackId: 'other-1',
-    whitePlayer: player(uid), blackPlayer: player('other-1'), fen, pgn: '1. e4', moves: ['e4'], createdAt: new Date().toISOString(),
+  await patch(`online_matches/${id}`, { id, code: id, status: 'active', hostId: uid, guestId: 'guest_other1', whiteId: uid, blackId: 'guest_other1',
+    whitePlayer: player(uid), blackPlayer: player('guest_other1'), fen, pgn: '1. e4', moves: ['e4'], createdAt: new Date().toISOString(),
     timeControl: { id: 'blitz5', name: '5 min', initialSeconds: 300, incrementSeconds: 0, category: 'blitz' }, whiteTime: 300, blackTime: 300 });
   await page.goto(`${APP}/match?id=${id}`, { waitUntil: 'load' }); await page.waitForTimeout(5000);
 
@@ -48,7 +49,7 @@ async function run(browser, label, viewport) {
   const boardTop = (await board.boundingBox())?.y;
 
   for (let i = 0; i < 25; i++) {
-    await patch(`online_matches/${id}/chat/m${String(i).padStart(2, '0')}`, { senderUid: 'other-1', senderName: 'Opponent', text: 'message number ' + i + ' with some length to it', type: 'text', timestamp: new Date(Date.now() + i * 1000) });
+    await patch(`online_matches/${id}/chat/m${String(i).padStart(2, '0')}`, { senderUid: 'guest_other1', senderName: 'Opponent', text: 'message number ' + i + ' with some length to it', type: 'text', timestamp: new Date(Date.now() + i * 1000) });
   }
   await page.waitForTimeout(2500);
   const after = await page.evaluate(() => ({ y: window.scrollY, main: document.querySelector('main')?.scrollTop ?? 0 }));
@@ -57,6 +58,18 @@ async function run(browser, label, viewport) {
   check(`${label}: the messages arrived`, shown > 0);
   check(`${label}: new messages do not move the page`, before.y === after.y && before.main === after.main, JSON.stringify({ before, after }));
   check(`${label}: the board stays where it was`, Math.abs((boardTopAfter ?? 0) - (boardTop ?? 0)) < 2, `${boardTop} -> ${boardTopAfter}`);
+  // Report the opponent without leaving the game (both app stores ask for this).
+  if (process.env.E2E_API) {
+    await page.getByRole('button', { name: /^Report / }).first().click();
+    const form = page.getByTestId('public-profile-report-form');
+    await form.getByRole('combobox').selectOption('abuse');
+    await form.getByRole('textbox').fill('Rude messages');
+    if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/chat-report-${label}.png` });
+    await form.getByTestId('public-profile-report-send').click();
+    const sent = await page.getByText('Report sent. Our moderators will review it.').waitFor({ timeout: 8000 }).then(() => true, () => false);
+    check(`${label}: an opponent can be reported from the game`, sent, await form.innerText({ timeout: 1000 }).catch(() => ''));
+    check(`${label}: reporting stays in the game`, page.url().includes(`/match?id=${id}`));
+  }
   const lastVisible = await page.locator('text=message number 24').last().evaluate(el => {
     let box = el.parentElement; while (box && !/(auto|scroll)/.test(getComputedStyle(box).overflowY)) box = box.parentElement;
     if (!box) return false; const b = box.getBoundingClientRect(), r = el.getBoundingClientRect(); return r.bottom <= b.bottom + 2 && r.top >= b.top - 2;

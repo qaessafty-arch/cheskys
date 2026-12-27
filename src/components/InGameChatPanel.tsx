@@ -9,12 +9,14 @@ import {
   Volume2, 
   VolumeX, 
   Clock,
+  Flag,
   MessageSquare
 } from 'lucide-react';
 import { InGameMessage } from '../services/chatService';
 import { soundManager } from '../utils/audio';
 import { sanitizeChatText } from '../utils/sanitize';
 import { GlassButton } from './GlassButton';
+import { ReportPlayerForm } from './profile/ReportPlayerForm';
 import { StickerTray, EmoteContent } from './StickerPicker';
 import { useStickerUrls } from '../hooks/useStickerUrls';
 import { scrollToEndWithin } from '../utils/scrollWithin';
@@ -59,6 +61,8 @@ export const InGameChatPanel: React.FC<InGameChatPanelProps> = ({
   const { t } = useTranslation();
   const { urls: stickers } = useStickerUrls();
   const [showStickers, setShowStickers] = useState(false);
+  const [reporting, setReporting] = useState(false);
+  const [reported, setReported] = useState<string | null>(null);
   const [inputText, setInputText] = useState('');
   const [isRateLimited, setIsRateLimited] = useState(false);
   const [lastSentTime, setLastSentTime] = useState(0);
@@ -118,22 +122,42 @@ export const InGameChatPanel: React.FC<InGameChatPanelProps> = ({
   return (
     <div className="flex flex-col h-full obsidian-panel rounded-3xl border border-ui-line overflow-hidden">
       {/* Mini Header */}
-      <div className="px-4 py-3 border-b border-ui-line flex items-center justify-between bg-ui-inset">
+      <div className="ps-4 pe-1 py-0.5 border-b border-ui-line flex items-center justify-between bg-ui-inset">
         <div className="flex items-center gap-2">
           <MessageSquare className="w-4 h-4 text-ui-accent-text" />
           <span className="text-[10px] font-black uppercase tracking-widest text-ui-text">Live Transmission</span>
         </div>
+        <div className="flex items-center gap-1">
+        {opponentUid && (
+          <button
+            type="button"
+            onClick={() => { setReported(null); setReporting(open => !open); }}
+            aria-label={`Report ${opponentName}`}
+            aria-expanded={reporting}
+            title={`Report ${opponentName}`}
+            className="grid place-items-center min-w-11 min-h-11 rounded-lg transition-colors text-ui-text-2 hover:text-ui-text"
+          >
+            <Flag className="w-4 h-4" />
+          </button>
+        )}
         <button
           type="button"
           onClick={onToggleMute}
           aria-label={isMuted ? 'Unmute chat' : 'Mute chat'}
           aria-pressed={isMuted}
           title={isMuted ? 'Unmute chat' : 'Mute chat'}
-          className={`p-1.5 rounded-lg transition-colors ${isMuted ? 'text-ui-danger-text bg-ui-danger-soft' : 'text-ui-text-2 hover:text-ui-text'}`}
+          className={`grid place-items-center min-w-11 min-h-11 rounded-lg transition-colors ${isMuted ? 'text-ui-danger-text bg-ui-danger-soft' : 'text-ui-text-2 hover:text-ui-text'}`}
         >
-          {isMuted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
+          {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
         </button>
+        </div>
       </div>
+
+      {reporting && opponentUid && (
+        <ReportPlayerForm uid={opponentUid} name={opponentName} className="p-4 border-b border-ui-line shrink-0"
+          onCancel={() => setReporting(false)} onSent={message => { setReporting(false); setReported(message); }} />
+      )}
+      {reported && <p className="m-0 px-4 py-3 border-b border-ui-line text-sm text-ui-text" role="status">{reported}</p>}
 
       {/* Messages Area */}
       <div 
