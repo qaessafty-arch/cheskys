@@ -69,6 +69,7 @@ import { LiveGamesList } from './multiplayer/LiveGamesList';
 import { ModernGameCreationModal } from './multiplayer/ModernGameCreationModal';
 import { copyText } from '../utils/clipboard';
 import { useFalcon } from '../brand/useFalcon';
+import '../styles/lobby.css';
 
 /** Shown first in Quick Match; the rest open under "More times". */
 const COMMON_TIME_IDS = ['blitz-3-2', 'blitz-5-3', 'rapid-10', 'rapid-15-10'];
@@ -109,6 +110,8 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
         ? (i18n.dir() === 'rtl' ? `\u2066${tc.name}\u2069` : tc.name)
         : t('lobby.minShort', { min: tc.initialSeconds / 60, defaultValue: '{{min}} min' });
 
+  // The rules stay folded on phones, where they would push the lobby away
+  const [wideScreen] = useState(() => typeof window !== 'undefined' && window.matchMedia('(min-width: 1024px)').matches);
   const [activeTab, setActiveTab] = useState<'quick' | 'create' | 'join' | 'my_rooms' | 'open_challenges' | 'spectate' | 'tournaments'>(initialTab);
 
   // Spectate Active Matches state
@@ -560,172 +563,41 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
 
   return (
     <PanelContainer className="short-land:!p-2 short-land:!gap-2">
-      {/* Hero Header */}
-      <div className="glass-panel p-3 sm:p-5 short-land:!p-2 rounded-3xl border border-ui-accent-line shadow-2xl flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4 min-w-0">
-        <div className="flex items-center gap-3.5">
-          <div className="max-sm:hidden short-land:hidden w-12 h-12 rounded-2xl ui-icon-tile bg-ui-accent p-0.5 flex-shrink-0">
-            <div className="w-full h-full bg-ui-panel rounded-[14px] flex items-center justify-center text-ui-accent-text">
-              <Swords className="w-6 h-6" />
-            </div>
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <h2 className="text-xl sm:text-2xl font-black font-heading text-ui-text tracking-tight whitespace-nowrap">
-                {t('lobby.title', 'Play Online')}
-              </h2>
-              <span className="inline-flex items-center gap-1.5 text-[10px] font-black px-2 py-0.5 rounded-full text-ui-text-2 border border-ui-line uppercase tracking-wider">
-                <span className="w-1.5 h-1.5 rounded-full bg-ui-success" aria-hidden />
-                {t('lobby.live', 'Live')}
-              </span>
-            </div>
-            <p className="max-sm:hidden short-land:hidden text-xs text-ui-text-2">
-              {t('lobby.subtitle', 'Play live against people around the world, invite a friend with a room code, or join an open game.')}
-            </p>
-          </div>
+      {/* Title over the night ridge, with who is playing */}
+      <header className="lobby-hero">
+        <img src="./home/cobalt-ridge-700.webp" srcSet="./home/cobalt-ridge-700.webp 700w, ./home/cobalt-ridge-1200.webp 1200w" sizes="(min-width: 1024px) 1100px, 100vw" alt="" decoding="async" />
+        <div className="lobby-hero__text">
+          <h1 className="lobby-hero__title">{t('lobby.title', 'Play Online')}</h1>
+          <p className="lobby-hero__who">
+            <span>{profile?.displayName || user?.displayName || t('players.guest', 'Guest')}</span>
+            {profile?.honorRank && <span><EmojiText text={profile.rankBadge ? `${profile.rankBadge} ` : ''} />{profile.honorRank}</span>}
+            <span><strong>{profile?.elo || 800}</strong> Elo</span>
+            <span title={t('lobby.respectHint', 'Earned by fair play. See Respect Points below.')}><strong>{profile?.respectPoints ?? 100}</strong> {t('lobby.respect', 'Respect')}</span>
+          </p>
         </div>
-
-        {/* Tab Switcher */}
-        <div className="flex items-center gap-1.5 bg-ui-panel p-1.5 rounded-2xl border border-ui-line max-w-full overflow-x-auto no-scrollbar [&>button]:shrink-0 lg:flex-wrap">
-          <button
-            aria-pressed={activeTab === 'quick'}
-            onClick={() => setActiveTab('quick')}
-            className={`px-3.5 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center gap-1.5 ${
-              activeTab === 'quick'
-                ? 'bg-ui-accent text-ui-text shadow-md border border-ui-accent-line'
-                : 'text-ui-text-2 hover:text-ui-text'
-            }`}
-          >
-            <Zap className="w-3.5 h-3.5 text-ui-accent-text" />
-            <span>{t('lobby.quickMatch', 'Quick Match')}</span>
+        {onOpenWorldwideModal && (
+          <button type="button" onClick={onOpenWorldwideModal} className="lobby-hero__board">
+            <Trophy aria-hidden />
+            <span>{t('lobby.leaderboard', 'Leaderboard')}</span>
           </button>
+        )}
+      </header>
 
-          <button
-            aria-pressed={activeTab === 'create'}
-            onClick={() => setActiveTab('create')}
-            className={`px-3.5 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center gap-1.5 ${
-              activeTab === 'create'
-                ? 'bg-ui-accent text-ui-text shadow-md border border-ui-accent-line'
-                : 'text-ui-text-2 hover:text-ui-text'
-            }`}
-          >
-            <Plus className="w-3.5 h-3.5 text-ui-accent-text" />
-            <span>{t('lobby.createRoom', 'Create Room')}</span>
+      <div className="lobby-tabs no-scrollbar">
+        {([
+          { id: 'quick', label: t('lobby.quickMatch', 'Quick Match') },
+          { id: 'create', label: t('lobby.createRoom', 'Create Room') },
+          { id: 'join', label: t('lobby.joinByCode', 'Join by Code') },
+          { id: 'my_rooms', label: t('lobby.rooms', 'Rooms'), count: myRooms.length },
+          { id: 'open_challenges', label: t('lobby.openGames', { count: openMatches.length, defaultValue: 'Open Games ({{count}})' }) },
+          { id: 'spectate', label: t('lobby.watchLive', 'Watch Live'), count: activeLiveMatches.length },
+          { id: 'tournaments', label: t('nav.tournaments', 'Tournaments') },
+        ] as { id: typeof activeTab; label: string; count?: number }[]).map(tab => (
+          <button key={tab.id} type="button" aria-pressed={activeTab === tab.id} onClick={() => setActiveTab(tab.id)} className="lobby-tab">
+            <span>{tab.label}</span>
+            {!!tab.count && <span className="lobby-tab__count">{tab.count}</span>}
           </button>
-
-          <button
-            aria-pressed={activeTab === 'join'}
-            onClick={() => setActiveTab('join')}
-            className={`px-3.5 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center gap-1.5 ${
-              activeTab === 'join'
-                ? 'bg-ui-accent text-ui-text shadow-md border border-ui-accent-line'
-                : 'text-ui-text-2 hover:text-ui-text'
-            }`}
-          >
-            <Users className="w-3.5 h-3.5 text-ui-accent-text" />
-            <span>{t('lobby.joinByCode', 'Join by Code')}</span>
-          </button>
-
-          <button
-            aria-pressed={activeTab === 'my_rooms'}
-            onClick={() => setActiveTab('my_rooms')}
-            className={`px-3.5 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center gap-1.5 ${
-              activeTab === 'my_rooms'
-                ? 'bg-ui-accent text-ui-text shadow-md border border-ui-accent-line'
-                : 'text-ui-text-2 hover:text-ui-text'
-            }`}
-          >
-            <Crown className="w-3.5 h-3.5 text-ui-accent-text" />
-            <span>{t('lobby.rooms', 'Rooms')}</span>
-            {myRooms.length > 0 && (
-              <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono font-bold ${
-                activeTab === 'my_rooms' ? 'bg-ui-accent text-ui-text' : 'bg-ui-fill-2 text-ui-text-2'
-              }`}>
-                {myRooms.length}
-              </span>
-            )}
-          </button>
-
-          <button
-            onClick={() => setActiveTab('open_challenges')}
-            className={`px-3.5 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center gap-1.5 ${
-              activeTab === 'open_challenges'
-                ? 'bg-ui-accent text-ui-text shadow-md border border-ui-accent-line'
-                : 'text-ui-text-2 hover:text-ui-text'
-            }`}
-          >
-            <Globe className="w-3.5 h-3.5 text-ui-accent-text" />
-            <span>{t('lobby.openGames', { count: openMatches.length, defaultValue: 'Open Games ({{count}})' })}</span>
-          </button>
-
-          <button
-            aria-pressed={activeTab === 'spectate'}
-            onClick={() => setActiveTab('spectate')}
-            className={`px-3.5 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center gap-1.5 ${
-              activeTab === 'spectate'
-                ? 'bg-ui-success text-ui-text shadow-md border border-ui-success-line'
-                : 'text-ui-text-2 hover:text-ui-text'
-            }`}
-          >
-            <div className="relative flex items-center justify-center">
-              <span className="w-2 h-2 rounded-full bg-ui-success animate-ping absolute" />
-              <Eye className="w-3.5 h-3.5 text-ui-success-text relative" />
-            </div>
-            <span>{t('lobby.watchLive', 'Watch Live')}</span>
-            {activeLiveMatches.length > 0 && (
-              <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono font-bold ${
-                activeTab === 'spectate' ? 'bg-ui-success text-ui-text' : 'bg-ui-success-soft text-ui-success-text border border-ui-success-line'
-              }`}>
-                {activeLiveMatches.length}
-              </span>
-            )}
-          </button>
-          
-          <button
-            onClick={() => setActiveTab('tournaments')}
-            className={`px-3.5 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center gap-1.5 ${
-              activeTab === 'tournaments'
-                ? 'bg-ui-accent text-ui-text shadow-md border border-ui-accent-line'
-                : 'text-ui-text-2 hover:text-ui-text'
-            }`}
-          >
-            <Trophy className="w-3.5 h-3.5 text-ui-accent-text" />
-            <span>{t('nav.tournaments', 'Tournaments')}</span>
-          </button>
-        </div>
-      </div>
-
-      {/* User Stats Ribbon */}
-      <div className="max-md:order-last short-land:order-last glass-panel p-3.5 rounded-2xl border border-ui-line flex items-center justify-between gap-4 flex-wrap">
-        <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-full bg-ui-accent border border-ui-accent-line-2 flex items-center justify-center font-black text-ui-text text-xs">
-            {(profile?.displayName || 'Guest').charAt(0).toUpperCase()}
-          </div>
-          <div>
-            <div className="text-xs font-black text-ui-text flex items-center gap-1.5">
-              <span>{profile?.displayName || user?.displayName || t('players.guest', 'Guest')}</span>
-              {profile?.honorRank && (
-                <span className="text-[10px] font-mono text-ui-accent-text">
-                  (<EmojiText text={profile.rankBadge ? `${profile.rankBadge} ` : ''} />{profile.honorRank})
-                </span>
-              )}
-            </div>
-            <div className="text-[10px] text-ui-text-2">
-              {t('header.rating', 'Rating')}: <strong className="text-ui-text font-mono">{profile?.elo || 800} Elo</strong> • <span title={t('lobby.respectHint', 'Earned by fair play. See Respect Points below.')}>{t('lobby.respect', 'Respect')}</span>: <strong className="text-ui-accent-text font-mono">{profile?.respectPoints ?? 100} {t('lobby.pts', 'pts')}</strong>
-            </div>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2">
-          {onOpenWorldwideModal && (
-            <button
-              onClick={onOpenWorldwideModal}
-              className="px-3 py-1.5 rounded-xl bg-ui-fill hover:bg-ui-fill-2 text-ui-text-2 text-xs font-bold flex items-center gap-1.5 border border-ui-line cursor-pointer"
-            >
-              <Globe className="w-3.5 h-3.5 text-ui-accent-text" />
-              <span>{t('lobby.leaderboard', 'Leaderboard')}</span>
-            </button>
-          )}
-        </div>
+        ))}
       </div>
 
       {/* Active Waiting Room Alert (When not on My Rooms tab and not currently in the Create waiting room) */}
@@ -774,121 +646,92 @@ export const MultiplayerLobbyView: React.FC<MultiplayerLobbyViewProps> = ({
 
       {/* TAB 1: QUICK MATCHMAKING */}
       {activeTab === 'quick' && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-          {/* Quick Match Time Controls */}
-          <div className="lg:col-span-8 space-y-4">
-            <div className="glass-panel p-4 sm:p-5 short-land:!p-3 rounded-3xl border border-ui-accent-line shadow-xl space-y-4 short-land:space-y-2">
-              <h3 className="text-base font-black text-ui-text flex items-center gap-2">
-                <Zap className="w-5 h-5 text-ui-accent-text" />
-                <span>{t('lobby.chooseTime', 'Choose a Time Control')}</span>
-              </h3>
-
-              <div id="quick-times" className={`grid grid-cols-2 gap-3 ${showAllTimes ? 'sm:grid-cols-3' : 'sm:grid-cols-4'}`}>
-                {quickTimes.map(tc => {
-                  const isSelected = selectedQuickTime.id === tc.id;
-                  return (
-                    <button
-                      key={tc.id}
-                      disabled={isSearching}
-                      aria-pressed={isSelected}
-                      onClick={() => chooseQuickTime(tc)}
-                      className={`p-3.5 rounded-2xl border text-start transition-all cursor-pointer ${
-                        isSelected
-                          ? 'bg-ui-accent-soft border-ui-accent-line-2'
-                          : 'bg-transparent border-ui-line hover:border-ui-line-2 hover:bg-ui-fill'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between mb-1">
-                        <span className="text-xs font-black text-ui-text font-mono">{tcLabel(tc)}</span>
-                        <span className="text-[10px] uppercase font-bold text-ui-accent-text">{t(`lobby.${tc.category}`, tc.category.charAt(0).toUpperCase() + tc.category.slice(1))}</span>
-                      </div>
-                      <div className="text-[11px] text-ui-text-2">
-                        {tc.initialSeconds === 0
-                          ? t('lobby.noClock', 'No clock')
-                          : t('lobby.minEach', { min: tc.initialSeconds / 60, defaultValue: '{{min}} min each' }) +
-                            (tc.incrementSeconds > 0 ? t('lobby.sep', ', ') + t('lobby.increment', { sec: tc.incrementSeconds, defaultValue: '+{{sec}}s a move' }) : '')}
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* Start Searching Button or Active Searching Spinner */}
-              {!isSearching ? (
-                <>
-                <button
-                  onClick={() => handleQuickMatch(selectedQuickTime)}
-                  className="w-full py-4 rounded-2xl bg-ui-accent hover:bg-ui-accent-hover text-ui-text font-black text-base flex items-center justify-center gap-2 border border-ui-accent-line transition-all hover:scale-[1.01] active:scale-[0.99] cursor-pointer"
-                >
-                  <Swords className="w-5 h-5" />
-                  <span>{t('lobby.findMatch', { tc: tcLabel(selectedQuickTime), defaultValue: 'Find Match ({{tc}})' })}</span>
-                </button>
+        <div className="lobby-quick">
+          <section className="lobby-pick" aria-labelledby="lobby-time-title">
+            <div className="lobby-pick__head">
+              <h2 id="lobby-time-title">{t('lobby.chooseTime', 'Choose a Time Control')}</h2>
+              {!isSearching && (
                 <button
                   type="button"
                   aria-expanded={showAllTimes}
                   aria-controls="quick-times"
                   onClick={() => setShowAllTimes(open => !open)}
-                  className="w-full min-h-11 rounded-xl text-xs font-bold text-ui-text-2 hover:text-ui-text cursor-pointer"
+                  className="lobby-more"
                 >
                   {showAllTimes ? t('lobby.fewerTimes', 'Show fewer times') : t('lobby.moreTimes', 'More times')}
                 </button>
-                </>
-              ) : (
-                <div className="p-6 rounded-2xl bg-ui-well border-2 border-ui-accent-line-2 text-center space-y-3">
-                  <div className="w-12 h-12 rounded-full border-4 border-ui-accent-line-2 border-t-transparent animate-spin mx-auto" />
-                  <h4 className="text-base font-black text-ui-text">{t('lobby.searching', 'Looking for an opponent…')}</h4>
-                  <p role="status" className="text-xs text-ui-text-2">
-                    {searchStatus?.key === 'opponentFound'
-                      ? t('lobby.opponentFound', { name: searchStatus.name, defaultValue: 'Opponent found: {{name}}! Starting game…' })
-                      : searchStatus && t('lobby.lookingReal', 'Looking for a real player…')}
-                  </p>
-                  <p className="text-xs text-ui-text-2 font-mono">
-                    {tcLabel(selectedQuickTime)} • {t('lobby.elapsed', { sec: searchTimer, defaultValue: '{{sec}}s' })}
-                  </p>
-                  <div className="flex items-center justify-center gap-2">
-                    <button
-                      onClick={handleCancelQuickMatch}
-                      className="px-4 py-1.5 rounded-xl bg-ui-fill-2 hover:bg-ui-fill-3 text-ui-text text-xs font-bold cursor-pointer"
-                    >
-                      {t('lobby.cancelSearch', 'Cancel search')}
-                    </button>
-                    {onPlayBot && (
-                      <button
-                        onClick={() => { handleCancelQuickMatch(); onPlayBot(); }}
-                        className="px-4 py-1.5 rounded-xl bg-ui-accent hover:bg-ui-accent-hover border border-ui-accent-line text-ui-accent-text text-xs font-bold cursor-pointer"
-                      >
-                        {t('lobby.playBotNow', 'Play the bot now')}
-                      </button>
-                    )}
-                  </div>
-                </div>
               )}
             </div>
-          </div>
 
-          {/* Quick Tips & Rules */}
-          <div className="lg:col-span-4 space-y-4">
-            <div className="glass-panel p-5 rounded-3xl border border-ui-line space-y-3">
-              <h4 className="text-xs font-bold text-ui-text-2 uppercase tracking-wider flex items-center gap-1.5">
-                <Shield className="w-4 h-4 text-ui-accent-text" />
-                <span>{t('lobby.howTitle', 'How Online Play Works')}</span>
-              </h4>
-              <ul className="text-xs text-ui-text-2 space-y-2 leading-relaxed">
-                <li className="flex items-start gap-2">
-                  <span className="text-ui-accent-text font-bold">•</span>
-                  <span><strong>{t('lobby.howClockTitle', 'Live Clock:')}</strong> {t('lobby.howClock', 'Your clock runs on your turn. Each move adds the time bonus, if there is one.')}</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <span className="text-ui-accent-text font-bold">•</span>
-                  <span><strong>{t('lobby.howRespectTitle', 'Respect Points:')}</strong> {t('lobby.howRespect', 'Everyone starts at 800 Elo. After a checkmate the winner chooses: Execute for the full rating change and +10 Respect, or Spare for 75% of the change on both sides and +25 Respect. A win by resignation gives +5 Respect, a draw +3.')}</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <span className="text-ui-accent-text font-bold">•</span>
-                  <span><strong>{t('lobby.howWaitTitle', 'No Waiting:')}</strong> {t('lobby.howWait', 'If no player is free right now, you can play our bot straight away.')}</span>
-                </li>
-              </ul>
+            <div id="quick-times" className="lobby-times" data-all={showAllTimes}>
+              {quickTimes.map(tc => (
+                <button
+                  key={tc.id}
+                  type="button"
+                  disabled={isSearching}
+                  aria-pressed={selectedQuickTime.id === tc.id}
+                  onClick={() => chooseQuickTime(tc)}
+                  className="lobby-time"
+                >
+                  <span className="lobby-time__label">{tcLabel(tc)}</span>
+                  <span className="lobby-time__kind">{t(`lobby.${tc.category}`, tc.category.charAt(0).toUpperCase() + tc.category.slice(1))}</span>
+                  <span className="lobby-time__detail">
+                    {tc.initialSeconds === 0
+                      ? t('lobby.noClock', 'No clock')
+                      : t('lobby.minEach', { min: tc.initialSeconds / 60, defaultValue: '{{min}} min each' }) +
+                        (tc.incrementSeconds > 0 ? t('lobby.sep', ', ') + t('lobby.increment', { sec: tc.incrementSeconds, defaultValue: '+{{sec}}s a move' }) : '')}
+                  </span>
+                </button>
+              ))}
             </div>
-          </div>
+
+            {!isSearching ? (
+              <>
+                <button type="button" onClick={() => handleQuickMatch(selectedQuickTime)} className="lobby-find">
+                  <Zap aria-hidden />
+                  <span>{t('lobby.findMatch', { tc: tcLabel(selectedQuickTime), defaultValue: 'Find Match ({{tc}})' })}</span>
+                </button>
+                <div className="lobby-friend">
+                  <p>{t('lobby.withFriend', 'Playing with a friend?')}</p>
+                  <button type="button" onClick={() => setActiveTab('create')}>{t('lobby.makeRoom', 'Make a room')}</button>
+                  <button type="button" onClick={() => setActiveTab('join')}>{t('lobby.enterCode', 'Enter a code')}</button>
+                </div>
+              </>
+            ) : (
+              <div className="lobby-search" data-found={searchStatus?.key === 'opponentFound'}>
+                <div className="lobby-search__pair" aria-hidden>
+                  <span className="lobby-search__seat is-you">{(profile?.displayName || user?.displayName || t('players.guest', 'Guest')).charAt(0).toUpperCase()}</span>
+                  <span className="lobby-search__line" />
+                  <span className="lobby-search__seat">{searchStatus?.key === 'opponentFound' ? String(searchStatus.name).charAt(0).toUpperCase() : '?'}</span>
+                </div>
+                <h3>{t('lobby.searching', 'Looking for an opponent…')}</h3>
+                <p role="status">
+                  {searchStatus?.key === 'opponentFound'
+                    ? t('lobby.opponentFound', { name: searchStatus.name, defaultValue: 'Opponent found: {{name}}! Starting game…' })
+                    : searchStatus && t('lobby.lookingReal', 'Looking for a real player…')}
+                </p>
+                <p className="lobby-search__time">{tcLabel(selectedQuickTime)} <span>{t('lobby.elapsed', { sec: searchTimer, defaultValue: '{{sec}}s' })}</span></p>
+                <div className="lobby-search__actions">
+                  <button type="button" onClick={handleCancelQuickMatch}>{t('lobby.cancelSearch', 'Cancel search')}</button>
+                  {onPlayBot && (
+                    <button type="button" onClick={() => { handleCancelQuickMatch(); onPlayBot(); }}>{t('lobby.playBotNow', 'Play the bot now')}</button>
+                  )}
+                </div>
+              </div>
+            )}
+          </section>
+
+          <details className="lobby-how" open={wideScreen}>
+            <summary>{t('lobby.howTitle', 'How Online Play Works')}</summary>
+            <dl>
+              <dt>{t('lobby.howClockTitle', 'Live Clock:')}</dt>
+              <dd>{t('lobby.howClock', 'Your clock runs on your turn. Each move adds the time bonus, if there is one.')}</dd>
+              <dt>{t('lobby.howRespectTitle', 'Respect Points:')}</dt>
+              <dd>{t('lobby.howRespect', 'Everyone starts at 800 Elo. After a checkmate the winner chooses: Execute for the full rating change and +10 Respect, or Spare for 75% of the change on both sides and +25 Respect. A win by resignation gives +5 Respect, a draw +3.')}</dd>
+              <dt>{t('lobby.howWaitTitle', 'No Waiting:')}</dt>
+              <dd>{t('lobby.howWait', 'If no player is free right now, you can play our bot straight away.')}</dd>
+            </dl>
+          </details>
         </div>
       )}
 

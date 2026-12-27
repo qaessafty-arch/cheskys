@@ -65,6 +65,7 @@ export const AcademyView: React.FC<AcademyViewProps> = ({ settings, onOpenCoach,
   const EmblemIcon = emblem ? EMBLEMS[emblem] : GraduationCap;
   const lessonsDone = LESSONS.filter(l => progress.lessons[l.id]).length;
   const nextLesson = LESSONS.find(l => !progress.lessons[l.id]);
+  const currentLevel = nextLesson ? LEVELS.find(l => l.lessons.some(x => x.id === nextLesson.id))?.n : undefined;
   const achievements = achievementsFor(progress, summary?.owned.length ?? 0);
 
   const updateLocal = (fn: (p: ProgressState) => ProgressState) => setLocal(prev => { const next = fn(prev); saveLocalProgress(next); return next; });
@@ -174,55 +175,53 @@ export const AcademyView: React.FC<AcademyViewProps> = ({ settings, onOpenCoach,
 
   return shell(
     <>
-      {/* Masthead */}
-      <header className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_auto] gap-4 items-end mb-5">
-        <div>
-          <div className="academy-kicker">CHESKYS Academy</div>
-          <h1 className="academy-display text-4xl sm:text-5xl mt-1">Learn chess, level by level.</h1>
-          <p className="academy-muted mt-2 max-w-2xl">Eleven levels from the board itself to master combinations. Every lesson has a guided demonstration, practice on the board in 2D or 3D, and a checkpoint; every level ends with a quiz.</p>
-        </div>
-        <div className="academy-surface p-4 min-w-[260px]" aria-label="Your Academy card">
-          <div className="flex items-center gap-3">
-            <span className="w-11 h-11 rounded-full grid place-items-center border border-[var(--ac-gold)] text-[var(--ac-gold)]"><EmblemIcon className="w-5 h-5" /></span>
-            <div className="min-w-0">
-              <div className="academy-display text-lg truncate">{title ?? 'Student'}</div>
-              <div className="academy-muted text-xs">{lessonsDone} of {LESSONS.length} lessons · {mastery.filter(m => m.mastered).length} of {LEVELS.length} levels mastered</div>
-            </div>
+      {/* Masthead: the way in, or the way back to where you were */}
+      <section className="academy-hero" aria-labelledby="academy-title">
+        <img src="./home/cobalt-academy-480.webp" srcSet="./home/cobalt-academy-480.webp 480w, ./home/cobalt-academy-960.webp 960w" sizes="(min-width: 640px) 700px, 100vw" alt="" decoding="async" />
+        <div className="academy-hero__text">
+          <h1 className="academy-hero__title" id="academy-title">Learn chess, level by level</h1>
+          <p>Eleven levels, from the board itself to master combinations. Watch, practise on the board, then prove it.</p>
+          <div className="academy-hero__actions">
+            {nextLesson && (
+              <button type="button" className="academy-btn academy-btn--gold" onClick={() => openLesson(nextLesson.id)}>
+                {lessonsDone ? 'Continue' : 'Start'}: {nextLesson.title}
+              </button>
+            )}
+            <button type="button" className="academy-btn" onClick={onOpenCoach}><BrainCircuit className="w-4 h-4" /> Open the Coach</button>
           </div>
-          <hr className="academy-rule my-3" />
-          {mode === 'server' && summary ? (
-            <div className="flex items-baseline gap-2" data-testid="kuro-balance">
-              <Coins className="w-4 h-4 text-[var(--ac-gold)] self-center" />
-              <span className="academy-display text-2xl">{summary.kuro.toLocaleString()}</span>
-              <span className="academy-kicker">{CURRENCY}</span>
-            </div>
-          ) : mode === 'loading' ? (
-            <p className="academy-muted text-sm">Loading…</p>
-          ) : mode === 'guest' ? (
-            <p className="text-sm">Progress is saved on this device. <strong>Sign in to earn {CURRENCY}</strong> and spend it in the shop.</p>
-          ) : (
-            <p className="text-sm">{CURRENCY} is not available on this server right now. Your progress is saved on this device.</p>
-          )}
         </div>
-      </header>
+      </section>
+
+      <div className="academy-card" aria-label="Your Academy card" role="group">
+        <span className="academy-card__emblem"><EmblemIcon className="w-5 h-5" /></span>
+        <div className="academy-card__who">
+          <div className="academy-display text-lg truncate">{title ?? 'Student'}</div>
+          <div className="academy-muted text-[13px]">{lessonsDone} of {LESSONS.length} lessons, {mastery.filter(m => m.mastered).length} of {LEVELS.length} levels mastered</div>
+          <div className="academy-bar academy-bar--gold mt-2" role="progressbar" aria-label="Lessons done" aria-valuenow={lessonsDone} aria-valuemin={0} aria-valuemax={LESSONS.length}><span style={{ width: `${(lessonsDone / LESSONS.length) * 100}%` }} /></div>
+        </div>
+        {mode === 'server' && summary ? (
+          <div className="academy-card__kuro" data-testid="kuro-balance">
+            <Coins className="w-4 h-4" aria-hidden />
+            <span className="academy-display text-xl">{summary.kuro.toLocaleString()}</span>
+            <span className="text-[13px]">{CURRENCY}</span>
+          </div>
+        ) : (
+          <p className="academy-card__note academy-muted text-[13px]">
+            {mode === 'loading' ? 'Loading…'
+              : mode === 'guest' ? <>Progress is saved on this device. <strong>Sign in to earn {CURRENCY}</strong> and spend it in the shop.</>
+              : <>{CURRENCY} is not available on this server right now. Your progress is saved on this device.</>}
+          </p>
+        )}
+      </div>
 
       {notice && <p role="status" className={`academy-note ${notice.kind === 'right' ? 'academy-note--right' : 'academy-note--wrong'} text-sm mb-4`}>{notice.text}</p>}
-
-      <div className="flex flex-wrap items-center gap-3 mb-5">
-        {nextLesson && (
-          <button type="button" className="academy-btn academy-btn--gold" onClick={() => openLesson(nextLesson.id)}>
-            {lessonsDone ? 'Continue' : 'Start'}: {nextLesson.title}
-          </button>
-        )}
-        <button type="button" className="academy-btn" onClick={onOpenCoach}><BrainCircuit className="w-4 h-4" /> Open the Coach</button>
-      </div>
 
       <div role="tablist" aria-label="Academy sections" className="flex gap-1 border-b border-[var(--ac-steel)] mb-5 overflow-x-auto">
         {tabs.map(t => {
           const Icon = t.icon;
           return (
             <button key={t.id} type="button" role="tab" id={`academy-tab-${t.id}`} aria-selected={tab === t.id} aria-controls={`academy-panel-${t.id}`} className="academy-tab inline-flex items-center gap-1.5 whitespace-nowrap" onClick={() => setTab(t.id)}>
-              <Icon className="w-4 h-4" /> {t.label}
+              <Icon className="w-4 h-4 shrink-0" /> {t.label}
             </button>
           );
         })}
@@ -234,9 +233,10 @@ export const AcademyView: React.FC<AcademyViewProps> = ({ settings, onOpenCoach,
             {LEVELS.map(level => {
               const m = mastery[level.n];
               return (
-                <li key={level.n} className="academy-surface p-4" data-testid={`academy-level-${level.n}`}>
-                  <div className="flex items-start gap-3">
-                    <span className="academy-display text-3xl w-10 shrink-0 text-[var(--ac-gold)]">{level.n}</span>
+                <li key={level.n} className="academy-surface" data-testid={`academy-level-${level.n}`}>
+                  <details className="academy-level" open={level.n === currentLevel}>
+                    <summary>
+                      <span className="academy-display text-2xl w-8 shrink-0 text-[var(--ac-gold)]">{level.n}</span>
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <h2 className="academy-display text-xl">{level.title}</h2>
@@ -248,6 +248,9 @@ export const AcademyView: React.FC<AcademyViewProps> = ({ settings, onOpenCoach,
                         <div className="academy-bar academy-bar--gold flex-1" role="progressbar" aria-label={`Level ${level.n} mastery`} aria-valuenow={m.score} aria-valuemin={0} aria-valuemax={100}><span style={{ width: `${m.score}%` }} /></div>
                         <span className="text-xs academy-muted w-10 text-right">{m.score}%</span>
                       </div>
+                    </div>
+                    </summary>
+                    <div className="academy-level__body">
                       <ul className="grid sm:grid-cols-3 gap-2 mt-3">
                         {level.lessons.map(l => (
                           <li key={l.id}>
@@ -266,7 +269,7 @@ export const AcademyView: React.FC<AcademyViewProps> = ({ settings, onOpenCoach,
                         )}
                       </div>
                     </div>
-                  </div>
+                  </details>
                 </li>
               );
             })}

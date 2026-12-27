@@ -141,7 +141,9 @@
     "dailyPuzzle": "Daily puzzle",
     "expandRail": "Show labels",
     "collapseRail": "Icons only",
-    "shop": "Shop"
+    "shop": "Shop",
+    "lessons": "Lessons and quizzes",
+    "coach": "Coach"
   },
   "board": {
     "view": "Board view",
@@ -398,7 +400,10 @@
     "noLiveText": "Games appear here as soon as two players start one.",
     "watch": "Watch",
     "watchGame": "Watch {{white}} against {{black}}",
-    "respectHint": "Earned by fair play. See Respect Points below."
+    "respectHint": "Earned by fair play. See Respect Points below.",
+    "withFriend": "Playing with a friend?",
+    "makeRoom": "Make a room",
+    "enterCode": "Enter a code"
   },
   "leaveGame": {
     "title": "Leave this game?",
@@ -603,7 +608,10 @@
       "tournamentsDetail": "Compete in events",
       "friends": "Friends",
       "friendsDetail": "Find players",
-      "friendsOnline": "{{count}} online"
+      "friendsOnline": "{{count}} online",
+      "academyDetail": "From the first move to mastery",
+      "room": "Private room",
+      "roomDetail": "Share a code with a friend"
     },
     "eyebrow": "The art of precision",
     "tagline": "Better moves. A stronger you.",
@@ -643,7 +651,18 @@
     "losses": "Losses",
     "draws": "Draws",
     "historyShorter": "Totals are from your account. Game history here lists {{history}} of {{account}} games; older games or games on other devices may not be listed.",
-    "historyLonger": "Totals are from your account. Game history here lists {{history}} games; some results were not added to your account totals."
+    "historyLonger": "Totals are from your account. Game history here lists {{history}} games; some results were not added to your account totals.",
+    "headline": "The art of competition",
+    "guestLine": "Play people, challenge the bots, learn from the first move. No account needed.",
+    "continue": "Continue playing",
+    "continueDetail": "{{opponent}}, {{count}} moves played",
+    "featured": "Featured",
+    "topPlayers": "Top players",
+    "academyNext": "Next lesson: {{title}}",
+    "academyStart": "Start with: {{title}}",
+    "academyDone": "Every lesson finished",
+    "academyLevel": "Level {{level}}",
+    "academyCount": "{{done}} of {{total}} lessons"
   },
   "fxSettings": {
     "heading": "Animations & sound",

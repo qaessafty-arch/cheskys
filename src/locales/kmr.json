@@ -141,7 +141,9 @@
     "dailyPuzzle": "Mamika rojane",
     "expandRail": "Navan nîşan bide",
     "collapseRail": "Tenê îkon",
-    "shop": "Dikan"
+    "shop": "Dikan",
+    "lessons": "Ders û ezmûn",
+    "coach": "Rahêner"
   },
   "board": {
     "view": "Dîtina textê",
@@ -397,7 +399,10 @@
     "noLiveText": "Gava du lîstikvan dest bi lîstikê bikin, ew li vir xuya dibe.",
     "watch": "Temaşe bike",
     "watchGame": "Lîstika {{white}} li dijî {{black}} temaşe bike",
-    "respectHint": "Bi lîstika paqij tê bidestxistin. Li jêr li pûanên rêzê binêre."
+    "respectHint": "Bi lîstika paqij tê bidestxistin. Li jêr li pûanên rêzê binêre.",
+    "withFriend": "Bi hevalekî re dilîzî?",
+    "makeRoom": "Odeyekê çêke",
+    "enterCode": "Kodê binivîse"
   },
   "leaveGame": {
     "title": "Ji vê lîstikê derdikevî?",
@@ -602,7 +607,10 @@
       "tournamentsDetail": "Di bûyeran de pêşbaziyê bike",
       "friends": "Heval",
       "friendsDetail": "Lîstikvanan bibîne",
-      "friendsOnline": "{{count}} serhêl"
+      "friendsOnline": "{{count}} serhêl",
+      "academyDetail": "Ji tevgera yekem heta serdestiyê",
+      "room": "Odeya taybet",
+      "roomDetail": "Kodekê bide hevalekî"
     },
     "eyebrow": "Hunera hûrbîniyê",
     "tagline": "Tevgerên çêtir. Tu yê bihêztir.",
@@ -642,7 +650,18 @@
     "losses": "Têkçûn",
     "draws": "Wekhevî",
     "historyShorter": "Hejmar ji hesabê te ne. Dîroka li vir {{history}} ji {{account}} lîstikan nîşan dide; dibe ku lîstikên kevintir an yên li ser amûrên din tune bin.",
-    "historyLonger": "Hejmar ji hesabê te ne. Dîroka li vir {{history}} lîstikan nîşan dide; hin encam li hejmarên hesabê te nehatin zêdekirin."
+    "historyLonger": "Hejmar ji hesabê te ne. Dîroka li vir {{history}} lîstikan nîşan dide; hin encam li hejmarên hesabê te nehatin zêdekirin.",
+    "headline": "Hunera pêşbaziyê",
+    "guestLine": "Bi mirovan re bilîze, li dijî botan derkeve, ji tevgera yekem fêr bibe. Hesab ne pêwîst e.",
+    "continue": "Lîstikê bidomîne",
+    "continueDetail": "{{opponent}}, {{count}} tevger hatine kirin",
+    "featured": "Hilbijartî",
+    "topPlayers": "Lîstikvanên herî baş",
+    "academyNext": "Dersa din: {{title}}",
+    "academyStart": "Dest pê bike: {{title}}",
+    "academyDone": "Hemû ders qediyan",
+    "academyLevel": "Asta {{level}}",
+    "academyCount": "{{done}} ji {{total}} dersan"
   },
   "fxSettings": {
     "heading": "Anîmasyon û deng",
