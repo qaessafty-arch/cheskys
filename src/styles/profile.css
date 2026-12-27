@@ -29,7 +29,7 @@
   color: var(--ds-text, #f5f5f7);
 }
 
-.pf-title svg { color: var(--ds-accent, #0a84ff); flex-shrink: 0; }
+.pf-title svg { color: var(--ds-accent-ink, var(--ds-accent, #0a84ff)); flex-shrink: 0; }
 
 .pf-sub { color: var(--ds-text-2, #a1a1aa); font-size: 0.8125rem; line-height: 1.4; }
 .pf-muted { color: var(--ds-text-3, #8a8a93); font-size: 0.75rem; }
@@ -139,7 +139,7 @@
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
-.pf-tab[aria-selected='true'] .pf-tab-count { background: var(--ds-on-accent, #fff); color: var(--ds-accent, #0a84ff); }
+.pf-tab[aria-selected='true'] .pf-tab-count { background: var(--ds-on-accent, #fff); color: var(--ds-accent-ink, var(--ds-accent, #0a84ff)); }
 
 /* On a phone only the open tab keeps its label; the others are icons (still named for screen readers),
  * so all five fit without a clipped label */

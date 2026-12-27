@@ -28,6 +28,17 @@ export interface UITheme {
   };
   backgroundImage?: string;
   /**
+   * A theme designed as a full system names its surfaces and its button colour instead of having them
+   * worked out from the page colour. `accent` is then used only as a fill, under a white label;
+   * accent-coloured words and icons use `accentText`. Contrast is still checked and corrected.
+   */
+  exact?: {
+    surface2: string; elevated: string; raised: string; mid: string;
+    accent: string; accentHover: string; accentText: string; textFaint: string;
+    /** Extra design tokens, set as written. */
+    vars?: Record<string, string>;
+  };
+  /**
    * Replaces the standard category colours (the ones Tailwind colour classes map to), as
    * [dark mode, light mode]. Obsidian Blue uses it to turn purple and indigo into its blues
    * and to set its own success, warning and danger colours.

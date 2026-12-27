@@ -2,7 +2,7 @@
  * Remaps the hard-coded colour utilities used in src/ onto the theme's semantic
  * tokens (--ds-*, derived and contrast-checked by src/utils/themeTokens.ts),
  * so any theme renders through the same rules.
- * 669 utilities scanned, 3 skipped (unsupported variants).
+ * 675 utilities scanned, 3 skipped (unsupported variants).
  */
 
 /* ---- dark ---- */
@@ -135,7 +135,9 @@
 
 [data-ui-style='apple'][data-color-mode='dark'] .bg-\[\#0A84FF\]\/30:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='dark'] .bg-\[\#0A84FF\]\/45:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
+[data-ui-style='apple'][data-color-mode='dark'] .bg-\[\#2878DB\]\/40:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='dark'] .bg-\[\#2878DB\]\/45:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
+[data-ui-style='apple'][data-color-mode='dark'] .bg-\[\#2878DB\]\/60:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='dark'] .bg-\[\#52673A\]\/40:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='dark'] .bg-\[\#52673A\]\/60:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
   background-color: color-mix(in srgb, var(--ds-c-blue) 30%, transparent);
@@ -276,6 +278,7 @@
   background-color: color-mix(in srgb, var(--ds-surface) 35%, transparent);
 }
 
+[data-ui-style='apple'][data-color-mode='dark'] .bg-\[\#0C2242\]\/40:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='dark'] .bg-emerald-950\/40:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='dark'] .bg-sky-950\/40:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='dark'] .bg-slate-900\/40:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
@@ -415,6 +418,7 @@
 [data-ui-style='apple'][data-color-mode='dark'] .bg-\[\#1A3B5C\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='dark'] .bg-\[\#52673A\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='dark'] .bg-\[\#52673A\]\/80:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
+[data-ui-style='apple'][data-color-mode='dark'] .bg-\[\#52749A\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='dark'] .bg-\[\#5B8CFF\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='dark'] .bg-\[\#F59E0B\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='dark'] .bg-\[\#F5C453\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
@@ -514,6 +518,7 @@
 [data-ui-style='apple'][data-color-mode='dark'] .bg-\[\#B9BFC9\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='dark'] .bg-\[\#C8D2DF\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='dark'] .bg-\[\#D9D6D0\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
+[data-ui-style='apple'][data-color-mode='dark'] .bg-\[\#DCE5EF\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='dark'] .bg-\[\#DFD0B0\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='dark'] .bg-\[\#E8EEF5\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='dark'] .bg-\[\#EBD3AE\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
@@ -603,13 +608,13 @@
 
 [data-ui-style='apple'][data-color-mode='dark'] .text-\[\#0f3460\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='dark'] .text-\[\#1A3B5C\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
+[data-ui-style='apple'][data-color-mode='dark'] .text-\[\#3D5C80\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='dark'] .text-\[\#5865F2\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='dark'] .text-\[\#F59E0B\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='dark'] .text-\[\#F5C453\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='dark'] .text-\[\#F5C453\]\/40:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='dark'] .text-\[\#F5C453\]\/80:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='dark'] .text-\[\#F5C453\]\/90:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
-[data-ui-style='apple'][data-color-mode='dark'] .text-\[var\(--primary-accent\)\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='dark'] .text-blue-200:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='dark'] .text-blue-300:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='dark'] .text-blue-400:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
@@ -714,6 +719,7 @@
 
 [data-ui-style='apple'][data-color-mode='dark'] .text-\[\#DDE5F0\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='dark'] .text-\[\#E8EEF5\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
+[data-ui-style='apple'][data-color-mode='dark'] .text-\[\#EAF2FF\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='dark'] .text-\[\#F0E9DA\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='dark'] .text-\[\#F1E2C2\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='dark'] .text-\[\#F2F3F5\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
@@ -1036,10 +1042,12 @@
 [data-ui-style='apple'][data-color-mode='dark'] .border-\[\#0B0B0B\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='dark'] .border-\[\#0B0B0B\]\/75:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='dark'] .border-\[\#0B0F19\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
+[data-ui-style='apple'][data-color-mode='dark'] .border-\[\#0C2242\]\/45:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='dark'] .border-\[\#0F172A\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='dark'] .border-\[\#1D1D1F\]\/30:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='dark'] .border-\[\#1F293D\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='dark'] .border-\[\#22262C\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
+[data-ui-style='apple'][data-color-mode='dark'] .border-\[\#23334A\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='dark'] .border-\[\#26354A\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='dark'] .border-\[\#2B3827\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='dark'] .border-\[\#3f3f46\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
@@ -1316,10 +1324,6 @@
   background-color: var(--ui-accent-soft-2);
 }
 
-[data-ui-style='apple'][data-color-mode='dark'] .hover\:bg-ui-fill:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)):hover {
-  background-color: var(--ui-fill);
-}
-
 [data-ui-style='apple'][data-color-mode='dark'] .hover\:bg-ui-fill-2:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)):hover {
   background-color: var(--ui-fill-2);
 }
@@ -1503,10 +1507,6 @@
   border-color: var(--ui-line);
 }
 
-[data-ui-style='apple'][data-color-mode='dark'] .hover\:border-ui-line-2:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)):hover {
-  border-color: var(--ui-line-2);
-}
-
 /* ---- light ---- */
 
 [data-ui-style='apple'][data-color-mode='light'] .from-\[\#F5C453\]\/10:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
@@ -1628,7 +1628,9 @@
 
 [data-ui-style='apple'][data-color-mode='light'] .bg-\[\#0A84FF\]\/30:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='light'] .bg-\[\#0A84FF\]\/45:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
+[data-ui-style='apple'][data-color-mode='light'] .bg-\[\#2878DB\]\/40:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='light'] .bg-\[\#2878DB\]\/45:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
+[data-ui-style='apple'][data-color-mode='light'] .bg-\[\#2878DB\]\/60:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='light'] .bg-\[\#52673A\]\/40:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='light'] .bg-\[\#52673A\]\/60:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
   background-color: color-mix(in srgb, var(--ds-c-blue) 30%, transparent);
@@ -1767,6 +1769,7 @@
   background-color: color-mix(in srgb, var(--ds-text) 4%, transparent);
 }
 
+[data-ui-style='apple'][data-color-mode='light'] .bg-\[\#0C2242\]\/40:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='light'] .bg-black\/40:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='light'] .bg-emerald-950\/40:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='light'] .bg-sky-950\/40:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
@@ -1807,6 +1810,7 @@
 [data-ui-style='apple'][data-color-mode='light'] .bg-\[\#1A3B5C\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='light'] .bg-\[\#52673A\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='light'] .bg-\[\#52673A\]\/80:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
+[data-ui-style='apple'][data-color-mode='light'] .bg-\[\#52749A\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='light'] .bg-\[\#5B8CFF\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='light'] .bg-\[\#F59E0B\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='light'] .bg-\[\#F5C453\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
@@ -1904,6 +1908,7 @@
 [data-ui-style='apple'][data-color-mode='light'] .bg-\[\#B9BFC9\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='light'] .bg-\[\#C8D2DF\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='light'] .bg-\[\#D9D6D0\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
+[data-ui-style='apple'][data-color-mode='light'] .bg-\[\#DCE5EF\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='light'] .bg-\[\#DFD0B0\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='light'] .bg-\[\#E8EEF5\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='light'] .bg-\[\#EBD3AE\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
@@ -2006,13 +2011,13 @@
 
 [data-ui-style='apple'][data-color-mode='light'] .text-\[\#0f3460\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='light'] .text-\[\#1A3B5C\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
+[data-ui-style='apple'][data-color-mode='light'] .text-\[\#3D5C80\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='light'] .text-\[\#5865F2\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='light'] .text-\[\#F59E0B\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='light'] .text-\[\#F5C453\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='light'] .text-\[\#F5C453\]\/40:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='light'] .text-\[\#F5C453\]\/80:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='light'] .text-\[\#F5C453\]\/90:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
-[data-ui-style='apple'][data-color-mode='light'] .text-\[var\(--primary-accent\)\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='light'] .text-blue-200:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='light'] .text-blue-300:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='light'] .text-blue-400:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
@@ -2110,6 +2115,7 @@
 [data-ui-style='apple'][data-color-mode='light'] .text-\[\#52525b\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='light'] .text-\[\#DDE5F0\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='light'] .text-\[\#E8EEF5\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
+[data-ui-style='apple'][data-color-mode='light'] .text-\[\#EAF2FF\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='light'] .text-\[\#F0E9DA\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='light'] .text-\[\#F1E2C2\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='light'] .text-\[\#F2F3F5\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
@@ -2427,10 +2433,12 @@
 [data-ui-style='apple'][data-color-mode='light'] .border-\[\#0B0B0B\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='light'] .border-\[\#0B0B0B\]\/75:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='light'] .border-\[\#0B0F19\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
+[data-ui-style='apple'][data-color-mode='light'] .border-\[\#0C2242\]\/45:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='light'] .border-\[\#0F172A\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='light'] .border-\[\#1D1D1F\]\/30:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='light'] .border-\[\#1F293D\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='light'] .border-\[\#22262C\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
+[data-ui-style='apple'][data-color-mode='light'] .border-\[\#23334A\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='light'] .border-\[\#26354A\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='light'] .border-\[\#2B3827\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode='light'] .border-\[\#3f3f46\]:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
@@ -2671,10 +2679,6 @@
   background-color: var(--ui-accent-soft-2);
 }
 
-[data-ui-style='apple'][data-color-mode='light'] .hover\:bg-ui-fill:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)):hover {
-  background-color: var(--ui-fill);
-}
-
 [data-ui-style='apple'][data-color-mode='light'] .hover\:bg-ui-fill-2:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)):hover {
   background-color: var(--ui-fill-2);
 }
@@ -2864,16 +2868,13 @@
   border-color: var(--ui-line);
 }
 
-[data-ui-style='apple'][data-color-mode='light'] .hover\:border-ui-line-2:not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)):hover {
-  border-color: var(--ui-line-2);
-}
-
 /* ---- labels on solid fills ---- */
 
 [data-ui-style='apple'][data-color-mode] :is(
   .bg-\[\#1A3B5C\],
   .bg-\[\#52673A\],
   .bg-\[\#52673A\]\/80,
+  .bg-\[\#52749A\],
   .bg-\[\#5B8CFF\],
   .bg-\[\#F59E0B\],
   .bg-\[\#F5C453\],
@@ -2887,11 +2888,12 @@
   .from-\[\#F5C453\]\/20,
   .from-\[\#FFD700\],
   .from-blue-500
-):is(.text-\[\#05070A\], .text-\[\#0B0B0B\], .text-\[\#0B0F19\], .text-\[\#0D1117\], .text-\[\#0b1d3a\], .text-\[\#161c12\], .text-\[\#1C221A\], .text-\[\#435433\], .text-\[\#4A5D43\], .text-\[\#52525b\], .text-\[\#DDE5F0\], .text-\[\#E8EEF5\], .text-\[\#F0E9DA\], .text-\[\#F1E2C2\], .text-\[\#F2F3F5\], .text-\[\#FDFCF7\], .text-\[\#dee3e6\], .text-\[\#e8ebf0\], .text-\[\#eeeed2\], .text-amber-100, .text-black, .text-emerald-100, .text-purple-100, .text-purple-200, .text-red-200, .text-rose-200, .text-sky-100, .text-slate-100, .text-slate-200, .text-slate-600, .text-slate-900, .text-slate-950, .text-white, .text-white\/85, .text-white\/90, .text-\[\#0f3460\], .text-\[\#1A3B5C\], .text-\[\#5865F2\], .text-\[\#F59E0B\], .text-\[\#F5C453\], .text-\[\#F5C453\]\/40, .text-\[\#F5C453\]\/80, .text-\[\#F5C453\]\/90, .text-\[var\(--primary-accent\)\], .text-blue-200, .text-blue-300, .text-blue-400, .text-blue-500, .text-indigo-400):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
+):is(.text-\[\#05070A\], .text-\[\#0B0B0B\], .text-\[\#0B0F19\], .text-\[\#0D1117\], .text-\[\#0b1d3a\], .text-\[\#161c12\], .text-\[\#1C221A\], .text-\[\#435433\], .text-\[\#4A5D43\], .text-\[\#52525b\], .text-\[\#DDE5F0\], .text-\[\#E8EEF5\], .text-\[\#EAF2FF\], .text-\[\#F0E9DA\], .text-\[\#F1E2C2\], .text-\[\#F2F3F5\], .text-\[\#FDFCF7\], .text-\[\#dee3e6\], .text-\[\#e8ebf0\], .text-\[\#eeeed2\], .text-amber-100, .text-black, .text-emerald-100, .text-purple-100, .text-purple-200, .text-red-200, .text-rose-200, .text-sky-100, .text-slate-100, .text-slate-200, .text-slate-600, .text-slate-900, .text-slate-950, .text-white, .text-white\/85, .text-white\/90, .text-\[\#0f3460\], .text-\[\#1A3B5C\], .text-\[\#3D5C80\], .text-\[\#5865F2\], .text-\[\#F59E0B\], .text-\[\#F5C453\], .text-\[\#F5C453\]\/40, .text-\[\#F5C453\]\/80, .text-\[\#F5C453\]\/90, .text-blue-200, .text-blue-300, .text-blue-400, .text-blue-500, .text-indigo-400):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode] :is(
   .bg-\[\#1A3B5C\],
   .bg-\[\#52673A\],
   .bg-\[\#52673A\]\/80,
+  .bg-\[\#52749A\],
   .bg-\[\#5B8CFF\],
   .bg-\[\#F59E0B\],
   .bg-\[\#F5C453\],
@@ -2905,18 +2907,18 @@
   .from-\[\#F5C453\]\/20,
   .from-\[\#FFD700\],
   .from-blue-500
-) :is(.text-\[\#05070A\], .text-\[\#0B0B0B\], .text-\[\#0B0F19\], .text-\[\#0D1117\], .text-\[\#0b1d3a\], .text-\[\#161c12\], .text-\[\#1C221A\], .text-\[\#435433\], .text-\[\#4A5D43\], .text-\[\#52525b\], .text-\[\#DDE5F0\], .text-\[\#E8EEF5\], .text-\[\#F0E9DA\], .text-\[\#F1E2C2\], .text-\[\#F2F3F5\], .text-\[\#FDFCF7\], .text-\[\#dee3e6\], .text-\[\#e8ebf0\], .text-\[\#eeeed2\], .text-amber-100, .text-black, .text-emerald-100, .text-purple-100, .text-purple-200, .text-red-200, .text-rose-200, .text-sky-100, .text-slate-100, .text-slate-200, .text-slate-600, .text-slate-900, .text-slate-950, .text-white, .text-white\/85, .text-white\/90, .text-\[\#0f3460\], .text-\[\#1A3B5C\], .text-\[\#5865F2\], .text-\[\#F59E0B\], .text-\[\#F5C453\], .text-\[\#F5C453\]\/40, .text-\[\#F5C453\]\/80, .text-\[\#F5C453\]\/90, .text-\[var\(--primary-accent\)\], .text-blue-200, .text-blue-300, .text-blue-400, .text-blue-500, .text-indigo-400):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
+) :is(.text-\[\#05070A\], .text-\[\#0B0B0B\], .text-\[\#0B0F19\], .text-\[\#0D1117\], .text-\[\#0b1d3a\], .text-\[\#161c12\], .text-\[\#1C221A\], .text-\[\#435433\], .text-\[\#4A5D43\], .text-\[\#52525b\], .text-\[\#DDE5F0\], .text-\[\#E8EEF5\], .text-\[\#EAF2FF\], .text-\[\#F0E9DA\], .text-\[\#F1E2C2\], .text-\[\#F2F3F5\], .text-\[\#FDFCF7\], .text-\[\#dee3e6\], .text-\[\#e8ebf0\], .text-\[\#eeeed2\], .text-amber-100, .text-black, .text-emerald-100, .text-purple-100, .text-purple-200, .text-red-200, .text-rose-200, .text-sky-100, .text-slate-100, .text-slate-200, .text-slate-600, .text-slate-900, .text-slate-950, .text-white, .text-white\/85, .text-white\/90, .text-\[\#0f3460\], .text-\[\#1A3B5C\], .text-\[\#3D5C80\], .text-\[\#5865F2\], .text-\[\#F59E0B\], .text-\[\#F5C453\], .text-\[\#F5C453\]\/40, .text-\[\#F5C453\]\/80, .text-\[\#F5C453\]\/90, .text-blue-200, .text-blue-300, .text-blue-400, .text-blue-500, .text-indigo-400):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
   color: var(--ds-c-blue-on);
 }
 
 [data-ui-style='apple'][data-color-mode] :is(
   .bg-cyan-400,
   .bg-sky-600
-):is(.text-\[\#05070A\], .text-\[\#0B0B0B\], .text-\[\#0B0F19\], .text-\[\#0D1117\], .text-\[\#0b1d3a\], .text-\[\#161c12\], .text-\[\#1C221A\], .text-\[\#435433\], .text-\[\#4A5D43\], .text-\[\#52525b\], .text-\[\#DDE5F0\], .text-\[\#E8EEF5\], .text-\[\#F0E9DA\], .text-\[\#F1E2C2\], .text-\[\#F2F3F5\], .text-\[\#FDFCF7\], .text-\[\#dee3e6\], .text-\[\#e8ebf0\], .text-\[\#eeeed2\], .text-amber-100, .text-black, .text-emerald-100, .text-purple-100, .text-purple-200, .text-red-200, .text-rose-200, .text-sky-100, .text-slate-100, .text-slate-200, .text-slate-600, .text-slate-900, .text-slate-950, .text-white, .text-white\/85, .text-white\/90, .text-\[\#0088cc\], .text-\[\#1DA1F2\], .text-cyan-200, .text-cyan-400, .text-sky-200\/40, .text-sky-200\/60, .text-sky-200\/70, .text-sky-200\/80, .text-sky-300, .text-sky-400):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
+):is(.text-\[\#05070A\], .text-\[\#0B0B0B\], .text-\[\#0B0F19\], .text-\[\#0D1117\], .text-\[\#0b1d3a\], .text-\[\#161c12\], .text-\[\#1C221A\], .text-\[\#435433\], .text-\[\#4A5D43\], .text-\[\#52525b\], .text-\[\#DDE5F0\], .text-\[\#E8EEF5\], .text-\[\#EAF2FF\], .text-\[\#F0E9DA\], .text-\[\#F1E2C2\], .text-\[\#F2F3F5\], .text-\[\#FDFCF7\], .text-\[\#dee3e6\], .text-\[\#e8ebf0\], .text-\[\#eeeed2\], .text-amber-100, .text-black, .text-emerald-100, .text-purple-100, .text-purple-200, .text-red-200, .text-rose-200, .text-sky-100, .text-slate-100, .text-slate-200, .text-slate-600, .text-slate-900, .text-slate-950, .text-white, .text-white\/85, .text-white\/90, .text-\[\#0088cc\], .text-\[\#1DA1F2\], .text-cyan-200, .text-cyan-400, .text-sky-200\/40, .text-sky-200\/60, .text-sky-200\/70, .text-sky-200\/80, .text-sky-300, .text-sky-400):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode] :is(
   .bg-cyan-400,
   .bg-sky-600
-) :is(.text-\[\#05070A\], .text-\[\#0B0B0B\], .text-\[\#0B0F19\], .text-\[\#0D1117\], .text-\[\#0b1d3a\], .text-\[\#161c12\], .text-\[\#1C221A\], .text-\[\#435433\], .text-\[\#4A5D43\], .text-\[\#52525b\], .text-\[\#DDE5F0\], .text-\[\#E8EEF5\], .text-\[\#F0E9DA\], .text-\[\#F1E2C2\], .text-\[\#F2F3F5\], .text-\[\#FDFCF7\], .text-\[\#dee3e6\], .text-\[\#e8ebf0\], .text-\[\#eeeed2\], .text-amber-100, .text-black, .text-emerald-100, .text-purple-100, .text-purple-200, .text-red-200, .text-rose-200, .text-sky-100, .text-slate-100, .text-slate-200, .text-slate-600, .text-slate-900, .text-slate-950, .text-white, .text-white\/85, .text-white\/90, .text-\[\#0088cc\], .text-\[\#1DA1F2\], .text-cyan-200, .text-cyan-400, .text-sky-200\/40, .text-sky-200\/60, .text-sky-200\/70, .text-sky-200\/80, .text-sky-300, .text-sky-400):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
+) :is(.text-\[\#05070A\], .text-\[\#0B0B0B\], .text-\[\#0B0F19\], .text-\[\#0D1117\], .text-\[\#0b1d3a\], .text-\[\#161c12\], .text-\[\#1C221A\], .text-\[\#435433\], .text-\[\#4A5D43\], .text-\[\#52525b\], .text-\[\#DDE5F0\], .text-\[\#E8EEF5\], .text-\[\#EAF2FF\], .text-\[\#F0E9DA\], .text-\[\#F1E2C2\], .text-\[\#F2F3F5\], .text-\[\#FDFCF7\], .text-\[\#dee3e6\], .text-\[\#e8ebf0\], .text-\[\#eeeed2\], .text-amber-100, .text-black, .text-emerald-100, .text-purple-100, .text-purple-200, .text-red-200, .text-rose-200, .text-sky-100, .text-slate-100, .text-slate-200, .text-slate-600, .text-slate-900, .text-slate-950, .text-white, .text-white\/85, .text-white\/90, .text-\[\#0088cc\], .text-\[\#1DA1F2\], .text-cyan-200, .text-cyan-400, .text-sky-200\/40, .text-sky-200\/60, .text-sky-200\/70, .text-sky-200\/80, .text-sky-300, .text-sky-400):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
   color: var(--ds-c-cyan-on);
 }
 
@@ -2924,12 +2926,12 @@
   .bg-\[\#769656\],
   .bg-emerald-500,
   .from-emerald-500
-):is(.text-\[\#05070A\], .text-\[\#0B0B0B\], .text-\[\#0B0F19\], .text-\[\#0D1117\], .text-\[\#0b1d3a\], .text-\[\#161c12\], .text-\[\#1C221A\], .text-\[\#435433\], .text-\[\#4A5D43\], .text-\[\#52525b\], .text-\[\#DDE5F0\], .text-\[\#E8EEF5\], .text-\[\#F0E9DA\], .text-\[\#F1E2C2\], .text-\[\#F2F3F5\], .text-\[\#FDFCF7\], .text-\[\#dee3e6\], .text-\[\#e8ebf0\], .text-\[\#eeeed2\], .text-amber-100, .text-black, .text-emerald-100, .text-purple-100, .text-purple-200, .text-red-200, .text-rose-200, .text-sky-100, .text-slate-100, .text-slate-200, .text-slate-600, .text-slate-900, .text-slate-950, .text-white, .text-white\/85, .text-white\/90, .text-\[\#769656\], .text-emerald-200, .text-emerald-200\/60, .text-emerald-200\/80, .text-emerald-200\/90, .text-emerald-300, .text-emerald-300\/70, .text-emerald-300\/80, .text-emerald-500):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
+):is(.text-\[\#05070A\], .text-\[\#0B0B0B\], .text-\[\#0B0F19\], .text-\[\#0D1117\], .text-\[\#0b1d3a\], .text-\[\#161c12\], .text-\[\#1C221A\], .text-\[\#435433\], .text-\[\#4A5D43\], .text-\[\#52525b\], .text-\[\#DDE5F0\], .text-\[\#E8EEF5\], .text-\[\#EAF2FF\], .text-\[\#F0E9DA\], .text-\[\#F1E2C2\], .text-\[\#F2F3F5\], .text-\[\#FDFCF7\], .text-\[\#dee3e6\], .text-\[\#e8ebf0\], .text-\[\#eeeed2\], .text-amber-100, .text-black, .text-emerald-100, .text-purple-100, .text-purple-200, .text-red-200, .text-rose-200, .text-sky-100, .text-slate-100, .text-slate-200, .text-slate-600, .text-slate-900, .text-slate-950, .text-white, .text-white\/85, .text-white\/90, .text-\[\#769656\], .text-emerald-200, .text-emerald-200\/60, .text-emerald-200\/80, .text-emerald-200\/90, .text-emerald-300, .text-emerald-300\/70, .text-emerald-300\/80, .text-emerald-500):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode] :is(
   .bg-\[\#769656\],
   .bg-emerald-500,
   .from-emerald-500
-) :is(.text-\[\#05070A\], .text-\[\#0B0B0B\], .text-\[\#0B0F19\], .text-\[\#0D1117\], .text-\[\#0b1d3a\], .text-\[\#161c12\], .text-\[\#1C221A\], .text-\[\#435433\], .text-\[\#4A5D43\], .text-\[\#52525b\], .text-\[\#DDE5F0\], .text-\[\#E8EEF5\], .text-\[\#F0E9DA\], .text-\[\#F1E2C2\], .text-\[\#F2F3F5\], .text-\[\#FDFCF7\], .text-\[\#dee3e6\], .text-\[\#e8ebf0\], .text-\[\#eeeed2\], .text-amber-100, .text-black, .text-emerald-100, .text-purple-100, .text-purple-200, .text-red-200, .text-rose-200, .text-sky-100, .text-slate-100, .text-slate-200, .text-slate-600, .text-slate-900, .text-slate-950, .text-white, .text-white\/85, .text-white\/90, .text-\[\#769656\], .text-emerald-200, .text-emerald-200\/60, .text-emerald-200\/80, .text-emerald-200\/90, .text-emerald-300, .text-emerald-300\/70, .text-emerald-300\/80, .text-emerald-500):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
+) :is(.text-\[\#05070A\], .text-\[\#0B0B0B\], .text-\[\#0B0F19\], .text-\[\#0D1117\], .text-\[\#0b1d3a\], .text-\[\#161c12\], .text-\[\#1C221A\], .text-\[\#435433\], .text-\[\#4A5D43\], .text-\[\#52525b\], .text-\[\#DDE5F0\], .text-\[\#E8EEF5\], .text-\[\#EAF2FF\], .text-\[\#F0E9DA\], .text-\[\#F1E2C2\], .text-\[\#F2F3F5\], .text-\[\#FDFCF7\], .text-\[\#dee3e6\], .text-\[\#e8ebf0\], .text-\[\#eeeed2\], .text-amber-100, .text-black, .text-emerald-100, .text-purple-100, .text-purple-200, .text-red-200, .text-rose-200, .text-sky-100, .text-slate-100, .text-slate-200, .text-slate-600, .text-slate-900, .text-slate-950, .text-white, .text-white\/85, .text-white\/90, .text-\[\#769656\], .text-emerald-200, .text-emerald-200\/60, .text-emerald-200\/80, .text-emerald-200\/90, .text-emerald-300, .text-emerald-300\/70, .text-emerald-300\/80, .text-emerald-500):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
   color: var(--ds-c-green-on);
 }
 
@@ -2938,13 +2940,13 @@
   .bg-emerald-400,
   .bg-emerald-400\/75,
   .bg-emerald-600
-):is(.text-\[\#05070A\], .text-\[\#0B0B0B\], .text-\[\#0B0F19\], .text-\[\#0D1117\], .text-\[\#0b1d3a\], .text-\[\#161c12\], .text-\[\#1C221A\], .text-\[\#435433\], .text-\[\#4A5D43\], .text-\[\#52525b\], .text-\[\#DDE5F0\], .text-\[\#E8EEF5\], .text-\[\#F0E9DA\], .text-\[\#F1E2C2\], .text-\[\#F2F3F5\], .text-\[\#FDFCF7\], .text-\[\#dee3e6\], .text-\[\#e8ebf0\], .text-\[\#eeeed2\], .text-amber-100, .text-black, .text-emerald-100, .text-purple-100, .text-purple-200, .text-red-200, .text-rose-200, .text-sky-100, .text-slate-100, .text-slate-200, .text-slate-600, .text-slate-900, .text-slate-950, .text-white, .text-white\/85, .text-white\/90, .text-\[\#10B981\], .text-emerald-400, .text-teal-300):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
+):is(.text-\[\#05070A\], .text-\[\#0B0B0B\], .text-\[\#0B0F19\], .text-\[\#0D1117\], .text-\[\#0b1d3a\], .text-\[\#161c12\], .text-\[\#1C221A\], .text-\[\#435433\], .text-\[\#4A5D43\], .text-\[\#52525b\], .text-\[\#DDE5F0\], .text-\[\#E8EEF5\], .text-\[\#EAF2FF\], .text-\[\#F0E9DA\], .text-\[\#F1E2C2\], .text-\[\#F2F3F5\], .text-\[\#FDFCF7\], .text-\[\#dee3e6\], .text-\[\#e8ebf0\], .text-\[\#eeeed2\], .text-amber-100, .text-black, .text-emerald-100, .text-purple-100, .text-purple-200, .text-red-200, .text-rose-200, .text-sky-100, .text-slate-100, .text-slate-200, .text-slate-600, .text-slate-900, .text-slate-950, .text-white, .text-white\/85, .text-white\/90, .text-\[\#10B981\], .text-emerald-400, .text-teal-300):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode] :is(
   .bg-\[\#10B981\],
   .bg-emerald-400,
   .bg-emerald-400\/75,
   .bg-emerald-600
-) :is(.text-\[\#05070A\], .text-\[\#0B0B0B\], .text-\[\#0B0F19\], .text-\[\#0D1117\], .text-\[\#0b1d3a\], .text-\[\#161c12\], .text-\[\#1C221A\], .text-\[\#435433\], .text-\[\#4A5D43\], .text-\[\#52525b\], .text-\[\#DDE5F0\], .text-\[\#E8EEF5\], .text-\[\#F0E9DA\], .text-\[\#F1E2C2\], .text-\[\#F2F3F5\], .text-\[\#FDFCF7\], .text-\[\#dee3e6\], .text-\[\#e8ebf0\], .text-\[\#eeeed2\], .text-amber-100, .text-black, .text-emerald-100, .text-purple-100, .text-purple-200, .text-red-200, .text-rose-200, .text-sky-100, .text-slate-100, .text-slate-200, .text-slate-600, .text-slate-900, .text-slate-950, .text-white, .text-white\/85, .text-white\/90, .text-\[\#10B981\], .text-emerald-400, .text-teal-300):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
+) :is(.text-\[\#05070A\], .text-\[\#0B0B0B\], .text-\[\#0B0F19\], .text-\[\#0D1117\], .text-\[\#0b1d3a\], .text-\[\#161c12\], .text-\[\#1C221A\], .text-\[\#435433\], .text-\[\#4A5D43\], .text-\[\#52525b\], .text-\[\#DDE5F0\], .text-\[\#E8EEF5\], .text-\[\#EAF2FF\], .text-\[\#F0E9DA\], .text-\[\#F1E2C2\], .text-\[\#F2F3F5\], .text-\[\#FDFCF7\], .text-\[\#dee3e6\], .text-\[\#e8ebf0\], .text-\[\#eeeed2\], .text-amber-100, .text-black, .text-emerald-100, .text-purple-100, .text-purple-200, .text-red-200, .text-rose-200, .text-sky-100, .text-slate-100, .text-slate-200, .text-slate-600, .text-slate-900, .text-slate-950, .text-white, .text-white\/85, .text-white\/90, .text-\[\#10B981\], .text-emerald-400, .text-teal-300):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
   color: var(--ds-c-mint-on);
 }
 
@@ -2962,7 +2964,7 @@
   .from-amber-500,
   .from-orange-500,
   .from-orange-600\/80
-):is(.text-\[\#05070A\], .text-\[\#0B0B0B\], .text-\[\#0B0F19\], .text-\[\#0D1117\], .text-\[\#0b1d3a\], .text-\[\#161c12\], .text-\[\#1C221A\], .text-\[\#435433\], .text-\[\#4A5D43\], .text-\[\#52525b\], .text-\[\#DDE5F0\], .text-\[\#E8EEF5\], .text-\[\#F0E9DA\], .text-\[\#F1E2C2\], .text-\[\#F2F3F5\], .text-\[\#FDFCF7\], .text-\[\#dee3e6\], .text-\[\#e8ebf0\], .text-\[\#eeeed2\], .text-amber-100, .text-black, .text-emerald-100, .text-purple-100, .text-purple-200, .text-red-200, .text-rose-200, .text-sky-100, .text-slate-100, .text-slate-200, .text-slate-600, .text-slate-900, .text-slate-950, .text-white, .text-white\/85, .text-white\/90, .text-\[\#6B4129\], .text-\[\#9c6a38\], .text-\[\#B5835A\], .text-\[\#b58863\], .text-\[\#d4a359\], .text-\[\#e2c499\], .text-amber-500, .text-amber-600, .text-orange-200, .text-orange-300, .text-orange-400):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
+):is(.text-\[\#05070A\], .text-\[\#0B0B0B\], .text-\[\#0B0F19\], .text-\[\#0D1117\], .text-\[\#0b1d3a\], .text-\[\#161c12\], .text-\[\#1C221A\], .text-\[\#435433\], .text-\[\#4A5D43\], .text-\[\#52525b\], .text-\[\#DDE5F0\], .text-\[\#E8EEF5\], .text-\[\#EAF2FF\], .text-\[\#F0E9DA\], .text-\[\#F1E2C2\], .text-\[\#F2F3F5\], .text-\[\#FDFCF7\], .text-\[\#dee3e6\], .text-\[\#e8ebf0\], .text-\[\#eeeed2\], .text-amber-100, .text-black, .text-emerald-100, .text-purple-100, .text-purple-200, .text-red-200, .text-rose-200, .text-sky-100, .text-slate-100, .text-slate-200, .text-slate-600, .text-slate-900, .text-slate-950, .text-white, .text-white\/85, .text-white\/90, .text-\[\#6B4129\], .text-\[\#9c6a38\], .text-\[\#B5835A\], .text-\[\#b58863\], .text-\[\#d4a359\], .text-\[\#e2c499\], .text-amber-500, .text-amber-600, .text-orange-200, .text-orange-300, .text-orange-400):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode] :is(
   .bg-\[\#6B4129\],
   .bg-\[\#9c6a38\],
@@ -2977,25 +2979,25 @@
   .from-amber-500,
   .from-orange-500,
   .from-orange-600\/80
-) :is(.text-\[\#05070A\], .text-\[\#0B0B0B\], .text-\[\#0B0F19\], .text-\[\#0D1117\], .text-\[\#0b1d3a\], .text-\[\#161c12\], .text-\[\#1C221A\], .text-\[\#435433\], .text-\[\#4A5D43\], .text-\[\#52525b\], .text-\[\#DDE5F0\], .text-\[\#E8EEF5\], .text-\[\#F0E9DA\], .text-\[\#F1E2C2\], .text-\[\#F2F3F5\], .text-\[\#FDFCF7\], .text-\[\#dee3e6\], .text-\[\#e8ebf0\], .text-\[\#eeeed2\], .text-amber-100, .text-black, .text-emerald-100, .text-purple-100, .text-purple-200, .text-red-200, .text-rose-200, .text-sky-100, .text-slate-100, .text-slate-200, .text-slate-600, .text-slate-900, .text-slate-950, .text-white, .text-white\/85, .text-white\/90, .text-\[\#6B4129\], .text-\[\#9c6a38\], .text-\[\#B5835A\], .text-\[\#b58863\], .text-\[\#d4a359\], .text-\[\#e2c499\], .text-amber-500, .text-amber-600, .text-orange-200, .text-orange-300, .text-orange-400):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
+) :is(.text-\[\#05070A\], .text-\[\#0B0B0B\], .text-\[\#0B0F19\], .text-\[\#0D1117\], .text-\[\#0b1d3a\], .text-\[\#161c12\], .text-\[\#1C221A\], .text-\[\#435433\], .text-\[\#4A5D43\], .text-\[\#52525b\], .text-\[\#DDE5F0\], .text-\[\#E8EEF5\], .text-\[\#EAF2FF\], .text-\[\#F0E9DA\], .text-\[\#F1E2C2\], .text-\[\#F2F3F5\], .text-\[\#FDFCF7\], .text-\[\#dee3e6\], .text-\[\#e8ebf0\], .text-\[\#eeeed2\], .text-amber-100, .text-black, .text-emerald-100, .text-purple-100, .text-purple-200, .text-red-200, .text-rose-200, .text-sky-100, .text-slate-100, .text-slate-200, .text-slate-600, .text-slate-900, .text-slate-950, .text-white, .text-white\/85, .text-white\/90, .text-\[\#6B4129\], .text-\[\#9c6a38\], .text-\[\#B5835A\], .text-\[\#b58863\], .text-\[\#d4a359\], .text-\[\#e2c499\], .text-amber-500, .text-amber-600, .text-orange-200, .text-orange-300, .text-orange-400):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
   color: var(--ds-c-orange-on);
 }
 
 [data-ui-style='apple'][data-color-mode] :is(
   .bg-rose-600\/70
-):is(.text-\[\#05070A\], .text-\[\#0B0B0B\], .text-\[\#0B0F19\], .text-\[\#0D1117\], .text-\[\#0b1d3a\], .text-\[\#161c12\], .text-\[\#1C221A\], .text-\[\#435433\], .text-\[\#4A5D43\], .text-\[\#52525b\], .text-\[\#DDE5F0\], .text-\[\#E8EEF5\], .text-\[\#F0E9DA\], .text-\[\#F1E2C2\], .text-\[\#F2F3F5\], .text-\[\#FDFCF7\], .text-\[\#dee3e6\], .text-\[\#e8ebf0\], .text-\[\#eeeed2\], .text-amber-100, .text-black, .text-emerald-100, .text-purple-100, .text-purple-200, .text-red-200, .text-rose-200, .text-sky-100, .text-slate-100, .text-slate-200, .text-slate-600, .text-slate-900, .text-slate-950, .text-white, .text-white\/85, .text-white\/90):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
+):is(.text-\[\#05070A\], .text-\[\#0B0B0B\], .text-\[\#0B0F19\], .text-\[\#0D1117\], .text-\[\#0b1d3a\], .text-\[\#161c12\], .text-\[\#1C221A\], .text-\[\#435433\], .text-\[\#4A5D43\], .text-\[\#52525b\], .text-\[\#DDE5F0\], .text-\[\#E8EEF5\], .text-\[\#EAF2FF\], .text-\[\#F0E9DA\], .text-\[\#F1E2C2\], .text-\[\#F2F3F5\], .text-\[\#FDFCF7\], .text-\[\#dee3e6\], .text-\[\#e8ebf0\], .text-\[\#eeeed2\], .text-amber-100, .text-black, .text-emerald-100, .text-purple-100, .text-purple-200, .text-red-200, .text-rose-200, .text-sky-100, .text-slate-100, .text-slate-200, .text-slate-600, .text-slate-900, .text-slate-950, .text-white, .text-white\/85, .text-white\/90):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode] :is(
   .bg-rose-600\/70
-) :is(.text-\[\#05070A\], .text-\[\#0B0B0B\], .text-\[\#0B0F19\], .text-\[\#0D1117\], .text-\[\#0b1d3a\], .text-\[\#161c12\], .text-\[\#1C221A\], .text-\[\#435433\], .text-\[\#4A5D43\], .text-\[\#52525b\], .text-\[\#DDE5F0\], .text-\[\#E8EEF5\], .text-\[\#F0E9DA\], .text-\[\#F1E2C2\], .text-\[\#F2F3F5\], .text-\[\#FDFCF7\], .text-\[\#dee3e6\], .text-\[\#e8ebf0\], .text-\[\#eeeed2\], .text-amber-100, .text-black, .text-emerald-100, .text-purple-100, .text-purple-200, .text-red-200, .text-rose-200, .text-sky-100, .text-slate-100, .text-slate-200, .text-slate-600, .text-slate-900, .text-slate-950, .text-white, .text-white\/85, .text-white\/90):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
+) :is(.text-\[\#05070A\], .text-\[\#0B0B0B\], .text-\[\#0B0F19\], .text-\[\#0D1117\], .text-\[\#0b1d3a\], .text-\[\#161c12\], .text-\[\#1C221A\], .text-\[\#435433\], .text-\[\#4A5D43\], .text-\[\#52525b\], .text-\[\#DDE5F0\], .text-\[\#E8EEF5\], .text-\[\#EAF2FF\], .text-\[\#F0E9DA\], .text-\[\#F1E2C2\], .text-\[\#F2F3F5\], .text-\[\#FDFCF7\], .text-\[\#dee3e6\], .text-\[\#e8ebf0\], .text-\[\#eeeed2\], .text-amber-100, .text-black, .text-emerald-100, .text-purple-100, .text-purple-200, .text-red-200, .text-rose-200, .text-sky-100, .text-slate-100, .text-slate-200, .text-slate-600, .text-slate-900, .text-slate-950, .text-white, .text-white\/85, .text-white\/90):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
   color: var(--ds-c-pink-on);
 }
 
 [data-ui-style='apple'][data-color-mode] :is(
   .from-purple-500
-):is(.text-\[\#05070A\], .text-\[\#0B0B0B\], .text-\[\#0B0F19\], .text-\[\#0D1117\], .text-\[\#0b1d3a\], .text-\[\#161c12\], .text-\[\#1C221A\], .text-\[\#435433\], .text-\[\#4A5D43\], .text-\[\#52525b\], .text-\[\#DDE5F0\], .text-\[\#E8EEF5\], .text-\[\#F0E9DA\], .text-\[\#F1E2C2\], .text-\[\#F2F3F5\], .text-\[\#FDFCF7\], .text-\[\#dee3e6\], .text-\[\#e8ebf0\], .text-\[\#eeeed2\], .text-amber-100, .text-black, .text-emerald-100, .text-purple-100, .text-purple-200, .text-red-200, .text-rose-200, .text-sky-100, .text-slate-100, .text-slate-200, .text-slate-600, .text-slate-900, .text-slate-950, .text-white, .text-white\/85, .text-white\/90, .text-fuchsia-400, .text-purple-300, .text-purple-400):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
+):is(.text-\[\#05070A\], .text-\[\#0B0B0B\], .text-\[\#0B0F19\], .text-\[\#0D1117\], .text-\[\#0b1d3a\], .text-\[\#161c12\], .text-\[\#1C221A\], .text-\[\#435433\], .text-\[\#4A5D43\], .text-\[\#52525b\], .text-\[\#DDE5F0\], .text-\[\#E8EEF5\], .text-\[\#EAF2FF\], .text-\[\#F0E9DA\], .text-\[\#F1E2C2\], .text-\[\#F2F3F5\], .text-\[\#FDFCF7\], .text-\[\#dee3e6\], .text-\[\#e8ebf0\], .text-\[\#eeeed2\], .text-amber-100, .text-black, .text-emerald-100, .text-purple-100, .text-purple-200, .text-red-200, .text-rose-200, .text-sky-100, .text-slate-100, .text-slate-200, .text-slate-600, .text-slate-900, .text-slate-950, .text-white, .text-white\/85, .text-white\/90, .text-fuchsia-400, .text-purple-300, .text-purple-400):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode] :is(
   .from-purple-500
-) :is(.text-\[\#05070A\], .text-\[\#0B0B0B\], .text-\[\#0B0F19\], .text-\[\#0D1117\], .text-\[\#0b1d3a\], .text-\[\#161c12\], .text-\[\#1C221A\], .text-\[\#435433\], .text-\[\#4A5D43\], .text-\[\#52525b\], .text-\[\#DDE5F0\], .text-\[\#E8EEF5\], .text-\[\#F0E9DA\], .text-\[\#F1E2C2\], .text-\[\#F2F3F5\], .text-\[\#FDFCF7\], .text-\[\#dee3e6\], .text-\[\#e8ebf0\], .text-\[\#eeeed2\], .text-amber-100, .text-black, .text-emerald-100, .text-purple-100, .text-purple-200, .text-red-200, .text-rose-200, .text-sky-100, .text-slate-100, .text-slate-200, .text-slate-600, .text-slate-900, .text-slate-950, .text-white, .text-white\/85, .text-white\/90, .text-fuchsia-400, .text-purple-300, .text-purple-400):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
+) :is(.text-\[\#05070A\], .text-\[\#0B0B0B\], .text-\[\#0B0F19\], .text-\[\#0D1117\], .text-\[\#0b1d3a\], .text-\[\#161c12\], .text-\[\#1C221A\], .text-\[\#435433\], .text-\[\#4A5D43\], .text-\[\#52525b\], .text-\[\#DDE5F0\], .text-\[\#E8EEF5\], .text-\[\#EAF2FF\], .text-\[\#F0E9DA\], .text-\[\#F1E2C2\], .text-\[\#F2F3F5\], .text-\[\#FDFCF7\], .text-\[\#dee3e6\], .text-\[\#e8ebf0\], .text-\[\#eeeed2\], .text-amber-100, .text-black, .text-emerald-100, .text-purple-100, .text-purple-200, .text-red-200, .text-rose-200, .text-sky-100, .text-slate-100, .text-slate-200, .text-slate-600, .text-slate-900, .text-slate-950, .text-white, .text-white\/85, .text-white\/90, .text-fuchsia-400, .text-purple-300, .text-purple-400):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
   color: var(--ds-c-purple-on);
 }
 
@@ -3009,7 +3011,7 @@
   .bg-rose-400,
   .bg-rose-500,
   .from-red-800\/80
-):is(.text-\[\#05070A\], .text-\[\#0B0B0B\], .text-\[\#0B0F19\], .text-\[\#0D1117\], .text-\[\#0b1d3a\], .text-\[\#161c12\], .text-\[\#1C221A\], .text-\[\#435433\], .text-\[\#4A5D43\], .text-\[\#52525b\], .text-\[\#DDE5F0\], .text-\[\#E8EEF5\], .text-\[\#F0E9DA\], .text-\[\#F1E2C2\], .text-\[\#F2F3F5\], .text-\[\#FDFCF7\], .text-\[\#dee3e6\], .text-\[\#e8ebf0\], .text-\[\#eeeed2\], .text-amber-100, .text-black, .text-emerald-100, .text-purple-100, .text-purple-200, .text-red-200, .text-rose-200, .text-sky-100, .text-slate-100, .text-slate-200, .text-slate-600, .text-slate-900, .text-slate-950, .text-white, .text-white\/85, .text-white\/90, .text-\[\#EF4444\], .text-\[\#FF0000\], .text-\[\#ef4444\], .text-red-300, .text-red-400, .text-rose-300, .text-rose-400, .text-rose-500):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
+):is(.text-\[\#05070A\], .text-\[\#0B0B0B\], .text-\[\#0B0F19\], .text-\[\#0D1117\], .text-\[\#0b1d3a\], .text-\[\#161c12\], .text-\[\#1C221A\], .text-\[\#435433\], .text-\[\#4A5D43\], .text-\[\#52525b\], .text-\[\#DDE5F0\], .text-\[\#E8EEF5\], .text-\[\#EAF2FF\], .text-\[\#F0E9DA\], .text-\[\#F1E2C2\], .text-\[\#F2F3F5\], .text-\[\#FDFCF7\], .text-\[\#dee3e6\], .text-\[\#e8ebf0\], .text-\[\#eeeed2\], .text-amber-100, .text-black, .text-emerald-100, .text-purple-100, .text-purple-200, .text-red-200, .text-rose-200, .text-sky-100, .text-slate-100, .text-slate-200, .text-slate-600, .text-slate-900, .text-slate-950, .text-white, .text-white\/85, .text-white\/90, .text-\[\#EF4444\], .text-\[\#FF0000\], .text-\[\#ef4444\], .text-red-300, .text-red-400, .text-rose-300, .text-rose-400, .text-rose-500):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode] :is(
   .bg-\[\#8C2425\],
   .bg-\[\#EF4444\],
@@ -3020,7 +3022,7 @@
   .bg-rose-400,
   .bg-rose-500,
   .from-red-800\/80
-) :is(.text-\[\#05070A\], .text-\[\#0B0B0B\], .text-\[\#0B0F19\], .text-\[\#0D1117\], .text-\[\#0b1d3a\], .text-\[\#161c12\], .text-\[\#1C221A\], .text-\[\#435433\], .text-\[\#4A5D43\], .text-\[\#52525b\], .text-\[\#DDE5F0\], .text-\[\#E8EEF5\], .text-\[\#F0E9DA\], .text-\[\#F1E2C2\], .text-\[\#F2F3F5\], .text-\[\#FDFCF7\], .text-\[\#dee3e6\], .text-\[\#e8ebf0\], .text-\[\#eeeed2\], .text-amber-100, .text-black, .text-emerald-100, .text-purple-100, .text-purple-200, .text-red-200, .text-rose-200, .text-sky-100, .text-slate-100, .text-slate-200, .text-slate-600, .text-slate-900, .text-slate-950, .text-white, .text-white\/85, .text-white\/90, .text-\[\#EF4444\], .text-\[\#FF0000\], .text-\[\#ef4444\], .text-red-300, .text-red-400, .text-rose-300, .text-rose-400, .text-rose-500):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
+) :is(.text-\[\#05070A\], .text-\[\#0B0B0B\], .text-\[\#0B0F19\], .text-\[\#0D1117\], .text-\[\#0b1d3a\], .text-\[\#161c12\], .text-\[\#1C221A\], .text-\[\#435433\], .text-\[\#4A5D43\], .text-\[\#52525b\], .text-\[\#DDE5F0\], .text-\[\#E8EEF5\], .text-\[\#EAF2FF\], .text-\[\#F0E9DA\], .text-\[\#F1E2C2\], .text-\[\#F2F3F5\], .text-\[\#FDFCF7\], .text-\[\#dee3e6\], .text-\[\#e8ebf0\], .text-\[\#eeeed2\], .text-amber-100, .text-black, .text-emerald-100, .text-purple-100, .text-purple-200, .text-red-200, .text-rose-200, .text-sky-100, .text-slate-100, .text-slate-200, .text-slate-600, .text-slate-900, .text-slate-950, .text-white, .text-white\/85, .text-white\/90, .text-\[\#EF4444\], .text-\[\#FF0000\], .text-\[\#ef4444\], .text-red-300, .text-red-400, .text-rose-300, .text-rose-400, .text-rose-500):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
   color: var(--ds-c-red-on);
 }
 
@@ -3030,13 +3032,13 @@
   .bg-yellow-500,
   .from-\[\#FCE7A8\],
   .from-amber-400
-):is(.text-\[\#05070A\], .text-\[\#0B0B0B\], .text-\[\#0B0F19\], .text-\[\#0D1117\], .text-\[\#0b1d3a\], .text-\[\#161c12\], .text-\[\#1C221A\], .text-\[\#435433\], .text-\[\#4A5D43\], .text-\[\#52525b\], .text-\[\#DDE5F0\], .text-\[\#E8EEF5\], .text-\[\#F0E9DA\], .text-\[\#F1E2C2\], .text-\[\#F2F3F5\], .text-\[\#FDFCF7\], .text-\[\#dee3e6\], .text-\[\#e8ebf0\], .text-\[\#eeeed2\], .text-amber-100, .text-black, .text-emerald-100, .text-purple-100, .text-purple-200, .text-red-200, .text-rose-200, .text-sky-100, .text-slate-100, .text-slate-200, .text-slate-600, .text-slate-900, .text-slate-950, .text-white, .text-white\/85, .text-white\/90, .text-\[\#E8B64C\], .text-\[\#FACC15\], .text-\[\#FCE7A8\], .text-amber-200, .text-amber-200\/60, .text-amber-300, .text-amber-400, .text-amber-400\/70, .text-amber-400\/90, .text-yellow-200, .text-yellow-300, .text-yellow-400):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
+):is(.text-\[\#05070A\], .text-\[\#0B0B0B\], .text-\[\#0B0F19\], .text-\[\#0D1117\], .text-\[\#0b1d3a\], .text-\[\#161c12\], .text-\[\#1C221A\], .text-\[\#435433\], .text-\[\#4A5D43\], .text-\[\#52525b\], .text-\[\#DDE5F0\], .text-\[\#E8EEF5\], .text-\[\#EAF2FF\], .text-\[\#F0E9DA\], .text-\[\#F1E2C2\], .text-\[\#F2F3F5\], .text-\[\#FDFCF7\], .text-\[\#dee3e6\], .text-\[\#e8ebf0\], .text-\[\#eeeed2\], .text-amber-100, .text-black, .text-emerald-100, .text-purple-100, .text-purple-200, .text-red-200, .text-rose-200, .text-sky-100, .text-slate-100, .text-slate-200, .text-slate-600, .text-slate-900, .text-slate-950, .text-white, .text-white\/85, .text-white\/90, .text-\[\#E8B64C\], .text-\[\#FACC15\], .text-\[\#FCE7A8\], .text-amber-200, .text-amber-200\/60, .text-amber-300, .text-amber-400, .text-amber-400\/70, .text-amber-400\/90, .text-yellow-200, .text-yellow-300, .text-yellow-400):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)),
 [data-ui-style='apple'][data-color-mode] :is(
   .bg-amber-400,
   .bg-yellow-400,
   .bg-yellow-500,
   .from-\[\#FCE7A8\],
   .from-amber-400
-) :is(.text-\[\#05070A\], .text-\[\#0B0B0B\], .text-\[\#0B0F19\], .text-\[\#0D1117\], .text-\[\#0b1d3a\], .text-\[\#161c12\], .text-\[\#1C221A\], .text-\[\#435433\], .text-\[\#4A5D43\], .text-\[\#52525b\], .text-\[\#DDE5F0\], .text-\[\#E8EEF5\], .text-\[\#F0E9DA\], .text-\[\#F1E2C2\], .text-\[\#F2F3F5\], .text-\[\#FDFCF7\], .text-\[\#dee3e6\], .text-\[\#e8ebf0\], .text-\[\#eeeed2\], .text-amber-100, .text-black, .text-emerald-100, .text-purple-100, .text-purple-200, .text-red-200, .text-rose-200, .text-sky-100, .text-slate-100, .text-slate-200, .text-slate-600, .text-slate-900, .text-slate-950, .text-white, .text-white\/85, .text-white\/90, .text-\[\#E8B64C\], .text-\[\#FACC15\], .text-\[\#FCE7A8\], .text-amber-200, .text-amber-200\/60, .text-amber-300, .text-amber-400, .text-amber-400\/70, .text-amber-400\/90, .text-yellow-200, .text-yellow-300, .text-yellow-400):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
+) :is(.text-\[\#05070A\], .text-\[\#0B0B0B\], .text-\[\#0B0F19\], .text-\[\#0D1117\], .text-\[\#0b1d3a\], .text-\[\#161c12\], .text-\[\#1C221A\], .text-\[\#435433\], .text-\[\#4A5D43\], .text-\[\#52525b\], .text-\[\#DDE5F0\], .text-\[\#E8EEF5\], .text-\[\#EAF2FF\], .text-\[\#F0E9DA\], .text-\[\#F1E2C2\], .text-\[\#F2F3F5\], .text-\[\#FDFCF7\], .text-\[\#dee3e6\], .text-\[\#e8ebf0\], .text-\[\#eeeed2\], .text-amber-100, .text-black, .text-emerald-100, .text-purple-100, .text-purple-200, .text-red-200, .text-rose-200, .text-sky-100, .text-slate-100, .text-slate-200, .text-slate-600, .text-slate-900, .text-slate-950, .text-white, .text-white\/85, .text-white\/90, .text-\[\#E8B64C\], .text-\[\#FACC15\], .text-\[\#FCE7A8\], .text-amber-200, .text-amber-200\/60, .text-amber-300, .text-amber-400, .text-amber-400\/70, .text-amber-400\/90, .text-yellow-200, .text-yellow-300, .text-yellow-400):not(:where(.board-3d-frame *, [data-nb-keep], [data-nb-keep] *, [data-ds-keep], [data-ds-keep] *)) {
   color: var(--ds-c-yellow-on);
 }

@@ -96,25 +96,6 @@ export const PrivateRoom: React.FC<PrivateRoomProps> = ({
             </p>
           </div>
         </div>
-
-        <div className="flex items-center gap-3 w-full sm:w-auto">
-          <button
-            type="button"
-            onClick={() => setIsJoinOpen(true)}
-            className="flex-1 sm:flex-initial px-5 py-3 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 text-white text-xs font-black uppercase tracking-wider transition-all cursor-pointer flex items-center justify-center gap-2"
-          >
-            <LogIn className="w-4 h-4" />
-            <span>Join Room</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setIsCreateOpen(true)}
-            className="flex-1 sm:flex-initial px-6 py-3 rounded-xl bg-gradient-to-r from-[#F5C453] via-[#E5B543] to-[#D4A843] text-black text-xs font-black uppercase tracking-widest shadow-lg shadow-[#F5C453]/20 hover:brightness-110 active:scale-[0.98] transition-all cursor-pointer flex items-center justify-center gap-2"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Create Room</span>
-          </button>
-        </div>
       </div>
 
       {/* 2. Incoming Challenges / Invites */}

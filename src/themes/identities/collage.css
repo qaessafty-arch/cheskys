@@ -122,6 +122,6 @@
     position: relative;
   }
 }
-:root[data-identity='collage'] :is(.home-play, .home-tile) { box-shadow: var(--ds-shadow); }
+:root[data-identity='collage'] :is(.home-ways, .home-feature) { box-shadow: var(--ds-shadow); }
 /* Dark wells become a tint of the paper */
 :root[data-identity='collage'] :is(.glass-premium, .glass-panel, .glass-card, .glass-interactive, .glass-frost, .room-glass-card, .obsidian-panel) [class*='bg-black/']:not(.fixed) { background-color: rgba(34, 34, 34, 0.07) !important; }

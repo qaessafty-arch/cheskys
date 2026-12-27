@@ -360,7 +360,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 id="sidebar-close-btn"
                 type="button"
                 onClick={onClose}
-                className="w-10 h-10 rounded-xl bg-[var(--glass-bg)] text-[var(--text-muted)] hover:text-[var(--secondary-accent)] flex items-center justify-center transition-all interactive-btn border border-[var(--glass-border)] hover:border-[var(--secondary-accent)]/30"
+                className="w-10 h-10 rounded-xl bg-[var(--glass-bg)] text-[var(--text-muted)] hover:text-[var(--ds-accent-ink,var(--secondary-accent))] flex items-center justify-center transition-all interactive-btn border border-[var(--glass-border)] hover:border-[var(--secondary-accent)]/30"
                 aria-label={t('sidebar.closeSidebar')}
               >
                 <X className="w-5 h-5" />
@@ -438,7 +438,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     onOpenSettings();
                     onClose();
                   }}
-                  className="w-full min-h-[44px] rounded-xl bg-[var(--app-bg)] text-[var(--text-muted)] hover:text-[var(--secondary-accent)] flex items-center justify-center gap-2 text-[10px] font-black transition-all interactive-btn border border-[var(--glass-border)] uppercase tracking-widest"
+                  className="w-full min-h-[44px] rounded-xl bg-[var(--app-bg)] text-[var(--text-muted)] hover:text-[var(--ds-accent-ink,var(--secondary-accent))] flex items-center justify-center gap-2 text-[10px] font-black transition-all interactive-btn border border-[var(--glass-border)] uppercase tracking-widest"
                 >
                   <Settings className="w-3.5 h-3.5" />
                   <span>{t('sidebar.settings')}</span>

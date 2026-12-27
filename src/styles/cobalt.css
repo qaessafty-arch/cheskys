@@ -1,0 +1,129 @@
+/*
+ * OBSIDIAN COBALT, the Cheskys default.
+ *
+ * Colours come from the theme (src/utils/themePresets.ts) as --ds-* tokens. This file sets what
+ * tokens cannot: type, materials and motion. It builds on the shared materials in brand.css.
+ * Rules, sizes and reasons: docs/redesign/OBSIDIAN-COBALT.md.
+ *
+ *   Surfaces: page, panel, plate. Each step is a colour, never transparency or a glow.
+ *   Blue:     the fill marks the one main action on a screen; the light blue marks where you are.
+ *   Gold:     learning, mastery and prizes only.
+ */
+html[data-brand='obsidian-cobalt'] {
+  --ds-font-hero: 'Marcellus', 'Vazirmatn', Georgia, serif;
+  --ds-weight-hero: 400;
+  --ds-font-display: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  --radius-lg: 10px;
+  --radius-xl: 10px;
+  --radius-2xl: 12px;
+  --radius-3xl: 14px;
+
+  --cks-electric: #2775d7;
+  --cks-cyan: #77afff;
+  --cks-ice: #a9ccff;
+  --cks-royal: #17263b;
+  --cks-chrome: #eaf2ff;
+  --cks-steel: #23334a;
+  --cks-text: #eaf2ff;
+  --cks-text-2: #a5b5cb;
+  --cks-text-3: #8696ad;
+  --cks-success: #3ccf91;
+  --cks-warning: #f2b84b;
+  --cks-danger: #f06470;
+
+  --cks-page: #080d17;
+  --cks-panel: #0d1625;
+  --cks-panel-raised: #111c2e;
+  --cks-plate: #111c2e;
+  --cks-line: #1b2940;
+  --cks-line-strong: #2a3d59;
+  --cks-sheen: 0 0 #0000;
+  --cks-drop: 0 10px 24px -18px rgba(0, 0, 0, 0.9);
+
+  /* Motion: a press answers at once, a panel takes a moment, a page a little longer */
+  --ds-duration-fast: 150ms;
+  --ds-duration: 220ms;
+  --ds-duration-slow: 280ms;
+  --ds-ease-out: cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* The name of the place, in the face of the headline */
+html[data-brand='obsidian-cobalt'] .brand-wordmark { font-family: var(--ds-font-hero); font-weight: 400; letter-spacing: 0.08em !important; }
+
+/* ------------------------------------------------ navigation */
+html[data-brand='obsidian-cobalt'][data-ui-style='apple'] :is(#top-header-bar, .app-tab-bar, .app-rail) {
+  background: var(--ds-bg-deep) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html[data-brand='obsidian-cobalt'][data-ui-style='apple'] #top-header-bar .glass-button {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  color: var(--ds-text-2) !important;
+}
+html[data-brand='obsidian-cobalt'][data-ui-style='apple'] #top-header-bar .glass-button:hover { background: var(--ds-surface-2) !important; color: var(--ds-text) !important; }
+/* Where you are: the icon in light blue under a short line */
+.app-tab.is-active::before {
+  content: ''; position: absolute; top: -1px; inset-inline: 50%; width: 24px; height: 2px; margin-inline-start: -12px;
+  border-radius: 0 0 2px 2px; background: currentColor;
+}
+html[data-brand='obsidian-cobalt'][data-ui-style='apple'] .app-rail button[aria-current='page'] { background: var(--ds-surface-2); color: var(--ds-text); }
+html[data-brand='obsidian-cobalt'][data-ui-style='apple'] .app-rail button[aria-current='page'] > svg { color: var(--ds-accent-text); }
+
+/* ------------------------------------------------ headlines over pictures */
+html[data-brand='obsidian-cobalt'][data-ui-style='apple'] :is(.home-hero__name, .lobby-hero__title, .academy-hero__title) {
+  font-family: var(--ds-font-hero) !important;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+/* Words on a cobalt fill are white */
+html[data-brand='obsidian-cobalt'] :is(.bg-ui-accent, [class*='bg-[var(--secondary-accent)]']):not([class*='bg-[var(--secondary-accent)]/']) { color: #fff; }
+
+/* ------------------------------------------------ header */
+/* The picture logo is too detailed at this size: the knight alone */
+html[data-brand='obsidian-cobalt'] #top-header-bar .header-logo { display: grid; place-items: center; width: 32px; height: 36px; }
+html[data-brand='obsidian-cobalt'] #top-header-bar .header-logo > img { display: none; }
+html[data-brand='obsidian-cobalt'] #top-header-bar .header-logo::before {
+  content: ''; width: 30px; height: 34px; background: #3989eb;
+  -webkit-mask: url('/brand/knight.svg') center / contain no-repeat; mask: url('/brand/knight.svg') center / contain no-repeat;
+}
+html[data-brand='obsidian-cobalt'] #header-user-avatar-btn { background: transparent; border-color: transparent; }
+html[data-brand='obsidian-cobalt'] #header-user-avatar-btn:hover { background: var(--ds-surface-2); }
+
+/* ------------------------------------------------ Academy: the learning side, in gold */
+html[data-brand='obsidian-cobalt'] .academy {
+  --ac-night: #111c2e;
+  --ac-slate: #0d1625;
+  --ac-steel: #23334a;
+  --ac-blue: #2775d7;
+  --ac-mist: #a5b5cb;
+  --ac-paper: #eaf2ff;
+  --ac-gold: #d6af61;
+  --ac-gold-fill: #d6af61;
+  --ac-turquoise: #3ccf91;
+  --ac-burgundy: #f06470;
+  --ac-rose: #f58a94;
+  --ac-muted: #a5b5cb;
+  --ac-ink: #14100a;
+  --ac-hover: #17263b;
+  --ac-right-bg: #0f2a2a;
+  --ac-wrong-bg: #2b1a27;
+  --ac-serif: var(--ds-font-display);
+}
+html[data-brand='obsidian-cobalt'] .academy :is(.academy-surface, .academy-paper) { border-radius: 12px; }
+html[data-brand='obsidian-cobalt'] .academy :is(.academy-btn, .academy-choice) { border-radius: 10px; }
+html[data-brand='obsidian-cobalt'] .academy .academy-squares .is-light { background: #dce5ef; }
+html[data-brand='obsidian-cobalt'] .academy .academy-squares .is-dark { background: #52749a; }
+
+/* Tournaments and Sign in: the calm pictures of this theme in place of the neon artwork */
+html[data-brand='obsidian-cobalt'] .cks-arena { display: none; }
+html[data-brand='obsidian-cobalt'] .login-banner { height: 168px; margin-bottom: 16px; border-radius: 12px; background: #050a12 url('/home/cobalt-board-700.webp') center 40% / cover no-repeat; }
+html[data-brand='obsidian-cobalt'] .login-banner > * { display: none; }
+
+/* A red or green button is a solid colour under a white label, like the blue one */
+html[data-brand='obsidian-cobalt'] { --ui-on-danger: #fff; --ui-on-success: #fff; }
+html[data-brand='obsidian-cobalt'] .bg-ui-danger { background-color: #c93546 !important; }
+html[data-brand='obsidian-cobalt'] .bg-ui-success { background-color: #147a53 !important; }

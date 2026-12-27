@@ -28,7 +28,7 @@ type Tab = 'themes' | 'boards' | 'pieces' | 'rooms' | 'background';
 type Look = Pick<AppSettings, 'uiThemeId' | 'boardTheme' | 'pieceTheme' | 'boardView' | 'spatialRoom' | 'spatialSet' | 'spatialLight'>;
 
 /** Shown first; the rest follow by light and dark. */
-const FIRST = ['midnight-industrial', 'falcon', 'night-summit', 'obsidian-blue', 'daylight', 'minimalism', 'peshmerga', 'high-contrast-dark'];
+const FIRST = ['obsidian-cobalt', 'midnight-industrial', 'falcon', 'night-summit', 'obsidian-blue', 'daylight', 'minimalism', 'peshmerga', 'high-contrast-dark'];
 const ALL: UITheme[] = [...PRESET_THEMES, ...IDENTITIES.map(i => i.ui).filter(ui => !PRESET_THEMES.some(p => p.id === ui.id))];
 const isLight = (theme: UITheme) => luminance(parseColor(theme.colors.appBg) ?? { r: 0, g: 0, b: 0, a: 1 }) > 0.3;
 const nameOf = (theme: UITheme) => cleanName(IDENTITIES.find(i => i.id === theme.id)?.name ?? theme.name);

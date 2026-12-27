@@ -41,7 +41,7 @@ const COUNT = Object.keys(BRIEF).length; // eleven
   check('an identity is Pro exactly when the KÛRO shop sells it', IDENTITIES.every(i => (i.availability === 'pro') === !!themeItemFor(i.id)));
   check('every theme the shop sells exists', SHOP_ITEMS.filter(i => i.category === 'theme').every(i => PRESET_THEMES.some(t => t.id === i.value))
     && SHOP_ITEMS.filter(i => i.category === 'identity').every(i => IDENTITIES.some(t => t.id === i.value)));
-  check('the default theme and the accessibility themes stay free', ['midnight-industrial', 'daylight', 'high-contrast-dark', 'peshmerga', 'ukh'].every(id => !themeItemFor(id)));
+  check('the default theme and the accessibility themes stay free', ['obsidian-cobalt', 'midnight-industrial', 'daylight', 'high-contrast-dark', 'peshmerga', 'ukh'].every(id => !themeItemFor(id)));
 
   for (const i of IDENTITIES) {
     const [bg, accent] = BRIEF[i.id];

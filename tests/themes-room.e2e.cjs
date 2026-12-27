@@ -25,7 +25,7 @@ const parts = {
     const { c, p, errs } = await open(b, '/');
     await p.locator('[data-testid=rail-themes]').click(); await room(p);
     ok('Themes opens its own screen, with its own address', new URL(p.url()).pathname.endsWith('/themes') && await p.locator('[role=dialog]').count() === 0);
-    ok('all 37 themes are in one list, each once', await p.locator('#look-panel [data-look]').count() === 37 && new Set(await p.locator('#look-panel [data-look]').evaluateAll(els => els.map(e => e.dataset.look))).size === 37);
+    ok('all 38 themes are in one list, each once', await p.locator('#look-panel [data-look]').count() === 38 && new Set(await p.locator('#look-panel [data-look]').evaluateAll(els => els.map(e => e.dataset.look))).size === 38);
     ok('no name is cut off', await p.locator('.look-card__text').evaluateAll(els => els.every(e => e.scrollWidth <= e.clientWidth + 1)));
     const first = (await saved(p)).uiThemeId;
     await card(p, 'daylight').click(); await p.waitForTimeout(500);

@@ -149,7 +149,7 @@ export const Header: React.FC<HeaderProps> = ({
           id="header-hamburger-toggle"
           type="button"
           onClick={onToggleSidebar}
-          className="w-10 h-10 glass-button text-[var(--secondary-accent)] border-white/5 interactive-btn shadow-lg"
+          className="w-10 h-10 glass-button text-[var(--ds-accent-ink,var(--secondary-accent))] border-white/5 interactive-btn shadow-lg"
           aria-label={isSidebarOpen ? 'Close Navigation Menu' : 'Open Navigation Menu'}
         >
           {isSidebarOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -157,16 +157,16 @@ export const Header: React.FC<HeaderProps> = ({
 
         {/* 2. Brand Logo */}
         <div className="flex items-center gap-3 group cursor-pointer min-w-0">
-          <BrandLogo size={40} decorative className="group-hover:scale-105 transition-transform duration-300" />
+          <span className="header-logo"><BrandLogo size={40} decorative /></span>
           <div className="flex items-center gap-2 min-w-0">
             <Wordmark className={`max-[389px]:hidden ${showKuro && kuro !== null ? 'max-sm:hidden' : ''} ${nav ? 'lg:max-xl:hidden' : ''} text-[16px] sm:text-[21px] !tracking-[0.04em] sm:!tracking-[0.06em] truncate`} />
             <button
               type="button"
               onClick={onOpenPro}
               aria-label={t('header.proPlans', 'Cheskys PRO plans')}
-              className={`hidden sm:inline ${nav ? 'lg:max-xl:hidden' : ''} text-[10px] font-black px-2 py-0.5 rounded-md bg-[var(--secondary-accent)] text-[var(--app-bg)] shadow-lg uppercase tracking-tighter font-mono hover:brightness-110 transition cursor-pointer`}
+              className={`hidden sm:inline ${nav ? 'lg:max-xl:hidden' : ''} hover:brightness-110 transition cursor-pointer`}
             >
-              PRO
+              <span className="block text-[11px] font-bold px-2 py-0.5 rounded-md bg-[var(--secondary-accent)] text-[var(--app-bg)]">PRO</span>
             </button>
           </div>
         </div>
@@ -177,7 +177,7 @@ export const Header: React.FC<HeaderProps> = ({
       <div className={`hidden md:flex ${nav ? 'lg:hidden' : ''} flex-col items-center justify-center flex-1 mx-8 ${evaluation === null && !resultLabel ? 'invisible' : ''}`} dir="ltr">
         <div className="w-full max-w-sm flex items-center justify-between text-[10px] font-mono font-bold uppercase tracking-widest text-[var(--text-muted)] mb-1.5">
           <span>Evaluation</span>
-          <span className="text-[var(--secondary-accent)] font-black">{evalText}</span>
+          <span className="text-[var(--ds-accent-ink,var(--secondary-accent))] font-black">{evalText}</span>
         </div>
         <div className="w-full max-w-sm h-1.5 bg-[var(--app-bg)] rounded-full border border-[var(--glass-border)] overflow-hidden flex relative shadow-inner">
           <div className="h-full bg-white transition-all duration-700 ease-out shadow-[0_0_15px_rgba(255,255,255,0.4)] z-10" style={{ width: `${whiteShare}%` }} />
@@ -191,7 +191,7 @@ export const Header: React.FC<HeaderProps> = ({
         <div className={`hidden sm:flex ${nav ? 'xl:flex lg:hidden' : ''} flex-col items-end`}>
           <span className="text-[10px] font-black text-[var(--text-muted)] uppercase tracking-[0.2em] leading-none">{t('header.rating', 'Rating')}</span>
           <span className="text-[11px] font-mono font-black text-white mt-1">
-            {currentElo} <span className="text-[var(--secondary-accent)]">Elo</span>
+            {currentElo} <span className="text-[var(--ds-accent-ink,var(--secondary-accent))]">Elo</span>
           </span>
         </div>
 
@@ -218,7 +218,7 @@ export const Header: React.FC<HeaderProps> = ({
             id="header-notif-bell-btn"
             type="button"
             onClick={() => setIsNotifOpen(!isNotifOpen)}
-            className={`w-10 h-10 glass-button flex items-center justify-center hover:border-[var(--secondary-accent)]/30 transition-all relative interactive-btn ${isNotifOpen ? 'text-[var(--secondary-accent)] border-[var(--secondary-accent)]/30' : 'text-[var(--text-muted)]'}`}
+            className={`w-10 h-10 glass-button flex items-center justify-center hover:border-[var(--secondary-accent)]/30 transition-all relative interactive-btn ${isNotifOpen ? 'text-[var(--ds-accent-ink,var(--secondary-accent))] border-[var(--secondary-accent)]/30' : 'text-[var(--text-muted)]'}`}
             aria-label="View Notifications"
           >
             <Bell className="w-5 h-5" />
@@ -250,7 +250,7 @@ export const Header: React.FC<HeaderProps> = ({
                     {unreadCount > 0 && (
                       <button 
                         onClick={() => markAllAsRead()}
-                        className="text-[10px] font-black text-[var(--secondary-accent)] hover:text-white uppercase tracking-tighter transition-colors"
+                        className="text-[10px] font-black text-[var(--ds-accent-ink,var(--secondary-accent))] hover:text-white uppercase tracking-tighter transition-colors"
                       >
                         Mark all as read
                       </button>
@@ -313,7 +313,7 @@ export const Header: React.FC<HeaderProps> = ({
                 referrerPolicy="no-referrer"
               />
             ) : (
-              <div className="w-9 h-9 rounded-xl bg-[var(--app-bg)] flex items-center justify-center text-[var(--secondary-accent)] transition-all">
+              <div className="w-9 h-9 rounded-xl bg-[var(--app-bg)] flex items-center justify-center text-[var(--ds-accent-ink,var(--secondary-accent))] transition-all">
                 {user ? <span className="text-xs font-black">{userDisplayName.charAt(0).toUpperCase()}</span> : <User className="w-5 h-5" />}
               </div>
             )}
@@ -324,7 +324,7 @@ export const Header: React.FC<HeaderProps> = ({
             <span className="text-[10px] font-black text-white uppercase tracking-tighter truncate max-w-[80px]">
               {userDisplayName}
             </span>
-            <span className="text-[10px] font-semibold text-[var(--secondary-accent)] mt-0.5">
+            <span className="text-[10px] font-semibold text-[var(--ds-accent-ink,var(--secondary-accent))] mt-0.5">
               {user ? t('header.viewProfile', 'View profile') : t('header.signIn', 'Sign in')}
             </span>
           </div>

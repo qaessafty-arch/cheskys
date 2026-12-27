@@ -5,18 +5,20 @@
 export type MotionId = 'still' | 'settle' | 'push';
 
 /** Corner families for the colour presets. Identities bring their own `shape`. */
-export type ShapeId = 'sharp' | 'crisp' | 'soft';
+export type ShapeId = 'sharp' | 'crisp' | 'tailored' | 'soft';
 
 export interface ThemeCharacter { motion: MotionId; shape?: ShapeId }
 
 const SHAPES: Record<ShapeId, { xs: number; sm: number; md: number; lg: number; xl: number }> = {
   sharp: { xs: 0, sm: 2, md: 2, lg: 3, xl: 4 },
   crisp: { xs: 3, sm: 4, md: 6, lg: 8, xl: 10 },
+  tailored: { xs: 6, sm: 8, md: 10, lg: 12, xl: 14 },
   soft: { xs: 6, sm: 8, md: 12, lg: 14, xl: 18 },
 };
 
 export const THEME_CHARACTERS: Record<string, ThemeCharacter> = {
   // Presets
+  'obsidian-cobalt': { motion: 'settle', shape: 'tailored' },
   'obsidian-blue': { motion: 'settle', shape: 'crisp' },
   'night-summit': { motion: 'settle', shape: 'crisp' },
   'midnight-industrial': { motion: 'push', shape: 'sharp' },

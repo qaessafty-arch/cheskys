@@ -95,6 +95,9 @@ const balance = async page => Number((await page.locator('[data-testid=shop-bala
 
   /* ---------- signed in ---------- */
   const { ctx, page, errors } = await session(browser);
+  // Home shows Academy progress, and the server remembers a balance it has read. The test money
+  // below goes straight into the database, so nothing may ask for the balance before that.
+  await page.route('**/api/academy/**', r => r.abort());
   await page.goto(APP + '/', { waitUntil: 'load' });
   await page.waitForFunction(() => typeof window.__emulatorGoogleSignIn === 'function', null, { timeout: 30000 });
   const tag = 'shop' + Date.now().toString(36);
@@ -103,6 +106,7 @@ const balance = async page => Number((await page.locator('[data-testid=shop-bala
   await page.waitForTimeout(3000);
   const uid = await page.evaluate(async () => (await import('/src/utils/firebase.ts')).auth.currentUser.uid);
   await patchREST(`academy/${uid}`, { kuro: 500 }); // test money, on the emulator only
+  await page.unroute('**/api/academy/**');
   await page.goto(APP + '/shop', { waitUntil: 'load' });
   await page.waitForSelector('[data-testid=shop-balance]', { timeout: 30000 });
   check('signed in: the balance comes from the server', await balance(page) === 500, String(await balance(page)));

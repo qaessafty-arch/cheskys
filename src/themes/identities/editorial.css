@@ -27,4 +27,4 @@
   box-shadow: 10px 10px 0 -6px var(--ds-border-strong, rgba(25, 25, 25, 0.25)) !important;
 }
 :root[data-identity='editorial'] .home-hero { border-width: 2px 0 1px; border-color: var(--ds-text); }
-:root[data-identity='editorial'] .home-tile { border-width: 0 0 1px; border-color: var(--ds-text); }
+:root[data-identity='editorial'] .home-feature { border-color: var(--ds-text); }

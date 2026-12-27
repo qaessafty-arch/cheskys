@@ -21,6 +21,16 @@ grading is applied in CSS (`src/styles/home.css`), not baked into the files.
 | tile-tournaments-*.webp | Silver trophies | Ariel | https://unsplash.com/photos/HkN64BISuQA |
 | tile-friends-*.webp | Two men playing chess | Vlad Sargu | https://unsplash.com/photos/ItphH2lGzuI |
 
+Graded to navy (or, for the Academy, to gold) for Obsidian Cobalt, colours baked into the file:
+
+| File | Made from |
+|---|---|
+| cobalt-ridge-*.webp | hero-mountains |
+| cobalt-board-*.webp | play-now |
+| cobalt-academy-*.webp | hero-king |
+| cobalt-trophies-*.webp | tile-tournaments |
+| cobalt-hero-*.webp | banner-kurdistan, the picture supplied by the project owner (cropped, mirrored) |
+
 License checked on 2026-12-10: every photo above was returned with
 `premium: false` and the Unsplash License by Unsplash's own search.
 

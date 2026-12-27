@@ -53,6 +53,9 @@ async function session(browser) {
     }
 
     const { ctx, page, errors } = await session(browser);
+    // Home asks for Academy progress and the server remembers the balance it read, so nothing may
+    // ask before the test money is in the database.
+    await page.route('**/api/academy/**', r => r.abort());
     await page.goto(APP + '/', { waitUntil: 'load' });
     await page.waitForFunction(() => typeof window.__emulatorGoogleSignIn === 'function', null, { timeout: 30000 });
     const tag = 'acct' + Date.now().toString(36);
@@ -61,6 +64,7 @@ async function session(browser) {
     await page.waitForTimeout(3000);
     const uid = await page.evaluate(async () => (await import('/src/utils/firebase.ts')).auth.currentUser.uid);
     await patch(`academy/${uid}`, { kuro: 75 }); // test money, emulator only
+    await page.unroute('**/api/academy/**');
 
     // The balance is shown where KÛRO is used, not on Home.
     await page.goto(APP + '/', { waitUntil: 'load' }); await page.waitForTimeout(3500);

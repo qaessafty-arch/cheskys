@@ -266,7 +266,9 @@ export const joinWorldwideMatchmaking = async (
     const q = query(
       collection(db, 'matchmaking_queue'),
       where('status', '==', 'waiting'),
-      limit(10)
+      // Tickets of phones that died mid-search stay 'waiting' for up to a day. Ten of those used to
+      // fill the whole list and hide every live player.
+      limit(100)
     );
     candidates = waitingTickets(await getDocs(q));
     await pairWithBest();

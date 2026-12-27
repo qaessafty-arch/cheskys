@@ -1,6 +1,6 @@
-import React, { Suspense, useEffect, useMemo, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ArrowRight, ChevronRight, Clapperboard, TrendingDown, TrendingUp } from 'lucide-react';
+import { ArrowRight, Bot, ChevronRight, Clapperboard, DoorOpen, Play, Puzzle, TrendingDown, TrendingUp, Users } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { getLocalGameLogs, syncGameLogs } from '../../services/loggingService';
 import { listenToFriendsList } from '../../services/friendService';
@@ -15,6 +15,9 @@ import { ChainOverlay } from '../locks/ChainLock';
 import { useFalcon } from '../../brand/useFalcon';
 import { filmOf, FilmPlayer, type FilmSource } from '../../film';
 import '../../styles/home.css';
+
+// Asks the server for the leaderboard and the learner's record, so it loads after the page is up.
+const HomeProgress = lazy(() => import('./HomeProgress'));
 
 /** A game against the bot or pass-and-play that can be picked up again. */
 export interface ResumableGame { mode: 'ai' | 'pass_and_play'; opponent: string; moves: number }
@@ -79,7 +82,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ pieceTheme, resuma
   const modeView = (mode: GameMode) => worst(targetsForMode(mode).map(tg => locks.view(tg.id)));
   const tileLock: Record<string, LockView> = {
     online: modeView('multiplayer'), ai: modeView('ai'), puzzles: modeView('puzzle'),
-    learn: modeView('coach'), tournaments: modeView('tournament'), friends: locks.view('friends'),
+    learn: modeView('coach'), tournaments: modeView('tournament'), room: modeView('private_room'), friends: locks.view('friends'),
   };
   const panelLock = {
     daily: worst([locks.view('panel.home.daily'), modeView('daily_puzzle')]),
@@ -90,18 +93,19 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ pieceTheme, resuma
   const panelProps = (v: LockView) => (v === 'locked'
     ? { 'data-locked': 'locked', inert: true, 'aria-label': t('locks.panelLocked', 'Locked by admin') } as Record<string, unknown>
     : v === 'unlocked-for-you' ? { 'data-locked': v } : {});
-  const tiles: { id: string; img: string; dir?: string; title: string; detail: string; onClick: () => void }[] = [
-    { id: 'online', img: 'tile-online', title: t('home.tiles.online', 'Play Online'), detail: t('home.tiles.onlineDetail', 'Rated games'), onClick: () => onNavigate('multiplayer') },
+  /** The two places to go besides a game, each with a picture. */
+  const features: { id: string; img: string; dir: string; small: number; large: number; title: string; detail: string; onClick: () => void }[] = [
+    falcon
+      ? { id: 'tournaments', img: 'falcon-soaring', dir: FALCON, small: 400, large: 800, title: t('home.tiles.tournaments', 'Tournaments'), detail: t('home.tiles.tournamentsDetail', 'Compete in events'), onClick: () => onNavigate('tournament') }
+      : { id: 'tournaments', img: 'cobalt-trophies', dir: IMG, small: 400, large: 800, title: t('home.tiles.tournaments', 'Tournaments'), detail: t('home.tiles.tournamentsDetail', 'Compete in events'), onClick: () => onNavigate('tournament') },
+    { id: 'learn', img: 'cobalt-academy', dir: IMG, small: 480, large: 960, title: t('sidebar.academy', 'Academy'), detail: t('home.tiles.academyDetail', 'From the first move to mastery'), onClick: () => onNavigate('academy') },
+  ];
+  const ways: { id: string; icon: React.ComponentType<{ 'aria-hidden'?: boolean }>; title: string; detail: string; onClick: () => void }[] = [
+    { id: 'ai', icon: Bot, title: t('home.tiles.ai', 'Play vs AI'), detail: resumable ? t('home.tiles.aiResume', 'Resume your game') : t('home.tiles.aiDetail', 'Choose a bot'), onClick: onPlayAi },
+    { id: 'room', icon: DoorOpen, title: t('home.tiles.room', 'Private room'), detail: t('home.tiles.roomDetail', 'Share a code with a friend'), onClick: () => onNavigate('private_room') },
+    { id: 'puzzles', icon: Puzzle, title: t('home.tiles.puzzles', 'Puzzles'), detail: t('home.tiles.puzzlesDetail', 'Sharpen tactics'), onClick: () => onNavigate('puzzle') },
     {
-      id: 'ai', img: 'tile-ai', title: t('home.tiles.ai', 'Play vs AI'),
-      detail: resumable ? t('home.tiles.aiResume', 'Resume your game') : t('home.tiles.aiDetail', 'Choose a bot'),
-      onClick: onPlayAi,
-    },
-    { id: 'puzzles', img: 'tile-puzzles', title: t('home.tiles.puzzles', 'Puzzles'), detail: t('home.tiles.puzzlesDetail', 'Sharpen tactics'), onClick: () => onNavigate('puzzle') },
-    { id: 'learn', img: 'tile-learn', title: t('home.tiles.learn', 'Learn'), detail: t('home.tiles.learnDetail', 'Lessons with a coach'), onClick: () => onNavigate('coach') },
-    { id: 'tournaments', img: falcon ? 'falcon-soaring' : 'tile-tournaments', dir: falcon ? FALCON : IMG, title: t('home.tiles.tournaments', 'Tournaments'), detail: t('home.tiles.tournamentsDetail', 'Compete in events'), onClick: () => onNavigate('tournament') },
-    {
-      id: 'friends', img: 'tile-friends', title: t('home.tiles.friends', 'Friends'),
+      id: 'friends', icon: Users, title: t('home.tiles.friends', 'Friends'),
       detail: onlineFriends === null
         ? t('home.tiles.friendsDetail', 'Find players')
         : t('home.tiles.friendsOnline', '{{count}} online', { count: onlineFriends }),
@@ -111,26 +115,27 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ pieceTheme, resuma
 
   return (
     <div className="home-dash" data-testid="home-dashboard">
-      <div className="home-dash__layout">
-        <div className="home-dash__main">
-          {/* Hero: greeting, name, rating */}
-          <section className={`home-hero${falcon ? ' home-hero--falcon' : ''}`} aria-labelledby="home-greeting">
-            <div className="home-hero__art" aria-hidden>
-            {falcon ? (
-              <img className="home-hero__falcon" src={`${FALCON}falcon-portrait-800.webp`} srcSet={`${FALCON}falcon-portrait-480.webp 480w, ${FALCON}falcon-portrait-800.webp 800w, ${FALCON}falcon-portrait-1200.webp 1200w`} sizes="(min-width: 1024px) 400px, 55vw" alt="" width={800} height={800} fetchPriority="high" decoding="async" onError={e => { e.currentTarget.hidden = true; }} />
-            ) : (
-              <img className="home-hero__king" src={`${IMG}hero-king-560.webp`} srcSet={srcSet('hero-king', 560, 960)} sizes="(min-width: 1024px) 320px, 45vw" alt="" width={560} height={763} fetchPriority="high" decoding="async" />
+      {/* Hero: who is here, and the one thing most people came to do */}
+      <section className={`home-hero${falcon ? ' home-hero--falcon' : ''}`} aria-labelledby="home-title">
+        <div className="home-hero__art" aria-hidden>
+          {falcon
+            ? <img src={`${FALCON}falcon-portrait-800.webp`} srcSet={`${FALCON}falcon-portrait-480.webp 480w, ${FALCON}falcon-portrait-800.webp 800w, ${FALCON}falcon-portrait-1200.webp 1200w`} sizes="(min-width: 640px) 60vw, 100vw" alt="" width={800} height={800} fetchPriority="high" decoding="async" onError={e => { e.currentTarget.hidden = true; }} />
+            : (
+              <picture>
+                <source media="(max-width: 639px)" srcSet={`${IMG}cobalt-hero-580.webp`} width={580} height={575} />
+                <img src={`${IMG}cobalt-hero-1000.webp`} alt="" width={1000} height={575} fetchPriority="high" decoding="async" />
+              </picture>
             )}
-            </div>
-            <div className="home-hero__text">
-              {falcon && <p className="home-hero__eyebrow">{t('home.eyebrow', 'The art of precision')}</p>}
-              <p className="home-hero__greeting" id="home-greeting">{t(`home.greeting.${greeting}`, greeting === 'morning' ? 'Good morning,' : greeting === 'afternoon' ? 'Good afternoon,' : 'Good evening,')}</p>
-              <h1 className="home-hero__name">{displayName}</h1>
-              <p className="home-hero__tagline">{t('home.tagline', 'Better moves. A stronger you.')}</p>
+        </div>
+        <div className="home-hero__text">
+          {signedIn ? (
+            <>
+              <p className="home-hero__greeting">{t(`home.greeting.${greeting}`, greeting === 'morning' ? 'Good morning,' : greeting === 'afternoon' ? 'Good afternoon,' : 'Good evening,')}</p>
+              <h1 className="home-hero__name" id="home-title">{displayName}</h1>
               {rating !== null && (
                 <p className="home-hero__rating" aria-label={t('home.ratingAria', 'Rating {{rating}}', { rating })}>
                   <span className="home-hero__rating-value">{rating}</span>
-                  <span className="home-hero__rating-label">ELO</span>
+                  <span className="home-hero__rating-label">Elo</span>
                   {ratingChange !== null && (
                     <span className={`home-hero__delta ${ratingChange > 0 ? 'is-up' : 'is-down'}`} title={t('home.lastGameChange', 'Change from your last game')}>
                       {ratingChange > 0 ? <TrendingUp aria-hidden /> : <TrendingDown aria-hidden />}
@@ -139,37 +144,74 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ pieceTheme, resuma
                   )}
                 </p>
               )}
-              {!signedIn && (
-                <button type="button" className="home-hero__signin" onClick={onOpenLogin}>{t('home.signIn', 'Sign in')}</button>
-              )}
-            </div>
-          </section>
+            </>
+          ) : (
+            <>
+              <h1 className="home-hero__name" id="home-title">{t('home.headline', 'The art of competition')}</h1>
+              <p className="home-hero__tagline">{t('home.guestLine', 'Play people, challenge the bots, learn from the first move. No account needed.')}</p>
+            </>
+          )}
+          <div className="home-hero__actions">
+            {/* Opens the lobby; it never starts a game by itself */}
+            <button type="button" className="home-play chain-locked" onClick={() => onNavigate('multiplayer')} data-testid="home-play-now" data-locked={tileLock.online === 'open' ? undefined : tileLock.online}>
+              <span>{t('home.playNow', 'Play Now')}</span>
+              <ArrowRight aria-hidden />
+              <ChainOverlay view={tileLock.online} size="md" angle={-8} />
+            </button>
+            {!signedIn && (
+              <button type="button" className="home-hero__signin" onClick={onOpenLogin}>{t('home.signIn', 'Sign in')}</button>
+            )}
+          </div>
+        </div>
+      </section>
 
-          {/* Play now: opens the lobby; it never starts a game by itself */}
-          <button type="button" className={`home-play chain-locked${falcon ? ' home-play--falcon' : ''}`} onClick={() => onNavigate('multiplayer')} data-testid="home-play-now" data-locked={tileLock.online === 'open' ? undefined : tileLock.online}>
-            <span className="home-play__text">
-              <span className="home-play__title">{t('home.playNow', 'Play Now')}</span>
-              <span className="home-play__detail">{t('home.playNowDetail', 'Find an opponent online')}</span>
-            </span>
-            {falcon && <span className="home-play__wings" aria-hidden />}
-            <span className="home-play__arrow" aria-hidden><ArrowRight /></span>
-            <span className="home-play__board" aria-hidden />
-            <ChainOverlay view={tileLock.online} size="md" angle={-8} />
-          </button>
+      <div className="home-dash__layout">
+        <div className="home-dash__main">
+          {resumable && (
+            <button type="button" className="home-continue" onClick={() => (resumable.mode === 'ai' ? onPlayAi() : onNavigate('pass_and_play'))} data-testid="home-continue">
+              <span className="home-continue__icon" aria-hidden><Play /></span>
+              <span className="home-continue__text">
+                <span className="home-continue__title">{t('home.continue', 'Continue playing')}</span>
+                <span className="home-continue__detail">{t('home.continueDetail', '{{opponent}}, {{count}} moves played', { opponent: resumable.opponent, count: resumable.moves })}</span>
+              </span>
+              <ChevronRight className="home-chev" aria-hidden />
+            </button>
+          )}
 
-          <nav className="home-tiles" aria-label={t('home.tilesLabel', 'Ways to play')}>
-            {tiles.map(tile => (
-              <button key={tile.id} type="button" className="home-tile chain-locked" onClick={tile.onClick} data-testid={`home-tile-${tile.id}`} data-locked={tileLock[tile.id] === 'open' ? undefined : tileLock[tile.id]}>
-                <img className="home-tile__img" src={`${tile.dir ?? IMG}${tile.img}-400.webp`} srcSet={srcSet(tile.img, 400, 800, tile.dir)} sizes="(min-width: 1024px) 240px, 33vw" alt="" width={400} height={300} loading="lazy" decoding="async" />
-                <span className="home-tile__text">
-                  <span className="home-tile__title">{tile.title}</span>
-                  <span className="home-tile__detail">{tile.detail}</span>
+          <nav className="home-ways" aria-label={t('home.tilesLabel', 'Ways to play')}>
+            {ways.map(({ id, icon: Icon, title, detail, onClick }) => (
+              <button key={id} type="button" className="home-way chain-locked" onClick={onClick} data-testid={`home-tile-${id}`} data-locked={tileLock[id] === 'open' ? undefined : tileLock[id]}>
+                <Icon aria-hidden />
+                <span className="home-way__text">
+                  <span className="home-way__title">{title}</span>
+                  <span className="home-way__detail">{detail}</span>
                 </span>
-                {tileLock[tile.id] === 'locked' && <span className="sr-only"> ({t('locks.locked', 'locked')})</span>}
-                <ChainOverlay view={tileLock[tile.id]} size="md" label="top" />
+                {tileLock[id] === 'locked' && <span className="sr-only"> ({t('locks.locked', 'locked')})</span>}
+                <ChainOverlay view={tileLock[id]} size="md" />
               </button>
             ))}
           </nav>
+
+          <section aria-labelledby="home-featured-title">
+            <h2 className="home-section__title" id="home-featured-title">{t('home.featured', 'Featured')}</h2>
+            <div className="home-features">
+              {features.map(f => (
+                <button key={f.id} type="button" className={`home-feature home-feature--${f.id} chain-locked`} onClick={f.onClick} data-testid={`home-tile-${f.id}`} data-locked={tileLock[f.id] === 'open' ? undefined : tileLock[f.id]}>
+                  <img src={`${f.dir}${f.img}-${f.small}.webp`} srcSet={srcSet(f.img, f.small, f.large, f.dir)} sizes="(min-width: 1024px) 380px, 50vw" alt="" loading="lazy" decoding="async" />
+                  <span className="home-feature__text">
+                    <span className="home-feature__title">{f.title}</span>
+                    <span className="home-feature__detail">{f.detail}</span>
+                  </span>
+                  {tileLock[f.id] === 'locked' && <span className="sr-only"> ({t('locks.locked', 'locked')})</span>}
+                  <ChainOverlay view={tileLock[f.id]} size="md" label="top" />
+                </button>
+              ))}
+            </div>
+          </section>
+
+          <Suspense fallback={null}>
+            <HomeProgress signedIn={signedIn} uid={user?.uid} onNavigate={onNavigate} locked={{ learn: tileLock.learn === 'locked', leaderboard: modeView('leaderboard') === 'locked' }} />
+          </Suspense>
         </div>
 
         <div className="home-dash__side">

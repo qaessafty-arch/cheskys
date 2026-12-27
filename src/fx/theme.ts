@@ -90,6 +90,7 @@ const STANDARD: FxThemeProfile = {
 
 /** Board themes with their own look; the rest use the standard profile tinted by the board's own colour. */
 const BY_BOARD: Record<string, Partial<FxThemeProfile> & { base: FxThemeProfile }> = {
+  cobalt: { base: OBSIDIAN },
   'obsidian-blue': { base: OBSIDIAN },
   obsidian: { base: OBSIDIAN },
   peshmerga: { base: PESHMERGA },

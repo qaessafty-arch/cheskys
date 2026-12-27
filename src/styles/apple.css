@@ -398,38 +398,6 @@ html[data-ui-style='apple']:not([dir='rtl']) body :is(button, input, select, tex
   background-color: var(--ds-success) !important;
 }
 
-/* Game controls: one quiet card of tool buttons; New game is the one
- * filled button and Resign is the one red one */
-[data-ui-style='apple'] .game-controls button {
-  background: var(--ds-fill) !important;
-  border: 1px solid transparent !important;
-  color: var(--ds-text) !important;
-  border-radius: var(--ds-radius-md) !important;
-  box-shadow: none !important;
-}
-
-[data-ui-style='apple'] .game-controls button:not(:disabled):hover {
-  background: var(--ds-fill-hover) !important;
-}
-
-[data-ui-style='apple'] .game-controls button span {
-  font-size: 12px;
-  font-weight: var(--ds-weight-medium) !important;
-}
-
-[data-ui-style='apple'] .game-controls #btn-new-game {
-  background: var(--ds-accent) !important;
-  color: var(--ds-on-accent) !important;
-}
-
-[data-ui-style='apple'] .game-controls #btn-new-game:hover {
-  background: var(--ds-accent-hover) !important;
-}
-
-[data-ui-style='apple'] .game-controls #btn-resign-game:not(:disabled) {
-  color: var(--ds-danger) !important;
-}
-
 /* ------------------------------------------------------------------ *
  * Board
  * ------------------------------------------------------------------ */

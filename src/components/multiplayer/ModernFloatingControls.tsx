@@ -2,20 +2,9 @@ import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useDialogRef } from '../../system/useDialogRef';
 import { motion, AnimatePresence } from 'motion/react';
-import { 
-  Flag, 
-  Handshake, 
-  RotateCcw, 
-  Pause, 
-  Play, 
-  Gavel, 
-  Box, 
-  RotateCw, 
-  X, 
-  AlertTriangle,
-  Sparkles,
-  Command
-} from 'lucide-react';
+import { Flag, Handshake, RotateCcw, Gavel, Box, RotateCw, X, AlertTriangle, Command, Check } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { MatchBar } from '../match/MatchBar';
 
 interface ModernFloatingControlsProps {
   onResign: () => void;
@@ -45,10 +34,10 @@ export const ModernFloatingControls: React.FC<ModernFloatingControlsProps> = ({
   onFlipBoard,
   disabled = false
 }) => {
+  const { t } = useTranslation();
   const resignDialogRef = useDialogRef(() => onResignOpenChange(false));
   const shortcutsDialogRef = useDialogRef(() => setShowShortcuts(false));
-  const [isHandshakeAnimated, setIsHandshakeAnimated] = useState(false);
-  const [isPaused, setIsPaused] = useState(false);
+  const [drawOffered, setDrawOffered] = useState(false);
   const [showShortcuts, setShowShortcuts] = useState(false);
 
   // Keyboard shortcut listener
@@ -75,100 +64,27 @@ export const ModernFloatingControls: React.FC<ModernFloatingControlsProps> = ({
   }, [onFlipBoard, onToggle3dPerspective, onResignOpenChange, disabled]);
 
   const handleDrawClick = () => {
-    setIsHandshakeAnimated(true);
-    setTimeout(() => setIsHandshakeAnimated(false), 1200);
+    setDrawOffered(true);
+    setTimeout(() => setDrawOffered(false), 2500);
     onOfferDraw();
   };
 
   return (
     <>
-      {/* Floating Action Controls Bar (FAB) */}
-      <div className="flex items-center justify-center gap-2 p-2 rounded-2xl bg-ui-inset backdrop-blur-xl border border-ui-line shadow-2xl flex-wrap">
-        
-        {/* Flip Board */}
-        <button
-          onClick={onFlipBoard}
-          className="p-2.5 rounded-xl bg-ui-fill hover:bg-ui-fill-3 text-ui-text-2 hover:text-ui-text transition-all active:scale-95 group relative"
-          title="Flip Board Orientation (Shortcut: F)"
-        >
-          <RotateCw className="w-4 h-4" />
-          <span className="sr-only">Flip Board</span>
-        </button>
-
-        {/* 3D Perspective Tilt Toggle */}
-        <button
-          onClick={onToggle3dPerspective}
-          className={`p-2.5 rounded-xl transition-all active:scale-95 relative group ${
-            is3dPerspective 
-              ? 'bg-ui-accent-soft text-ui-accent-text border border-ui-accent-line shadow-sm' 
-              : 'bg-ui-fill hover:bg-ui-fill-3 text-ui-text-2 hover:text-ui-text'
-          }`}
-          title="Toggle 3D Board Tilt (Shortcut: 3)"
-        >
-          <Box className="w-4 h-4" />
-          <span className="sr-only">Toggle 3D View</span>
-        </button>
-
-        {/* Offer Draw with Handshake Animation */}
-        <button
-          onClick={handleDrawClick}
-          disabled={disabled}
-          className="px-3 py-2 rounded-xl bg-ui-warning-soft hover:brightness-110 border border-ui-warning-line text-ui-warning-text text-xs font-bold flex items-center gap-1.5 transition-all active:scale-95 disabled:opacity-40"
-          title="Offer Draw (Shortcut: D)"
-        >
-          <motion.div
-            animate={isHandshakeAnimated ? { scale: [1, 1.4, 1], rotate: [0, -15, 15, 0] } : {}}
-            transition={{ duration: 0.8 }}
-          >
-            <Handshake className="w-4 h-4 text-ui-warning-text" />
-          </motion.div>
-          <span className="hidden sm:inline">Offer Draw</span>
-        </button>
-
-        {/* Claim Draw with Gavel (when condition met) */}
-        {canClaimDraw && (
-          <button
-            onClick={onClaimDraw}
-            className="px-3 py-2 rounded-xl bg-ui-success-soft border border-ui-success-line text-ui-success-text text-xs font-black flex items-center gap-1.5 animate-pulse shadow-md active:scale-95"
-            title="Claim Draw (Threefold Repetition / 50-Move Rule)"
-          >
-            <Gavel className="w-4 h-4 text-ui-success-text" />
-            <span>Claim Draw</span>
-          </button>
-        )}
-
-        {/* Takeback Request */}
-        {onRequestTakeback && (
-          <button
-            onClick={onRequestTakeback}
-            disabled={disabled}
-            className="p-2.5 rounded-xl bg-ui-fill hover:bg-ui-fill-3 text-ui-text-2 hover:text-ui-text transition-all active:scale-95 disabled:opacity-40"
-            title="Request Move Takeback"
-          >
-            <RotateCcw className="w-4 h-4" />
-          </button>
-        )}
-
-        {/* Resign (Red Button with Confirmation Modal) */}
-        <button
-          onClick={() => onResignOpenChange(true)}
-          disabled={disabled}
-          className="px-3 py-2 rounded-xl bg-ui-danger-soft hover:brightness-110 border border-ui-danger-line text-ui-danger-text text-xs font-bold flex items-center gap-1.5 transition-all active:scale-95 disabled:opacity-40"
-          title="Resign Match (Shortcut: R)"
-        >
-          <Flag className="w-4 h-4 text-ui-danger-text" />
-          <span className="hidden sm:inline">Resign</span>
-        </button>
-
-        {/* Shortcuts Info Toggle */}
-        <button
-          onClick={() => setShowShortcuts(prev => !prev)}
-          className="p-2 rounded-xl bg-ui-fill hover:bg-ui-fill-2 text-ui-text-2 hover:text-ui-text text-xs font-mono"
-          title="Keyboard Shortcuts (?)"
-        >
-          <Command className="w-3.5 h-3.5" />
-        </button>
-      </div>
+      <MatchBar
+        main={[
+          { id: 'btn-online-resign', label: t('game.resign', 'Resign'), icon: Flag, onClick: () => onResignOpenChange(true), disabled, tone: 'danger', title: 'Resign Match (Shortcut: R)' },
+          canClaimDraw
+            ? { id: 'btn-claim-draw', label: t('controls.claimDraw', 'Claim draw'), icon: Gavel, onClick: onClaimDraw, tone: 'success', title: 'Claim Draw (Threefold Repetition / 50-Move Rule)' }
+            : { id: 'btn-offer-draw', label: drawOffered ? t('controls.drawOffered', 'Offered') : t('controls.draw', 'Draw'), icon: drawOffered ? Check : Handshake, onClick: handleDrawClick, disabled, title: 'Offer Draw (Shortcut: D)' },
+          { id: 'btn-online-flip', label: t('controls.flip', 'Flip'), icon: RotateCw, onClick: onFlipBoard, title: 'Flip Board Orientation (Shortcut: F)' },
+        ]}
+        more={[
+          ...(onRequestTakeback ? [{ id: 'btn-takeback', label: t('controls.undo', 'Undo'), icon: RotateCcw, onClick: onRequestTakeback, disabled }] : []),
+          { id: 'btn-online-tilt', label: t('controls.tilt', 'Tilt board'), icon: Box, onClick: onToggle3dPerspective, pressed: is3dPerspective, title: 'Toggle 3D Board Tilt (Shortcut: 3)' },
+          { id: 'btn-online-keys', label: t('controls.keys', 'Keys'), icon: Command, onClick: () => setShowShortcuts(true), title: 'Keyboard Shortcuts (?)', keyboardOnly: true },
+        ]}
+      />
 
       {/* Resign Warning Modal */}
       {createPortal(<AnimatePresence>

@@ -1,7 +1,7 @@
 /* Home dashboard. Every colour, corner and duration comes from the active theme (--ds-*,
-   --board-*), so Home looks like the theme and not like one fixed design. Flat fills and hard
-   edges only: no gradients, no glows, nothing that moves by itself.
-   Photos are black and white (warmed by paper themes through --hd-photo, see public/home/CREDITS.md). */
+   --board-*), so Home looks like the theme and not like one fixed design. No glows, nothing that
+   moves by itself; the only gradients are the ones that keep words readable on a picture.
+   Pictures are graded to navy in the files (public/home/CREDITS.md); paper themes warm them. */
 .home-dash,
 .home-panel {
   --hd-bg: var(--ds-bg, #050b14);
@@ -21,7 +21,6 @@
   --hd-radius: var(--ds-radius-card, var(--ds-radius-md, 8px));
   --hd-radius-control: var(--ds-radius-control, var(--ds-radius-sm, 6px));
   --hd-line: 1px;
-  --hd-photo: grayscale(1) contrast(1.08);
   width: 100%;
   max-width: 1240px;
   margin: 0 auto;
@@ -38,98 +37,145 @@
 }
 
 /* ---- Hero ----
-   Two halves with a hard edge between them: words on the theme's surface, a photo beside them. */
+   One picture, edge to edge on phones, with the words and the one main action on its dark side.
+   The picture is dark in every theme, so the words on it are always light. */
 .home-hero {
-  display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
-  overflow: hidden;
-  border-radius: var(--hd-radius);
-  border: var(--hd-line) solid var(--hd-border);
-  background: var(--hd-surface);
-  min-height: 196px;
+  position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: flex-end;
+  margin: -12px -16px 16px; min-height: min(66svh, 500px);
+  background: #050a12; color: #eaf2ff;
 }
-@media (min-width: 640px) { .home-hero { min-height: 240px; } }
-@media (min-width: 1024px) { .home-hero { min-height: 280px; } }
-.home-hero__art {
-  position: relative; order: 2; min-width: 0; overflow: hidden; isolation: isolate;
-  background: #07090c; border-inline-start: var(--hd-line) solid var(--hd-border);
-  filter: var(--hd-photo);
+.home-hero__art { position: absolute; inset: 0; z-index: -1; }
+.home-hero__art img { width: 100%; height: 100%; object-fit: cover; object-position: 55% 20%; }
+/* The picture fades into the page below it; on wide screens, into the words beside it. */
+.home-hero__art::after {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(to top, var(--hd-hero-end, #050a12) 4%, rgba(5, 10, 18, 0.86) 30%, rgba(5, 10, 18, 0.2) 62%, rgba(5, 10, 18, 0.1) 100%);
 }
-.home-hero__king {
-  position: absolute; inset: 0; width: 100%; height: 100%;
-  object-fit: cover; object-position: 50% 0;
+.home-hero__text { width: 100%; padding: 20px 16px 8px; display: grid; gap: 6px; }
+.home-hero .home-hero__name {
+  margin: 0; font-family: var(--ds-font-hero, var(--ds-font-display, inherit)); font-size: clamp(34px, 10vw, 44px); line-height: 1.06;
+  font-weight: var(--ds-weight-hero, 700); letter-spacing: -0.01em; color: #eaf2ff; overflow-wrap: anywhere; text-wrap: balance;
 }
-[dir='rtl'] .home-hero__king { transform: scaleX(-1); }
-.home-hero__text { padding: 20px 18px; display: grid; gap: 4px; align-content: center; min-width: 0; }
-@media (min-width: 1024px) { .home-hero__text { padding: 32px 32px; } }
-.home-hero__greeting { margin: 0; color: var(--hd-text-2); font-size: 14px; }
-.home-hero__name {
-  margin: 0; font-size: clamp(22px, 6vw, 34px); line-height: 1.1; font-weight: 800; letter-spacing: -0.01em;
-  overflow-wrap: anywhere;
-}
-.home-hero__tagline { margin: 2px 0 8px; color: var(--hd-text-2); font-size: 13px; }
+.home-hero__greeting { margin: 0; color: #b6c5da; font-size: 15px; }
+.home-hero__tagline { margin: 0; color: #b6c5da; font-size: 15px; line-height: 1.45; max-width: 40ch; }
 .home-hero__rating { margin: 0; display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px; }
-.home-hero__rating-value { font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; }
-.home-hero__rating-label { font-size: 12px; font-weight: 700; letter-spacing: 0.08em; color: var(--hd-link); }
+.home-hero__rating-value { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.home-hero__rating-label { font-size: 13px; color: #b6c5da; }
 .home-hero__delta { display: inline-flex; align-items: center; gap: 2px; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .home-hero__delta svg { width: 14px; height: 14px; }
-.home-hero__delta.is-up { color: var(--hd-success); }
-.home-hero__delta.is-down { color: var(--hd-danger); }
-.home-hero__signin {
-  justify-self: start; margin-top: 8px; min-height: 44px; padding: 0 18px; white-space: nowrap;
-  border-radius: var(--hd-radius-control); border: 1px solid var(--ds-control-border, var(--hd-border)); background: transparent; color: var(--hd-text);
-  font-size: 13px; font-weight: 600;
-}
-.home-hero__signin:hover { background: var(--hd-fill); }
-
-/* ---- Play now ----
-   A flat block of the theme's accent, ending in four squares of the theme's own board. */
+.home-hero__delta.is-up { color: #3ccf91; }
+.home-hero__delta.is-down { color: #f58a94; }
+.home-hero__actions { display: flex; gap: 10px; margin-top: 12px; }
 .home-play {
-  position: relative; overflow: hidden; display: flex; align-items: center; gap: 12px;
-  width: 100%; min-height: 76px; padding: 14px 16px; padding-inline-end: 96px; text-align: start;
-  border-radius: var(--hd-radius); border: 0;
-  background: var(--hd-accent); color: var(--hd-on-accent);
+  position: relative; flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 54px; padding: 0 24px;
+  border: 0; border-radius: var(--hd-radius-control); background: var(--hd-accent); color: var(--hd-on-accent);
+  transition: background-color var(--ds-duration-fast, 150ms) var(--ds-ease, ease);
 }
-.home-play__board {
-  position: absolute; inset-block: 0; inset-inline-end: 0; height: 100%; aspect-ratio: 1;
-  background: repeating-conic-gradient(var(--board-dark, #43617f) 0 25%, var(--board-light, #c8d2df) 0 50%) 0 0 / 100% 100%;
+.home-dash .home-play { font-size: 17px; font-weight: 650; }
+.home-play:hover { background: var(--ds-accent-hover, var(--hd-accent)); }
+.home-play svg { width: 20px; height: 20px; transition: translate var(--ds-duration, 200ms) var(--ds-ease, ease); }
+[dir='rtl'] .home-play svg { transform: scaleX(-1); }
+.home-play:is(:hover, :focus-visible) svg { translate: calc(4px * var(--mo-dir, 1)) 0; }
+.home-hero__signin {
+  min-height: 54px; padding: 0 20px; white-space: nowrap; border-radius: var(--hd-radius-control);
+  border: 1px solid rgba(234, 242, 255, 0.36); background: rgba(5, 10, 18, 0.5); color: #eaf2ff;
 }
-.home-play__text { display: grid; gap: 2px; flex: 1; min-width: 0; }
-.home-play__title { font-size: 20px; font-weight: 800; letter-spacing: 0.01em; }
-.home-play__detail { font-size: 13px; }
-.home-play__arrow { display: grid; place-items: center; width: 32px; height: 40px; flex: none; }
-.home-play__arrow svg { width: 24px; height: 24px; transition: translate var(--ds-duration, 200ms) var(--ds-ease, ease); }
-[dir='rtl'] .home-play__arrow svg { transform: scaleX(-1); }
-.home-play:is(:hover, :focus-visible) .home-play__arrow svg { translate: calc(6px * var(--mo-dir, 1)) 0; }
-
-/* ---- Tiles ---- */
-.home-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-@media (min-width: 640px) { .home-tiles { gap: 12px; } }
-.home-tile {
-  position: relative; overflow: hidden; display: grid; grid-template-rows: minmax(0, 1fr) auto;
-  aspect-ratio: 1 / 1.08; padding: 0; text-align: start;
-  border-radius: var(--hd-radius); border: var(--hd-line) solid var(--hd-border); background: var(--hd-surface);
-  color: var(--hd-text);
-}
-@media (min-width: 640px) { .home-tile { aspect-ratio: 4 / 3; } }
-.home-tile__img {
-  width: 100%; height: 100%; min-height: 0; object-fit: cover; background: #07090c;
-  filter: var(--hd-photo);
-}
-/* The caption is a solid strip under the photo; pointing at a tile inks it in the accent. */
-.home-tile__text {
-  display: grid; gap: 1px; min-width: 0; padding: 7px 8px 8px;
-  border-top: var(--hd-line) solid var(--hd-border); background: var(--hd-surface);
-  transition: background-color var(--ds-duration-fast, 150ms) var(--ds-ease, ease), color var(--ds-duration-fast, 150ms) var(--ds-ease, ease);
-}
-.home-tile__title { font-size: 13px; font-weight: 700; line-height: 1.2; }
-.home-tile__detail { font-size: 11px; color: var(--hd-text-2); line-height: 1.25; }
+.home-dash .home-hero__signin { font-size: 15px; font-weight: 600; }
+.home-hero__signin:hover { background: rgba(234, 242, 255, 0.12); }
+[dir='rtl'] .home-hero__art { transform: scaleX(-1); }
 @media (min-width: 640px) {
-  .home-tile__text { padding: 9px 12px 10px; }
-  .home-tile__title { font-size: 15px; } .home-tile__detail { font-size: 12px; }
+  .home-hero { margin: 0 0 24px; min-height: 380px; align-items: center; border-radius: var(--hd-radius); border: var(--hd-line) solid var(--hd-border); }
+  .home-hero__art img { object-position: 50% 34%; }
+  .home-hero__art::after { background: linear-gradient(to right, #050a12 0%, rgba(5, 10, 18, 0.88) 34%, rgba(5, 10, 18, 0.12) 72%, rgba(5, 10, 18, 0) 100%); }
+  .home-hero__text { width: min(100%, 520px); padding: 32px 40px; gap: 10px; }
+  .home-hero .home-hero__name { font-size: clamp(42px, 4.6vw, 56px); }
+  .home-hero__actions { margin-top: 18px; }
+  .home-play { flex: 0 1 220px; }
 }
-.home-tile:is(:hover, :focus-visible) .home-tile__text { background: var(--hd-accent); color: var(--hd-on-accent); }
-.home-tile:is(:hover, :focus-visible) .home-tile__detail { color: inherit; }
+/* Wider than the picture is tall: keep it at its own size on the far side */
+@media (min-width: 1024px) {
+  .home-hero { min-height: 420px; }
+  .home-hero__art img { object-position: 50% 42%; }
+}
+/* A phone held sideways: the hero must leave room to see that more follows */
+@media (max-height: 480px) and (min-width: 640px) {
+  .home-hero { min-height: 260px; }
+  .home-hero__text { padding: 16px 24px; gap: 4px; }
+  .home-hero .home-hero__name { font-size: 34px; }
+}
+
+/* ---- Continue ---- */
+.home-continue {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 10px 14px; text-align: start;
+  border: 1px solid var(--hd-border); border-radius: var(--hd-radius); background: var(--hd-surface); color: var(--hd-text);
+}
+.home-continue:hover { background: var(--ds-surface-2, var(--hd-fill)); }
+.home-continue__icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--hd-radius-control); background: var(--ds-accent-soft, var(--hd-fill)); color: var(--hd-link); }
+.home-continue__icon svg { width: 18px; height: 18px; fill: currentColor; }
+.home-continue__text { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.home-continue__title { font-size: 15px; font-weight: 650; }
+.home-continue__detail { font-size: 13px; color: var(--hd-text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.home-chev { width: 18px; height: 18px; flex: none; color: var(--hd-text-2); }
+[dir='rtl'] .home-chev { transform: scaleX(-1); }
+
+/* ---- Ways to play ----
+   One ruled block, not a set of cards. */
+.home-ways {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; overflow: hidden;
+  border: 1px solid var(--hd-border); border-radius: var(--hd-radius); background: var(--hd-border);
+}
+.home-way {
+  position: relative; display: flex; align-items: center; gap: 12px; min-height: 72px; padding: 12px 14px; text-align: start;
+  border: 0; background: var(--hd-surface); color: var(--hd-text);
+}
+.home-way:hover { background: var(--ds-surface-2, var(--hd-fill)); }
+.home-dash .home-way:focus-visible { outline-offset: -3px; }
+.home-way > svg { flex: none; width: 22px; height: 22px; color: var(--hd-link); stroke-width: 1.8; }
+.home-way__text { display: grid; gap: 2px; min-width: 0; }
+.home-way__title { font-size: 15px; font-weight: 650; line-height: 1.25; }
+.home-way__detail { font-size: 12.5px; line-height: 1.3; color: var(--hd-text-2); }
+@media (min-width: 640px) { .home-way { padding: 16px 18px; } }
+
+/* ---- Featured ---- */
+.home-section__title { margin: 8px 0 10px; font-size: 18px; font-weight: 650; }
+.home-features { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.home-feature {
+  position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: flex-end; aspect-ratio: 1 / 1.08; padding: 0; text-align: start;
+  border: 1px solid var(--hd-border); border-radius: var(--hd-radius); background: #050a12; color: #eaf2ff;
+}
+.home-feature img { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; }
+.home-feature--tournaments img { object-position: 72% 30%; }
+.home-feature--learn img { object-position: 50% 20%; }
+.home-feature::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(to top, rgba(5, 10, 18, 0.95) 8%, rgba(5, 10, 18, 0.55) 40%, rgba(5, 10, 18, 0) 72%); }
+.home-feature__text { display: grid; gap: 2px; padding: 14px; }
+.home-feature__title { font-size: 17px; font-weight: 650; }
+.home-feature__detail { font-size: 13px; line-height: 1.35; color: #b6c5da; }
+.home-feature:is(:hover, :focus-visible) { border-color: var(--hd-link); }
+@media (min-width: 640px) { .home-feature { aspect-ratio: 16 / 10; } }
+
+/* ---- Academy progress: gold belongs to learning ---- */
+.home-academy {
+  display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px; text-align: start;
+  border: 1px solid var(--hd-border); border-radius: var(--hd-radius); background: var(--hd-surface); color: var(--hd-text);
+}
+.home-academy:hover { background: var(--ds-surface-2, var(--hd-fill)); }
+.home-academy__icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--hd-radius-control); color: var(--ds-gold, var(--hd-gold)); background: color-mix(in srgb, var(--ds-gold, var(--hd-gold)) 14%, transparent); }
+.home-academy__icon svg { width: 20px; height: 20px; }
+.home-academy__text { display: grid; gap: 3px; flex: 1; min-width: 0; }
+.home-academy__title { font-size: 15px; font-weight: 650; }
+.home-academy__detail { font-size: 13px; color: var(--hd-text-2); }
+.home-academy__bar { display: block; height: 4px; margin-top: 5px; overflow: hidden; border-radius: 2px; background: var(--hd-fill); }
+.home-academy__bar > span { display: block; height: 100%; background: var(--ds-gold, var(--hd-gold)); }
+
+/* ---- Top players ---- */
+.home-top { list-style: none; margin: 0; padding: 0; }
+.home-top li + li { border-top: 1px solid var(--hd-border); }
+.home-top__row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 6px 4px; border: 0; background: none; color: inherit; text-align: start; }
+.home-top__row:hover { background: var(--hd-fill); }
+.home-top__place { flex: none; width: 20px; font-size: 13px; color: var(--hd-text-2); font-variant-numeric: tabular-nums; }
+.home-top__name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; }
+.home-top__elo { font-size: 15px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.home-top__wait { height: 44px; }
 
 /* ---- Panels ---- */
 .home-panel {
@@ -240,7 +286,7 @@
 .home-dash button { cursor: pointer; font: inherit; }
 .home-dash button:focus-visible { outline: 2px solid var(--ds-focus, #36a4ff); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) {
-  .home-play__arrow svg, .home-tile__text { transition: none; }
+  .home-play, .home-play svg { transition: none; }
 }
 .home-dash :is(h1, h2, h3), .home-panel :is(h1, h2, h3) { color: var(--hd-text); }
 
@@ -249,33 +295,15 @@
 html[data-brand='midnight-industrial'] .home-dash { --hd-accent: #426B91; --hd-on-accent: #FFFFFF; }
 /* Obsidian Blue: the brand's fill blue. */
 html[data-brand='obsidian-blue'] .home-dash { --hd-accent: #2470D0; --hd-on-accent: #FFFFFF; }
+html[data-brand='obsidian-cobalt'] .home-dash { --hd-hero-end: #080d17; }
 /* Brutalist: ink outlines and one hard offset shadow. */
 html[data-ui-style='brutalist'] .home-dash { --hd-line: 3px; --hd-border: #0B0B0B; --hd-radius: 0px; --hd-accent: #FFC21A; --hd-on-accent: #0B0B0B; }
 html[data-ui-style='brutalist'] .home-panel { --hd-border: #0B0B0B; box-shadow: 4px 4px 0 #0B0B0B; }
-html[data-ui-style='brutalist'] .home-play { border: 3px solid #0B0B0B; box-shadow: 4px 4px 0 #0B0B0B; }
-html[data-ui-style='brutalist'] .home-play__board { border-inline-start: 3px solid #0B0B0B; }
+html[data-ui-style='brutalist'] :is(.home-play, .home-ways, .home-continue, .home-academy) { border: 3px solid #0B0B0B; box-shadow: 4px 4px 0 #0B0B0B; }
 /* Paper themes print their photos warm. */
-:root:is([data-identity='collage'], [data-identity='bohemian'], [data-identity='handwritten'], [data-identity='clay']) .home-dash { --hd-photo: grayscale(1) sepia(0.28) contrast(1.05); }
+:root:is([data-identity='collage'], [data-identity='bohemian'], [data-identity='handwritten'], [data-identity='clay']) :is(.home-hero__art, .home-feature img) { filter: grayscale(1) sepia(0.28); }
 :root[data-identity='collage'] .home-dash { --hd-line: 2px; }
 :root[data-identity='pixel'] .home-dash { --hd-line: 2px; }
 
-/* ---- Falcon theme ----
-   Only when the Falcon theme is applied (HomeDashboard adds the --falcon modifiers): the bird on
-   the photo side of the hero, its wings printed on Play now. */
-.home-hero__falcon {
-  position: absolute; inset: 0; width: 100%; height: 100%;
-  object-fit: cover; object-position: 38% 16%;
-}
-[dir='rtl'] .home-hero__falcon { transform: scaleX(-1); }
-.home-hero__eyebrow {
-  margin: 0 0 6px; font-size: 11px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase;
-  color: var(--hd-link);
-}
-.home-play--falcon { background: #161D26; color: #EEF2F6; box-shadow: inset 0 0 0 1px var(--hd-border); }
-.home-play__wings {
-  width: 120px; aspect-ratio: 640 / 255; flex: none; background: currentColor; opacity: 0.5; pointer-events: none;
-  -webkit-mask: url('/brand/falcon/falcon-wings-640.webp') center / contain no-repeat;
-  mask: url('/brand/falcon/falcon-wings-640.webp') center / contain no-repeat;
-}
-@media (max-width: 479px) { .home-play__wings { display: none; } }
-[dir='rtl'] .home-play__wings { transform: scaleX(-1); }
+/* ---- Falcon theme ---- the bird takes the picture's place. */
+.home-hero--falcon .home-hero__art img { object-position: 38% 16%; }

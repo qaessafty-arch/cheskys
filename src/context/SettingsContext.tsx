@@ -33,9 +33,9 @@ const DEFAULT_SETTINGS: AppSettings = {
   flipBoard: false,
   whiteBottom: false,
   premoveEnabled: true,
-  boardTheme: 'obsidian-blue',
+  boardTheme: 'cobalt',
   pieceTheme: 'obsidian',
-  brandMigrated: 1,
+  brandMigrated: 2,
   showCoordinates: true,
   highlightLastMove: true,
   showEvalBar: true,
@@ -46,13 +46,13 @@ const DEFAULT_SETTINGS: AppSettings = {
 };
 
 /**
- * Settings saved before the Obsidian Blue identity still carry the old defaults (Peshmerga board,
- * classic pieces). They move to the Cheskys board and pieces once; a board or set someone chose is kept.
+ * Settings saved under an earlier default look still carry its board and pieces. They move to the
+ * current ones once; a board or set someone chose is kept.
  */
 function withBrandDefaults(s: AppSettings): AppSettings {
-  if (s.brandMigrated) return s;
-  const untouched = s.boardTheme === 'peshmerga' && s.pieceTheme === 'classic';
-  return untouched ? { ...s, boardTheme: 'obsidian-blue', pieceTheme: 'obsidian', brandMigrated: 1 } : { ...s, brandMigrated: 1 };
+  if ((s.brandMigrated ?? 0) >= 2) return s;
+  const untouched = (s.boardTheme === 'peshmerga' && s.pieceTheme === 'classic') || (s.boardTheme === 'obsidian-blue' && s.pieceTheme === 'obsidian');
+  return { ...s, ...(untouched && { boardTheme: DEFAULT_SETTINGS.boardTheme, pieceTheme: DEFAULT_SETTINGS.pieceTheme }), brandMigrated: 2 };
 }
 
 const SettingsContext = createContext<SettingsContextType | undefined>(undefined);

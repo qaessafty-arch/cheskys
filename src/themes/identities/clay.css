@@ -20,5 +20,5 @@
   box-shadow: var(--ds-shadow-lg) !important;
 }
 :root[data-identity='clay'] .home-dash { --hd-line: 0px; }
-:root[data-identity='clay'] :is(.home-hero, .home-tile) { box-shadow: var(--ds-shadow-lg); }
+:root[data-identity='clay'] :is(.home-hero, .home-feature) { box-shadow: var(--ds-shadow-lg); }
 :root[data-identity='clay'] .home-play { box-shadow: 0 5px 0 color-mix(in srgb, var(--ds-accent) 72%, #000); }
