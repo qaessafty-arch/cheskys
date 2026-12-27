@@ -1,7 +1,7 @@
 import React from 'react';
 import { motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
-import { Home, Swords, Puzzle, LineChart, GraduationCap, Trophy, Users, User, Eye, Settings, Palette, ShoppingBag, Menu, Lock, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+import { Home, Swords, Puzzle, LineChart, GraduationCap, Trophy, Users, User, Eye, Settings, Palette, ShoppingBag, Menu, MoreHorizontal, Lock, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { GameMode } from '../types/chess';
 import type { LockView } from '../admin/chainLocks';
 import { ChainOverlay } from './locks/ChainLock';
@@ -20,7 +20,7 @@ const ITEMS: NavItem[] = [
   { id: 'play', labelKey: 'nav.play', fallback: 'Play', icon: Swords },
   { id: 'puzzles', labelKey: 'sidebar.puzzles', fallback: 'Puzzles', icon: Puzzle },
   { id: 'analysis', labelKey: 'sidebar.analysis', fallback: 'Analysis', icon: LineChart },
-  { id: 'learn', labelKey: 'nav.learn', fallback: 'Learn', icon: GraduationCap },
+  { id: 'learn', labelKey: 'sidebar.academy', fallback: 'Academy', icon: GraduationCap },
   { id: 'shop', labelKey: 'nav.shop', fallback: 'Shop', icon: ShoppingBag },
   { id: 'watch', labelKey: 'nav.watch', fallback: 'Watch', icon: Eye },
   { id: 'tournaments', labelKey: 'nav.tournaments', fallback: 'Tournaments', icon: Trophy },
@@ -29,10 +29,10 @@ const ITEMS: NavItem[] = [
 ];
 
 /**
- * The phone tab bar holds five items; the rest stay one tap away in the side menu.
- * Watch is left out: it opens the Play lobby on its Watch tab, so Play already reaches it.
+ * The phone tab bar holds these four and More, which opens the full menu (profile, tournaments,
+ * leaderboard, friends, themes, settings and the rest).
  */
-export const TAB_BAR_IDS: NavId[] = ['home', 'play', 'puzzles', 'learn', 'profile'];
+export const TAB_BAR_IDS: NavId[] = ['home', 'play', 'puzzles', 'learn'];
 
 /** Which navigation item a game mode belongs to; null when none does. */
 export function navIdForMode(mode: GameMode, spectating = false): NavId | null {
@@ -124,18 +124,20 @@ export const AppNavBar: React.FC<AppNavProps> = ({ active, onSelect, hidden = []
 };
 
 /** Bottom tab bar for phones and tablets. */
-export const AppTabBar: React.FC<AppNavProps> = ({ active, onSelect, hidden = [], lockOf }) => {
+export const AppTabBar: React.FC<AppNavProps & { onOpenMore: () => void; moreOpen: boolean }> = ({ active, onSelect, hidden = [], lockOf, onOpenMore, moreOpen }) => {
   const { t } = useTranslation();
   const tabItems = ITEMS.filter(item => TAB_BAR_IDS.includes(item.id) && !hidden.includes(item.id));
   // Watching lives inside the Play lobby, so Play stays lit there.
   const current = active === 'watch' && !hidden.includes('play') ? 'play' : active;
+  const inMore = moreOpen || (current !== null && !TAB_BAR_IDS.includes(current));
+  const tab = (on: boolean) => `app-tab chain-locked relative flex flex-col items-center justify-center gap-0.5 h-14 text-[11px] font-medium transition-colors duration-150 ${on ? 'is-active text-[var(--ds-accent-ink,var(--ds-accent,var(--secondary-accent)))]' : 'text-[var(--ds-text-3,rgba(255,255,255,0.5))]'}`;
   return (
     <nav
       aria-label="Main"
       data-ds-material
       className="app-tab-bar lg:hidden short-land:hidden fixed bottom-0 inset-x-0 z-40 border-t border-[var(--ds-border,rgba(255,255,255,0.1))] bg-[var(--glass-panel)] backdrop-blur-xl pb-[env(safe-area-inset-bottom)]"
     >
-      <div className="max-w-xl mx-auto grid" style={{ gridTemplateColumns: `repeat(${tabItems.length}, minmax(0, 1fr))` }}>
+      <div className="max-w-xl mx-auto grid" style={{ gridTemplateColumns: `repeat(${tabItems.length + 1}, minmax(0, 1fr))` }}>
         {tabItems.map(item => {
           const isActive = current === item.id;
           const Icon = item.icon;
@@ -148,9 +150,7 @@ export const AppTabBar: React.FC<AppNavProps> = ({ active, onSelect, hidden = []
               onClick={() => onSelect(item.id)}
               aria-current={isActive ? 'page' : undefined}
               data-locked={lock === 'open' ? undefined : lock}
-              className={`chain-locked relative flex flex-col items-center justify-center gap-0.5 h-14 text-[10px] font-medium transition-colors duration-200 ${
-                isActive ? 'text-[var(--ds-accent,var(--secondary-accent))]' : 'text-[var(--ds-text-3,rgba(255,255,255,0.5))]'
-              }`}
+              className={tab(isActive)}
             >
               <Icon className="w-[22px] h-[22px]" strokeWidth={isActive ? 2.2 : 1.8} />
               <span>{t(item.labelKey, item.fallback)}</span>
@@ -159,6 +159,10 @@ export const AppTabBar: React.FC<AppNavProps> = ({ active, onSelect, hidden = []
             </button>
           );
         })}
+        <button type="button" data-testid="tab-more" onClick={onOpenMore} aria-haspopup="dialog" aria-expanded={moreOpen} className={tab(inMore)}>
+          <MoreHorizontal className="w-[22px] h-[22px]" strokeWidth={inMore ? 2.2 : 1.8} />
+          <span>{t('nav.more', 'More')}</span>
+        </button>
       </div>
     </nav>
   );
@@ -177,6 +181,10 @@ const SUB_ITEMS: Partial<Record<NavId, { mode: GameMode; labelKey: string; fallb
     { mode: 'daily_puzzle', labelKey: 'nav.dailyPuzzle', fallback: 'Daily puzzle' },
     { mode: 'puzzle_race', labelKey: 'race.title', fallback: 'Puzzle race' },
     { mode: 'puzzle_practice', labelKey: 'sidebar.tacticsTrainer', fallback: 'Tactics Trainer' },
+  ],
+  learn: [
+    { mode: 'academy', labelKey: 'nav.lessons', fallback: 'Lessons and quizzes' },
+    { mode: 'coach', labelKey: 'nav.coach', fallback: 'Coach' },
   ],
 };
 
@@ -272,7 +280,7 @@ export const AppRail: React.FC<AppRailProps> = ({
                           onClick={() => onSelectMode(s.mode)}
                           aria-current={here ? 'page' : undefined}
                           data-locked={subLock === 'open' ? undefined : subLock}
-                          className={`chain-locked relative w-full text-left rtl:text-right h-8 px-3 rounded-[var(--ds-radius-sm,8px)] text-[12.5px] truncate transition-colors ${here ? 'text-[var(--ds-accent,var(--secondary-accent))] font-semibold' : 'text-[var(--ds-text-3,rgba(255,255,255,0.55))] hover:text-[var(--ds-text,#fff)]'}`}
+                          className={`chain-locked relative w-full text-left rtl:text-right h-8 px-3 rounded-[var(--ds-radius-sm,8px)] text-[12.5px] truncate transition-colors ${here ? 'text-[var(--ds-accent-ink,var(--ds-accent,var(--secondary-accent)))] font-semibold' : 'text-[var(--ds-text-3,rgba(255,255,255,0.55))] hover:text-[var(--ds-text,#fff)]'}`}
                         >
                           {t(s.labelKey, s.fallback)}
                           <LockedNote view={subLock} />

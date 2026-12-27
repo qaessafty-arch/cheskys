@@ -1133,7 +1133,7 @@ export default function App() {
       play: 'multiplayer',
       puzzles: 'puzzle',
       analysis: 'analysis',
-      learn: 'coach',
+      learn: 'academy',
       shop: 'shop',
       tournaments: 'tournament',
       profile: 'profile_page',
@@ -1727,7 +1727,7 @@ export default function App() {
                       <span className="text-[10px] font-mono text-[#94A3B8] mt-1">Game in progress</span>
                     </div>
                   </div>
-                  <div className="px-3 py-1.5 rounded-lg bg-[var(--app-bg)] border border-[var(--glass-border)] text-[10px] font-black text-[var(--secondary-accent)] uppercase tracking-tighter">{timeControl.name}</div>
+                  <div className="px-3 py-1.5 rounded-lg bg-[var(--app-bg)] border border-[var(--glass-border)] text-[10px] font-black text-[var(--ds-accent-ink,var(--secondary-accent))] uppercase tracking-tighter">{timeControl.name}</div>
                 </div>
               </aside>
             </motion.div>
@@ -1736,7 +1736,7 @@ export default function App() {
         </Suspense>
       </main>
 
-      <AppTabBar active={activeNavId} onSelect={handleNavSelect} hidden={hiddenNav} lockOf={lockOf} />
+      <AppTabBar active={activeNavId} onSelect={handleNavSelect} hidden={hiddenNav} lockOf={lockOf} onOpenMore={() => setIsSidebarOpen(true)} moreOpen={isSidebarOpen} />
       {dockedMatchId && activeMode !== 'online_match' && !matchToRestore && <ReturnToGamePill onReturn={returnToDockedMatch} />}
       {pendingLeave && (
         <LeaveGameDialog
