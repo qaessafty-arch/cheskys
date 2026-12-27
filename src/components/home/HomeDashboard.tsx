@@ -97,8 +97,8 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ pieceTheme, resuma
   const features: { id: string; img: string; dir: string; small: number; large: number; title: string; detail: string; onClick: () => void }[] = [
     falcon
       ? { id: 'tournaments', img: 'falcon-soaring', dir: FALCON, small: 400, large: 800, title: t('home.tiles.tournaments', 'Tournaments'), detail: t('home.tiles.tournamentsDetail', 'Compete in events'), onClick: () => onNavigate('tournament') }
-      : { id: 'tournaments', img: 'cobalt-trophies', dir: IMG, small: 400, large: 800, title: t('home.tiles.tournaments', 'Tournaments'), detail: t('home.tiles.tournamentsDetail', 'Compete in events'), onClick: () => onNavigate('tournament') },
-    { id: 'learn', img: 'cobalt-academy', dir: IMG, small: 480, large: 960, title: t('sidebar.academy', 'Academy'), detail: t('home.tiles.academyDetail', 'From the first move to mastery'), onClick: () => onNavigate('academy') },
+      : { id: 'tournaments', img: 'scene-flag', dir: IMG, small: 480, large: 960, title: t('home.tiles.tournaments', 'Tournaments'), detail: t('home.tiles.tournamentsDetail', 'Compete in events'), onClick: () => onNavigate('tournament') },
+    { id: 'learn', img: 'scene-knight', dir: IMG, small: 480, large: 960, title: t('sidebar.academy', 'Academy'), detail: t('home.tiles.academyDetail', 'From the first move to mastery'), onClick: () => onNavigate('academy') },
   ];
   const ways: { id: string; icon: React.ComponentType<{ 'aria-hidden'?: boolean }>; title: string; detail: string; onClick: () => void }[] = [
     { id: 'ai', icon: Bot, title: t('home.tiles.ai', 'Play vs AI'), detail: resumable ? t('home.tiles.aiResume', 'Resume your game') : t('home.tiles.aiDetail', 'Choose a bot'), onClick: onPlayAi },
@@ -122,8 +122,8 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ pieceTheme, resuma
             ? <img src={`${FALCON}falcon-portrait-800.webp`} srcSet={`${FALCON}falcon-portrait-480.webp 480w, ${FALCON}falcon-portrait-800.webp 800w, ${FALCON}falcon-portrait-1200.webp 1200w`} sizes="(min-width: 640px) 60vw, 100vw" alt="" width={800} height={800} fetchPriority="high" decoding="async" onError={e => { e.currentTarget.hidden = true; }} />
             : (
               <picture>
-                <source media="(max-width: 639px)" srcSet={`${IMG}cobalt-hero-580.webp`} width={580} height={575} />
-                <img src={`${IMG}cobalt-hero-1000.webp`} alt="" width={1000} height={575} fetchPriority="high" decoding="async" />
+                <source media="(max-width: 639px)" srcSet={srcSet('scene-tall', 720, 1080)} sizes="100vw" width={1080} height={1296} />
+                <img src={`${IMG}banner-kurdistan-1600.webp`} srcSet={srcSet('banner-kurdistan', 900, 1600)} sizes="(min-width: 1024px) 860px, 80vw" alt="" width={1600} height={900} fetchPriority="high" decoding="async" />
               </picture>
             )}
         </div>

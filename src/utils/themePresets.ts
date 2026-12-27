@@ -887,8 +887,8 @@ export function generateThemePalette(
 }
 
 /** The page colour a custom background asks for, if it is a plain colour or a gradient. */
-function backgroundOverride(bg: CustomBackgroundConfig): { background?: string; extraBackgrounds?: string[] } {
-  if (bg.mode === 'color' && bg.color) return { background: bg.color };
+function backgroundOverride(bg: CustomBackgroundConfig): { background?: string; extraBackgrounds?: string[]; keepSurfaces?: boolean } {
+  if (bg.mode === 'color' && bg.color) return { background: bg.color, keepSurfaces: true };
   if (bg.mode === 'gradient') {
     // The page tokens follow the gradient's average, and the gradient sits behind a 55% scrim of it
     // (see apple.css), so the colours text actually meets are the ends pulled 55% toward the average
@@ -897,7 +897,7 @@ function backgroundOverride(bg: CustomBackgroundConfig): { background?: string; 
     const avg = mix(a, z, 0.5);
     return { background: toHex(avg), extraBackgrounds: [toHex(mix(avg, a, 0.45)), toHex(mix(avg, z, 0.45))] };
   }
-  if (bg.mode === 'dark') return { background: '#05070a' };
+  if (bg.mode === 'dark') return { background: '#05070a', keepSurfaces: true };
   if (bg.mode === 'high_contrast') return { background: '#080C14' };
   return {};
 }
@@ -965,6 +965,8 @@ export function applyThemeToDOM(theme: UITheme, background: CustomBackgroundConf
     const tokens = deriveTokens(theme, backgroundOverride(background));
     root.setAttribute('data-ui-style', 'apple');
     root.setAttribute('data-color-mode', tokens.mode);
+    // The brand's materials are navy: on a page colour that brought its own cards and text they would clash
+    if (!tokens.ownSurfaces) root.removeAttribute('data-brand');
     applyTokens(root, tokens);
     appliedTokenNames = Object.keys(tokens.vars);
     for (const name of LEGACY_VARS) root.style.removeProperty(name);

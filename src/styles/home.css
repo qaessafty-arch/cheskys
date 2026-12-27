@@ -45,11 +45,11 @@
   background: #050a12; color: #eaf2ff;
 }
 .home-hero__art { position: absolute; inset: 0; z-index: -1; }
-.home-hero__art img { width: 100%; height: 100%; object-fit: cover; object-position: 55% 20%; }
+.home-hero__art img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
 /* The picture fades into the page below it; on wide screens, into the words beside it. */
 .home-hero__art::after {
-  content: ''; position: absolute; inset: 0;
-  background: linear-gradient(to top, var(--hd-hero-end, #050a12) 4%, rgba(5, 10, 18, 0.86) 30%, rgba(5, 10, 18, 0.2) 62%, rgba(5, 10, 18, 0.1) 100%);
+  content: ''; position: absolute; inset: 0 -1px;
+  background: linear-gradient(to top, var(--hd-hero-end, #050a12) 4%, rgba(5, 10, 18, 0.86) 30%, rgba(5, 10, 18, 0.5) 46%, rgba(5, 10, 18, 0) 68%);
 }
 .home-hero__text { width: 100%; padding: 20px 16px 8px; display: grid; gap: 6px; }
 .home-hero .home-hero__name {
@@ -82,20 +82,26 @@
 }
 .home-dash .home-hero__signin { font-size: 15px; font-weight: 600; }
 .home-hero__signin:hover { background: rgba(234, 242, 255, 0.12); }
-[dir='rtl'] .home-hero__art { transform: scaleX(-1); }
+/* Only the falcon turns round for right-to-left; the flag must never be mirrored */
+[dir='rtl'] .home-hero--falcon .home-hero__art { transform: scaleX(-1); }
 @media (min-width: 640px) {
   .home-hero { margin: 0 0 24px; min-height: 380px; align-items: center; border-radius: var(--hd-radius); border: var(--hd-line) solid var(--hd-border); }
-  .home-hero__art img { object-position: 50% 34%; }
-  .home-hero__art::after { background: linear-gradient(to right, #050a12 0%, rgba(5, 10, 18, 0.88) 34%, rgba(5, 10, 18, 0.12) 72%, rgba(5, 10, 18, 0) 100%); }
+  .home-hero__art img { object-position: 50% 40%; }
+  .home-hero:not(.home-hero--falcon) .home-hero__art { inset-inline-start: 32%; }
+  .home-hero .home-hero__tagline { max-width: 32ch; }
+  [dir='rtl'] .home-hero:not(.home-hero--falcon) .home-hero__art::after { transform: scaleX(-1); }
+  .home-hero__art::after { background: linear-gradient(to right, #050a12 0%, rgba(5, 10, 18, 0.6) 20%, rgba(5, 10, 18, 0) 46%); }
+  .home-hero--falcon .home-hero__art::after { background: linear-gradient(to right, #050a12 0%, rgba(5, 10, 18, 0.88) 34%, rgba(5, 10, 18, 0.12) 72%, rgba(5, 10, 18, 0) 100%); }
   .home-hero__text { width: min(100%, 520px); padding: 32px 40px; gap: 10px; }
-  .home-hero .home-hero__name { font-size: clamp(42px, 4.6vw, 56px); }
+  .home-hero .home-hero__name { font-size: clamp(42px, 4.6vw, 56px); max-width: 9em; text-wrap: balance; }
   .home-hero__actions { margin-top: 18px; }
   .home-play { flex: 0 1 220px; }
 }
 /* Wider than the picture is tall: keep it at its own size on the far side */
 @media (min-width: 1024px) {
   .home-hero { min-height: 420px; }
-  .home-hero__art img { object-position: 50% 42%; }
+  .home-hero:not(.home-hero--falcon) .home-hero__art { inset-inline-start: 24%; }
+  .home-hero__art img { object-position: 50% 45%; }
 }
 /* A phone held sideways: the hero must leave room to see that more follows */
 @media (max-height: 480px) and (min-width: 640px) {
@@ -144,9 +150,9 @@
   border: 1px solid var(--hd-border); border-radius: var(--hd-radius); background: #050a12; color: #eaf2ff;
 }
 .home-feature img { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; }
-.home-feature--tournaments img { object-position: 72% 30%; }
-.home-feature--learn img { object-position: 50% 20%; }
-.home-feature::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(to top, rgba(5, 10, 18, 0.95) 8%, rgba(5, 10, 18, 0.55) 40%, rgba(5, 10, 18, 0) 72%); }
+.home-feature--tournaments img { object-position: 20% 30%; }
+.home-feature--learn img { object-position: 26% 30%; }
+.home-feature::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(to top, rgba(5, 10, 18, 0.94) 8%, rgba(5, 10, 18, 0.6) 34%, rgba(5, 10, 18, 0) 60%); }
 .home-feature__text { display: grid; gap: 2px; padding: 14px; }
 .home-feature__title { font-size: 17px; font-weight: 650; }
 .home-feature__detail { font-size: 13px; line-height: 1.35; color: #b6c5da; }

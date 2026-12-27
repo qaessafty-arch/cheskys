@@ -223,9 +223,9 @@
 }
 
 /* ---- The Academy's front page ---- */
-.academy-hero { position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: flex-end; min-height: 340px; margin-bottom: 12px; border-radius: 12px; border: 1px solid var(--ac-steel); background: #08090c; color: #f4ead6; }
-.academy-hero > img { position: absolute; inset: 0 0 auto; z-index: -2; width: 100%; height: 70%; object-fit: cover; object-position: 50% 12%; }
-.academy-hero::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(to top, #08090c 34%, rgba(8, 9, 12, 0.6) 56%, rgba(8, 9, 12, 0) 90%); }
+.academy-hero { position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: flex-end; min-height: 440px; margin-bottom: 12px; border-radius: 12px; border: 1px solid var(--ac-steel); background: #08090c; color: #f4ead6; }
+.academy-hero > img { position: absolute; inset: 0 0 auto; z-index: -2; width: 100%; height: 60%; object-fit: cover; object-position: 30% 45%; }
+.academy-hero::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(to top, #08090c 42%, rgba(8, 9, 12, 0.82) 56%, rgba(8, 9, 12, 0) 80%); }
 .academy-hero__text { display: grid; gap: 8px; padding: 20px 16px 16px; width: 100%; }
 .academy .academy-hero__title { margin: 0; font-size: clamp(30px, 8vw, 44px); line-height: 1.08; color: #f7efdf; text-wrap: balance; }
 .academy-hero__text > p { margin: 0; max-width: 46ch; font-size: 15px; line-height: 1.45; color: #cfc6b4; }
@@ -235,7 +235,7 @@
 @media (max-width: 639px) { .academy-hero__actions .academy-btn { flex: 1 1 auto; } }
 @media (min-width: 640px) {
   .academy-hero { align-items: center; min-height: 320px; }
-  .academy-hero > img { inset: 0 0 0 auto; width: 64%; height: 100%; object-position: 50% 24%; }
+  .academy-hero > img { inset: 0 0 0 auto; width: 64%; height: 100%; object-position: 40% 40%; }
   .academy-hero::after { background: linear-gradient(to right, #08090c 38%, rgba(8, 9, 12, 0.75) 54%, rgba(8, 9, 12, 0) 90%); }
   .academy-hero__text { max-width: 540px; padding: 28px 32px; }
   [dir='rtl'] .academy-hero > img { inset: 0 auto 0 0; }
