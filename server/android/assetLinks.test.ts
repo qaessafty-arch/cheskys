@@ -10,4 +10,6 @@ assert.equal(out.length, 1);
 assert.equal(out[0].target.package_name, ANDROID_PACKAGE);
 assert.deepEqual(out[0].target.sha256_cert_fingerprints, [fp.toUpperCase()], 'normalised to upper case');
 assert.deepEqual(out[0].relation, ['delegate_permission/common.handle_all_urls']);
-console.log('assetLinks: 4 passed');
+const { ANDROID_CERT_SHA256 } = await import('./assetLinks');
+assert.equal(assetLinks()[0].target.sha256_cert_fingerprints.length, ANDROID_CERT_SHA256.length, 'every published fingerprint is well formed');
+console.log('assetLinks: 5 passed');

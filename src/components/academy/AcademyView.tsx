@@ -251,9 +251,9 @@ export const AcademyView: React.FC<AcademyViewProps> = ({ settings, onOpenCoach,
                     </div>
                     </summary>
                     <div className="academy-level__body">
-                      <ul className="grid sm:grid-cols-3 gap-2 mt-3">
+                      <ul className="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-3">
                         {level.lessons.map(l => (
-                          <li key={l.id}>
+                          <li key={l.id} className="min-w-0">
                             <button type="button" className="academy-choice !py-2.5 text-sm flex items-center gap-2" onClick={() => openLesson(l.id)}>
                               {progress.lessons[l.id] ? <Check className="w-4 h-4 text-[var(--ac-turquoise)] shrink-0" /> : <BookOpen className="w-4 h-4 text-[var(--ac-muted)] shrink-0" />}
                               <span className="truncate">{l.title}</span>

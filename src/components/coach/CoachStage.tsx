@@ -141,7 +141,7 @@ export const CoachStage: React.FC<CoachStageProps> = ({ coach, onChangeCoach, sp
           {coach.bio} <span className="text-white/50">Specialty: {coach.specialty}.</span>
         </p>
       )}
-      <div className="grid grid-cols-3 gap-1.5" role="radiogroup" aria-label="Choose your coach">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(100px,1fr))] gap-1.5" role="radiogroup" aria-label="Choose your coach">
         {COACHES.map(c => (
           <button
             key={c.id}

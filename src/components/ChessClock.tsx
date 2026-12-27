@@ -86,7 +86,7 @@ const ChessClockInner = React.memo<ChessClockProps>(({
       aria-label={`${playerName}, ${isWhite ? 'white' : 'black'}, ${isUnlimited ? 'no time limit' : `${minutes} minutes ${seconds} seconds left`}${isActive ? ', to move' : ''}`}
       className="flex items-center gap-3 min-w-0 px-1 py-1 short-land:flex-wrap short-land:gap-x-2 short-land:gap-y-1.5"
     >
-      <div className="relative shrink-0">
+      <div className="match-avatar relative shrink-0">
         <div
           className={`w-10 h-10 rounded-[12px] flex items-center justify-center text-xl font-semibold overflow-hidden [font-family:var(--ds-font-display,inherit)] transition-colors duration-200 bg-[var(--ds-surface-2,rgba(255,255,255,0.06))] ${
             isActive ? 'text-[var(--ds-text,#fff)]' : 'text-[var(--ds-text-2,rgba(255,255,255,0.6))]'

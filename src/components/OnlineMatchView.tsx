@@ -1104,8 +1104,8 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
     <PanelContainer className="max-sm:!p-2 short-land:!p-2">
       {/* Both players and the whole board share the first screen at every size, as in bot games.
           Actions, match details, moves and chat follow below, or beside the board where there is room. */}
-      <div className="relative z-10 w-full max-w-7xl mx-auto px-1 sm:px-4 lg:py-3 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(320px,400px)] short-land:grid-cols-[auto_minmax(0,1fr)] gap-x-6 short-land:gap-x-3 gap-y-3 items-start">
-          <section aria-label="Game board" className={`w-full mx-auto max-w-[min(640px,max(250px,calc(100svh-320px)))] flex flex-col gap-2 short-land:mx-0 short-land:w-auto short-land:max-w-none short-land:grid short-land:grid-cols-[calc(100svh-90px)_130px] short-land:gap-x-2 short-land:row-span-2 ${settings.boardView === '3d' ? 'lg:max-w-[min(900px,calc((100svh-320px)*1.25))] short-land:grid-rows-[auto_auto_1fr]' : 'lg:max-w-[min(640px,calc(100svh-230px))] short-land:grid-rows-[auto_1fr_auto]'}`}>
+      <div className="match-grid relative z-10 w-full max-w-7xl mx-auto px-1 sm:px-4 lg:py-3 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(320px,400px)] short-land:grid-cols-[auto_minmax(0,1fr)] gap-x-6 short-land:gap-x-3 gap-y-3 items-start">
+          <section aria-label="Game board" className={`match-board w-full mx-auto max-w-[min(640px,max(250px,calc(100svh-320px)))] flex flex-col gap-2 short-land:mx-0 short-land:w-auto short-land:max-w-none short-land:grid short-land:grid-cols-[max(254px,calc(100svh-90px))_clamp(92px,16vw,130px)] short-land:gap-x-2 short-land:row-span-2 ${settings.boardView === '3d' ? 'lg:max-w-[min(900px,calc((100svh-320px)*1.25))] short-land:grid-rows-[auto_auto_1fr]' : 'lg:max-w-[min(640px,calc(100svh-230px))] short-land:grid-rows-[auto_1fr_auto]'}`}>
             <div className="relative min-w-0 short-land:col-start-2 short-land:row-start-1">
               <ChessClock
                 timeSeconds={
@@ -1434,7 +1434,7 @@ export const OnlineMatchView: React.FC<OnlineMatchViewProps> = ({
 
           </div>
 
-          <div className="w-full max-w-[640px] lg:max-w-none mx-auto lg:col-start-2 lg:row-start-1 lg:row-span-2 short-land:col-start-2 flex flex-col gap-4 min-w-0">
+          <div className="match-moves w-full max-w-[640px] lg:max-w-none mx-auto lg:col-start-2 lg:row-start-1 lg:row-span-2 short-land:col-start-2 flex flex-col gap-4 min-w-0">
         <div className="glass-panel p-3.5 sm:p-4 rounded-3xl border border-ui-accent-line flex flex-col gap-3 shadow-xl">
           <div className="flex items-center gap-3">
             <div className="p-2.5 rounded-2xl bg-ui-accent text-ui-text border border-ui-accent-line shadow-md">

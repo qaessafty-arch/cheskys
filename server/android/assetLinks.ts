@@ -8,7 +8,9 @@
 export const ANDROID_PACKAGE = 'online.cheskys.app';
 
 export const ANDROID_CERT_SHA256: string[] = [
-  // e.g. 'AB:CD:...:EF' (32 pairs). Empty until the Play app exists.
+  // Upload key, for test builds installed by hand.
+  'BF:D4:F9:F8:65:43:EA:F3:18:0A:01:E2:85:D6:A3:BC:41:ED:29:DF:99:C4:CD:D8:FB:7E:6C:7E:E6:A2:D2:C0',
+  // Play app signing key: add it here once Play Console shows it.
 ];
 
 const FINGERPRINT = /^([0-9A-F]{2}:){31}[0-9A-F]{2}$/;

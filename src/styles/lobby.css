@@ -108,4 +108,5 @@
   .lobby-find { min-height: 48px; }
 }
 
+@media (max-width: 379px) { .lobby-times { gap: 6px; } .lobby-time { padding-inline: 2px; } .lobby-time__label { font-size: 17px; letter-spacing: -0.02em; } }
 @media (max-width: 479px) { [dir='rtl'] .lobby-time__label { font-size: 16px; letter-spacing: -0.02em; } }
