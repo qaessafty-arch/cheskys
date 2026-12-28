@@ -48,6 +48,15 @@ async function main() {
   await check('anonymous guest cannot create profile', () => assertFails(setDoc(doc(anonGuest, 'users/anon1'), profile('anon1'))));
   await check('email sign-up cannot start as owner', () => assertFails(setDoc(doc(newEmailUser, 'users/dave2'), { ...profile('dave2'), role: 'owner' })));
 
+  // Joining an open game fills a free seat only; nobody is pushed out of theirs.
+  const openGame = { id: 'seat1', hostId: 'alice', fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', pgn: '', moves: [], turn: 'w', status: 'waiting', whitePlayer: { uid: 'alice' } };
+  const nobody = env.unauthenticatedContext().firestore();
+  await check('host opens a game', () => assertSucceeds(setDoc(doc(alice, 'online_matches/seat1'), openGame)));
+  await check('a stranger cannot take the host\'s seat', () => assertFails(updateDoc(doc(carol, 'online_matches/seat1'), { hostId: 'carol', whitePlayer: { uid: 'carol' } })));
+  await check('a stranger cannot take the host\'s name while joining', () => assertFails(updateDoc(doc(carol, 'online_matches/seat1'), { hostId: 'carol', blackPlayer: { uid: 'carol' } })));
+  await check('a signed-out visitor cannot take it either', () => assertFails(updateDoc(doc(nobody, 'online_matches/seat1'), { whitePlayer: { uid: 'guest_thief' } })));
+  await check('a player joins the free seat', () => assertSucceeds(updateDoc(doc(bob, 'online_matches/seat1'), { guestId: 'bob', blackPlayer: { uid: 'bob' }, status: 'in_progress' })));
+
   // Presence heartbeat on your own profile.
   await check('presence update', () => assertSucceeds(updateDoc(doc(alice, 'users/alice'), { presence: { status: 'online', lastSeen: new Date().toISOString() } })));
 

@@ -418,6 +418,8 @@ export class MatchmakingEngine {
     const target = gameCode ?? matchId ?? gameId;
     const match = this.getMatch(target);
     if (!match || match.status !== 'waiting') return;
+    // Only a player in this room may cancel it: game codes are listed publicly.
+    if (socket.id !== match.whiteSocketId && socket.id !== match.blackSocketId && !this.seatOf(socket, match)) return;
 
     if (match.waitingTimer) {
       clearTimeout(match.waitingTimer);

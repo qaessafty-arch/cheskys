@@ -414,6 +414,20 @@ async function main() {
     await G.stop();
   }
 
+  // ---- Only the players of a waiting room may cancel it ----
+  {
+    const C = await startServer(memoryMatchStore());
+    const host = await C.player('chost');
+    const stranger = await C.player('cstranger');
+    const made = await ask(host, 'createGame', {});
+    for (const event of ['cancelGame', 'cancel_game', 'cancelWaiting']) stranger.emit(event, { gameCode: made.gameCode });
+    await wait(150);
+    check('a stranger cannot cancel a waiting room', C.engine.getMatch(made.gameCode)?.status === 'waiting');
+    const done = await ask(host, 'cancelGame', { gameCode: made.gameCode });
+    check('the host can cancel it', done?.success === true && !C.engine.getMatch(made.gameCode), JSON.stringify(done));
+    await C.stop();
+  }
+
   console.log(`\nResults: ${passed} passed, ${failed} failed.`);
   process.exit(failed ? 1 : 0);
 }
