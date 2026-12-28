@@ -9,11 +9,15 @@ export const UNAMBIGUOUS_CODE_CHARS =
 /** Generate a random 6-character uppercase game code from the
  *  unambiguous set. */
 export function generateGameCode(): string {
+  // From the cryptographic generator, so one code says nothing about the next. Bytes past the
+  // last whole multiple of the alphabet are drawn again, so every character is equally likely.
+  const n = UNAMBIGUOUS_CODE_CHARS.length;
+  const limit = 256 - (256 % n);
   let code = '';
-  for (let i = 0; i < 6; i++) {
-    code += UNAMBIGUOUS_CODE_CHARS.charAt(
-      Math.floor(Math.random() * UNAMBIGUOUS_CODE_CHARS.length),
-    );
+  while (code.length < 6) {
+    for (const byte of globalThis.crypto.getRandomValues(new Uint8Array(6))) {
+      if (byte < limit && code.length < 6) code += UNAMBIGUOUS_CODE_CHARS[byte % n];
+    }
   }
   return code;
 }

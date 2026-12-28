@@ -1860,6 +1860,12 @@ export class MatchmakingEngine {
     return check.valid ? check.cleanCode : null;
   }
 
+  /** Who hosts the saved room with this code, or null. */
+  public async savedRoomHost(code: string): Promise<string | null> {
+    const data = await this.store?.load(code).catch(() => null);
+    return typeof data?.hostId === 'string' && data.hostId ? data.hostId : null;
+  }
+
   public createCustomRoom(params: {
     hostUid: string;
     hostName?: string;

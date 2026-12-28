@@ -30,7 +30,7 @@ export interface SecurityHeaderOptions {
 }
 
 export const CSP_REPORT_PATH = '/api/security/csp-report';
-export const DEFAULT_HSTS_MAX_AGE = 86_400; // one day to start; raise once every host is known to serve HTTPS
+export const DEFAULT_HSTS_MAX_AGE = 2_592_000; // 30 days; no includeSubDomains, so only this host is bound
 
 const GAME_SERVER = 'https://cheskys.onrender.com';
 

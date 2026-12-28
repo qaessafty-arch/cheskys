@@ -428,6 +428,16 @@ async function main() {
     await C.stop();
   }
 
+  // ---- A saved room's host, as the record says ----
+  {
+    const store = memoryMatchStore();
+    await store.create('HSTAB2', lobby({ ...seats('h1', 'h2'), status: 'waiting' }));
+    const C = await startServer(store);
+    check('the saved room names its host', (await C.engine.savedRoomHost('HSTAB2')) === 'h1');
+    check('an unknown room has none', (await C.engine.savedRoomHost('ZZZZZ9')) === null);
+    await C.stop();
+  }
+
   console.log(`\nResults: ${passed} passed, ${failed} failed.`);
   process.exit(failed ? 1 : 0);
 }
