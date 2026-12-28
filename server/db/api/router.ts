@@ -140,12 +140,15 @@ export function createApiRouter(opts: {
     body.catch(() => { if (lists.get(key)?.body === body) lists.delete(key); });
     return body;
   };
+  // Private rooms are hidden from lists and counts unless the reader is staff; ask the staff list only then.
+  const viewerStaff = async (q: live.LiveQuery, caller: Caller | null): Promise<boolean> => {
+    const mayHide = (q?.collection === 'online_matches' || q?.collection === 'rooms') && caller && !isAnyStaff(caller);
+    return mayHide && opts.isStaff ? opts.isStaff(caller.uid).catch(() => false) : false;
+  };
   router.post('/live/query', wrap(async (req, res) => {
     const q = body(req) as unknown as live.LiveQuery;
     const caller = res.locals.caller ?? null;
-    // Private rooms are hidden from lists unless the reader is staff; ask the staff list only then.
-    const mayHide = (q?.collection === 'online_matches' || q?.collection === 'rooms') && caller && !isAnyStaff(caller);
-    const staff = mayHide && opts.isStaff ? await opts.isStaff(caller.uid).catch(() => false) : false;
+    const staff = await viewerStaff(q, caller);
     if (!staff && !(caller && isAnyStaff(caller)) && isBrowseList(q)) {
       res.type('application/json').send(await browseList(q));
       return;
@@ -153,7 +156,9 @@ export function createApiRouter(opts: {
     res.json(await live.queryLiveDocs(pool, q, { caller, guestUid: res.locals.guestUid ?? null, staff }));
   }));
   router.post('/live/count', wrap(async (req, res) => {
-    res.json({ count: await live.countLiveDocs(pool, body(req) as unknown as live.LiveQuery) });
+    const q = body(req) as unknown as live.LiveQuery;
+    const caller = res.locals.caller ?? null;
+    res.json({ count: await live.countLiveDocs(pool, q, { caller, guestUid: res.locals.guestUid ?? null, staff: await viewerStaff(q, caller) }) });
   }));
   router.post('/live/write', wrap(async (req, res) => {
     const results = await live.writeLiveDocs(pool, res.locals.caller ?? null, body(req), res.locals.guestUid ?? null);
