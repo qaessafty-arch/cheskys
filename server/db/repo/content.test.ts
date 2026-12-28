@@ -88,6 +88,10 @@ async function run(pool: Pool) {
   const dir = await searchDirectory(pool, '', 100);
   assert.equal(dir.some((r) => r.friend_id === 'guest1'), false);
   assert.ok(dir.length >= 3);
+  // A private profile is listed without its online status.
+  await pool.query(`INSERT INTO users (uid, display_name, is_public, presence) VALUES ('hidden1', 'Hidden', false, '{"status":"online"}')`);
+  assert.equal((await searchDirectory(pool, 'Hidden', 5))[0].presence, null);
+  await pool.query("DELETE FROM users WHERE uid = 'hidden1'");
 
   // Tournaments: valid bracket sizes, creator seated, no overfilling even under a race.
   await assert.rejects(createTournament(pool, alice, { id: 't0', name: 'Bad', maxPlayers: 3 }), /bracket size/);

@@ -31,6 +31,7 @@ import { getFirestore, collection, getDocs, doc, getDoc, setLogLevel } from 'fir
 import { initializeApp as initAdminApp, getApps as getAdminApps, cert as adminCert } from 'firebase-admin/app';
 import { getFirestore as getAdminFirestore, FieldValue, Timestamp, type Firestore as AdminFirestore } from 'firebase-admin/firestore';
 import { getAuth as getAdminAuth } from 'firebase-admin/auth';
+import { publicMessage } from './server/security/publicMessage';
 import { leaderboardMode, leaderboardPeriod } from './server/leaderboard/params';
 import { firestoreRatings, type RatingWriter } from './server/ratings/firestoreRatings';
 import { withPostgresMirror } from './server/ratings/postgresMirror';
@@ -479,11 +480,15 @@ const chatRateLimit = createRateLimiter('chat', 1, 1000, Date.now, perPlayer); /
 const friendRateLimit = createRateLimiter('friend', 10, 60 * 1000, Date.now, perPlayer); // 10 friend requests / min
 const moveRateLimit = createRateLimiter('move', 180, 60 * 1000, Date.now, perPlayer); // 180 moves / min
 const roomLookupRateLimit = createRateLimiter('roomLookup', 120, 60 * 1000, Date.now, perPlayer); // slows guessing of room codes
+const leaderboardRateLimit = createRateLimiter('leaderboard', 180, 60 * 1000, Date.now, perPlayer);
 const telemetryRateLimit = createRateLimiter('telemetry', 20, 60 * 1000, Date.now, perPlayer); // 20 client signals / min
 const aiRateLimit = createRateLimiter('ai', 60, 10 * 60 * 1000); // 60 AI requests / 10 min / address
 // AI calls cost money, so they need a signed-in session (requireAiSession, below) and are limited
 // per account as well as per address: one account cannot spend more by switching networks.
 const aiAccountRateLimit = createRateLimiter('aiAccount', 30, 24 * 60 * 60 * 1000, Date.now, req => `uid:${(req as any).aiUid}`); // 30 / day / account
+// Accounts are free to make, so there is also one ceiling for everybody: AI_DAILY_LIMIT calls a day.
+const AI_DAILY_LIMIT = Number(process.env.AI_DAILY_LIMIT) > 0 ? Number(process.env.AI_DAILY_LIMIT) : 1000;
+const aiTotalRateLimit = createRateLimiter('aiTotal', AI_DAILY_LIMIT, 24 * 60 * 60 * 1000, Date.now, () => 'all');
 // A 300-move game is about 4k characters of PGN; anything far larger is not a real game.
 const MAX_AI_PGN_CHARS = 20_000;
 setInterval(() => sweepRateLimits(), 60 * 1000).unref();
@@ -1257,7 +1262,7 @@ function sendLeaderboardError(res: express.Response, e: any) {
   res.status(status).json({ error: denied ? 'Sign in to see the leaderboard.' : (e?.message || 'Leaderboard unavailable') });
 }
 
-app.get('/api/leaderboard', async (req, res) => {
+app.get('/api/leaderboard', leaderboardRateLimit, async (req, res) => {
   try {
     const mode = leaderboardMode(req.query.mode);
     const scope = (req.query.scope as string) || 'global';
@@ -1294,7 +1299,7 @@ app.get('/api/leaderboard', async (req, res) => {
   }
 });
 
-app.get('/api/leaderboard/rank/:userId', async (req, res) => {
+app.get('/api/leaderboard/rank/:userId', leaderboardRateLimit, async (req, res) => {
   try {
     const mode = leaderboardMode(req.query.mode);
     const userId = req.params.userId;
@@ -1443,7 +1448,7 @@ app.get('/api/avatar/:uid', async (req, res) => {
   }
 });
 
-app.get('/api/leaderboard/distribution', async (req, res) => {
+app.get('/api/leaderboard/distribution', leaderboardRateLimit, async (req, res) => {
   try {
     const mode = leaderboardMode(req.query.mode);
     const leaderboard = await getCachedLeaderboard(mode);
@@ -1637,7 +1642,7 @@ async function startServer() {
   });
 
   // POST /api/games → Create game with unique 6-character code
-  app.post('/api/games', (req, res) => {
+  app.post('/api/games', async (req, res) => {
     try {
       const { timeControl, side, playerInfo, customCode } = req.body || {};
       // Rooms are private unless the host chose to list them in Open Games.
@@ -1650,7 +1655,8 @@ async function startServer() {
       const saved = matchmaking.savedRoomCode(customCode);
       if (saved) {
         const tc = { name: String(timeControl?.name ?? ''), initialSeconds: Number(timeControl?.initialSeconds) || 600, incrementSeconds: Number(timeControl?.incrementSeconds) || 0 };
-        if (!isPrivate) io.emit('roomListUpdate', {
+        // Only the room's host may list it: knowing its code is not enough.
+        if (!isPrivate && (await matchmaking.savedRoomHost(saved)) === who.caller.uid) io.emit('roomListUpdate', {
           action: 'create',
           room: { code: saved, hostId: who.caller.uid, hostName: who.caller.name, timeControl: tc, side, status: 'waiting', createdAt: new Date().toISOString() },
         });
@@ -1688,7 +1694,7 @@ async function startServer() {
         pgn: game.session.chess.pgn()
       });
     } catch (e: any) {
-      res.status(500).json({ error: e.message || 'Failed to create game' });
+      res.status(500).json({ error: publicMessage(e, 'Failed to create game') });
     }
   });
 
@@ -1742,7 +1748,7 @@ async function startServer() {
         game: matchmaking.getGameState(result.match.matchId)
       });
     } catch (e: any) {
-      res.status(400).json({ error: e.message || 'Failed to join game' });
+      res.status(400).json({ error: publicMessage(e, 'Failed to join game') });
     }
   });
 
@@ -1800,7 +1806,7 @@ async function startServer() {
           status: 'in_progress'
         });
       }
-      res.status(400).json({ error: e.message || 'Failed to join room' });
+      res.status(400).json({ error: publicMessage(e, 'Failed to join room') });
     }
   });
 
@@ -1837,7 +1843,7 @@ async function startServer() {
   });
 
   // AI Live Coach Endpoint
-  app.post('/api/ai/coach', aiRateLimit, requireAiSession, aiAccountRateLimit, async (req, res) => {
+  app.post('/api/ai/coach', aiRateLimit, requireAiSession, aiAccountRateLimit, aiTotalRateLimit, async (req, res) => {
     try {
       const { fen, pgn } = req.body ?? {};
       if (typeof fen !== 'string' || !fen) return res.status(400).json({ error: 'FEN required' });
@@ -1855,7 +1861,7 @@ async function startServer() {
   });
 
   // AI Game Recap Endpoint
-  app.post('/api/gemini/recap', aiRateLimit, requireAiSession, aiAccountRateLimit, async (req, res) => {
+  app.post('/api/gemini/recap', aiRateLimit, requireAiSession, aiAccountRateLimit, aiTotalRateLimit, async (req, res) => {
     try {
       const { pgn } = req.body ?? {};
       if (typeof pgn !== 'string' || !pgn.trim()) {

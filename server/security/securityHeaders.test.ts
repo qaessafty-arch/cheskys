@@ -62,7 +62,7 @@ async function main() {
     cspDirectives({ extraConnectOrigins: ['https://api.example.com', 'https:', '*', 'https://*.example.com'] })['connect-src'].filter(s => s.includes('example')).join() === 'https://api.example.com');
   check('CSP_MODE defaults to report-only', cspModeFrom(undefined) === 'report-only' && cspModeFrom('nonsense') === 'report-only');
   check('CSP_MODE=enforce / off', cspModeFrom('enforce') === 'enforce' && cspModeFrom('OFF') === 'off');
-  check('HSTS max-age defaults to one day', hstsMaxAgeFrom(undefined) === DEFAULT_HSTS_MAX_AGE && DEFAULT_HSTS_MAX_AGE === 86_400);
+  check('HSTS max-age defaults to 30 days', hstsMaxAgeFrom(undefined) === DEFAULT_HSTS_MAX_AGE && DEFAULT_HSTS_MAX_AGE === 2_592_000);
   check('HSTS max-age rejects junk', hstsMaxAgeFrom('-5') === DEFAULT_HSTS_MAX_AGE && hstsMaxAgeFrom('abc') === DEFAULT_HSTS_MAX_AGE && hstsMaxAgeFrom('31536000') === 31_536_000);
 
   // --- Production responses ---

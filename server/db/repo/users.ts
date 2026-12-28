@@ -121,7 +121,7 @@ export async function searchDirectory(pool: Pool, q: string, limit = 60) {
   const cap = Math.min(Math.max(limit, 1), 100);
   const { rows } = await pool.query(
     `SELECT u.uid AS friend_id, u.display_name, u.username, u.photo_url, u.elo_rapid AS elo,
-            u.respect_points, u.is_public, u.presence, u.role,
+            u.respect_points, u.is_public, CASE WHEN u.is_public IS FALSE THEN NULL ELSE u.presence END AS presence, u.role,
             u.profile->>'honorRank' AS honor_rank, u.profile->>'rankBadge' AS rank_badge,
             u.profile->>'badgeNumber' AS badge_number
        FROM users u
