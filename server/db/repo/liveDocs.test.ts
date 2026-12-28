@@ -43,6 +43,21 @@ function pure() {
   assert.throws(() => applyWrite(null, { op: 'set', path: 'p', data: { a: { __op: 'nope' } } }, now), InvalidInput);
 }
 
+function reservedNames() {
+  const now = Date.now();
+  const before = () => ({ a: 1 });
+  for (const data of [
+    { '__proto__.polluted': 'x' }, { 'constructor.prototype.polluted': 'x' }, { 'a.__proto__.polluted': 'x' },
+    JSON.parse('{"__proto__": {"polluted": "x"}}'), JSON.parse('{"a": {"__proto__": {"polluted": "x"}}}'),
+    { a: [{ constructor: 1 }] },
+  ]) {
+    for (const op of ['update', 'set'] as const) {
+      assert.throws(() => applyWrite(before(), { op, path: 'p', data }, now), InvalidInput, `${op} ${JSON.stringify(data)}`);
+      assert.equal(({} as Record<string, unknown>).polluted, undefined, 'no other object changed');
+    }
+  }
+}
+
 async function run(pool: Pool) {
   await pool.query('DROP SCHEMA public CASCADE; CREATE SCHEMA public;');
   await migrate(pool, loadMigrations(path.join(import.meta.dirname, '..', 'migrations')));
@@ -229,6 +244,23 @@ async function run(pool: Pool) {
   }
   await pool.query("DELETE FROM live_docs WHERE id LIKE 'zz%'");
 
+  // ---- Joining an open game fills a free seat only; nobody is pushed out of theirs ----
+  await writeLiveDocs(pool, alice, set('online_matches/open1', match({ id: 'open1' })));
+  await denied(writeLiveDocs(pool, carol, update('online_matches/open1', { hostId: 'carol', whitePlayer: { uid: 'carol' } })));
+  await denied(writeLiveDocs(pool, carol, update('online_matches/open1', { hostId: 'carol', blackPlayer: { uid: 'carol' } })));
+  await denied(writeLiveDocs(pool, carol, update('online_matches/open1', { whitePlayer: { uid: 'carol' } })));
+  await denied(writeLiveDocs(pool, null, update('online_matches/open1', { hostId: 'guest_thief', whitePlayer: { uid: 'guest_thief' } }), 'guest_thief'));
+  await writeLiveDocs(pool, carol, update('online_matches/open1', { guestId: 'carol', blackPlayer: { uid: 'carol' }, status: 'in_progress' }));
+  await pool.query("DELETE FROM live_docs WHERE path = 'online_matches/open1'");
+
+  // ---- Counting hides private games from strangers, as listing does ----
+  await writeLiveDocs(pool, alice, set('online_matches/secret1', match({ id: 'secret1', code: 'SECRET', visibility: 'private' })));
+  const probe: LiveQuery = { collection: 'online_matches', where: [['code', '>=', 'S'], ['code', '<', 'T'], ['visibility', '==', 'private']] };
+  assert.equal(await countLiveDocs(pool, probe, { caller: carol, guestUid: null }), 0, 'a stranger cannot spell out a private code by counting');
+  assert.equal(await countLiveDocs(pool, probe, { caller: null, guestUid: null }), 0);
+  assert.equal(await countLiveDocs(pool, probe, { caller: alice, guestUid: null }), 1, 'its player still counts it');
+  await pool.query("DELETE FROM live_docs WHERE path = 'online_matches/secret1'");
+
   // ---- Cleanup: old tickets and rooms go; games stay ----
   await writeLiveDocs(pool, alice, set('rooms/OLD', { creatorId: 'alice' }));
   await pool.query("UPDATE live_docs SET updated_at = now() - interval '30 days'");
@@ -238,6 +270,7 @@ async function run(pool: Pool) {
 
 async function main() {
   pure();
+  reservedNames();
   const url = process.env.TEST_DATABASE_URL;
   if (!url) { console.log('live docs tests: database part skipped (set TEST_DATABASE_URL)'); return; }
   const pool = new Pool({ connectionString: url, ssl: false });

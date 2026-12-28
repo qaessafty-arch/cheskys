@@ -63,6 +63,19 @@ export function parseCollectionPath(path: unknown): string {
 // ---------- values ----------
 
 const isMap = (v: unknown): v is Doc => !!v && typeof v === 'object' && !Array.isArray(v);
+
+// Names that reach an object's prototype instead of a field of the document. A write naming one
+// is refused before anything is applied: setPath would otherwise change every object in the server.
+const RESERVED_KEYS = new Set(['__proto__', 'prototype', 'constructor']);
+function refuseReservedKeys(v: unknown, depth = 0): void {
+  if (depth > 32) throw new InvalidInput('data is nested too deeply');
+  if (Array.isArray(v)) { for (const x of v) refuseReservedKeys(x, depth + 1); return; }
+  if (!isMap(v)) return;
+  for (const [k, x] of Object.entries(v)) {
+    if (k.split('.').some((part) => RESERVED_KEYS.has(part))) throw new InvalidInput('bad field name');
+    refuseReservedKeys(x, depth + 1);
+  }
+}
 const op = (v: unknown): string | null => (isMap(v) && typeof v.__op === 'string' ? v.__op : null);
 
 /** Resolves transforms inside a value written whole (set). Deletes are not allowed there. */
@@ -127,6 +140,7 @@ export type WriteOp =
 export function applyWrite(before: Doc | null, w: WriteOp, nowMs: number): Doc | null {
   if (w.op === 'delete') return null;
   if (!isMap(w.data)) throw new InvalidInput('data must be an object');
+  refuseReservedKeys(w.data);
   if (w.op === 'set') {
     if (w.merge && before) return mergeInto(before, w.data, nowMs);
     return mergeInto({}, w.data, nowMs);
@@ -189,6 +203,14 @@ const seatIds = (d: Doc) => [
 ];
 const isOpenMatch = (d: Doc) => d.status === 'waiting' || d.status === 'ready';
 
+// Stand-ins the app writes for a seat nobody has taken yet.
+const FREE_SEATS = new Set(['', 'guest', 'guest_white', 'guest_black', 'host_server']);
+/** Whether everyone who held a seat (or hosted) before still does. */
+function takenSeatsKept(before: Doc, after: Doc): boolean {
+  const was = seatIds(before), is = seatIds(after);
+  return was.every((id, i) => FREE_SEATS.has(id) || is[i] === id);
+}
+
 function changedKeys(before: Doc, after: Doc): string[] {
   const keys = new Set([...Object.keys(before), ...Object.keys(after)]);
   return [...keys].filter((k) => JSON.stringify(before[k]) !== JSON.stringify(after[k]));
@@ -242,10 +264,11 @@ async function checkOnlineMatch(ctx: RuleContext, before: Doc | null, after: Doc
     && str(getPath(after, ['blackPlayer', 'uid'])) === str(getPath(before, ['blackPlayer', 'uid']));
   const isGuestPlayer = !g.signedIn && seatIds(before).some(g.isMyGuestId);
   if ((isMatchPlayer || isGuestPlayer) && (isOpenMatch(before) || seatsKept)) return true;
-  const joining = isOpenMatch(before) && g.signedIn
+  // Someone who is not in the game yet may take a free seat, never one that is taken.
+  const joining = isOpenMatch(before) && g.signedIn && takenSeatsKept(before, after)
     && [str(after.guestId), str(getPath(after, ['blackPlayer', 'uid'])), str(getPath(after, ['whitePlayer', 'uid']))].includes(g.c!.uid);
   if (joining) return true;
-  if (!g.signedIn && isOpenMatch(before)
+  if (!g.signedIn && isOpenMatch(before) && takenSeatsKept(before, after)
     && [after.guestId, getPath(after, ['blackPlayer', 'uid']), getPath(after, ['whitePlayer', 'uid'])].some(g.isMyGuestId)) return true;
   return g.signedIn && isOpenMatch(before) && onlyChanged(before, after, ['tournamentId', 'tournamentMatchId']);
 }
@@ -415,8 +438,10 @@ function whereSql(q: LiveQuery): { conds: string[]; params: unknown[]; arg: (v: 
 }
 
 /** How many documents a query matches (Firestore's count aggregation). */
-export async function countLiveDocs(pool: Pool, q: LiveQuery): Promise<number> {
-  const { conds, params } = whereSql(q);
+export async function countLiveDocs(pool: Pool, q: LiveQuery, viewer?: LiveViewer): Promise<number> {
+  const { conds, params, arg } = whereSql(q);
+  const hidePrivate = privateRoomFilter(q, viewer, arg);
+  if (hidePrivate) conds.push(hidePrivate);
   const { rows } = await pool.query(`SELECT count(*)::int AS n FROM live_docs WHERE ${conds.join(' AND ')}`, params);
   return Number(rows[0].n);
 }
@@ -587,6 +612,7 @@ export async function writeLiveDocs(
 export async function serverMergeLiveDoc(pool: Pool, path: string, fields: Doc): Promise<WriteResult> {
   const p = parseDocPath(path);
   if (!isMap(fields)) throw new InvalidInput('data must be an object');
+  refuseReservedKeys(fields);
   const c = await pool.connect();
   try {
     await c.query('BEGIN');
