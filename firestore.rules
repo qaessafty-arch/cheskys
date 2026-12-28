@@ -734,6 +734,23 @@ service cloud.firestore {
         return isOwnerOf(whiteId) || isOwnerOf(blackId) || isOwnerOf(guestId) || isOwnerOf(hostId) || isOwnerOf(whiteRawId) || isOwnerOf(blackRawId);
       }
 
+      // Stand-ins the app writes for a seat nobody has taken yet.
+      function seatStays(was, now) {
+        return was in ['', 'guest', 'guest_white', 'guest_black', 'host_server'] || now == was;
+      }
+      function playerIn(d, side) {
+        return d.get(side, null) == null ? '' : d.get(side, null).get('uid', '');
+      }
+      // Whether everyone who held a seat (or hosted) before still does.
+      function takenSeatsKept() {
+        return seatStays(playerIn(resource.data, 'whitePlayer'), playerIn(request.resource.data, 'whitePlayer'))
+          && seatStays(playerIn(resource.data, 'blackPlayer'), playerIn(request.resource.data, 'blackPlayer'))
+          && seatStays(resource.data.get('hostId', ''), request.resource.data.get('hostId', ''))
+          && seatStays(resource.data.get('guestId', ''), request.resource.data.get('guestId', ''))
+          && seatStays(resource.data.get('whiteId', ''), request.resource.data.get('whiteId', ''))
+          && seatStays(resource.data.get('blackId', ''), request.resource.data.get('blackId', ''));
+      }
+
       function isJoiningPlayer() {
         let incomingGuest = incoming().get('guestId', '');
         let incomingBlack = incoming().get(['blackPlayer', 'uid'], '');
@@ -797,8 +814,8 @@ service cloud.firestore {
         isDeveloper()
         || gameStateUntouched() && (
         ((isMatchPlayer() || (request.auth == null && hasGuestSeat(resource.data))) && (isOpenMatch() || seatsKept()))
-        || isJoiningPlayer()
-        || (request.auth == null && isOpenMatch() && hasGuestSeat(incoming()))
+        || (isJoiningPlayer() && takenSeatsKept())
+        || (request.auth == null && isOpenMatch() && hasGuestSeat(incoming()) && takenSeatsKept())
         || (isSignedIn() && isOpenMatch()
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['tournamentId', 'tournamentMatchId']))
       ));
