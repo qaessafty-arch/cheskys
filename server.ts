@@ -31,6 +31,7 @@ import { getFirestore, collection, getDocs, doc, getDoc, setLogLevel } from 'fir
 import { initializeApp as initAdminApp, getApps as getAdminApps, cert as adminCert } from 'firebase-admin/app';
 import { getFirestore as getAdminFirestore, FieldValue, Timestamp, type Firestore as AdminFirestore } from 'firebase-admin/firestore';
 import { getAuth as getAdminAuth } from 'firebase-admin/auth';
+import { leaderboardMode, leaderboardPeriod } from './server/leaderboard/params';
 import { firestoreRatings, type RatingWriter } from './server/ratings/firestoreRatings';
 import { withPostgresMirror } from './server/ratings/postgresMirror';
 import { academyLedger, AcademyError } from './server/academy/ledger';
@@ -477,6 +478,7 @@ const authRateLimit = createRateLimiter('auth', 120, 60 * 1000); // needs a Fire
 const chatRateLimit = createRateLimiter('chat', 1, 1000, Date.now, perPlayer); // 1 / sec
 const friendRateLimit = createRateLimiter('friend', 10, 60 * 1000, Date.now, perPlayer); // 10 friend requests / min
 const moveRateLimit = createRateLimiter('move', 180, 60 * 1000, Date.now, perPlayer); // 180 moves / min
+const roomLookupRateLimit = createRateLimiter('roomLookup', 120, 60 * 1000, Date.now, perPlayer); // slows guessing of room codes
 const telemetryRateLimit = createRateLimiter('telemetry', 20, 60 * 1000, Date.now, perPlayer); // 20 client signals / min
 const aiRateLimit = createRateLimiter('ai', 60, 10 * 60 * 1000); // 60 AI requests / 10 min / address
 // AI calls cost money, so they need a signed-in session (requireAiSession, below) and are limited
@@ -1257,9 +1259,9 @@ function sendLeaderboardError(res: express.Response, e: any) {
 
 app.get('/api/leaderboard', async (req, res) => {
   try {
-    const mode = (req.query.mode as string) || 'blitz';
+    const mode = leaderboardMode(req.query.mode);
     const scope = (req.query.scope as string) || 'global';
-    const period = (req.query.period as string) || 'all';
+    const period = leaderboardPeriod(req.query.period);
     const page = parseInt((req.query.page as string) || '1', 10);
     const limit = parseInt((req.query.limit as string) || '50', 10);
     const search = ((req.query.search as string) || '').toLowerCase().replace('@', '');
@@ -1294,7 +1296,7 @@ app.get('/api/leaderboard', async (req, res) => {
 
 app.get('/api/leaderboard/rank/:userId', async (req, res) => {
   try {
-    const mode = (req.query.mode as string) || 'blitz';
+    const mode = leaderboardMode(req.query.mode);
     const userId = req.params.userId;
     const leaderboard = await getCachedLeaderboard(mode);
     
@@ -1443,7 +1445,7 @@ app.get('/api/avatar/:uid', async (req, res) => {
 
 app.get('/api/leaderboard/distribution', async (req, res) => {
   try {
-    const mode = (req.query.mode as string) || 'blitz';
+    const mode = leaderboardMode(req.query.mode);
     const leaderboard = await getCachedLeaderboard(mode);
     
     const brackets = {} as Record<string, number>;
@@ -1713,7 +1715,8 @@ async function startServer() {
       });
       res.json({ success: true, message: 'Game cancelled successfully' });
     } catch (e: any) {
-      res.status(500).json({ error: e.message || 'Failed to cancel game' });
+      console.error('[games] cancel failed', e?.message ?? e);
+      res.status(500).json({ error: 'Failed to cancel game' });
     }
   });
 
@@ -1744,7 +1747,7 @@ async function startServer() {
   });
 
   // GET & POST /api/rooms/join/:code → Resilient Tier 5 fallback for in-memory Node.js/Socket rooms
-  app.get('/api/rooms/join/:code', (req, res) => {
+  app.get('/api/rooms/join/:code', roomLookupRateLimit, (req, res) => {
     try {
       const code = (req.params.code || '').trim().toUpperCase();
       const match = matchmaking.getMatch(code);
@@ -1761,7 +1764,8 @@ async function startServer() {
       }
       return res.status(404).json({ error: 'No in-memory room found for code ' + code });
     } catch (e: any) {
-      res.status(500).json({ error: e.message || 'Failed to query room' });
+      console.error('[rooms] lookup failed', e?.message ?? e);
+      res.status(500).json({ error: 'Failed to query room' });
     }
   });
 
@@ -1845,7 +1849,8 @@ async function startServer() {
       const analysis = await AiAnalysisService.analyzePosition(fen, pgn || "");
       res.json({ success: true, analysis });
     } catch (error: any) {
-      res.status(500).json({ error: error.message });
+      console.error('AI coach error:', error?.message ?? error);
+      res.status(500).json({ error: 'Failed to analyze the position' });
     }
   });
 
